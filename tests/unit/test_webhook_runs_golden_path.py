@@ -39,3 +39,13 @@ def test_webhook_ingress_does_not_depend_on_a_hostname() -> None:
     (rule,) = docs("eventlistener-github-skeleton.yaml")["Ingress"]["spec"]["rules"]
     assert "host" not in rule
     assert rule["http"]["paths"][0]["path"] == "/tekton-webhook"
+
+
+def test_the_pushed_commit_is_what_gets_built() -> None:
+    template = docs("eventlistener-github-skeleton.yaml")["TriggerTemplate"]["spec"]
+    (run,) = template["resourcetemplates"]
+    assert {"name": "revision", "value": "$(tt.params.git-revision)"} in run["spec"]["params"]
+    # `git clone --branch` rejects a commit SHA; fetch accepts a branch or a SHA.
+    clone = docs("golden-path-pipeline.yaml")["Pipeline"]["spec"]["tasks"][0]["taskSpec"]["steps"][0]["script"]
+    assert "--branch" not in clone
+    assert 'fetch --depth 1 origin "$(params.revision)"' in clone

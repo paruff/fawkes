@@ -173,8 +173,10 @@ spec:
               # behind, and git clone refuses a non-empty target - use a
               # find-based wipe that actually clears everything.
               find . -mindepth 1 -delete 2>/dev/null || true
-              git clone --depth 1 --branch "$(params.revision)" \
-                "$(params.repo-url)" .
+              git init --quiet .
+              git remote add origin "$(params.repo-url)"
+              git fetch --depth 1 origin "$(params.revision)"
+              git checkout --quiet FETCH_HEAD
               git rev-parse --short=7 HEAD | tr -d '\n' \
                 > "$(results.short-sha.path)"
               echo "cloned $(params.repo-url)@$(params.revision)"
