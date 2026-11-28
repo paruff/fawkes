@@ -5936,7 +5936,7 @@ Kubernetes Services (backstage, jenkins, etc.)
 <h3 id="step-1-deploy-nginx-ingress-controller">Step 1: Deploy nginx-ingress Controller</h3>
 <h4 id="option-a-using-argocd-recommended">Option A: Using ArgoCD (Recommended)</h4>
 <div class="highlight"><pre><span></span><code><span class="c1"># Apply the ArgoCD Application</span>
-kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>platform/apps/ingress-nginx/ingress-nginx-azure-application.yaml
+kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>platform/apps/ingress-nginx/ingress-nginx-application.yaml
 
 <span class="c1"># Check ArgoCD sync status</span>
 kubectl<span class="w"> </span>get<span class="w"> </span>application<span class="w"> </span>ingress-nginx<span class="w"> </span>-n<span class="w"> </span>fawkes

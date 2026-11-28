@@ -5516,7 +5516,7 @@
 ✅ ArgoCD installed (optional)</p>
 <h2 id="1-deploy-nginx-ingress-5-minutes">1. Deploy nginx-ingress (5 minutes)</h2>
 <div class="highlight"><pre><span></span><code><span class="c1"># Apply ArgoCD Application</span>
-kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>platform/apps/ingress-nginx/ingress-nginx-azure-application.yaml
+kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>platform/apps/ingress-nginx/ingress-nginx-application.yaml
 
 <span class="c1"># Wait for deployment</span>
 kubectl<span class="w"> </span><span class="nb">wait</span><span class="w"> </span>--for<span class="o">=</span><span class="nv">condition</span><span class="o">=</span>available<span class="w"> </span>--timeout<span class="o">=</span>300s<span class="w"> </span><span class="se">\</span>

@@ -5479,7 +5479,7 @@ status. Dates are publication dates. "n/r" means not read. State is <strong>curr
 <td>2.11.0 (2026-11-17); image 1.55.2</td>
 <td>2.11.0 (2026-11-17)</td>
 <td>n/r</td>
-<td>current (#2375, verified on AKS v1.36.5 2026-11-28). Image: 1.55.2 is the newest release tag on ghcr; upstream v1.57.4 publishes no image tag there. Most chart values in the manifest are still ignored (wrong nesting)</td>
+<td>current (#2375, verified on AKS v1.36.5 2026-11-28). Image: 1.55.2 is the newest release tag on ghcr; upstream v1.57.4 publishes no image tag there. Most chart values in the manifest are still ignored (wrong nesting). Exception: image advisories (22 by version range, 7 high) accepted while Backstage has no public ingress; re-check when a newer image tag is published</td>
 </tr>
 <tr>
 <td>cert-manager</td>
@@ -5539,11 +5539,11 @@ status. Dates are publication dates. "n/r" means not read. State is <strong>curr
 </tr>
 <tr>
 <td>ingress-nginx</td>
-<td><code>platform/apps/ingress-nginx/</code> (2 files); <code>platform/networking/ingress-controller/</code></td>
+<td><code>platform/apps/ingress-nginx/</code>; <code>platform/networking/ingress-controller/</code></td>
 <td>4.15.1 (2026-03-19)</td>
 <td>4.15.1 (2026-03-19)</td>
 <td><strong>upstream archived</strong></td>
-<td>exception: one version, 4.15.1 (running on AKS 2026-11-28), until a replacement is chosen (#2376). Azure variant rendered only</td>
+<td>exception: one version, 4.15.1 (running on AKS 2026-11-28), until a replacement is chosen (#2376). Azure variant removed</td>
 </tr>
 <tr>
 <td>kube-prometheus-stack</td>
