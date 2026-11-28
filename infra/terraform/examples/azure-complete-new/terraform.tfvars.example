@@ -8,3 +8,6 @@ environment     = "dev"
 # Replace with your public IP address for API server access
 # Find your IP: curl -s https://ifconfig.me
 api_server_authorized_ip_ranges = ["203.0.113.0/24"]
+
+# Exact patch version (ADR-040); one minor at a time on a live cluster
+kubernetes_version = "1.37.1"

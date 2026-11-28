@@ -275,7 +275,7 @@ Fawkes uses HashiCorp Vault instead of Azure Key Vault:
 Update the `kubernetes_version` variable in `terraform.tfvars`:
 
 ```hcl
-kubernetes_version = "1.29.0"  # Set to desired version
+kubernetes_version = "1.37.1"  # One minor at a time on a live cluster
 ```
 
 Then apply the change:

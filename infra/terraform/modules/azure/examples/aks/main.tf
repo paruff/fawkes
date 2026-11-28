@@ -92,7 +92,7 @@ module "aks" {
   cluster_name        = "example-aks-cluster"
   location            = azurerm_resource_group.example.location
   resource_group_name = azurerm_resource_group.example.name
-  kubernetes_version  = "1.28"
+  kubernetes_version  = "1.37.1"
   sku_tier            = "Standard"
 
   # Network

@@ -83,11 +83,11 @@ variable "public_subnets" {
 variable "eks_version" {
   description = "EKS Kubernetes version."
   type        = string
-  default     = "1.28"
+  default     = "1.37"
 
   validation {
-    condition     = can(regex("^1\\.(2[0-9]|30)$", var.eks_version))
-    error_message = "EKS version must be a valid Kubernetes version (e.g., 1.28, 1.29, 1.30)."
+    condition     = can(regex("^1\\.[0-9]{2}$", var.eks_version))
+    error_message = "EKS version must be a minor version such as 1.37."
   }
 }
 

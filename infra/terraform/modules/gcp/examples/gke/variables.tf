@@ -51,7 +51,7 @@ variable "enable_autopilot" {
 variable "kubernetes_version" {
   description = "Kubernetes version"
   type        = string
-  default     = null
+  default     = "1.37"
 }
 
 variable "master_authorized_networks" {

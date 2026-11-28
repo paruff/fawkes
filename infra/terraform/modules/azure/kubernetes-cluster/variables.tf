@@ -51,6 +51,18 @@ variable "dns_prefix" {
   default     = null
 }
 
+variable "kubernetes_version" {
+  description = "Kubernetes patch version for the AKS control plane and node pools"
+  type        = string
+  default     = "1.37.1"
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^1\\.[0-9]{2}\\.[0-9]+$", var.kubernetes_version))
+    error_message = "Kubernetes version must be an exact patch version (format: 1.37.1)."
+  }
+}
+
 variable "subnet_id" {
   description = "ID of the subnet for AKS nodes"
   type        = string

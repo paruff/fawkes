@@ -752,6 +752,7 @@ Expected savings: 38% (1-year) or 62% (3-year)
 ### Kubernetes Version Upgrade
 
 ```bash
+# Upgrade one minor version at a time (1.35 -> 1.36 -> 1.37); AKS refuses to skip.
 # Check available versions
 az aks get-upgrades \
   --resource-group fawkes-rg \
@@ -762,20 +763,20 @@ az aks get-upgrades \
 az aks upgrade \
   --resource-group fawkes-rg \
   --name fawkes-aks \
-  --kubernetes-version 1.29.0
+  --kubernetes-version 1.37.1
 
 # Upgrade node pools
 az aks nodepool upgrade \
   --resource-group fawkes-rg \
   --cluster-name fawkes-aks \
   --name system \
-  --kubernetes-version 1.29.0
+  --kubernetes-version 1.37.1
 
 az aks nodepool upgrade \
   --resource-group fawkes-rg \
   --cluster-name fawkes-aks \
   --name user \
-  --kubernetes-version 1.29.0
+  --kubernetes-version 1.37.1
 ```
 
 ### Terraform State Upgrade

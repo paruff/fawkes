@@ -73,12 +73,13 @@ resource "azurerm_kubernetes_cluster" "aks" {
 
   # System node pool
   default_node_pool {
-    name            = "system"
-    vm_size         = var.system_node_pool_vm_size
-    node_count      = var.system_node_pool_count
-    vnet_subnet_id  = azurerm_subnet.aks_subnet.id
-    type            = "VirtualMachineScaleSets"
-    os_disk_size_gb = 128
+    name                 = "system"
+    orchestrator_version = var.kubernetes_version
+    vm_size              = var.system_node_pool_vm_size
+    node_count           = var.system_node_pool_count
+    vnet_subnet_id       = azurerm_subnet.aks_subnet.id
+    type                 = "VirtualMachineScaleSets"
+    os_disk_size_gb      = 128
 
     node_labels = {
       "nodepool-type" = "system"
@@ -163,6 +164,7 @@ resource "local_file" "kubeconfig" {
 resource "azurerm_kubernetes_cluster_node_pool" "user" {
   name                  = "user"
   kubernetes_cluster_id = azurerm_kubernetes_cluster.aks.id
+  orchestrator_version  = var.kubernetes_version
   vm_size               = var.user_node_pool_vm_size
   vnet_subnet_id        = azurerm_subnet.aks_subnet.id
 

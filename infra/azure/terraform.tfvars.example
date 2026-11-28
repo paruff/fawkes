@@ -55,8 +55,8 @@ storage_replication_type = "LRS"
 log_analytics_sku  = "PerGB2018"
 log_retention_days = 30
 
-# Set to null to let Azure choose the latest stable version
-kubernetes_version = null
+# Exact patch version (ADR-040); az aks get-versions -l <region> lists them
+kubernetes_version = "1.37.1"
 
 # Identity & OIDC for workload identity
 oidc_issuer_enabled       = true

@@ -62,7 +62,7 @@ module "gke" {
   project_id          = "my-project-id"
 
   enable_autopilot    = false  # Set to true for Autopilot mode
-  kubernetes_version  = "1.28"
+  kubernetes_version  = "1.37"
 
   network_id    = module.vpc.network_id
   subnetwork_id = module.vpc.subnet_ids["fawkes-subnet-01"]

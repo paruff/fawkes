@@ -58,6 +58,7 @@ module "aks_cluster" {
   location            = var.location
   resource_group_name = module.resource_group.name
   subnet_id           = module.network.subnet_id
+  kubernetes_version  = var.kubernetes_version
 
   node_vm_size = "Standard_B2ms"
   node_count   = 3

@@ -343,7 +343,7 @@ resource "azurerm_kubernetes_cluster" "main" {
   resource_group_name = var.resource_group_name
   dns_prefix          = "${var.cluster_name}-dns"
 
-  kubernetes_version = "1.28"
+  kubernetes_version = "1.37.1"
 
   default_node_pool {
     name                = "default"
