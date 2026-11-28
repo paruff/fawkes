@@ -1,0 +1,65 @@
+# CI optimization plan
+
+For #2397. Evidence: [`baseline.md`](baseline.md) and
+[`mapping.md`](mapping.md). Every change under `.github/workflows/` needs the
+maintainer's approval first (`AGENTS.md` §6).
+
+## Changes, ranked
+
+Savings are estimates in runner minutes per 30 days, from the baseline.
+
+| # | Change | Saves | Risk |
+|--:|---|--:|---|
+| 1 | Run the Terraform steps only when `infra/**` or the workflow changes; always on main | ~600 | Low. The job and its check still run |
+| 2 | CodeQL default setup: drop `java-kotlin` and `ruby` (a repository setting) | ~650 | **Owner decides**: the sample Java app and one InSpec file stop being scanned |
+| 3 | IDP E2E on PRs only when what it deploys changes; schedule daily, not every 6 h | ~650 | Medium. The path list must be complete; push to main stays unfiltered as the net |
+| 4 | Service tests: only changed services (all when `common` or the workflow changes); drop the per-service Ruff steps | ~180 | Low. Main runs all |
+| 5 | Pin uFawkesPipe `v2.0.1` by SHA in four workflow calls and the hook `rev`; fix `AGENTS.md` and `docs/PR_STANDARD.md` | 0 | Low (see the mapping) |
+| 6 | Remove the DORA wrapper jobs around reusables that log for themselves | ~25 | Low |
+| 7 | Delete `reusable-policy.yml` | 0 | None found: no caller |
+| 8 | Delete `security-plane-adoption.yml` and correct `docs/security-plane/` | 0 | **Owner decides**: manual only, no runs in the period, cannot be called as documented |
+| 9 | Make `smart-alerting-ci.yml` call the Python golden path | 0 | Low. The image gains `arm64` |
+| 10 | Delete `golden-path-acceptance-tests.yml` as part of #2439 | 0 | Do it with #2439, not before |
+
+Items 1 to 4 save about 2,100 of 5,389 minutes (39%). Median PR feedback is
+set by the slowest check, now the security job, E2E, CodeQL and Code Quality
+at 2 to 5 minutes each; items 1 to 3 remove three of those from most PRs.
+
+Not planned: merging the two gitleaks and Trivy runs. Moving the uFawkesPipe
+scan onto every PR would cost more minutes than it saves until
+[uFawkesPipe#323](https://github.com/paruff/uFawkesPipe/issues/323) lets one
+call replace both.
+
+## When each check runs
+
+| Event | Runs |
+|---|---|
+| Pull request | Required checks, commit and size gates, and anything whose paths changed |
+| Push to main | Everything the PR could run, without the path filters of items 1, 3 and 4 |
+| Schedule | E2E daily; golden-path verification daily; CodeQL weekly; accessibility daily as now |
+
+## Upstream
+
+[#322](https://github.com/paruff/uFawkesPipe/issues/322) (defect),
+[#323](https://github.com/paruff/uFawkesPipe/issues/323),
+[#324](https://github.com/paruff/uFawkesPipe/issues/324),
+[#325](https://github.com/paruff/uFawkesPipe/issues/325),
+[#326](https://github.com/paruff/uFawkesPipe/issues/326),
+[#327](https://github.com/paruff/uFawkesPipe/issues/327).
+
+## Verification Strategy
+
+One small PR per item.
+
+- **Items 1, 3, 4 (a check runs less often):** on a throwaway branch, seed a
+  fault in a filtered path (invalid HCL, a broken manifest that E2E applies, a
+  failing service test) and link the red run in the PR. Then show an unrelated
+  change skipping the step while the check still reports.
+- **Items 4, 6, 7, 8 (something is removed):** for Ruff, seed a lint fault in a
+  service and link the red Code Quality run. For the deletions, link the search
+  that shows no caller.
+- **Item 5:** the PR's own runs call the new SHA; Main CI Gate and the security
+  scan pass.
+- **Required checks:** neither name changes, so the ruleset stays as it is.
+- **After:** two weeks after the last merge, measure again the same way and add
+  the before and after figures to the baseline.
