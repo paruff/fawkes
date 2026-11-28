@@ -188,7 +188,7 @@ class ScoreGenerator:
         template_str = """# ExternalSecret for {{ name }} ({{ resource_type }})
 # TODO: Implement External Secrets Operator integration
 # This would create a Secret with connection credentials from Vault
-apiVersion: external-secrets.io/v1beta1
+apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: {{ app_name }}-{{ name }}

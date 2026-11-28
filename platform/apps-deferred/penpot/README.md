@@ -42,7 +42,7 @@ This directory contains the Kubernetes manifests for deploying Penpot to the Faw
 Example using External Secrets Operator:
 
 ```yaml
-apiVersion: external-secrets.io/v1beta1
+apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: penpot-secrets

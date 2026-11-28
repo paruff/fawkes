@@ -123,7 +123,7 @@ vault kv put secret/backstage/oauth \
 2. Create ExternalSecret resource:
 
 ```yaml
-apiVersion: external-secrets.io/v1beta1
+apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: backstage-oauth-credentials

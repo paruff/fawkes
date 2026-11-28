@@ -64,7 +64,7 @@ For production environments, use External Secrets Operator to pull credentials f
 # aws secretsmanager create-secret --name penpot/secret-key --secret-string "your-secret-key"
 
 ---
-apiVersion: external-secrets.io/v1beta1
+apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: penpot-db-credentials
@@ -85,7 +85,7 @@ spec:
       remoteRef:
         key: penpot/database-password
 ---
-apiVersion: external-secrets.io/v1beta1
+apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: penpot-secrets
@@ -112,7 +112,7 @@ spec:
 
 ```yaml
 ---
-apiVersion: external-secrets.io/v1beta1
+apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: penpot-db-credentials
@@ -133,7 +133,7 @@ spec:
       remoteRef:
         key: penpot-database-password
 ---
-apiVersion: external-secrets.io/v1beta1
+apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: penpot-secrets

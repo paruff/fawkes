@@ -21,7 +21,7 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 | CloudNativePG | `platform/apps/postgresql/` | 0.29.2 (2026-11-17); PostgreSQL 17.12 | 0.29.2 (2026-11-17); PostgreSQL 19.0 | 17 supported | current (#2374, verified on AKS v1.36.5 2026-11-28, upgraded in place). Exception: PostgreSQL major stays 17 (a major is its own step) |
 | DevLake | `platform/apps/devlake/` | 1.0.3-beta15 (2026-07-19), pre-release | v1.0.2 GA (2025-07-02); beta19 (2026-11-02) | n/r | behind #2391 |
 | external-dns | `platform/networking/external-dns/` | 1.15.0 (2024-09-11) | 1.24.0 (2026-11-19) | n/r | behind #2391 |
-| External Secrets | `platform/apps/external-secrets/` | 0.9.19 (2024-06-04) | 2.15.0 (2026-11-10) | n/r | behind #2373 |
+| External Secrets | `platform/apps/external-secrets/` | 2.15.0 (2026-11-10) | 2.15.0 (2026-11-10) | n/r | current (#2373, verified on AKS v1.36.5 2026-11-28, fresh install; no upgrade from 0.9 tested) |
 | Grafana chart | none: Grafana comes from `kube-prometheus-stack` | removed (#2382): unapplied `helm-release.yml` with `latest` | n/a | n/a | current |
 | ingress-nginx | `platform/apps/ingress-nginx/` (2 files); `platform/networking/ingress-controller/` | 4.15.1 (2026-03-19) | 4.15.1 (2026-03-19) | **upstream archived** | exception: one version, 4.15.1 (running on AKS 2026-11-28), until a replacement is chosen (#2376). Azure variant rendered only |
 | kube-prometheus-stack | `platform/apps/prometheus/`; `scripts/dev-up.sh` | 89.2.2 (2026-09-04), 67.9.0 | 94.2.0 (2026-11-27) | n/r | behind #1735 |
