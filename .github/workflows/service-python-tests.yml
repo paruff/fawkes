@@ -95,7 +95,7 @@ jobs:
         run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
   # ==========================================================================
-  # Job 2: Lint + test each discovered service
+  # Job 2: Test each discovered service
   # ==========================================================================
   test:
     name: Test (${{ matrix.service }})
