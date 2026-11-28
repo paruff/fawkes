@@ -97,6 +97,13 @@ patches:
   # Confirmed live: every Tekton pod sat Pending ("untolerated taint(s)")
   # until this was added. Matches ArgoCD's Application manifest review
   # note above - flagging for maintainer review, not silently assumed ok.
+  # The namespace patch above doesn't reach this reference.
+  - target:
+      kind: ClusterInterceptor
+    patch: |-
+      - op: replace
+        path: /spec/clientConfig/service/namespace
+        value: fawkes
   - target:
       kind: Deployment
     patch: |-

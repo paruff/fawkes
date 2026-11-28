@@ -49,3 +49,17 @@ def test_the_pushed_commit_is_what_gets_built() -> None:
     clone = docs("golden-path-pipeline.yaml")["Pipeline"]["spec"]["tasks"][0]["taskSpec"]["steps"][0]["script"]
     assert "--branch" not in clone
     assert 'fetch --depth 1 origin "$(params.revision)"' in clone
+
+
+def test_interceptor_refs_name_their_kind() -> None:
+    # Without `kind` the listener resolves an empty URL: `Post "": unsupported protocol scheme`.
+    (trigger,) = docs("eventlistener-github-skeleton.yaml")["EventListener"]["spec"]["triggers"]
+    assert [i["ref"].get("kind") for i in trigger["interceptors"]] == ["ClusterInterceptor"] * 2
+
+
+def test_cluster_interceptors_point_at_the_install_namespace() -> None:
+    patches = yaml.safe_load((TEKTON / "kustomization.yaml").read_text())["patches"]
+    (patch,) = [p for p in patches if p.get("target", {}).get("kind") == "ClusterInterceptor"]
+    assert yaml.safe_load(patch["patch"]) == [
+        {"op": "replace", "path": "/spec/clientConfig/service/namespace", "value": "fawkes"}
+    ]

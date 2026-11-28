@@ -394,6 +394,11 @@ spec:
         # ============================================================
         grafana:
           enabled: true
+          # The volume is ReadWriteOnce, so the old pod must stop first.
+          deploymentStrategy:
+            type: Recreate
+            rollingUpdate: null
+
           # Created by scripts/bootstrap-secrets.sh, never committed.
           admin:
             existingSecret: grafana-admin
