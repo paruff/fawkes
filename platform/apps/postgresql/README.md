@@ -150,7 +150,7 @@ metadata:
     environment: dev
 spec:
   instances: 3  # HA with 1 primary + 2 replicas
-  imageName: ghcr.io/cloudnative-pg/postgresql:17.11
+  imageName: ghcr.io/cloudnative-pg/postgresql:17.12-standard-trixie
 
   bootstrap:
     initdb:

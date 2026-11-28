@@ -36,7 +36,7 @@ replicaCount: 2
 # ============================================================
 image:
   repository: backstage/backstage
-  tag: "latest"
+  tag: "1.55.2"
   pullPolicy: IfNotPresent
 
 # ============================================================

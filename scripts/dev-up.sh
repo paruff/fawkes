@@ -26,7 +26,7 @@ SAMPLE_NS="sample-apps"
 # Helm chart versions (pinned)
 ARGOCD_CHART_VERSION="10.20.0"
 VAULT_CHART_VERSION="0.29.1"
-BACKSTAGE_CHART_VERSION="2.3.0"
+BACKSTAGE_CHART_VERSION="2.11.0"
 PROMETHEUS_CHART_VERSION="67.9.0"
 # Dev-only Grafana admin password; override with GRAFANA_ADMIN_PASSWORD. Never reuse in production.
 GRAFANA_ADMIN_PASSWORD="${GRAFANA_ADMIN_PASSWORD:-fawkes-grafana}" # pragma: allowlist secret
@@ -143,6 +143,7 @@ kubectl create namespace "${BACKSTAGE_NS}" --dry-run=client -o yaml | kubectl ap
 helm upgrade --install backstage backstage/backstage \
   --version "${BACKSTAGE_CHART_VERSION}" \
   --namespace "${BACKSTAGE_NS}" \
+  --set backstage.image.tag=1.55.2 \
   --set backstage.appConfig.app.title="Fawkes IDP (Local)" \
   --set backstage.appConfig.app.baseUrl="http://localhost:7007" \
   --set backstage.appConfig.backend.baseUrl="http://localhost:7007" \
