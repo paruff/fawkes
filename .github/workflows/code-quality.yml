@@ -665,7 +665,9 @@ jobs:
     uses: paruff/ufawkespipe/.github/workflows/reusable-security-scanning.yml@93650e69ae0fa22d9e1aaff0d4b98236ab52ab14 # v2.0.1
     with:
       scan-path: "."
-      severity-threshold: LOW
+      # An exact list since uFawkesPipe v2.0.1 (paruff/uFawkesPipe#322): "LOW"
+      # alone would drop MEDIUM and above from the report.
+      severity-threshold: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
       fail-on-critical: false
 
   # ==========================================================================
