@@ -50,3 +50,8 @@ def test_script_creates_missing_grafana_secret(tmp_path: Path) -> None:
 
 def test_script_never_overwrites_a_secret(tmp_path: Path) -> None:
     assert "create secret" not in run_script(tmp_path, secret_exists=True)
+
+
+def test_grafana_releases_its_volume_before_the_new_pod_starts() -> None:
+    # The volume is ReadWriteOnce: a rolling update deadlocks on it.
+    assert helm_values()["grafana"]["deploymentStrategy"]["type"] == "Recreate"
