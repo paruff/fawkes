@@ -37,3 +37,15 @@ that the Loki data source assertions read the live Grafana configuration.
 For the Argo CD controller memory limit (#2371): on a cluster running the whole
 platform, sync every Application and check that the controller is not restarted
 and that its memory stays below the limit.
+
+For the priority-1 upgrades (#2372 to #2376), on AKS v1.36.5:
+
+- CloudNativePG and PostgreSQL (#2374): upgraded in place; check the operator and
+  cluster are healthy and that data and managed roles survive.
+- Backstage (#2375): synced in place; check the pinned image, readiness and the
+  page through the ingress.
+- External Secrets (#2373) and Kyverno (#2372): neither was installed, so only a
+  fresh install is checked, not an upgrade. Sync a test secret; check that
+  policies admit, deny and mutate.
+- ingress-nginx (#2376): the running version does not change; check traffic
+  through it. The Azure variant is rendered only.
