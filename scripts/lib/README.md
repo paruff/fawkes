@@ -64,8 +64,8 @@ Supported flags:
 
 Prerequisite validation:
 
-- `check_prereqs()` - Validate required tools (kubectl, jq, terraform, etc.)
-- Integrates with `tools.sh` for automated installation
+- `check_prereqs()` - Validate only the tools a deployment runs (kubectl, terraform, jq, base64, openssl, plus the provider CLI); `tools.sh check` covers the developer toolset
+- `AUTO_INSTALL=1` runs the installer when one is missing
 - Supports both macOS (Homebrew) and Linux installation
 
 ### terraform.sh
