@@ -5457,6 +5457,8 @@ run through <code>promtool test rules</code>. Values still need a cluster.</p>
 push to python-fawkes-path gives one green PipelineRun and a Running pod.</p>
 <p>paruff/fawkes#1858, webhook interceptors and Grafana rollout: the same two unit
 test files, then on AKS a signed non-main push logs no interceptor error.</p>
+<p>paruff/fawkes#1858, unused volume claim: the same unit test, then on AKS the
+<code>tekton</code> Application finishes its sync.</p>
 <h3 id="make-commands">Make commands</h3>
 <p>Per <a href="https://github.com/paruff/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/spec.md#make-verification-commands">the suite's rule for <code>make</code> commands</a>. <code>make validate</code> runs the hooks and needs no cluster; <code>make validate-cluster</code> checks manifests in a running one. <code>make lint</code> is an alias of <code>make validate</code>.</p>
 <table>
