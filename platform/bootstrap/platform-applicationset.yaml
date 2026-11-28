@@ -116,7 +116,7 @@ spec:
           - path: "platform/apps/argo-rollouts/argo-rollouts-application.yaml"
           - path: "platform/apps/chaos-mesh/chaos-mesh-application.yaml"
           # DevEx plane (Beta scope, #1805): Backstage is a real Helm chart
-          # (see its own targetRevision: "1.10.0"), so it belongs in this
+          # (see its own targetRevision), so it belongs in this
           # ApplicationSet. postgresql and space-metrics are plain
           # Kustomize/path sources - this template forces a helm: block
           # onto every generated Application, which breaks path sources

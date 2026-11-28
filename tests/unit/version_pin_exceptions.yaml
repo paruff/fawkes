@@ -20,9 +20,6 @@
 
 # Known version-pin violations (ADR-040). Remove an entry when its issue fixes it;
 # the guard fails on a stale entry as well as on a new violation.
-- component: "chart:backstage"
-  versions: ["", "1.10.0", "2.3.0"]
-  issue: "#2375"
 - component: "chart:cert-manager"
   versions: ["v1.15.3", "v1.16.2"]
   issue: "#2381"
@@ -32,12 +29,6 @@
 - component: "chart:vault"
   versions: ["0.28.1", "0.29.1"]
   issue: "#2380"
-- component: "image-tag:platform/apps/backstage/backstage-application.yaml"
-  versions: ["latest"]
-  issue: "#2375"
-- component: "image-tag:platform/apps/backstage/values.yaml"
-  versions: ["latest"]
-  issue: "#2375"
 - component: "image:anomaly-detection"
   versions: ["latest"]
   issue: "#2393"

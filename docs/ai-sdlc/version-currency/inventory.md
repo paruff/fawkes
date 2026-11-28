@@ -15,7 +15,7 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 |---|---|---|---|---|---|
 | Argo CD chart | `scripts/dev-up.sh`; `infra/terraform/argocd/{variables.tf,README.md}`; `modules/argocd-helm/{variables.tf,README.md,terraform.tfvars.example}`; `platform/apps/README.md` | 10.20.0 (2026-11-25), app v3.6.3 | 10.20.0 (2026-11-25), app v3.6.3 | n/r | current (#2371, verified on k3s v1.35.0 2026-11-28). `infra/local-dev/deploy-local.sh` still installs from `stable`: #2394 |
 | Argo Rollouts | `platform/apps/argo-rollouts/` | 2.43.1 (2026-09-09) | 2.43.12 (2026-11-09) | n/r | behind #2388 |
-| Backstage | `platform/apps/backstage/`; `scripts/dev-up.sh` | 1.10.0 (2024-10-10), 2.3.0; image `latest` | 2.11.0 (2026-11-17) | n/r | behind #2375 |
+| Backstage | `platform/apps/backstage/`; `scripts/dev-up.sh`; `infra/local-dev/deploy-local.sh` | 2.11.0 (2026-11-17); image 1.55.2 | 2.11.0 (2026-11-17) | n/r | current (#2375, verified on AKS v1.36.5 2026-11-28). Image: 1.55.2 is the newest release tag on ghcr; upstream v1.57.4 publishes no image tag there. Most chart values in the manifest are still ignored (wrong nesting) |
 | cert-manager | `platform/apps/cert-manager/`; `platform/networking/cert-manager/` | v1.15.3 (2024-08-16), v1.16.2 | v1.21.3 (2026-10-23) | 1.21 supported | behind #2381 |
 | Chaos Mesh | `platform/apps/chaos-mesh/` | 2.8.4 (2026-08-18) | 2.8.8 (2026-11-06) | n/r | behind #2388 |
 | CloudNativePG | `platform/apps/postgresql/` | 0.22.1 (2024-10-17) | 0.29.2 (2026-11-17) | n/r | behind #2374 |
