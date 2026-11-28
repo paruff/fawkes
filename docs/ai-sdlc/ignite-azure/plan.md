@@ -12,6 +12,7 @@ deletes a cloud resource the operator did not ask it to.
 - Choose the Argo CD Terraform workspace from the target API server.
 - Require only deploy tools; never upgrade committed lock files.
 - On destroy, let the cluster delete remove the user pool, so no node drain runs.
+  Read the state list in full first: a piped `grep -q` fails under `pipefail`.
 
 ## Verification Strategy
 

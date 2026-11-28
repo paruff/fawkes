@@ -192,3 +192,19 @@ exit 0'
   assert_failure
   assert_output --partial "Storage Blob Data Contributor"
 }
+
+@test "destroy: finds the pool even when Terraform is still writing after the match" {
+  # grep -q on a pipe would exit early, SIGPIPE terraform and fail the pipeline
+  mock terraform 'echo "terraform $*" >> "${TEST_TEMP_DIR}/tf.log"
+if [[ "$*" == "state list" ]]; then
+  echo azurerm_kubernetes_cluster_node_pool.user
+  sleep 0.3
+  echo azurerm_virtual_network.aks_vnet
+fi'
+  mock az 'exit 0'
+  set -o pipefail
+  PROVIDER=azure run tf_destroy_dir "${TEST_TEMP_DIR}/tf"
+  assert_success
+  run grep 'state rm' "${TEST_TEMP_DIR}/tf.log"
+  assert_success
+}
