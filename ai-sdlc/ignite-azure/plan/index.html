@@ -5398,6 +5398,7 @@
 <p><code>ignite.sh</code> stops early on anything it cannot fix safely, and never imports or
 deletes a cloud resource the operator did not ask it to.</p>
 <ul>
+<li>Prove state write access (a read passes while a new role is still propagating).</li>
 <li>Check state data access, then resources that exist outside state, before apply.</li>
 <li>Choose the Argo CD Terraform workspace from the target API server.</li>
 <li>Require only deploy tools; never upgrade committed lock files.</li>
