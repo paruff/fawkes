@@ -18,8 +18,10 @@ guard exception and updates its inventory row.
 
 ## Verification Strategy
 
-For removing the Azure ingress-nginx variant (#2376): nothing applied it, so there
-is no cluster change; the version guard passes and no live document points at it.
+For PostgreSQL 17 to 18: before merge, restore a `pg_dumpall` backup into a
+throwaway CloudNativePG cluster, upgrade it in place and compare databases,
+owners, extensions and test rows. After merge, take a fresh backup first and
+repeat the checks on `db-shared-dev`.
 
 Every upgrade, before merge:
 
