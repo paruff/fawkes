@@ -8,6 +8,7 @@ established best-practice pattern.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from pytest_bdd import given, parsers, scenarios, then, when
@@ -107,14 +108,16 @@ def step_when_check_db():
 def step_then_db_exists(db: str):
     """Verify the Penpot DB credentials reference the database."""
     content = _bootstrap_secrets()
-    assert db in content, f"Database {db} not referenced in credentials"
+    assert re.search(rf"ensure_db_secret penpot-db-credentials \S+ {db}$", content, re.MULTILINE), (
+        f"No {db} database login"
+    )
 
 
 @then(parsers.parse('the database should have a user "{user}"'))
 def step_then_db_user(user: str):
     """Verify the Penpot DB user."""
     content = _bootstrap_secrets()
-    assert user in content, f"User {user} not referenced in credentials"
+    assert f"ensure_db_secret penpot-db-credentials {user} " in content, f"No login for user {user}"
 
 
 @then("the Penpot backend should be able to connect to the database")

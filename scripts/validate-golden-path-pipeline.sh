@@ -27,7 +27,7 @@ NC='\033[0m'
 
 NAMESPACE="${NAMESPACE:-fawkes}"
 IMAGE_REPO="${IMAGE_REPO:-paruff/python-fawkes-path}"
-PIPELINE_NAME="golden-path"
+PIPELINE_NAME="python-fawkes-path-pipeline"
 EXPECTED_TASKS=(fetch-source lint-and-test sonar-scan build-and-push scan-image gitops-promote)
 REPORT_FILE="reports/golden-path-pipeline-validation-$(date +%Y%m%d-%H%M%S).json"
 REPORT_DIR="reports"
