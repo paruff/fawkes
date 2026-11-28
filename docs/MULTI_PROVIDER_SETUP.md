@@ -40,8 +40,12 @@ params:
 # public repo/registry that needs no auth.
 workspaces:
   - name: source
-    persistentVolumeClaim:
-      claimName: golden-path-workspace
+    volumeClaimTemplate:
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 2Gi
   - name: dockerconfig
     secret:
       secretName: <registry-creds-secret-name>

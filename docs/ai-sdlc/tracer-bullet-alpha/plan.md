@@ -51,6 +51,9 @@ push to python-fawkes-path gives one green PipelineRun and a Running pod.
 paruff/fawkes#1858, webhook interceptors and Grafana rollout: the same two unit
 test files, then on AKS a signed non-main push logs no interceptor error.
 
+paruff/fawkes#1858, unused volume claim: the same unit test, then on AKS the
+`tekton` Application finishes its sync.
+
 ### Make commands
 
 Per [the suite's rule for `make` commands](https://github.com/paruff/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/spec.md#make-verification-commands). `make validate` runs the hooks and needs no cluster; `make validate-cluster` checks manifests in a running one. `make lint` is an alias of `make validate`.
