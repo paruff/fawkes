@@ -143,8 +143,12 @@ spec:
     serviceAccountName: golden-path-pipeline-sa
   workspaces:
     - name: source
-      persistentVolumeClaim:
-        claimName: golden-path-workspace
+      volumeClaimTemplate:
+        spec:
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 2Gi
     - name: dockerconfig
       secret:
         secretName: ghcr-push-creds

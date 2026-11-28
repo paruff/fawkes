@@ -41,21 +41,6 @@
 # is skipped (the task fails loudly rather than silently no-op'ing).
 # ============================================================================
 apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: golden-path-workspace
-  namespace: fawkes
-  labels:
-    app: tekton
-    component: cicd
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 2Gi
----
-apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: golden-path-pipeline-sa

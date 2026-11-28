@@ -63,3 +63,9 @@ def test_cluster_interceptors_point_at_the_install_namespace() -> None:
     assert yaml.safe_load(patch["patch"]) == [
         {"op": "replace", "path": "/spec/clientConfig/service/namespace", "value": "fawkes"}
     ]
+
+
+def test_no_standalone_volume_claim_can_hang_the_sync() -> None:
+    # Nothing consumed it, so it stayed Pending and Argo CD never finished syncing.
+    manifests = yaml.safe_load_all((TEKTON / "golden-path-pipeline.yaml").read_text())
+    assert "PersistentVolumeClaim" not in {d["kind"] for d in manifests if d}
