@@ -15,7 +15,6 @@ The NGINX Ingress Controller provides Layer 7 HTTP/HTTPS routing for Kubernetes 
 ## Files
 
 - `ingress-nginx-application.yaml` - ArgoCD Application manifest (local/generic)
-- `ingress-nginx-azure-application.yaml` - ArgoCD Application manifest for Azure AKS
 - `values.yaml` - Helm values for local development
 - `values-azure.yaml` - Helm values for Azure AKS
 - `test-ingress.yaml` - Test ingress resource with echo server
@@ -24,16 +23,10 @@ The NGINX Ingress Controller provides Layer 7 HTTP/HTTPS routing for Kubernetes 
 
 ### Via ArgoCD
 
-For local development:
+One manifest serves every cluster, including AKS:
 
 ```bash
 kubectl apply -f ingress-nginx-application.yaml
-```
-
-For Azure AKS:
-
-```bash
-kubectl apply -f ingress-nginx-azure-application.yaml
 ```
 
 ### Via Helm (for local testing)
@@ -129,15 +122,8 @@ For local development (Docker Desktop, Minikube, etc.):
 
 ### Azure AKS
 
-For Azure AKS environments, use `ingress-nginx-azure-application.yaml` which includes:
-
-- Azure Load Balancer annotations
-- Health probe configuration
-- High availability (2+ replicas with auto-scaling)
-- TLS redirect enabled
-- Prometheus metrics with ServiceMonitor
-- Performance tuning for Azure
-- Session affinity for better performance
+The Azure variant manifest was removed (#2376): ingress-nginx is retired and the
+platform applies only `ingress-nginx-application.yaml`.
 
 Azure-specific configuration options (in values-azure.yaml):
 

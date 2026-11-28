@@ -12,7 +12,7 @@ This is a quick reference guide for deploying nginx-ingress and cert-manager on 
 
 ```bash
 # Apply ArgoCD Application
-kubectl apply -f platform/apps/ingress-nginx/ingress-nginx-azure-application.yaml
+kubectl apply -f platform/apps/ingress-nginx/ingress-nginx-application.yaml
 
 # Wait for deployment
 kubectl wait --for=condition=available --timeout=300s \

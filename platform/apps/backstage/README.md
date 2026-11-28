@@ -1,5 +1,12 @@
 # Backstage - Developer Portal
 
+## Access
+
+Backstage has no public ingress while its image matches published advisories
+(#2375). Use `kubectl -n fawkes port-forward svc/backstage 7007:7007` and open
+<http://localhost:7007>. The `backstage.fawkes.idp` URLs below apply once the
+ingress is turned back on.
+
 ## Purpose
 
 Backstage is the central developer portal for the Fawkes platform, providing a unified interface for service catalog, software templates, documentation, and platform integrations.

@@ -54,3 +54,7 @@ For the priority-1 upgrades (#2372 to #2376), on AKS v1.36.5:
   policies admit, deny and mutate.
 - ingress-nginx (#2376): the running version does not change; check traffic
   through it. The Azure variant is rendered only.
+
+For taking Backstage off the load balancer (#2375): the chart renders no Ingress;
+after merge, the Ingress is gone from the cluster, the hostname no longer answers
+and port-forward still reaches a ready Backstage.
