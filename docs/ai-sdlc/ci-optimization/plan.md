@@ -11,10 +11,10 @@ Savings are estimates in runner minutes per 30 days, from the baseline.
 
 | # | Change | Saves | Risk |
 |--:|---|--:|---|
-| 1 | Run the Terraform steps only when `infra/**` or the workflow changes; always on main | ~600 | Low. The job and its check still run |
-| 2 | CodeQL default setup: drop `java-kotlin` and `ruby` (a repository setting) | ~650 | **Owner decides**: the sample Java app and one InSpec file stop being scanned |
+| 1 | On PRs, run the Terraform steps only when a `*.tf` file, `infra/**`, `.tflint.hcl` or the workflow changes; always on main | ~350 | Low. The job and its check still run |
+| 2 | CodeQL default setup: drop `java-kotlin` and `ruby` (a repository setting) | ~650 | **Owner decides**: the sample Java app, the `java-service` template skeleton (shipped to new services) and one InSpec file stop being scanned |
 | 3 | IDP E2E on PRs only when what it deploys changes; schedule daily, not every 6 h | ~650 | Medium. The path list must be complete; push to main stays unfiltered as the net |
-| 4 | Service tests: only changed services (all when `common` or the workflow changes); drop the per-service Ruff steps | ~180 | Low. Main runs all |
+| 4 | Service tests: only changed services (all when `common` or the workflow changes); drop the per-service Ruff steps | ~80 | Low. Main runs all |
 | 5 | Pin uFawkesPipe `v2.0.1` by SHA in four workflow calls and the hook `rev`; fix `AGENTS.md` and `docs/PR_STANDARD.md` | 0 | Low (see the mapping) |
 | 6 | Remove the DORA wrapper jobs around reusables that log for themselves | ~25 | Low |
 | 7 | Delete `reusable-policy.yml` | 0 | None found: no caller |
@@ -22,9 +22,9 @@ Savings are estimates in runner minutes per 30 days, from the baseline.
 | 9 | Make `smart-alerting-ci.yml` call the Python golden path | 0 | Low. The image gains `arm64` |
 | 10 | Delete `golden-path-acceptance-tests.yml` as part of #2439 | 0 | Do it with #2439, not before |
 
-Items 1 to 4 save about 2,100 of 5,389 minutes (39%). Median PR feedback is
+Items 1 to 4 save about 1,750 of 5,389 minutes (32%). Median PR feedback is
 set by the slowest check, now the security job, E2E, CodeQL and Code Quality
-at 2 to 5 minutes each; items 1 to 3 remove three of those from most PRs.
+at 2 to 5 minutes each; items 1 and 3 take the security job and E2E off most PRs; CodeQL (fewer languages) and Code Quality still run.
 
 Not planned: merging the two gitleaks and Trivy runs. Moving the uFawkesPipe
 scan onto every PR would cost more minutes than it saves until
@@ -36,7 +36,7 @@ call replace both.
 | Event | Runs |
 |---|---|
 | Pull request | Required checks, commit and size gates, and anything whose paths changed |
-| Push to main | Everything the PR could run, without the path filters of items 1, 3 and 4 |
+| Push to main | The PR checks without the path filters of items 1, 3 and 4. PR-only gates (artifact chain, commit lint, PR size, Main CI Gate) do not run |
 | Schedule | E2E daily; golden-path verification daily; CodeQL weekly; accessibility daily as now |
 
 ## Upstream

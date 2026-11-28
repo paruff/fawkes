@@ -22,11 +22,13 @@ reason. **Upstream** = local until the linked issue is done.
 
 | Workflow: job | Mark | Reason or issue |
 |---|---|---|
-| main-ci-guard: Main CI Gate | Reusable | `reusable-main-ci-guard` |
+| main-ci-guard: Main CI Gate | Reusable | `reusable-main-ci-guard`; passes `workflow-id` only |
 | main-ci-guard, platform-policy-ci: DORA job start, job finish | Remove | The called reusables log `job-start`/`job-finish` themselves |
-| code-quality: Security Scanning | Reusable | `reusable-security-scanning` |
-| golden path, smart-alerting: Security Scan | Reusable | `reusable-security-scanning` (image) |
-| code-quality: Security Scanning Status (Bandit) | Local | No reusable runs Bandit. Its three file-exists steps check nothing and can go |
+| code-quality: Security Scanning | Reusable | `reusable-security-scanning`; `scan-path: .`, `severity-threshold: LOW`, `fail-on-critical: false` |
+| golden path, smart-alerting: Security Scan | Reusable | `reusable-security-scanning`; `scan-type: vulnerabilities` with `image-ref` and its own SARIF category |
+| anomaly-detection-ci, ai-code-review-ci, nps-ci: golden-path | Upstream | [#326](https://github.com/paruff/uFawkesPipe/issues/326); each only calls the local golden path |
+| golden path, smart-alerting: SBOM, Sign & Attest | Upstream | [#326](https://github.com/paruff/uFawkesPipe/issues/326) |
+| code-quality: Security Scanning Status (Bandit) | Local | No reusable runs Bandit. Its three other steps only check that the security workflow, the pre-commit config and its gitleaks hook exist; they stay |
 | security-and-terraform: Trivy, gitleaks | Upstream | [#323](https://github.com/paruff/uFawkesPipe/issues/323): misconfig and skip-dirs |
 | security-and-terraform: Terraform, TFLint | Upstream | [#324](https://github.com/paruff/uFawkesPipe/issues/324) |
 | terraform-tests: all jobs | Local | Terratest of Fawkes modules |

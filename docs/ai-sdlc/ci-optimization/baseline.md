@@ -9,16 +9,20 @@ For #2397. Measured on 2026-11-28 from every run created 2026-10-29 to
 |---|--:|
 | Workflow files | 29 |
 | Runner minutes, all runs (30 days) | 5,389 |
-| PR pushes measured | 236 |
-| Median time from push to the last check finishing | 3.6 min |
-| 90th percentile | 5.7 min |
-| Median job names per PR push | 17 |
+| PR pushes where CI ran | 152 |
+| Median time from push to the last check finishing | 3.9 min |
+| 90th percentile | 6.8 min |
+| Median job names per PR push | 22 |
 
 - **Runner minutes** are job durations added up, without GitHub's rounding up
   to whole minutes. The repository is public, so they cost nothing.
 - **Median min** is first job start to last job end in a run.
 - **Failed** is the share of finished runs that did not succeed. Cancelled and
   skipped runs are left out.
+- **Runs** leaves out skipped runs and runs held as `action_required`, which
+  start no job. 84 PR pushes had only held runs and CodeQL, and are not in the
+  PR figures. `opencode` had 150 runs, all skipped.
+- Reusable workflows have no runs of their own: their time is in the caller.
 - **Required checks** (ruleset `main-protection`): `Pre-commit · Base` and
   `🔗 Artifact Chain`. No other check blocks a merge by rule.
 - Dependabot, Pages and Copilot runs (about 120 min) are in the total but have
@@ -95,8 +99,9 @@ Matched by what runs, not by name.
   PR. 10 of the 105 commits to main in the period touched Terraform.
 - IDP E2E runs on every PR. 18 of the 105 commits touched what it deploys. Its
   scheduled "full E2E" step is a placeholder that does nothing.
-- CodeQL's `java-kotlin` and `ruby` analyses took 649 min, to scan 10 sample
-  Java files and 1 InSpec Ruby file.
+- CodeQL's `java-kotlin` and `ruby` analyses took 649 min, to scan 10 Java files (5 in
+  the sample app, 5 in `templates/java-service/skeleton`) and 1 InSpec Ruby
+  file.
 - paruff/java-fawkes-path calls `reusable-security-scanning.yml@main` from this
   repo, which no longer exists here.
 - `docs/security-plane/` tells adopters to call `security-plane-adoption.yml`
