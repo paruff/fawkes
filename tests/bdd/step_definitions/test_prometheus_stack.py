@@ -322,62 +322,17 @@ def pvc_size(size: str, context: dict):
 # Grafana ingress scenario steps
 
 
-@given("Grafana is deployed with ingress enabled")
-def grafana_ingress_enabled():
-    """Verify Grafana is deployed."""
-    try:
-        _kubectl_json(["-n", "monitoring", "get", "deployment", "prometheus-stack-grafana", "-o", "json"])
-    except RuntimeError:
-        pytest.skip("Grafana not deployed")
-
-
 @when(parsers.cfparse('I check the ingress configuration in namespace "{namespace}"'))
 def check_ingress(namespace: str, context: dict):
     """Get ingresses in the namespace."""
-    try:
-        ingresses = _kubectl_json(["-n", namespace, "get", "ingress", "-o", "json"])
-        context["ingresses"] = ingresses.get("items", [])
-    except RuntimeError:
-        context["ingresses"] = []
+    context["ingresses"] = _kubectl_json(["-n", namespace, "get", "ingress", "-o", "json"]).get("items", [])
 
 
-@then(parsers.cfparse('an ingress should exist for "{service}"'))
-def ingress_exists(service: str, context: dict):
-    """Verify ingress exists for the service."""
-    ingresses = context.get("ingresses", [])
-    matching_ingresses = [
-        ing for ing in ingresses if service.lower() in ing.get("metadata", {}).get("name", "").lower()
-    ]
-    assert len(matching_ingresses) > 0, f"No ingress found for service: {service}"
-    context["current_ingress"] = matching_ingresses[0]
-
-
-@then(parsers.cfparse('the ingress should have host "{host}"'))
-def ingress_has_host(host: str, context: dict):
-    """Verify ingress has the specified host."""
-    ingress = context.get("current_ingress")
-    assert ingress is not None, "No ingress to check"
-
-    rules = ingress.get("spec", {}).get("rules", [])
-    hosts = [rule.get("host") for rule in rules]
-    assert host in hosts, f"Host {host} not found in ingress (found: {hosts})"
-
-
-@then(parsers.cfparse('the ingress should use ingressClassName "{class_name}"'))
-def ingress_uses_class(class_name: str, context: dict):
-    """Verify ingress uses the specified class."""
-    ingress = context.get("current_ingress")
-    assert ingress is not None, "No ingress to check"
-
-    ing_class = ingress.get("spec", {}).get("ingressClassName")
-    assert ing_class == class_name, f"Ingress class is {ing_class}, not {class_name}"
-
-
-@then(parsers.cfparse('the Grafana UI should be accessible at "{url}"'))
-def grafana_ui_accessible(url: str):
-    """Verify Grafana UI is accessible."""
-    # In a real scenario, we'd make an HTTP request
-    # For testing, we'll just verify the ingress configuration
+@then(parsers.cfparse('no ingress should exist for "{service}"'))
+def no_ingress_exists(service: str, context: dict):
+    """The service has no ingress: it is reached with kubectl port-forward."""
+    names = [ing.get("metadata", {}).get("name", "") for ing in context["ingresses"]]
+    assert not [n for n in names if service in n], f"{service} is exposed by an ingress: {names}"
 
 
 # Grafana authentication scenario steps
@@ -475,21 +430,6 @@ def dashboards_exist(datatable, context: dict):
 
 
 # Alertmanager scenario steps
-
-
-@given("Alertmanager is deployed with ingress enabled")
-def alertmanager_ingress_enabled():
-    """Verify Alertmanager is deployed."""
-    try:
-        _kubectl_json(["-n", "monitoring", "get", "statefulset", "alertmanager-prometheus-alertmanager", "-o", "json"])
-    except RuntimeError:
-        pytest.skip("Alertmanager not deployed")
-
-
-@then(parsers.cfparse('the Alertmanager UI should be accessible at "{url}"'))
-def alertmanager_ui_accessible(url: str):
-    """Verify Alertmanager UI is accessible."""
-    # In a real scenario, we'd make an HTTP request
 
 
 @given(parsers.cfparse('Alertmanager is deployed in namespace "{namespace}"'))

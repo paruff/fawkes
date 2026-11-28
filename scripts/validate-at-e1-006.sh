@@ -22,9 +22,10 @@ RELEASE_NAME="${RELEASE_NAME:-prometheus-stack}"
 VERBOSE=false
 REPORT_FILE="reports/at-e1-006-validation-$(date +%Y%m%d-%H%M%S).json"
 REPORT_DIR="reports"
-PROMETHEUS_URL="http://prometheus.127.0.0.1.nip.io"
-GRAFANA_URL="http://grafana.127.0.0.1.nip.io"
-ALERTMANAGER_URL="http://alertmanager.127.0.0.1.nip.io"
+# None has an ingress: port-forward first (platform/apps/prometheus/README.md)
+PROMETHEUS_URL="http://localhost:9090"
+GRAFANA_URL="http://localhost:3000"
+ALERTMANAGER_URL="http://localhost:9093"
 
 # Test results
 TOTAL_TESTS=0
@@ -290,36 +291,28 @@ validate_prometheus_storage() {
 }
 
 validate_grafana_ingress() {
-  log_info "Validating Grafana ingress..."
+  log_info "Validating Grafana has no ingress..."
 
-  if kubectl get ingress -n "$NAMESPACE" --no-headers 2> /dev/null | grep -q "grafana"; then
-    local ingress_name=$(kubectl get ingress -n "$NAMESPACE" --no-headers 2> /dev/null | grep "grafana" | awk '{print $1}' | head -1)
-    local host=$(kubectl get ingress "$ingress_name" -n "$NAMESPACE" -o jsonpath='{.spec.rules[0].host}')
-
-    if [ -n "$host" ]; then
-      record_test "grafana_ingress" "PASS" "Grafana ingress configured with host: $host"
-    else
-      record_test "grafana_ingress" "FAIL" "Grafana ingress exists but has no host configured"
-    fi
+  local ingresses
+  if ! ingresses=$(kubectl get ingress -n "$NAMESPACE" --no-headers 2>&1); then
+    record_test "grafana_ingress" "FAIL" "Could not list ingresses: $ingresses"
+  elif echo "$ingresses" | grep -q "grafana"; then
+    record_test "grafana_ingress" "FAIL" "Grafana is exposed by an ingress"
   else
-    record_test "grafana_ingress" "FAIL" "Grafana ingress not found"
+    record_test "grafana_ingress" "PASS" "Grafana is not exposed"
   fi
 }
 
 validate_prometheus_ingress() {
-  log_info "Validating Prometheus ingress..."
+  log_info "Validating Prometheus has no ingress..."
 
-  if kubectl get ingress -n "$NAMESPACE" --no-headers 2> /dev/null | grep -q "prometheus"; then
-    local ingress_name=$(kubectl get ingress -n "$NAMESPACE" --no-headers 2> /dev/null | grep "prometheus" | awk '{print $1}' | head -1)
-    local host=$(kubectl get ingress "$ingress_name" -n "$NAMESPACE" -o jsonpath='{.spec.rules[0].host}')
-
-    if [ -n "$host" ]; then
-      record_test "prometheus_ingress" "PASS" "Prometheus ingress configured with host: $host"
-    else
-      record_test "prometheus_ingress" "FAIL" "Prometheus ingress exists but has no host configured"
-    fi
+  local ingresses
+  if ! ingresses=$(kubectl get ingress -n "$NAMESPACE" --no-headers 2>&1); then
+    record_test "prometheus_ingress" "FAIL" "Could not list ingresses: $ingresses"
+  elif echo "$ingresses" | grep -q "prometheus"; then
+    record_test "prometheus_ingress" "FAIL" "Prometheus is exposed by an ingress"
   else
-    record_test "prometheus_ingress" "FAIL" "Prometheus ingress not found"
+    record_test "prometheus_ingress" "PASS" "Prometheus is not exposed"
   fi
 }
 
