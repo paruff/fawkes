@@ -106,6 +106,8 @@ Matched by what runs, not by name.
   repo, which no longer exists here.
 - `docs/security-plane/` tells adopters to call `security-plane-adoption.yml`
   with `uses:`. It has no `workflow_call` trigger, so that cannot work.
+- The golden path asks for `linux/arm64` but sets up no QEMU, and the runner's
+  builder lists no `arm64`.
 - The `anomaly-detection` and `ai-code-review` images have not built since
   2026-11-14 at the latest: `addgroup --gid 65534` fails in `Build & Push`.
   Nothing has run those pipelines on main since.

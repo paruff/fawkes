@@ -12,19 +12,19 @@ Savings are estimates in runner minutes per 30 days, from the baseline.
 | # | Change | Saves | Risk |
 |--:|---|--:|---|
 | 1 | On PRs, run the Terraform steps only when a `*.tf` file, `infra/**`, `.tflint.hcl` or the workflow changes; always on main | ~350 | Low. The job and its check still run |
-| 2 | CodeQL default setup: drop `java-kotlin` and `ruby` (a repository setting) | ~650 | **Owner decides**: the sample Java app, the `java-service` template skeleton (shipped to new services) and one InSpec file stop being scanned |
+| 2 | ~~CodeQL: drop `java-kotlin` and `ruby`~~ **Not doing** (maintainer, 2026-11-28): the `java-service` template skeleton ships to new services, and the minutes are free and parallel | 0 | – |
 | 3 | IDP E2E on PRs only when what it deploys changes; schedule daily, not every 6 h | ~650 | Medium. The path list must be complete; push to main stays unfiltered as the net |
 | 4 | Service tests: only changed services (all when `common` or the workflow changes); drop the per-service Ruff steps | ~80 | Low. Main runs all |
 | 5 | Pin uFawkesPipe `v2.0.1` by SHA in four workflow calls and the hook `rev`; fix `AGENTS.md` and `docs/PR_STANDARD.md` | 0 | Low (see the mapping) |
 | 6 | Remove the DORA wrapper jobs around reusables that log for themselves | ~25 | Low |
 | 7 | Delete `reusable-policy.yml` | 0 | None found: no caller |
-| 8 | Delete `security-plane-adoption.yml` and correct `docs/security-plane/` | 0 | **Owner decides**: manual only, no runs in the period, cannot be called as documented |
-| 9 | Make `smart-alerting-ci.yml` call the Python golden path | 0 | Low. The image gains `arm64` |
+| 8 | Delete `security-plane-adoption.yml` and correct `docs/security-plane/` | 0 | Approved. Three service templates and `docs/security-plane/` point at it and need a replacement |
+| 9 | Make `smart-alerting-ci.yml` call the Python golden path | 0 | Low. Needs a `platforms` input: the golden path builds `arm64` with no QEMU step |
 | 10 | Delete `golden-path-acceptance-tests.yml` as part of #2439 | 0 | Do it with #2439, not before |
 
-Items 1 to 4 save about 1,750 of 5,389 minutes (32%). Median PR feedback is
+Items 1, 3 and 4 save about 1,100 of 5,389 minutes (20%). Median PR feedback is
 set by the slowest check, now the security job, E2E, CodeQL and Code Quality
-at 2 to 5 minutes each; items 1 and 3 take the security job and E2E off most PRs; CodeQL (fewer languages) and Code Quality still run.
+at 2 to 5 minutes each; items 1 and 3 take the security job and E2E off most PRs; CodeQL and Code Quality still run.
 
 Not planned: merging the two gitleaks and Trivy runs. Moving the uFawkesPipe
 scan onto every PR would cost more minutes than it saves until
@@ -61,10 +61,8 @@ One small PR per item.
   that shows no caller.
 - **Item 6:** link a run whose log still shows `job-start` and `job-finish`
   from the called reusable.
-- **Item 2:** after the setting changes, link a CodeQL run on a PR with only
-  the remaining languages, all green.
-- **Item 9:** a PR run passes Test, and the first push to main builds both
-  architectures, scans and signs.
+
+- **Item 9:** a PR run passes Test, and the first push to main builds `amd64`, scans and signs.
 - **Item 10:** link a nightly verification run that runs all four scripts
   against a cluster.
 - **Item 5:** the PR's own runs call the new SHA; Main CI Gate and the security
