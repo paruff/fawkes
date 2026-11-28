@@ -2,6 +2,8 @@
 
 A/B testing framework with statistical analysis, variant assignment, and results dashboards.
 
+> **Since #1797:** database credential files are no longer committed. `scripts/bootstrap-secrets.sh` generates them per cluster; any credential-file step below is obsolete.
+
 ## Overview
 
 The Experimentation Service provides a complete A/B testing platform that integrates with:

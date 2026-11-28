@@ -27,8 +27,6 @@ labels:
 namespace: fawkes
 resources:
 - db-shared-dev-cluster.yaml
-- db-shared-dev-credentials.yaml
-- db-space-metrics-credentials.yaml
 # cloudnativepg-operator-application.yaml and the secrets/*-sealed.yaml
 # resources below were removed from this bundle 2026-09-17 - see
 # EXECUTION_QUEUE.md for the live-verified bootstrap-ordering bug this

@@ -95,37 +95,9 @@ This guide walks through configuring GitHub OAuth authentication for Backstage, 
 
 Update the Kubernetes secret with your GitHub OAuth credentials:
 
-### Method 1: Update secrets.yaml and Apply
+### Create the Secret with kubectl
 
-```bash
-# Edit the secrets file
-cd /path/to/fawkes  # Navigate to your Fawkes repository root
-vim platform/apps/backstage/secrets.yaml
-```
-
-Update the OAuth credentials section:
-
-```yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: backstage-oauth-credentials
-  namespace: fawkes
-type: Opaque
-stringData:
-  github-client-id: "YOUR_CLIENT_ID_HERE"
-  github-client-secret: "YOUR_CLIENT_SECRET_HERE"
-```
-
-Apply the updated secret:
-
-```bash
-kubectl apply -f platform/apps/backstage/secrets.yaml
-```
-
-### Method 2: Direct kubectl Secret Creation (More Secure)
-
-This method doesn't store secrets in Git:
+The values are never stored in Git:
 
 ```bash
 # Create the secret directly
