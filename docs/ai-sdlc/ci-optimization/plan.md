@@ -63,7 +63,7 @@ One small PR per item.
 - **Item 6:** link a run whose log still shows `job-start` and `job-finish`
   from the called workflow.
 
-- **Item 9:** a PR run passes Test, and the first push to main builds `amd64`, scans and signs.
+- **Item 9:** the caller's paths do not include workflow files, so a throwaway PR that touches the service shows Test passing, and the next service change on main shows it building `amd64`, scanning and signing.
 - **Item 10:** link a nightly verification run that runs all four scripts
   against a cluster.
 - **Item 5:** the PR's own runs call the new SHA; Main CI Gate and the security

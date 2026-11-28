@@ -6,12 +6,12 @@ For #2397. Checked against uFawkesPipe `v2.0.1` (`93650e69`). Fawkes pins
 
 ## Moving the pin from v1.16.0-beta.1 to v2.0.1
 
-Only two reusables are called. Neither change breaks a current Fawkes caller.
+Only two reusables are called. One caller needs a changed input.
 
 | Reusable | What changed | Effect on Fawkes |
 |---|---|---|
 | `reusable-main-ci-guard` | New `judge-head` and `fallback-check-name` inputs, off by default; asks for `checks: read` | None: the caller already grants `checks: write` |
-| `reusable-security-scanning` | Trivy 0.74.0 to 0.76.2, installed directly; TruffleHog and SARIF upload updated | The filesystem scan no longer honours `fail-on-critical` ([uFawkesPipe#322](https://github.com/paruff/uFawkesPipe/issues/322)). `code-quality` passes `false`, so no change today. The golden path scans images, which still honour it |
+| `reusable-security-scanning` | Trivy 0.74.0 to 0.76.2, installed directly; TruffleHog and SARIF upload updated | The filesystem scan now treats `severity-threshold` as an exact list, even for SARIF, so `code-quality` must name every severity instead of `LOW`. It also ignores `fail-on-critical` ([uFawkesPipe#322](https://github.com/paruff/uFawkesPipe/issues/322)); `code-quality` passes `false`. The filesystem scan no longer runs Trivy's secret scanner (gitleaks and TruffleHog still run). Image scans are unchanged |
 
 The `.pre-commit-config.yaml` hook `rev` moves in the same change.
 
