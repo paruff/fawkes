@@ -69,12 +69,10 @@ Before deploying Backstage, you need to set up GitHub OAuth for authentication:
 2. **Update Kubernetes Secrets**:
 
    ```bash
-   # Edit secrets file
-   vim platform/apps/backstage/secrets.yaml
-
-   # Update github-client-id and github-client-secret
-   # Then apply:
-   kubectl apply -f platform/apps/backstage/secrets.yaml
+   # Never commit these values
+   kubectl create secret generic backstage-oauth-credentials -n fawkes \
+     --from-literal=github-client-id="YOUR_CLIENT_ID" \
+     --from-literal=github-client-secret="YOUR_CLIENT_SECRET"
    ```
 
 3. **Deploy Backstage**:

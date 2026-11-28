@@ -101,11 +101,19 @@ kubectl create secret generic alertmanager-slack-webhook \
 
 ## Accessing the Services
 
-| Service      | URL                                  | Default Credentials |
-| ------------ | ------------------------------------ | ------------------- |
-| Prometheus   | http://prometheus.127.0.0.1.nip.io   | N/A                 |
-| Grafana      | http://grafana.127.0.0.1.nip.io      | admin / fawkesidp   |
-| Alertmanager | http://alertmanager.127.0.0.1.nip.io | N/A                 |
+None of these has an Ingress: forward a port to your machine.
+
+```bash
+kubectl -n monitoring port-forward svc/prometheus-prometheus 9090:9090      # http://localhost:9090
+kubectl -n monitoring port-forward svc/prometheus-stack-grafana 3000:80     # http://localhost:3000
+kubectl -n monitoring port-forward svc/prometheus-alertmanager 9093:9093    # http://localhost:9093
+```
+
+Grafana's user is `admin`. `scripts/bootstrap-secrets.sh` generates the password on each cluster; read it with:
+
+```bash
+kubectl -n monitoring get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d
+```
 
 ## Application Instrumentation
 

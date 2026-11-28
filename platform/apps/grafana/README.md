@@ -27,7 +27,7 @@ http://grafana.127.0.0.1.nip.io
 Default credentials:
 
 - Username: `admin`
-- Password: `fawkesidp`
+- Password: generated per cluster, see [Accessing the Services](../prometheus/README.md#accessing-the-services)
 
 ## Data Sources
 
@@ -180,7 +180,7 @@ Dashboards → Import → Upload JSON file
 curl -X POST http://grafana.127.0.0.1.nip.io/api/dashboards/db \
   -H "Content-Type: application/json" \
   -d @dashboard.json \
-  --user admin:fawkesidp
+  --user "admin:${GRAFANA_ADMIN_PASSWORD}"
 ```
 
 ## Alerting

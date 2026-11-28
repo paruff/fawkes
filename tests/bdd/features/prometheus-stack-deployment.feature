@@ -57,14 +57,10 @@ Feature: kube-prometheus-stack Deployment
     And the PVC should be Bound
     And the PVC size should be at least 20Gi
 
-  @grafana @ui @accessibility
-  Scenario: Grafana UI accessible via ingress
-    Given Grafana is deployed with ingress enabled
+  @grafana @ui
+  Scenario: Grafana is not exposed outside the cluster
     When I check the ingress configuration in namespace "monitoring"
-    Then an ingress should exist for "prometheus-stack-grafana"
-    And the ingress should have host "grafana.127.0.0.1.nip.io"
-    And the ingress should use ingressClassName "nginx"
-    And the Grafana UI should be accessible at "http://grafana.127.0.0.1.nip.io"
+    Then no ingress should exist for "grafana"
 
   @grafana @authentication
   Scenario: Grafana admin login
@@ -92,12 +88,9 @@ Feature: kube-prometheus-stack Deployment
       | Node Exporter / Nodes                    |
 
   @alertmanager @ui
-  Scenario: Alertmanager UI accessible via ingress
-    Given Alertmanager is deployed with ingress enabled
+  Scenario: Alertmanager is not exposed outside the cluster
     When I check the ingress configuration in namespace "monitoring"
-    Then an ingress should exist for "alertmanager"
-    And the ingress should have host "alertmanager.127.0.0.1.nip.io"
-    And the Alertmanager UI should be accessible at "http://alertmanager.127.0.0.1.nip.io"
+    Then no ingress should exist for "alertmanager"
 
   @alertmanager @config
   Scenario: Alertmanager configuration is valid

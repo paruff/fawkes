@@ -15,6 +15,12 @@ from pytest_bdd import given, parsers, scenarios, then, when
 scenarios("../features/datahub-deployment.feature")
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def _bootstrap_secrets() -> str:
+    return (_REPO_ROOT / "scripts" / "bootstrap-secrets.sh").read_text()
+
+
 _DATAHUB = _REPO_ROOT / "extensions" / "data-platform" / "datahub"
 
 
@@ -63,7 +69,7 @@ def step_given_kubectl_configured():
 @given("the DataHub PostgreSQL database cluster is deployed")
 def step_given_datahub_db():
     """Verify the DataHub DB credentials exist."""
-    assert (_REPO_ROOT / "platform" / "apps" / "postgresql" / "db-datahub-credentials.yaml").exists()
+    assert "db-datahub-credentials" in _bootstrap_secrets()
 
 
 @given("OpenSearch is deployed and accessible")
@@ -140,10 +146,7 @@ def step_when_metadata_ingested():
 @then("the metadata must be stored in the PostgreSQL database")
 def step_then_metadata_postgres():
     """Verify PostgreSQL is the metadata store."""
-    assert (
-        "postgres"
-        in (_REPO_ROOT / "platform" / "apps" / "postgresql" / "db-datahub-credentials.yaml").read_text().lower()
-    )
+    assert "ensure_db_secret db-datahub-credentials datahub_user datahub" in _bootstrap_secrets()
 
 
 @then("the metadata must be retrievable via the API")

@@ -16,6 +16,10 @@ scenarios("../features/feature-flags-unleash.feature")
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
+def _bootstrap_secrets() -> str:
+    return (_REPO_ROOT / "scripts" / "bootstrap-secrets.sh").read_text()
+
+
 def _read(relative_path: str) -> str:
     """Read a repository file."""
     path = _REPO_ROOT / relative_path
@@ -46,7 +50,7 @@ def step_given_platform_deployed():
 def step_given_db_cluster(cluster: str):
     """Verify the Unleash database cluster credentials exist."""
     if "unleash" in cluster:
-        assert (_REPO_ROOT / "platform" / "apps" / "postgresql" / "db-unleash-credentials.yaml").exists()
+        assert "db-unleash-credentials" in _bootstrap_secrets()
     else:
         assert (_REPO_ROOT / "platform" / "apps" / "postgresql").exists()
 
@@ -92,14 +96,14 @@ def step_then_pods_ready():
 @when("I check Unleash database connectivity")
 def step_when_check_db_connectivity():
     """Verify the Unleash DB credentials exist."""
-    assert (_REPO_ROOT / "platform" / "apps" / "postgresql" / "db-unleash-credentials.yaml").exists()
+    assert "db-unleash-credentials" in _bootstrap_secrets()
 
 
 @then(parsers.parse('Unleash should be connected to PostgreSQL cluster "{cluster}"'))
 def step_then_db_connected(cluster: str):
     """Verify the Unleash DB is provisioned."""
     assert "unleash" in cluster
-    assert (_REPO_ROOT / "platform" / "apps" / "postgresql" / "db-unleash-credentials.yaml").exists()
+    assert "db-unleash-credentials" in _bootstrap_secrets()
 
 
 @then("the database should contain Unleash schema tables")

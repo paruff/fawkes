@@ -8,6 +8,7 @@ established best-practice pattern.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from pytest_bdd import given, parsers, scenarios, then, when
@@ -15,6 +16,12 @@ from pytest_bdd import given, parsers, scenarios, then, when
 scenarios("../features/penpot-integration.feature")
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def _bootstrap_secrets() -> str:
+    return (_REPO_ROOT / "scripts" / "bootstrap-secrets.sh").read_text()
+
+
 _PENPOT = _REPO_ROOT / "platform" / "apps-deferred" / "penpot"
 
 
@@ -94,21 +101,23 @@ def step_given_postgres():
 @when("I check for the Penpot database")
 def step_when_check_db():
     """Verify the Penpot DB credentials exist."""
-    assert (_REPO_ROOT / "platform" / "apps" / "postgresql" / "db-penpot-credentials.yaml").exists()
+    assert "penpot-db-credentials" in _bootstrap_secrets()
 
 
 @then(parsers.parse('a database named "{db}" should exist'))
 def step_then_db_exists(db: str):
     """Verify the Penpot DB credentials reference the database."""
-    content = (_REPO_ROOT / "platform" / "apps" / "postgresql" / "db-penpot-credentials.yaml").read_text()
-    assert db in content, f"Database {db} not referenced in credentials"
+    content = _bootstrap_secrets()
+    assert re.search(rf"ensure_db_secret penpot-db-credentials \S+ {db}$", content, re.MULTILINE), (
+        f"No {db} database login"
+    )
 
 
 @then(parsers.parse('the database should have a user "{user}"'))
 def step_then_db_user(user: str):
     """Verify the Penpot DB user."""
-    content = (_REPO_ROOT / "platform" / "apps" / "postgresql" / "db-penpot-credentials.yaml").read_text()
-    assert user in content, f"User {user} not referenced in credentials"
+    content = _bootstrap_secrets()
+    assert f"ensure_db_secret penpot-db-credentials {user} " in content, f"No login for user {user}"
 
 
 @then("the Penpot backend should be able to connect to the database")

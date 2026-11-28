@@ -14,15 +14,12 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CONFIG = REPO_ROOT / ".gitleaks.toml"
-# Hold committed local-dev defaults that are excused by value until #1797.
-DEV_DEFAULT_FILES = [
-    "platform/apps/postgresql/db-sonarqube-credentials.yaml",
-    "platform/apps/tekton/eventlistener-github-skeleton.yaml",
+# Deleted dev defaults are still in git history, which CI scans in full.
+HISTORY_ONLY_FILES = [
+    "platform/apps/devlake/devlake-application.yaml",  # removed in #2312
+    "platform/apps/postgresql/db-sonarqube-credentials.yaml",  # removed in #1797
+    "platform/apps/tekton/eventlistener-github-skeleton.yaml",  # value removed in #1797
 ]
-
-
-# Deleted files whose dev defaults are still in git history, which CI scans in full.
-HISTORY_ONLY_FILES = ["platform/apps/devlake/devlake-application.yaml"]  # removed in #2312
 
 
 @pytest.mark.parametrize("path", HISTORY_ONLY_FILES)
@@ -89,7 +86,7 @@ def test_planted_token_is_found(tmp_path: Path, path: str) -> None:
             "curl " + '-u "admin:admin{}" https://example.com',
         ),
         # Excusing the dev defaults must not excuse anything else in those files.
-        *[(path, 'password: "{}"') for path in DEV_DEFAULT_FILES],
+        *[(path, 'password: "{}"') for path in HISTORY_ONLY_FILES],
     ],
 )
 def test_allowlists_do_not_hide_real_values(tmp_path: Path, path: str, template: str) -> None:
@@ -98,11 +95,3 @@ def test_allowlists_do_not_hide_real_values(tmp_path: Path, path: str, template:
     result = scan(tmp_path, path, template.format(value))
 
     assert result.returncode == 1, result.stderr
-
-
-@needs_gitleaks
-@pytest.mark.parametrize("path", DEV_DEFAULT_FILES)
-def test_known_dev_defaults_are_excused(tmp_path: Path, path: str) -> None:
-    result = scan(tmp_path, path, (REPO_ROOT / path).read_text())
-
-    assert result.returncode == 0, result.stderr

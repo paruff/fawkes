@@ -141,6 +141,11 @@ main() {
     echo "[DRY-RUN] Skipping cluster validation"
   fi
 
+  # Generated credentials must exist before ArgoCD syncs the apps that read them
+  if [[ $DRY_RUN -eq 0 ]]; then
+    run_step "bootstrap_secrets" "${ROOT_DIR}/scripts/bootstrap-secrets.sh"
+  fi
+
   # Deploy ArgoCD
   run_step "maybe_cleanup_argocd_cluster_resources" maybe_cleanup_argocd_cluster_resources
   run_step "deploy_argocd" deploy_argocd
