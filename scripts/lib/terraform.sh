@@ -28,22 +28,12 @@ tf_apply_dir() {
     echo "✅ Using Azure subscription: ${ARM_SUBSCRIPTION_ID}"
   fi
 
-  terraform init -upgrade -input=false 2>&1 | tee terraform.log
-
-  # Attempt to import existing AKS user node pool into state to avoid conflicts
-  if command -v az > /dev/null 2>&1 && [[ "${PROVIDER}" == "azure" ]]; then
-    local rg="${TF_VAR_resource_group_name:-fawkes-rg}"
-    local cluster="${TF_VAR_cluster_name:-fawkes-dev}"
-    local pool_name="user"
-    if az aks nodepool show -g "$rg" --cluster-name "$cluster" -n "$pool_name" > /dev/null 2>&1; then
-      echo "🔗 Importing existing AKS node pool '$pool_name' into Terraform state"
-      terraform import -input=false azurerm_kubernetes_cluster_node_pool.user \
-        "/subscriptions/${ARM_SUBSCRIPTION_ID}/resourceGroups/${rg}/providers/Microsoft.ContainerService/managedClusters/${cluster}/agentPools/${pool_name}" \
-        2>&1 | tee -a terraform.log || true
-    fi
-  fi
+  terraform init -lockfile=readonly -input=false 2>&1 | tee terraform.log
 
   terraform plan -input=false -out=plan.tfplan 2>&1 | tee -a terraform.log
+  if [[ "${PROVIDER:-}" == "azure" ]]; then
+    azure_check_leftovers plan.tfplan
+  fi
 
   local rc=0
   if [[ ${DRY_RUN:-0} -eq 1 ]]; then
@@ -70,11 +60,18 @@ tf_destroy_dir() {
     export ARM_SUBSCRIPTION_ID="${ARM_SUBSCRIPTION_ID:-$(az account show --query id -o tsv 2> /dev/null || true)}"
     export ARM_TENANT_ID="${ARM_TENANT_ID:-$(az account show --query tenantId -o tsv 2> /dev/null || true)}"
   fi
-  terraform init -upgrade -input=false 2>&1 | tee terraform.log
+  terraform init -lockfile=readonly -input=false 2>&1 | tee terraform.log
   local rc=0
   if [[ ${DRY_RUN:-0} -eq 1 ]]; then
     echo "[DRY-RUN] Skipping terraform destroy in $dir"
   else
+    # Deleting the node pool on its own drains it, and a PodDisruptionBudget (the
+    # single-instance Postgres) blocks that. Deleting the cluster removes it without a drain.
+    local pool="azurerm_kubernetes_cluster_node_pool.user"
+    if [[ "${PROVIDER:-}" == "azure" ]] && terraform state list | grep -qx "$pool"; then
+      echo "ℹ️  The user node pool is deleted with the cluster; removing it from state first"
+      terraform state rm "$pool" 2>&1 | tee -a terraform.log
+    fi
     terraform destroy -auto-approve -input=false 2>&1 | tee -a terraform.log
     rc=${PIPESTATUS[0]}
   fi

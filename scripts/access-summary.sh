@@ -264,15 +264,21 @@ show_azure_info() {
 
   print_service_header "☁️  Azure AKS Information"
 
-  local rg="${TF_VAR_resource_group_name:-fawkes-rg}"
-  local cluster="${TF_VAR_cluster_name:-fawkes-dev}"
+  local rg cluster sub tf_dir
+  tf_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../infra/azure" && pwd)"
+  if ! rg=$(terraform -chdir="$tf_dir" output -raw resource_group_name) \
+    || ! cluster=$(terraform -chdir="$tf_dir" output -raw cluster_name); then
+    echo "   Cluster names unavailable: no Terraform outputs in infra/azure."
+    return 0
+  fi
+  sub="${ARM_SUBSCRIPTION_ID:-$(az account show --query id -o tsv)}"
 
   if az aks show -g "$rg" -n "$cluster" > /dev/null 2>&1; then
     echo "   Resource Group: $rg"
     echo "   Cluster Name:   $cluster"
     echo ""
     echo "   Azure Portal:"
-    echo "   https://portal.azure.com/#resource/subscriptions/${ARM_SUBSCRIPTION_ID}/resourceGroups/${rg}/providers/Microsoft.ContainerService/managedClusters/${cluster}"
+    echo "   https://portal.azure.com/#resource/subscriptions/${sub}/resourceGroups/${rg}/providers/Microsoft.ContainerService/managedClusters/${cluster}"
     echo ""
     echo "   Useful Commands:"
     echo "   az aks show -g $rg -n $cluster"

@@ -140,6 +140,79 @@ refresh_aks_credentials() {
   return 0
 }
 
+# Subscription Owner does not grant blob data access, so test it before Terraform needs it.
+# shortcut: this tests read only; Storage Blob Data Reader passes and fails later at the state lock.
+azure_check_state_access() {
+  local dir="$1" account container err
+  account=$(sed -n 's/^ *storage_account_name *= *"\(.*\)"/\1/p' "$dir/backend.tf")
+  container=$(sed -n 's/^ *container_name *= *"\(.*\)"/\1/p' "$dir/backend.tf")
+  az account show > /dev/null 2>&1 || az login || error_exit "Azure login failed."
+  if ! err=$(az storage blob list --account-name "$account" --container-name "$container" \
+    --auth-mode login --num-results 1 -o none 2>&1); then
+    error_exit "No access to Terraform state (storage account '$account', container '$container'):
+$err
+If the account no longer exists, restore it (Portal > Storage accounts > Restore) before
+creating a new one; see infra/azure/backend.tf.
+If this is a 403, assign yourself the data role, wait a few minutes, then re-run:
+  az role assignment create --role 'Storage Blob Data Contributor' \\
+    --assignee \"\$(az ad signed-in-user show --query id -o tsv)\" \\
+    --scope \"\$(az storage account show -n $account --query id -o tsv)\""
+  fi
+  echo "✅ Terraform state is accessible ($account/$container)"
+}
+
+# Run an az query; print nothing if the resource does not exist, fail on any other error.
+# stderr is kept apart so az warnings never end up in the ID.
+az_id_or_empty() {
+  local out err_file err rc=0
+  err_file=$(mktemp)
+  out=$(az "$@" --query id -o tsv 2> "$err_file") || rc=$?
+  err=$(< "$err_file")
+  rm -f "$err_file"
+  if [[ $rc -eq 0 ]]; then
+    echo "$out"
+  elif [[ "$err" != *NotFound* ]]; then
+    echo "$err" >&2
+    return 1
+  fi
+}
+
+# Stop before apply if a resource the plan would create already exists. Reports only:
+# importing or deleting is the operator's decision.
+# shortcut: child resources (containers, policies, role assignments) are not checked, and
+# top-level ones are matched by name. Add a case here if either ever misleads.
+azure_check_leftovers() {
+  local plan_json rg cluster exists inventory creates address type name vnet id found=""
+  plan_json=$(terraform show -json "$1") || error_exit "Cannot read the Terraform plan $1"
+  rg=$(jq -r '.variables.resource_group_name.value' <<< "$plan_json")
+  cluster=$(jq -r '.variables.cluster_name.value' <<< "$plan_json")
+  exists=$(az group exists -n "$rg") || error_exit "Cannot check resource group $rg"
+  [[ "$exists" == "true" ]] || return 0
+  inventory=$(az resource list -g "$rg" --query "[].[name,id]" -o tsv) \
+    || error_exit "Cannot list resources in $rg"
+  creates=$(jq -r '.resource_changes[]
+    | select(.change.actions == ["create"] and .change.after.name != null)
+    | [.address, .type, .change.after.name, .change.after.virtual_network_name // ""] | @tsv' <<< "$plan_json")
+  while IFS=$'\t' read -r address type name vnet; do
+    case "$type" in
+      azurerm_resource_group) id=$(az_id_or_empty group show -n "$name") ;;
+      azurerm_subnet) id=$(az_id_or_empty network vnet subnet show -g "$rg" --vnet-name "$vnet" -n "$name") ;;
+      azurerm_kubernetes_cluster_node_pool) id=$(az_id_or_empty aks nodepool show -g "$rg" --cluster-name "$cluster" -n "$name") ;;
+      *) id=$(awk -F'\t' -v n="$name" '$1 == n { print $2; exit }' <<< "$inventory") ;;
+    esac || error_exit "Cannot check whether $address already exists"
+    # AKS returns "resourcegroups", which terraform import rejects
+    id="${id/\/resourcegroups\//\/resourceGroups\/}"
+    if [[ -n "$id" ]]; then found+="  terraform import '$address' '$id'"$'\n'; fi
+  done <<< "$creates"
+  if [[ -n "$found" ]]; then
+    error_exit "These resources already exist in Azure but not in Terraform state; apply would fail.
+Nothing was changed. Either import them (in infra/azure):
+$found
+or, if nothing in it is needed, delete the resource group: az group delete -n $rg"
+  fi
+  echo "✅ No leftover resources in $rg"
+}
+
 provision_azure_cluster() {
   echo "🔧 Provider=azure selected. Applying Terraform under infra/azure..."
   local dir
@@ -149,6 +222,7 @@ provision_azure_cluster() {
     echo "❌ Error: Unable to resolve Azure Terraform directory"
     return 1
   }
+  azure_check_state_access "$dir"
   tf_apply_dir "$dir"
   try_set_kubeconfig_from_tf_outputs "$dir"
 
@@ -183,5 +257,6 @@ destroy_azure_cluster() {
     echo "❌ Error: Unable to resolve Azure Terraform directory"
     return 1
   }
+  azure_check_state_access "$dir"
   tf_destroy_dir "$dir"
 }

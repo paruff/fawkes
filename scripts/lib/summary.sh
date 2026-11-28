@@ -174,9 +174,16 @@ print_access_summary() {
     echo "  AZURE-SPECIFIC"
     echo "────────────────────────────────────────────────────────────────────────────────"
     echo ""
-    echo "View AKS cluster:           az aks show -g ${TF_VAR_resource_group_name:-fawkes-rg} -n ${TF_VAR_cluster_name:-fawkes-dev}"
-    echo "Get credentials:            az aks get-credentials -g ${TF_VAR_resource_group_name:-fawkes-rg} -n ${TF_VAR_cluster_name:-fawkes-dev}"
-    echo "Open Azure Portal:          https://portal.azure.com/#resource/subscriptions/${ARM_SUBSCRIPTION_ID:-}/resourceGroups/${TF_VAR_resource_group_name:-fawkes-rg}/providers/Microsoft.ContainerService/managedClusters/${TF_VAR_cluster_name:-fawkes-dev}"
+    local rg cluster sub
+    if rg=$(terraform -chdir="${ROOT_DIR}/infra/azure" output -raw resource_group_name) \
+      && cluster=$(terraform -chdir="${ROOT_DIR}/infra/azure" output -raw cluster_name); then
+      sub="${ARM_SUBSCRIPTION_ID:-$(az account show --query id -o tsv)}"
+      echo "View AKS cluster:           az aks show -g $rg -n $cluster"
+      echo "Get credentials:            az aks get-credentials -g $rg -n $cluster"
+      echo "Open Azure Portal:          https://portal.azure.com/#resource/subscriptions/$sub/resourceGroups/$rg/providers/Microsoft.ContainerService/managedClusters/$cluster"
+    else
+      echo "[WARN] Cluster names unavailable: no Terraform outputs in infra/azure."
+    fi
     echo ""
   fi
 

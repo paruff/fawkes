@@ -38,6 +38,11 @@
 #   az storage container create --name tfstate --account-name fawkestfstate01 \
 #     --auth-mode login
 #
+# Each operator also needs the data-plane role; subscription Owner alone gets a
+# 403. ignite.sh checks for it before running Terraform:
+#   az role assignment create --role "Storage Blob Data Contributor" \
+#     --assignee <object-id> --scope <fawkestfstate01 resource ID>
+#
 # Auth: uses the current `az login` session (Azure CLI auth) - no storage
 # account key or service principal secret is stored anywhere. Whoever runs
 # `terraform init`/`plan`/`apply` needs Storage Blob Data Contributor (or

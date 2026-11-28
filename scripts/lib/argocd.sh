@@ -81,6 +81,16 @@ validate_cluster_target() {
   fi
 }
 
+# One Terraform workspace per target cluster, so one cluster's state is never applied to another.
+# shortcut: two AKS clusters in one region would share a workspace; add the cluster name then.
+argocd_workspace_for_server() {
+  if [[ "$1" =~ \.([a-z0-9]+)\.azmk8s\.io(:[0-9]+)?$ ]]; then
+    echo "aks-${BASH_REMATCH[1]}"
+  else
+    echo "default"
+  fi
+}
+
 deploy_argocd() {
   local TF_MODULE_DIR
   TF_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../../infra/terraform/argocd" && pwd)"
@@ -100,8 +110,11 @@ deploy_argocd() {
   export TF_VAR_kubeconfig_path="${ARGOCD_KUBECONFIG}"
   echo "Using KUBECONFIG at ${KUBECONFIG} for Terraform operations"
   pushd "${TF_MODULE_DIR}" > /dev/null
-  echo "Running: terraform init (with -upgrade to reconcile provider constraints)"
-  terraform init -upgrade -input=false 2>&1 | tee terraform.log
+  echo "Running: terraform init"
+  terraform init -lockfile=readonly -input=false 2>&1 | tee terraform.log
+  local server
+  server=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}')
+  terraform workspace select -or-create "$(argocd_workspace_for_server "${server}")"
   echo "Running: terraform plan"
   terraform plan -input=false -out=plan.tfplan 2>&1 | tee -a terraform.log
   local rc=0
