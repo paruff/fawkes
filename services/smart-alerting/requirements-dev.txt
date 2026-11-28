@@ -5,3 +5,4 @@ pytest-cov==4.1.0
 pytest-mock==3.12.0
 httpx==0.28.1
 fakeredis==2.20.1
+# throwaway touch for #2397
