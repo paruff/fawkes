@@ -4,6 +4,10 @@
 
 Accepted
 
+**Amended 2026-11-28 (#2376):** `kubernetes/ingress-nginx` is archived. Its
+replacement is Envoy Gateway, using the Gateway API; see the
+[plan](../ai-sdlc/gateway-api/plan.md). ingress-nginx stays until the move is done.
+
 ## Context
 
 The Fawkes platform integrates multiple services that require external access:
