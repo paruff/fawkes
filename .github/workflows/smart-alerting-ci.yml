@@ -24,3 +24,4 @@ jobs:
       pull-requests: write # GitOps update PR (main-protection forbids direct push)
     with:
       service-name: smart-alerting
+      platforms: linux/amd64 # as before it moved to the golden path

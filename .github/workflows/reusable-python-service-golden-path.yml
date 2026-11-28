@@ -30,6 +30,11 @@ on:
         required: false
         type: string
         default: ""
+      platforms:
+        description: "Image platforms. This job sets up no QEMU, so arm64 builds fail for a Dockerfile with RUN steps"
+        required: false
+        type: string
+        default: "linux/amd64,linux/arm64"
 
 permissions:
   contents: write
@@ -144,7 +149,7 @@ jobs:
         with:
           context: services/${{ inputs.service-name }}
           push: true
-          platforms: linux/amd64,linux/arm64
+          platforms: ${{ inputs.platforms }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
