@@ -63,7 +63,7 @@ kubectl apply -f platform/apps/plausible-application.yaml
 ```bash
 # Apply PostgreSQL resources first
 kubectl apply -f platform/apps/postgresql/db-plausible-cluster.yaml
-kubectl apply -f platform/apps/postgresql/db-plausible-credentials.yaml
+./scripts/bootstrap-secrets.sh  # creates db-plausible-credentials
 
 # Wait for database to be ready
 kubectl wait --for=condition=Ready cluster/db-plausible-dev -n fawkes --timeout=300s

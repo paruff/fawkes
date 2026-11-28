@@ -146,7 +146,7 @@ def step_when_metadata_ingested():
 @then("the metadata must be stored in the PostgreSQL database")
 def step_then_metadata_postgres():
     """Verify PostgreSQL is the metadata store."""
-    assert "postgres" in _bootstrap_secrets().lower()
+    assert "ensure_db_secret db-datahub-credentials datahub_user datahub" in _bootstrap_secrets()
 
 
 @then("the metadata must be retrievable via the API")
