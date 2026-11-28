@@ -43,9 +43,9 @@ spec:
   source:
     repoURL: https://kyverno.github.io/kyverno/
     chart: kyverno
-    # Kyverno 3.3.3 (released Dec 2024) - stable version with HA support
+    # Kyverno v1.19.2. Not 3.10 (v1.20): it stops running the kyverno.io policies in platform/policies (#2372).
     # Check for updates at: https://github.com/kyverno/kyverno/releases
-    targetRevision: 3.3.3
+    targetRevision: 3.9.2
     helm:
       values: |
         # ============================================================
@@ -244,7 +244,7 @@ spec:
         config:
           # Exclude system namespaces from policy enforcement.
           # webhooks is a plain object in this chart's schema (confirmed via
-          # `helm show values kyverno/kyverno --version 3.3.3`), not a list -
+          # `helm show values kyverno/kyverno --version 3.9.2`), not a list -
           # the list-wrapped form here failed `helm template` outright
           # ("cannot overwrite table with non table"), caught live by the
           # new render-all-applications.sh check (#1842).
@@ -257,7 +257,7 @@ spec:
                     - kube-system
                     - kube-public
                     - kube-node-lease
-                      - kyverno
+                    - kyverno
 
           # Resource filters - exclude system resources
           resourceFilters:
