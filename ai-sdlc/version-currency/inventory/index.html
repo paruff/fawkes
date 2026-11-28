@@ -5500,10 +5500,10 @@ status. Dates are publication dates. "n/r" means not read. State is <strong>curr
 <tr>
 <td>CloudNativePG</td>
 <td><code>platform/apps/postgresql/</code></td>
-<td>0.29.2 (2026-11-17); PostgreSQL 17.12</td>
+<td>0.29.2 (2026-11-17); PostgreSQL 18.7</td>
 <td>0.29.2 (2026-11-17); PostgreSQL 19.0</td>
 <td>17 supported</td>
-<td>current (#2374, verified on AKS v1.36.5 2026-11-28, upgraded in place). Exception: PostgreSQL major stays 17 (a major is its own step)</td>
+<td>current (#2374, verified on AKS v1.36.5 2026-11-28, upgraded in place). PostgreSQL: see its row</td>
 </tr>
 <tr>
 <td>DevLake</td>
@@ -5676,10 +5676,10 @@ status. Dates are publication dates. "n/r" means not read. State is <strong>curr
 <tr>
 <td>PostgreSQL</td>
 <td><code>platform/apps/postgresql/db-shared-dev-cluster.yaml</code>; Terraform examples</td>
-<td>17.12 (2026-11-09); examples 15</td>
+<td>18.7 (2026-11-09); examples 15</td>
 <td>17.12 (2026-11-09); 19.0 newest GA</td>
-<td>17 EOL 2029-11-08</td>
-<td>current (#2374, verified on AKS v1.36.5 2026-11-28, 17.11 to 17.12, data kept). Exception: major stays 17; Terraform examples stay 15 (never applied)</td>
+<td>n/r</td>
+<td>18.7: in-place upgrade from 17.12 verified on a restored copy on AKS 2026-11-28 (#2374). Exception: not 19 yet (30-day wait for majors); Terraform examples stay 15 (never applied)</td>
 </tr>
 <tr>
 <td>OpenBao</td>

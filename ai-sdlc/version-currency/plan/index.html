@@ -5407,8 +5407,10 @@ Facts: <a href="../inventory/">inventory</a>, <a href="../automation/">automatio
 <p>Each upgrade is one component, verified on a live cluster (#2368), and removes its
 guard exception and updates its inventory row.</p>
 <h2 id="verification-strategy">Verification Strategy</h2>
-<p>For removing the Azure ingress-nginx variant (#2376): nothing applied it, so there
-is no cluster change; the version guard passes and no live document points at it.</p>
+<p>For PostgreSQL 17 to 18: before merge, restore a <code>pg_dumpall</code> backup into a
+throwaway CloudNativePG cluster, upgrade it in place and compare databases,
+owners, extensions and test rows. After merge, take a fresh backup first and
+repeat the checks on <code>db-shared-dev</code>.</p>
 <p>Every upgrade, before merge:</p>
 <ul>
 <li><code>tests/unit/test_version_pins.py</code> passes with the component's exception removed.</li>
