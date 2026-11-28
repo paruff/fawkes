@@ -20,7 +20,7 @@ def validate_environment_name(name: str) -> bool:
 def create_cluster_config(
     node_count: int,
     node_size: str = "Standard_DS2_v2",
-    kubernetes_version: str = "1.28",
+    kubernetes_version: str = "1.37.1",
 ) -> dict:
     """
     Create a cluster configuration dictionary with the given node count.

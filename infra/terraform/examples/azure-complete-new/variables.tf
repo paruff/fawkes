@@ -34,6 +34,12 @@ variable "location" {
   default     = "eastus2"
 }
 
+variable "kubernetes_version" {
+  description = "Kubernetes patch version; step one minor at a time on a live cluster"
+  type        = string
+  default     = "1.37.1"
+}
+
 variable "environment" {
   description = "Environment name (dev, staging, prod)"
   type        = string

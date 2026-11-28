@@ -752,6 +752,7 @@ Expected savings: 38% (1-year) or 62% (3-year)
 ### Kubernetes Version Upgrade
 
 ```bash
+# Upgrade one minor version at a time (1.35 -> 1.36 -> 1.37); AKS refuses to skip.
 # Check available versions
 az aks get-upgrades \
   --resource-group fawkes-rg \

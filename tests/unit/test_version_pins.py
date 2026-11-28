@@ -141,7 +141,7 @@ def kubernetes_pins(path: str, text: str) -> list[Pin]:
     for raw in found:
         version = "" if raw == "null" else raw.strip('"')
         pins.append(("k8s:minor", ".".join(version.split(".")[:2]), path))
-        if "azure" in path:
+        if "azure" in path:  # Azure paths define AKS clusters, which can name a patch
             exact = version if version.count(".") == 2 else ""
             pins.append(("k8s:aks", exact, path))
     return pins

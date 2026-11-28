@@ -73,7 +73,7 @@ scripts, the Argo CD Terraform `chart_version`, Dockerfile `FROM` and manifest
 `image:` tags, `tag: latest`, setup versions in `.github/`, golangci-lint and
 gitleaks, Trivy, shell `helm install` without `--version`, install URLs on a
 moving branch, and Kubernetes versions in Terraform, `.tfvars.example`, their
-READMEs and k3s images in shell scripts (one minor everywhere, one AKS patch).
+README examples and k3s images in shell scripts (one minor everywhere, one AKS patch).
 
 It does **not** cover: the kind node image in CI, Terraform provider constraints,
 vendored Tekton files, other download URLs, language libraries, or
