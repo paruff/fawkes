@@ -12,22 +12,9 @@ permissions:
   actions: read
 
 jobs:
-  dora-start:
-    name: DORA job start
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    steps:
-      - name: job-start
-        run: |
-          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          echo "sha:${{ github.sha }}"
-          echo "workflow:${{ github.workflow }}"
-          echo "job:main-ci-guard"
-
   main-ci-guard:
     name: Main CI Gate
-    needs: dora-start
-    uses: paruff/ufawkespipe/.github/workflows/reusable-main-ci-guard.yml@271154e53badbd96f3ef173f92ecb06545fc1cfb # v1.16.0-beta.1
+    uses: paruff/ufawkespipe/.github/workflows/reusable-main-ci-guard.yml@93650e69ae0fa22d9e1aaff0d4b98236ab52ab14 # v2.0.1
     with:
       workflow-id: code-quality.yml
     permissions:
@@ -35,13 +22,3 @@ jobs:
       actions: read
       checks: write
       pull-requests: write
-
-  dora-finish:
-    name: DORA job finish
-    needs: main-ci-guard
-    runs-on: ubuntu-latest
-    if: always()
-    timeout-minutes: 10
-    steps:
-      - name: job-finish
-        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
