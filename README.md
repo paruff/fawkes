@@ -1,8 +1,8 @@
 # Fawkes - Internal Product Delivery Platform
 
-> **🎓 Learn platform engineering while building a world-class delivery platform**
+> **🎓 Learn platform engineering while building a delivery platform**
 
-> **Status**: Pre-alpha (`v0.3.95`, September 2026) — local k3d evaluation works; cloud production is not yet ready. See [Known Limitations](docs/KNOWN_LIMITATIONS.md).
+> **Status**: Pre-alpha, working towards Alpha. Beta and Production are **not built**. See [What Alpha covers](#what-alpha-covers) and [Known Limitations](docs/KNOWN_LIMITATIONS.md).
 
 > **Scope**: Fawkes is the core IDP (platform orchestration). It is **not** the Dojo curriculum (now at [uFawkesDojo](https://github.com/paruff/uFawkesDojo)) and **not** a CI SaaS — composable stacks ([uFawkesObs / Pipe / DevX](#ufawkes-stack-ecosystem)) cover observability, delivery, and developer experience.
 
@@ -41,17 +41,42 @@
 
 ---
 
+## What Alpha covers
+
+Alpha is one thing: an example service goes from a commit to staging in a single
+run, and two of its DORA metrics can be read. It is claimed only once
+[#1804](https://github.com/paruff/fawkes/issues/1804) links the runs; until then,
+treat these as the target.
+
+- A push to `main` runs a Tekton pipeline: lint, test, SonarCloud gate, build,
+  Trivy scan, GitOps pull request, Argo CD sync to staging.
+- Deployment Frequency and Lead Time for Changes appear in Grafana from native
+  PromQL. Lead time is measured as pipeline duration, a proxy.
+- No credential is committed under `platform/apps/`.
+
+**Not yet built:**
+
+- **Beta:** a live developer portal, single sign-on and RBAC, more than one
+  language path, a cluster built from tagged releases, a non-maintainer shipping
+  to production ([Beta plan](docs/ai-sdlc/client-scale-delivery/plan.md)).
+- **Production:** remote Terraform state, TLS on public endpoints, high
+  availability, multi-cloud, support.
+
+The rest of this page describes where Fawkes is heading, not only what runs today.
+
+---
+
 ## What Makes Fawkes Different?
 
-Fawkes isn't just another Internal Developer Platform—it's a **complete Internal Product Delivery Platform** that uniquely combines:
+Fawkes isn't just another Internal Developer Platform—it's an **Internal Product Delivery Platform** that aims to combine:
 
 ### 🎓 Immersive Dojo Learning
 
-Learn platform engineering by doing, not just reading. Progress through belt levels while building real skills on production-grade infrastructure.
+Learn platform engineering by doing, not just reading. Progress through belt levels while building real skills on real infrastructure.
 
 ### 🚀 Complete Product Delivery
 
-Everything teams need: infrastructure, CI/CD, collaboration, project management, observability, and security—all integrated, all open source.
+The goal is everything teams need: infrastructure, CI/CD, collaboration, project management, observability, and security—all integrated, all open source.
 
 ### 📊 DORA-Driven by Design
 
@@ -59,7 +84,7 @@ DORA metrics are a design goal. The Alpha release targets two of them, deploymen
 
 ### 🤝 Unified Experience
 
-One platform, one login, one interface. No more context switching between a dozen tools.
+The goal is one platform, one login, one interface. Single sign-on is not built yet.
 
 ---
 
@@ -96,7 +121,7 @@ Fastest way to learn by doing: run one composable Docker stack locally (`uFawkes
 
 ## 🚀 A Complete Product Delivery Platform
 
-Unlike infrastructure-only solutions, Fawkes provides everything product teams need:
+The design covers more than infrastructure. Components below are at varying maturity:
 
 ### Infrastructure & Delivery
 
@@ -144,15 +169,17 @@ Unlike infrastructure-only solutions, Fawkes provides everything product teams n
 
 ## 📊 DORA Metrics: Built-In, Not Bolt-On
 
-Fawkes collects and visualizes the **Five Key Metrics** (DORA 2025) natively via PromQL — no DevLake ETL required:
+Fawkes computes DORA's **Five Key Metrics** natively in PromQL, with no DevLake.
+Alpha verifies the first two; the rest have rules that are proxies and are not yet
+verified against a real service.
 
-| Metric                      | What It Measures                   | Fawkes Status                                  |
-| --------------------------- | ---------------------------------- | ---------------------------------------------- |
-| **Deployment Frequency**    | How often you deploy to production | ✅ Native PromQL (ArgoCD sync events)          |
-| **Lead Time for Changes**   | Time from commit to production     | ✅ Native PromQL (Tekton → ArgoCD correlation) |
-| **Change Failure Rate**     | % of deployments causing failures  | ✅ Native PromQL (ArgoCD health + rollbacks)   |
-| **Time to Restore Service** | Time to recover from incidents     | ✅ Native PromQL (Alertmanager events)         |
-| **Reliability** (5th key)   | Service availability meeting SLOs  | ✅ Native PromQL (service SLIs)                |
+| Metric                      | What Fawkes measures today                  | Status            |
+| --------------------------- | ------------------------------------------- | ----------------- |
+| **Deployment Frequency**    | Argo CD syncs                               | Alpha scope       |
+| **Lead Time for Changes**   | Tekton pipeline duration (proxy)            | Alpha scope       |
+| **Change Failure Rate**     | Failed Argo CD syncs                        | Not yet verified  |
+| **Time to Restore Service** | Time an app stays degraded                  | Not yet verified  |
+| **Rework Rate**             | Extra syncs per app (proxy)                 | Not yet verified  |
 
 **DORA capability**: Fawkes provides the quality-internal-platform, version-control, and small-batch foundations; per-stack capability mapping lives in [ROADMAP](ROADMAP.md).
 
@@ -176,11 +203,11 @@ Improve delivery performance with data-driven insights. Achieve elite DORA metri
 
 ### Platform Engineering Students
 
-Learn by doing with hands-on labs on production-grade infrastructure. Earn recognized certifications.
+Learn by doing with hands-on labs on real infrastructure.
 
 ### Organizations Building IDPs
 
-Don't start from scratch. Deploy a production-ready platform and customize to your needs.
+Don't start from scratch. Evaluate it and customize it; it is not production-ready yet.
 
 ---
 
@@ -192,8 +219,8 @@ Not sure where to begin? Choose the path that fits your goal:
 | --------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------- |
 | **[0 — Learn via Docker Stacks](docs/getting-started.md#path-0--learn-via-docker-stacks)** | Learn by doing: one composable stack + Dojo belt, no cluster | ~10 min   |
 | **[A — Evaluate Locally](docs/getting-started.md#path-a--evaluate-locally)**             | Try Fawkes on your laptop with k3d — no cloud account needed | ~20 min   |
-| **[B — Deploy to Cloud](docs/getting-started.md#path-b--deploy-to-cloud-aws-eks)**       | Production-capable deployment on AWS EKS                     | 2–4 hours |
-| **[C — Enterprise Multi-Cloud](docs/getting-started.md#path-c--enterprise-multi-cloud)** | Multi-cloud, SSO, RBAC, compliance                           | 1–2 days  |
+| **[B — Deploy to Cloud](docs/getting-started.md#path-b--deploy-to-cloud-aws-eks)**       | Evaluate on AWS EKS (not production-ready)                     | 2–4 hours |
+| **[C — Enterprise Multi-Cloud](docs/getting-started.md#path-c--enterprise-multi-cloud)** | Multi-cloud, SSO, RBAC, compliance (not built yet)                           | 1–2 days  |
 
 **Fastest start (Path A):**
 
@@ -281,9 +308,9 @@ Fawkes is built on a modern, cloud-native architecture:
 4. Configure integrations (30 min)
 5. Onboard first team (1 hour)
 
-**What You'll Have**:
+**What You'll Have** (an evaluation setup, not production):
 
-- Production-ready IDP
+- An IDP to evaluate
 - Automated DORA metrics
 - Golden path templates
 - Team collaboration platform
@@ -335,7 +362,7 @@ Comprehensive documentation for all aspects of Fawkes:
 
 - [Backstage](platform/apps/backstage/README.md) - Developer portal and service catalog
 - [Mattermost](platform/apps/mattermost/README.md) - Team collaboration and ChatOps
-- [CI Direction: Tekton + uFawkesPipe](docs/DEPLOYMENT_STRATEGY.md) - Golden-path pipeline (Jenkins retained only for legacy; see [Jenkins CaSC notes](docs/how-to/jenkins-casc-configuration.md))
+- [CI Direction: Tekton + uFawkesPipe](docs/DEPLOYMENT_STRATEGY.md) - Golden-path pipeline
 - [ArgoCD / GitOps](docs/DEPLOYMENT_STRATEGY.md) - Declarative delivery and rollback protocol
 - [Observability Stack](docs/observability/index.md) - Prometheus, Grafana, OTEL, Loki
 
@@ -359,9 +386,11 @@ Comprehensive documentation for all aspects of Fawkes:
 
 ## 🌟 Key Features
 
+> Design goals. For what runs today, see [What Alpha covers](#what-alpha-covers).
+
 ### For Platform Teams
 
-✅ **Production-Ready** - Battle-tested components, enterprise-grade reliability
+✅ **Built on established projects** - Argo CD, Tekton, Prometheus, Grafana
 ✅ **Open Source** - No vendor lock-in, full control, MIT licensed
 ✅ **Multi-Cloud** - AWS, Azure, GCP with consistent APIs
 ✅ **GitOps Native** - Declarative configuration, automated reconciliation
@@ -423,46 +452,16 @@ Community is forming. Join the conversation in [GitHub Discussions](https://gith
 - ✅ User research infrastructure — personas, interview guides, insights database
 - ✅ Product discovery and adoption support
 - ✅ Security plane — SBOM, image signing, policy enforcement
-- ✅ DORA metrics — all 5 keys live via native Prometheus recording rules (no DevLake), including [fawkes-on-fawkes self-measurement](docs/elite-engineering-bridge-plan.md#phase-5) — the platform tracking its own Deployment Frequency and Lead Time on the same DORA Grafana dashboard it builds for tenant services
+- 🚧 DORA metrics — rules for all 5 keys as native Prometheus recording rules (no DevLake), including [fawkes-on-fawkes self-measurement](docs/elite-engineering-bridge-plan.md#phase-5) — the platform tracking its own Deployment Frequency and Lead Time on the same DORA Grafana dashboard it builds for tenant services
 - 🚧 Multi-cloud support (AWS, Azure, GCP) — evaluation only, no remote state ([KL-01](docs/KNOWN_LIMITATIONS.md))
 - ✅ GitOps workflows with ArgoCD
 - ✅ Observability stack (Prometheus, Grafana, OpenTelemetry)
 - ✅ Tekton golden-path pipeline + CI direction set ([uFawkesPipe](https://github.com/paruff/ufawkespipe))
-- ✅ Backstage developer portal
-- ✅ Mattermost collaboration platform
+- 🚧 Backstage developer portal (Beta)
+- 🚧 Mattermost collaboration platform
 - ✅ Extensions — AI (Weaviate, RAG service) and Data Platform (DataHub) available as opt-in add-ons
 
-### Q1 2026: Platform Expansion
-
-- Multi-cloud support (Azure, GCP)
-- Complete belt curricula (all 5 belts)
-- Advanced security features
-- Enterprise features (SSO, RBAC)
-- 50+ production deployments target
-
-### Q2 2026: Ecosystem & Scale
-
-- Backstage plugin marketplace
-- Community-contributed dojo modules
-- Advanced DORA analytics
-- Cost optimization features
-- 100+ certified platform engineers
-
-### Q3 2026: Enterprise & Certification
-
-- CNCF Sandbox application
-- Platform Engineering University partnership launch
-- Enterprise support offerings
-- Multi-region deployments
-- Chaos engineering integration
-
-### Q4 2026: Innovation
-
-- AI-powered platform insights
-- Predictive failure detection
-- Automated performance optimization
-- FinOps integration
-- 1,000+ community members
+Next: Alpha, then Beta. Dates and scope are in the roadmap.
 
 **[View Detailed Roadmap →](ROADMAP.md)**
 
@@ -608,7 +607,7 @@ Start your journey from novice to platform architect. 8 hours to your first cert
 
 **[Follow Quick Start Guide →](docs/getting-started.md)**
 
-Get your platform running in 30 minutes. Production-ready in hours, not months.
+Run it locally to evaluate it.
 
 ### 🤝 Join the Community
 
