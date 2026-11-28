@@ -46,7 +46,7 @@ spec:
   source:
     repoURL: https://backstage.github.io/charts
     chart: backstage
-    targetRevision: "1.10.0"
+    targetRevision: "2.11.0"
     helm:
       values: |
         # ============================================================
@@ -57,10 +57,11 @@ spec:
         replicaCount: 2
 
         # Image configuration
-        image:
-          repository: backstage/backstage
-          tag: "latest"
-          pullPolicy: IfNotPresent
+        # The chart reads `backstage.image`; a top-level `image` is ignored.
+        # Overrides the chart's default tag, `latest` (AGENTS.md §6).
+        backstage:
+          image:
+            tag: "1.55.2"
 
         # Service configuration
         service:

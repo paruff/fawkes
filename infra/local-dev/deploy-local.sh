@@ -76,6 +76,8 @@ EOF
     fi
 
     helm upgrade --install backstage backstage/backstage \
+      --version 2.11.0 \
+      --set backstage.image.tag=1.55.2 \
       -f "$VALUES_FILE" \
       -n "$NAMESPACE" \
       --wait --timeout 5m \
