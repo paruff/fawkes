@@ -49,25 +49,10 @@ service:
 # ============================================================
 # Ingress Configuration
 # ============================================================
+# No public ingress: the 1.55.2 image matches published advisories (#2375).
+# Reach it with: kubectl -n fawkes port-forward svc/backstage 7007:7007
 ingress:
-  enabled: true
-  className: nginx
-  annotations:
-    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
-    nginx.ingress.kubernetes.io/proxy-connect-timeout: "300"
-    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
-    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
-    nginx.ingress.kubernetes.io/ssl-redirect: "true"
-    cert-manager.io/cluster-issuer: "letsencrypt-prod"
-  hosts:
-    - host: backstage.fawkes.idp
-      paths:
-        - path: /
-          pathType: Prefix
-  tls:
-    - secretName: backstage-tls
-      hosts:
-        - backstage.fawkes.idp
+  enabled: false
 
 # ============================================================
 # Application Configuration (app-config.yaml)

@@ -69,21 +69,10 @@ spec:
           ports:
             backend: 7007
 
-        # Ingress configuration for external access
+        # No public ingress: the 1.55.2 image matches published advisories (#2375).
+        # Reach it with: kubectl -n fawkes port-forward svc/backstage 7007:7007
         ingress:
-          enabled: true
-          className: nginx
-          annotations:
-            nginx.ingress.kubernetes.io/proxy-body-size: "50m"
-            nginx.ingress.kubernetes.io/proxy-connect-timeout: "300"
-            nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
-            nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
-            nginx.ingress.kubernetes.io/ssl-redirect: "true"
-            cert-manager.io/cluster-issuer: "letsencrypt-prod"
-          host: backstage.fawkes.idp
-          tls:
-            enabled: true
-            secretName: backstage-tls
+          enabled: false
 
         # Mount external ConfigMap for app-config
         extraVolumes:
