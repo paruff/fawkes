@@ -1,5 +1,7 @@
 # Penpot Security Configuration
 
+> **Since #1797:** database credential files are no longer committed. `scripts/bootstrap-secrets.sh` generates them per cluster; any credential-file step below is obsolete.
+
 ## Secret Management
 
 ### Default Placeholder Values

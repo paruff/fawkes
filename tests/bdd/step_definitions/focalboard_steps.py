@@ -15,6 +15,12 @@ from pytest_bdd import given, parsers, scenarios, then, when
 scenarios("../features/focalboard-deployment.feature")
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def _bootstrap_secrets() -> str:
+    return (_REPO_ROOT / "scripts" / "bootstrap-secrets.sh").read_text()
+
+
 _FOCALBOARD = _REPO_ROOT / "platform" / "apps-deferred" / "focalboard"
 
 
@@ -61,7 +67,7 @@ def step_given_postgres_operator():
 @given("the Focalboard PostgreSQL database cluster is deployed")
 def step_given_focalboard_db():
     """Verify the Focalboard DB credentials exist."""
-    assert (_REPO_ROOT / "platform" / "apps" / "postgresql" / "db-focalboard-credentials.yaml").exists()
+    assert "db-focalboard-credentials" in _bootstrap_secrets()
 
 
 # ---------------------------------------------------------------------------

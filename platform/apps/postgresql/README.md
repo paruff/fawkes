@@ -122,25 +122,17 @@ postgresql://focalboard_user:$(password)@db-focalboard-dev-rw.fawkes.svc.cluster
 
 To provision a new database instance for your service:
 
-### 1. Create Credentials Secret
+### 1. Add the credentials
 
-Create a secret with your database credentials in `platform/apps/postgresql/`:
+Credentials are never committed. Add one line to
+[`scripts/bootstrap-secrets.sh`](../../../scripts/bootstrap-secrets.sh), which
+generates a random password on each cluster:
 
-```yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: db-{service}-credentials
-  namespace: fawkes
-  labels:
-    app: {service}
-    component: database
-    environment: dev
-type: kubernetes.io/basic-auth
-stringData:
-  username: {service}_user
-  password: {secure_password}
+```bash
+ensure_db_secret db-{service}-credentials {service}_user {service}
 ```
+
+Run the script against the cluster before Argo CD syncs the database.
 
 ### 2. Create Cluster Resource
 
@@ -186,7 +178,6 @@ Add your resources to `platform/apps/postgresql/kustomization.yaml`:
 
 ```yaml
 resources:
-  - db-{service}-credentials.yaml
   - db-{service}-cluster.yaml
 ```
 

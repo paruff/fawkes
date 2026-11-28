@@ -1,5 +1,7 @@
 # SonarQube Deployment Guide
 
+> **Since #1797:** database credential files are no longer committed. `scripts/bootstrap-secrets.sh` generates them per cluster; any credential-file step below is obsolete.
+
 ## Overview
 
 This guide covers the deployment and configuration of SonarQube for code quality and security analysis on the Fawkes platform.
