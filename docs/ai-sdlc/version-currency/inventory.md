@@ -18,7 +18,7 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 | Backstage | `platform/apps/backstage/`; `scripts/dev-up.sh`; `infra/local-dev/deploy-local.sh` | 2.11.0 (2026-11-17); image 1.55.2 | 2.11.0 (2026-11-17) | n/r | current (#2375, verified on AKS v1.36.5 2026-11-28). Image: 1.55.2 is the newest release tag on ghcr; upstream v1.57.4 publishes no image tag there. Most chart values in the manifest are still ignored (wrong nesting) |
 | cert-manager | `platform/apps/cert-manager/`; `platform/networking/cert-manager/` | v1.15.3 (2024-08-16), v1.16.2 | v1.21.3 (2026-10-23) | 1.21 supported | behind #2381 |
 | Chaos Mesh | `platform/apps/chaos-mesh/` | 2.8.4 (2026-08-18) | 2.8.8 (2026-11-06) | n/r | behind #2388 |
-| CloudNativePG | `platform/apps/postgresql/` | 0.29.2 (2026-11-17); PostgreSQL 17.12 | 0.29.2 (2026-11-17); PostgreSQL 19.0 | 17 supported | current (#2374, verified on AKS v1.36.5 2026-11-28, upgraded in place). Exception: PostgreSQL major stays 17 (a major is its own step) |
+| CloudNativePG | `platform/apps/postgresql/` | 0.29.2 (2026-11-17); PostgreSQL 18.7 | 0.29.2 (2026-11-17); PostgreSQL 19.0 | 17 supported | current (#2374, verified on AKS v1.36.5 2026-11-28, upgraded in place). PostgreSQL: see its row |
 | DevLake | `platform/apps/devlake/` | 1.0.3-beta15 (2026-07-19), pre-release | v1.0.2 GA (2025-07-02); beta19 (2026-11-02) | n/r | behind #2391 |
 | external-dns | `platform/networking/external-dns/` | 1.15.0 (2024-09-11) | 1.24.0 (2026-11-19) | n/r | behind #2391 |
 | External Secrets | `platform/apps/external-secrets/` | 2.15.0 (2026-11-10) | 2.15.0 (2026-11-10) | n/r | current (#2373, verified on AKS v1.36.5 2026-11-28, fresh install; no upgrade from 0.9 tested) |
@@ -45,7 +45,7 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 |---|---|---|---|---|---|
 | Tekton Pipelines | `platform/apps/tekton/upstream/` | v1.15.1 (2026-08-27) | v1.18.0 (2026-10-29) | n/r | behind #2389 |
 | Tekton Triggers | `platform/apps/tekton/upstream/` | v0.37.0 (2026-08-05) | v0.38.0 (2026-11-09) | n/r | behind #2389 |
-| PostgreSQL | `platform/apps/postgresql/db-shared-dev-cluster.yaml`; Terraform examples | 17.12 (2026-11-09); examples 15 | 17.12 (2026-11-09); 19.0 newest GA | 17 EOL 2029-11-08 | current (#2374, verified on AKS v1.36.5 2026-11-28, 17.11 to 17.12, data kept). Exception: major stays 17; Terraform examples stay 15 (never applied) |
+| PostgreSQL | `platform/apps/postgresql/db-shared-dev-cluster.yaml`; Terraform examples | 18.7 (2026-11-09); examples 15 | 17.12 (2026-11-09); 19.0 newest GA | n/r | 18.7: in-place upgrade from 17.12 verified on a restored copy on AKS 2026-11-28 (#2374). Exception: not 19 yet (30-day wait for majors); Terraform examples stay 15 (never applied) |
 | OpenBao | not deployed (ADR-037) | none | chart 0.30.8 (2026-11-19), v2.7.3 | n/r | exception: not installed yet, #2380 |
 | Kubernetes, AKS | `infra/azure/variables.tf` | null (unpinned) | 1.37 (AKS 2026-10-25) | 1.34 ends 2026-11-30 | behind #2378 |
 | Kubernetes, EKS | `infra/aws/{variables.tf,terraform.tfvars.example}` | 1.28 (2023-09-26) | 1.37 (2026-10-01) | **EOL 2024-11-26** | behind #2378 |

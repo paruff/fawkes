@@ -18,6 +18,11 @@ guard exception and updates its inventory row.
 
 ## Verification Strategy
 
+For PostgreSQL 17 to 18: before merge, restore a `pg_dumpall` backup into a
+throwaway CloudNativePG cluster, upgrade it in place and compare databases,
+owners, extensions and test rows. After merge, take a fresh backup first and
+repeat the checks on `db-shared-dev`.
+
 Every upgrade, before merge:
 
 - `tests/unit/test_version_pins.py` passes with the component's exception removed.
