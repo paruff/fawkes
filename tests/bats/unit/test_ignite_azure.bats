@@ -45,14 +45,14 @@ EOF
   mock terraform "cat '${TEST_TEMP_DIR}/plan.json'"
 }
 
-@test "state access: passes when the state container can be listed" {
+@test "state access: passes when a probe blob can be written and removed" {
   mock az 'exit 0'
   run azure_check_state_access "${TEST_TEMP_DIR}/tf"
   assert_success
 }
 
 @test "state access: a 403 stops with the role to assign" {
-  mock az 'case "$*" in *"blob list"*) echo "AuthorizationPermissionMismatch" >&2; exit 1 ;; esac'
+  mock az 'case "$*" in *"blob upload"*) echo "AuthorizationPermissionMismatch" >&2; exit 1 ;; esac'
   run azure_check_state_access "${TEST_TEMP_DIR}/tf"
   assert_failure
   assert_output --partial "AuthorizationPermissionMismatch"
@@ -184,4 +184,11 @@ exit 0'
   assert_success
   run grep 'state rm' "${TEST_TEMP_DIR}/tf.log"
   assert_failure
+}
+
+@test "state access: read-only access is not enough, writing must work" {
+  mock az 'case "$*" in *"blob upload"*) echo "AuthorizationPermissionMismatch" >&2; exit 1 ;; esac'
+  run azure_check_state_access "${TEST_TEMP_DIR}/tf"
+  assert_failure
+  assert_output --partial "Storage Blob Data Contributor"
 }

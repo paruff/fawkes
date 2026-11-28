@@ -141,14 +141,14 @@ refresh_aks_credentials() {
 }
 
 # Subscription Owner does not grant blob data access, so test it before Terraform needs it.
-# shortcut: this tests read only; Storage Blob Data Reader passes and fails later at the state lock.
+# Writes and removes a probe blob: read access alone passes a listing, then strands the state lock.
 azure_check_state_access() {
   local dir="$1" account container err
   account=$(sed -n 's/^ *storage_account_name *= *"\(.*\)"/\1/p' "$dir/backend.tf")
   container=$(sed -n 's/^ *container_name *= *"\(.*\)"/\1/p' "$dir/backend.tf")
   az account show > /dev/null 2>&1 || az login || error_exit "Azure login failed."
-  if ! err=$(az storage blob list --account-name "$account" --container-name "$container" \
-    --auth-mode login --num-results 1 -o none 2>&1); then
+  local blob=(--account-name "$account" --container-name "$container" --name .ignite-access-check --auth-mode login -o none)
+  if ! err=$({ az storage blob upload "${blob[@]}" --data ok --overwrite && az storage blob delete "${blob[@]}"; } 2>&1); then
     error_exit "No access to Terraform state (storage account '$account', container '$container'):
 $err
 If the account no longer exists, restore it (Portal > Storage accounts > Restore) before
