@@ -18,6 +18,9 @@ guard exception and updates its inventory row.
 
 ## Verification Strategy
 
+For removing the Azure ingress-nginx variant (#2376): nothing applied it, so there
+is no cluster change; the version guard passes and no live document points at it.
+
 Every upgrade, before merge:
 
 - `tests/unit/test_version_pins.py` passes with the component's exception removed.
