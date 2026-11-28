@@ -163,3 +163,25 @@ esac'
   run print_access_summary
   assert_output --partial "az aks show -g fawkes-dev-rg -n fawkes-dev-aks"
 }
+
+@test "destroy: the user node pool goes with the cluster, so no PDB can block it" {
+  mock terraform 'echo "terraform $*" >> "${TEST_TEMP_DIR}/tf.log"
+[[ "$*" == "state list" ]] && printf "azurerm_kubernetes_cluster.aks\nazurerm_kubernetes_cluster_node_pool.user\n"
+exit 0'
+  mock az 'exit 0'
+  PROVIDER=azure run tf_destroy_dir "${TEST_TEMP_DIR}/tf"
+  assert_success
+  assert_output --partial "deleted with the cluster"
+  run grep -E 'state rm|destroy' "${TEST_TEMP_DIR}/tf.log"
+  assert_line --index 0 "terraform state rm azurerm_kubernetes_cluster_node_pool.user"
+  assert_line --index 1 "terraform destroy -auto-approve -input=false"
+}
+
+@test "destroy: a dry run leaves the state alone" {
+  mock terraform 'echo "terraform $*" >> "${TEST_TEMP_DIR}/tf.log"'
+  mock az 'exit 0'
+  DRY_RUN=1 run tf_destroy_dir "${TEST_TEMP_DIR}/tf"
+  assert_success
+  run grep 'state rm' "${TEST_TEMP_DIR}/tf.log"
+  assert_failure
+}

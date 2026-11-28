@@ -151,6 +151,8 @@ azure_check_state_access() {
     --auth-mode login --num-results 1 -o none 2>&1); then
     error_exit "No access to Terraform state (storage account '$account', container '$container'):
 $err
+If the account no longer exists, restore it (Portal > Storage accounts > Restore) before
+creating a new one; see infra/azure/backend.tf.
 If this is a 403, assign yourself the data role, wait a few minutes, then re-run:
   az role assignment create --role 'Storage Blob Data Contributor' \\
     --assignee \"\$(az ad signed-in-user show --query id -o tsv)\" \\

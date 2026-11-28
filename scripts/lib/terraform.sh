@@ -65,6 +65,13 @@ tf_destroy_dir() {
   if [[ ${DRY_RUN:-0} -eq 1 ]]; then
     echo "[DRY-RUN] Skipping terraform destroy in $dir"
   else
+    # Deleting the node pool on its own drains it, and a PodDisruptionBudget (the
+    # single-instance Postgres) blocks that. Deleting the cluster removes it without a drain.
+    local pool="azurerm_kubernetes_cluster_node_pool.user"
+    if [[ "${PROVIDER:-}" == "azure" ]] && terraform state list | grep -qx "$pool"; then
+      echo "ℹ️  The user node pool is deleted with the cluster; removing it from state first"
+      terraform state rm "$pool" 2>&1 | tee -a terraform.log
+    fi
     terraform destroy -auto-approve -input=false 2>&1 | tee -a terraform.log
     rc=${PIPESTATUS[0]}
   fi
