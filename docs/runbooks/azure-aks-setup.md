@@ -762,20 +762,20 @@ az aks get-upgrades \
 az aks upgrade \
   --resource-group fawkes-rg \
   --name fawkes-aks \
-  --kubernetes-version 1.29.0
+  --kubernetes-version 1.37.1
 
 # Upgrade node pools
 az aks nodepool upgrade \
   --resource-group fawkes-rg \
   --cluster-name fawkes-aks \
   --name system \
-  --kubernetes-version 1.29.0
+  --kubernetes-version 1.37.1
 
 az aks nodepool upgrade \
   --resource-group fawkes-rg \
   --cluster-name fawkes-aks \
   --name user \
-  --kubernetes-version 1.29.0
+  --kubernetes-version 1.37.1
 ```
 
 ### Terraform State Upgrade

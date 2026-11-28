@@ -15,7 +15,7 @@ private_subnets  = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"]
 public_subnets   = ["10.0.101.0/24", "10.0.102.0/24", "10.0.103.0/24"]
 
 # EKS version (ensure supported by AWS at time of deployment)
-eks_version = "1.28"
+eks_version = "1.37"
 
 ssh_ingress_cidr_one = "0.0.0.0/0"
 ssh_ingress_cidr_two = "0.0.0.0/0"

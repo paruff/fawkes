@@ -51,6 +51,13 @@ variable "dns_prefix" {
   default     = null
 }
 
+variable "kubernetes_version" {
+  description = "Kubernetes patch version for the AKS control plane and node pools"
+  type        = string
+  default     = "1.37.1"
+  nullable    = false
+}
+
 variable "subnet_id" {
   description = "ID of the subnet for AKS nodes"
   type        = string

@@ -78,6 +78,7 @@ if k3d cluster list 2> /dev/null | grep -q "^${CLUSTER_NAME} "; then
   warn "Cluster '${CLUSTER_NAME}' already exists — skipping creation"
 else
   k3d cluster create "${CLUSTER_NAME}" \
+    --image rancher/k3s:v1.37.2-k3s1 \
     --port "8080:80@loadbalancer" \
     --port "8443:443@loadbalancer" \
     --agents 2 \

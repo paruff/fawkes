@@ -39,6 +39,7 @@ resource "azurerm_kubernetes_cluster" "main" {
   sku_tier            = var.sku_tier
 
   default_node_pool {
+    orchestrator_version         = var.kubernetes_version
     name                         = var.default_node_pool_name
     vm_size                      = var.node_vm_size
     node_count                   = var.enable_auto_scaling ? null : var.node_count
@@ -159,6 +160,7 @@ resource "azurerm_kubernetes_cluster_node_pool" "additional" {
   name                  = each.key
   kubernetes_cluster_id = azurerm_kubernetes_cluster.main.id
   vm_size               = each.value.vm_size
+  orchestrator_version  = var.kubernetes_version
   vnet_subnet_id        = var.subnet_id
   zones                 = lookup(each.value, "zones", var.availability_zones)
 

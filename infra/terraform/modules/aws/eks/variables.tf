@@ -59,11 +59,11 @@ variable "public_subnet_ids" {
 variable "kubernetes_version" {
   description = "Kubernetes version to use for the EKS cluster"
   type        = string
-  default     = "1.28"
+  default     = "1.37"
 
   validation {
     condition     = can(regex("^1\\.(2[4-9]|[3-9][0-9]|[0-9]{3,})$", var.kubernetes_version))
-    error_message = "Kubernetes version must be 1.24 or higher (format: 1.28)."
+    error_message = "Kubernetes version must be 1.24 or higher (format: 1.37)."
   }
 }
 

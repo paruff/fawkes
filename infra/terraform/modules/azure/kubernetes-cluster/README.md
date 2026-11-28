@@ -135,6 +135,7 @@ The interface is identical - only the source path changes.
 | <a name="input_enable_rbac"></a> [enable_rbac](#input_enable_rbac) | Enable Kubernetes RBAC | `bool` | `true` | no |
 | <a name="input_enable_spot_node_pool"></a> [enable_spot_node_pool](#input_enable_spot_node_pool) | Add a second, Spot-priced node pool alongside the (always regular-priced) system pool | `bool` | `false` | no |
 | <a name="input_enable_user_node_pool"></a> [enable_user_node_pool](#input_enable_user_node_pool) | Add a regular-priced, untainted user node pool for normal workloads, alongside the system pool (which may have only_critical_addons_enabled set) and any Spot pool | `bool` | `false` | no |
+| <a name="input_kubernetes_version"></a> [kubernetes_version](#input_kubernetes_version) | Kubernetes patch version for the AKS control plane and node pools | `string` | `"1.37.1"` | no |
 | <a name="input_load_balancer_sku"></a> [load_balancer_sku](#input_load_balancer_sku) | SKU for the load balancer | `string` | `"standard"` | no |
 | <a name="input_max_surge"></a> [max_surge](#input_max_surge) | Maximum surge during node pool upgrades | `string` | `"33%"` | no |
 | <a name="input_network_plugin"></a> [network_plugin](#input_network_plugin) | Network plugin for AKS (azure or kubenet) | `string` | `"azure"` | no |

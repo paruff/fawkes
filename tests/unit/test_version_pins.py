@@ -49,6 +49,12 @@ TOOL_PATTERNS = {
     "gitleaks": (r"gitleaks/gitleaks\s+rev:\s*(v[\d.]+)", r"GITLEAKS_VERSION=([\d.]+)"),
     "trivy": (r"aquasec/trivy:([\d.]+)", r"setup-trivy@.*\n\s*with:\s*\n(?:\s*#.*\n)*\s*version:\s*(v[\d.]+)"),
 }
+# A cluster version set in Terraform: a variable default or a literal assignment.
+K8S_NAME = r"(?:kubernetes|eks)_version"
+K8S_PATTERNS = (
+    rf'variable "{K8S_NAME}" \{{(?:(?!^\}}).)*?^[ \t]*default[ \t]*=[ \t]*(null|"[^"]*")',
+    rf'^[ \t]*{K8S_NAME}[ \t]*=[ \t]*(null|"[^"]*")',
+)
 Pin = tuple[str, str, str]  # (component, version, file)
 
 
@@ -123,6 +129,24 @@ def text_pins(path: str, text: str) -> list[Pin]:
     return pins
 
 
+def kubernetes_pins(path: str, text: str) -> list[Pin]:
+    """Cluster versions. All share a minor; AKS also names one exact patch."""
+    found: list[str] = []
+    if path.endswith((".tf", ".tfvars.example", ".md")):
+        for pattern in K8S_PATTERNS:
+            found += re.findall(pattern, text, re.MULTILINE | re.DOTALL)
+    elif path.endswith(".sh"):
+        found += re.findall(r"rancher/k3s:v([\w.]+)", text)
+    pins: list[Pin] = []
+    for raw in found:
+        version = "" if raw == "null" else raw.strip('"')
+        pins.append(("k8s:minor", ".".join(version.split(".")[:2]), path))
+        if "azure" in path:
+            exact = version if version.count(".") == 2 else ""
+            pins.append(("k8s:aks", exact, path))
+    return pins
+
+
 def collect_pins(files: dict[str, str]) -> list[Pin]:
     pins: list[Pin] = []
     for path, text in files.items():
@@ -132,7 +156,7 @@ def collect_pins(files: dict[str, str]) -> list[Pin]:
         if path.endswith((".yaml", ".yml")) and not re.search(r"^\s*\{\{", text, re.MULTILINE):
             if re.search(r"^kind:\s*Application\s*$", text, re.MULTILINE):
                 pins += application_pins(path, text)
-        pins += text_pins(path, text)
+        pins += text_pins(path, text) + kubernetes_pins(path, text)
     return pins
 
 
@@ -295,3 +319,23 @@ def test_guard_compares_trivy_image_with_ci_install() -> None:
         "        with:\n          # note\n          version: v0.73.0\n",
     }
     assert violations(collect_pins(files)) == {"tool:trivy": ["v0.73.0", "v0.74.0"]}
+
+
+def test_guard_compares_kubernetes_versions_across_clouds() -> None:
+    files = {
+        "infra/aws/variables.tf": 'variable "eks_version" {\n  type = string\n  default = "1.28"\n}\n',
+        "infra/azure/terraform.tfvars.example": "kubernetes_version = null\n",
+        "scripts/dev-up.sh": "  --image rancher/k3s:v1.37.2-k3s1\n",
+    }
+    assert violations(collect_pins(files)) == {"k8s:minor": ["", "1.28", "1.37"], "k8s:aks": [""]}
+
+
+def test_guard_accepts_one_kubernetes_minor_and_ignores_references() -> None:
+    files = {
+        "infra/aws/variables.tf": 'variable "eks_version" {\n  default = "1.37"\n}\n',
+        "infra/azure/variables.tf": 'variable "kubernetes_version" {\n  default = "1.37.1"\n}\n',
+        "infra/azure/main.tf": "  kubernetes_version = var.kubernetes_version\n",
+        "infra/terraform/modules/x/variables.tf": 'variable "kubernetes_version" {\n  type = string\n}\n'
+        'variable "other" {\n  default = "9"\n}\n',
+    }
+    assert violations(collect_pins(files)) == {}

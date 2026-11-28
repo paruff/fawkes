@@ -60,7 +60,7 @@ variable "enable_autopilot" {
 variable "kubernetes_version" {
   description = "Kubernetes version for the cluster"
   type        = string
-  default     = null
+  default     = "1.37"
 }
 
 variable "network_id" {

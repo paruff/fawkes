@@ -20,7 +20,7 @@ module "eks" {
   source = "../../modules/aws/eks"
 
   cluster_name       = "fawkes-dev-eks"
-  kubernetes_version = "1.28"
+  kubernetes_version = "1.37"
   vpc_id             = module.vpc.vpc_id
   private_subnet_ids = module.vpc.private_subnet_ids
   public_subnet_ids  = module.vpc.public_subnet_ids
@@ -64,7 +64,7 @@ module "eks" {
 | vpc_id                              | ID of the VPC                      | `string`       | n/a                     |   yes    |
 | private_subnet_ids                  | List of private subnet IDs         | `list(string)` | n/a                     |   yes    |
 | public_subnet_ids                   | List of public subnet IDs          | `list(string)` | `[]`                    |    no    |
-| kubernetes_version                  | Kubernetes version                 | `string`       | `"1.28"`                |    no    |
+| kubernetes_version                  | Kubernetes version                 | `string`       | `"1.37"`                |    no    |
 | node_instance_types                 | Instance types for nodes           | `list(string)` | `["t3.medium"]`         |    no    |
 | node_desired_size                   | Desired number of nodes            | `number`       | `3`                     |    no    |
 | node_min_size                       | Minimum number of nodes            | `number`       | `1`                     |    no    |
@@ -248,7 +248,7 @@ See the [examples directory](../examples/) for complete usage examples:
 | <a name="input_endpoint_private_access"></a> [endpoint_private_access](#input_endpoint_private_access) | Enable private API server endpoint | `bool` | `true` | no |
 | <a name="input_endpoint_public_access"></a> [endpoint_public_access](#input_endpoint_public_access) | Enable public API server endpoint. Defaults to false (private-only cluster) for a secure-by-default posture; set to true only when the cluster must be reachable from outside the VPC, and pair it with api_server_authorized_ip_ranges | `bool` | `false` | no |
 | <a name="input_kube_proxy_addon_version"></a> [kube_proxy_addon_version](#input_kube_proxy_addon_version) | Version of the kube-proxy addon | `string` | `null` | no |
-| <a name="input_kubernetes_version"></a> [kubernetes_version](#input_kubernetes_version) | Kubernetes version to use for the EKS cluster | `string` | `"1.28"` | no |
+| <a name="input_kubernetes_version"></a> [kubernetes_version](#input_kubernetes_version) | Kubernetes version to use for the EKS cluster | `string` | `"1.37"` | no |
 | <a name="input_node_capacity_type"></a> [node_capacity_type](#input_node_capacity_type) | Type of capacity for nodes (ON_DEMAND or SPOT) | `string` | `"ON_DEMAND"` | no |
 | <a name="input_node_desired_size"></a> [node_desired_size](#input_node_desired_size) | Desired number of worker nodes | `number` | `3` | no |
 | <a name="input_node_disk_size"></a> [node_disk_size](#input_node_disk_size) | Disk size in GB for worker nodes | `number` | `20` | no |

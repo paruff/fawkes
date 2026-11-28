@@ -54,9 +54,10 @@ variable "dns_prefix" {
 }
 
 variable "kubernetes_version" {
-  description = "Kubernetes version for the AKS cluster (null for default)"
+  description = "Kubernetes patch version for the AKS control plane and node pools"
   type        = string
-  default     = null
+  default     = "1.37.1"
+  nullable    = false
 }
 
 variable "environment" {

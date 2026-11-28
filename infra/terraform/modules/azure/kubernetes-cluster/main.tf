@@ -34,9 +34,11 @@ resource "azurerm_kubernetes_cluster" "main" {
   location            = var.location
   resource_group_name = var.resource_group_name
   dns_prefix          = var.dns_prefix != null ? var.dns_prefix : "${var.cluster_name}-dns"
+  kubernetes_version  = var.kubernetes_version
 
   default_node_pool {
     name                         = "systemnp"
+    orchestrator_version         = var.kubernetes_version
     vm_size                      = var.node_vm_size
     node_count                   = var.node_count
     type                         = "VirtualMachineScaleSets"
@@ -85,6 +87,7 @@ resource "azurerm_kubernetes_cluster_node_pool" "user" {
 
   name                  = "usernp"
   kubernetes_cluster_id = azurerm_kubernetes_cluster.main.id
+  orchestrator_version  = var.kubernetes_version
   vm_size               = var.user_vm_size
   node_count            = var.user_node_count
   vnet_subnet_id        = var.subnet_id
@@ -99,6 +102,7 @@ resource "azurerm_kubernetes_cluster_node_pool" "spot" {
 
   name                  = "spotnp"
   kubernetes_cluster_id = azurerm_kubernetes_cluster.main.id
+  orchestrator_version  = var.kubernetes_version
   vm_size               = var.spot_vm_size
   node_count            = var.spot_node_count
   vnet_subnet_id        = var.subnet_id
