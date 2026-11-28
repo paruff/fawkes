@@ -5500,10 +5500,10 @@ status. Dates are publication dates. "n/r" means not read. State is <strong>curr
 <tr>
 <td>CloudNativePG</td>
 <td><code>platform/apps/postgresql/</code></td>
-<td>0.22.1 (2024-10-17)</td>
-<td>0.29.2 (2026-11-17)</td>
-<td>n/r</td>
-<td>behind #2374</td>
+<td>0.29.2 (2026-11-17); PostgreSQL 17.12</td>
+<td>0.29.2 (2026-11-17); PostgreSQL 19.0</td>
+<td>17 supported</td>
+<td>current (#2374, verified on AKS v1.36.5 2026-11-28, upgraded in place). Exception: PostgreSQL major stays 17 (a major is its own step)</td>
 </tr>
 <tr>
 <td>DevLake</td>
@@ -5524,10 +5524,10 @@ status. Dates are publication dates. "n/r" means not read. State is <strong>curr
 <tr>
 <td>External Secrets</td>
 <td><code>platform/apps/external-secrets/</code></td>
-<td>0.9.19 (2024-06-04)</td>
+<td>2.15.0 (2026-11-10)</td>
 <td>2.15.0 (2026-11-10)</td>
 <td>n/r</td>
-<td>behind #2373</td>
+<td>current (#2373, verified on AKS v1.36.5 2026-11-28, fresh install; no upgrade from 0.9 tested)</td>
 </tr>
 <tr>
 <td>Grafana chart</td>
@@ -5676,10 +5676,10 @@ status. Dates are publication dates. "n/r" means not read. State is <strong>curr
 <tr>
 <td>PostgreSQL</td>
 <td><code>platform/apps/postgresql/db-shared-dev-cluster.yaml</code>; Terraform examples</td>
-<td>17.11 (date n/r); examples 15</td>
+<td>17.12 (2026-11-09); examples 15</td>
 <td>17.12 (2026-11-09); 19.0 newest GA</td>
 <td>17 EOL 2029-11-08</td>
-<td>behind #2374</td>
+<td>current (#2374, verified on AKS v1.36.5 2026-11-28, 17.11 to 17.12, data kept). Exception: major stays 17; Terraform examples stay 15 (never applied)</td>
 </tr>
 <tr>
 <td>OpenBao</td>
