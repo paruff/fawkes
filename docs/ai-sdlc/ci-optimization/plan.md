@@ -2,7 +2,8 @@
 
 For #2397. Evidence: [`baseline.md`](baseline.md) and
 [`mapping.md`](mapping.md). Every change under `.github/workflows/` needs the
-maintainer's approval first (`AGENTS.md` §6).
+maintainer's approval first (`AGENTS.md` §6), and so does the `AGENTS.md` edit
+in item 5.
 
 ## Changes, ranked
 
@@ -55,9 +56,17 @@ One small PR per item.
   fault in a filtered path (invalid HCL, a broken manifest that E2E applies, a
   failing service test) and link the red run in the PR. Then show an unrelated
   change skipping the step while the check still reports.
-- **Items 4, 6, 7, 8 (something is removed):** for Ruff, seed a lint fault in a
+- **Items 4, 7, 8 (something is removed):** for Ruff, seed a lint fault in a
   service and link the red Code Quality run. For the deletions, link the search
   that shows no caller.
+- **Item 6:** link a run whose log still shows `job-start` and `job-finish`
+  from the called reusable.
+- **Item 2:** after the setting changes, link a CodeQL run on a PR with only
+  the remaining languages, all green.
+- **Item 9:** a PR run passes Test, and the first push to main builds both
+  architectures, scans and signs.
+- **Item 10:** link a nightly verification run that runs all four scripts
+  against a cluster.
 - **Item 5:** the PR's own runs call the new SHA; Main CI Gate and the security
   scan pass.
 - **Required checks:** neither name changes, so the ruleset stays as it is.
