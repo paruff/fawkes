@@ -40,7 +40,7 @@ Every PR must pass the following CI gates before merge:
 5. **Accessibility Testing** — axe-core and Lighthouse CI for design-system changes
 6. **Security & Terraform Validation** — Gitleaks, Trivy, TFLint, Terraform validate
 7. **Terraform Tests** — validation and cost estimation (integration/E2E manual only)
-8. **IDP E2E Tests** — smoke tests on kind cluster (full suite on schedule)
+8. **IDP E2E Tests** — smoke tests on a kind cluster when what it deploys changes (and on every push to main, and daily)
 
 All CI checks must be green. A failing CI gate blocks merge. Use `emergency-bypass` label only for validated production incidents.
 
