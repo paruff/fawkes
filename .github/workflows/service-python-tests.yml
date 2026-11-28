@@ -38,6 +38,7 @@ on:
     branches: [main]
     paths:
       - "services/**"
+      - ".github/workflows/service-python-tests.yml"
 
 permissions:
   contents: read
@@ -79,10 +80,13 @@ jobs:
           # A pull request tests only the services it changes. A change to
           # common or to this workflow, and every push to main, tests them all.
           if [ "$EVENT_NAME" = pull_request ]; then
-            changed=$(git diff --name-only HEAD^1 HEAD)
+            changed=$(git diff --name-only --no-renames HEAD^1 HEAD)
             if ! grep -qE '^(services/common/|\.github/workflows/service-python-tests\.yml$)' <<<"$changed"; then
               services=$(for s in $services; do
-                if grep -q "^services/$s/" <<<"$changed"; then echo "$s"; fi
+                pattern="^services/$s/"
+                # common's tests read the monoliths' pins (ADR-039 rule 5)
+                if [ "$s" = common ]; then pattern="$pattern|^services/fawkes-[^/]+/requirements\.txt$"; fi
+                if grep -qE "$pattern" <<<"$changed"; then echo "$s"; fi
               done)
             fi
           fi
