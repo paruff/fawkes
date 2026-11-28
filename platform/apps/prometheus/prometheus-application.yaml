@@ -306,13 +306,10 @@ spec:
             type: ClusterIP
             port: 9090
 
+          # Not exposed: no authentication in front of it on a public load
+          # balancer. Reach it with kubectl port-forward (see README.md).
           ingress:
-            enabled: true
-            ingressClassName: nginx
-            hosts:
-              - prometheus.127.0.0.1.nip.io
-            paths:
-              - /
+            enabled: false
 
         # ============================================================
         # Alertmanager
@@ -387,20 +384,21 @@ spec:
                   severity: 'warning'
                 equal: ['alertname', 'cluster', 'service']
 
+          # Not exposed: no authentication in front of it on a public load
+          # balancer. Reach it with kubectl port-forward (see README.md).
           ingress:
-            enabled: true
-            ingressClassName: nginx
-            hosts:
-              - alertmanager.127.0.0.1.nip.io
-            paths:
-              - /
+            enabled: false
 
         # ============================================================
         # Grafana
         # ============================================================
         grafana:
           enabled: true
-          adminPassword: "fawkesidp"
+          # Created by scripts/bootstrap-secrets.sh, never committed.
+          admin:
+            existingSecret: grafana-admin
+            userKey: admin-user
+            passwordKey: admin-password
 
           # 2026-09-16: the chart's default Grafana 13.2.1 (both distroless
           # and standard tags) never registers the core "prometheus"
@@ -473,12 +471,10 @@ spec:
               jsonData:
                 maxLines: 1000
 
+          # Not exposed: no authentication in front of it on a public load
+          # balancer. Reach it with kubectl port-forward (see README.md).
           ingress:
-            enabled: true
-            ingressClassName: nginx
-            hosts:
-              - grafana.127.0.0.1.nip.io
-            path: /
+            enabled: false
 
           plugins:
             - grafana-piechart-panel
@@ -489,7 +485,7 @@ spec:
 
           grafana.ini:
             server:
-              root_url: http://grafana.127.0.0.1.nip.io
+              root_url: http://localhost:3000
             auth.anonymous:
               enabled: false
 
