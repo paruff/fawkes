@@ -114,7 +114,7 @@ spec:
 **External Secrets Operator** (for cloud providers):
 
 ```yaml
-apiVersion: external-secrets.io/v1beta1
+apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: my-app-secrets

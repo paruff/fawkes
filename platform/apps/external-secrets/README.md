@@ -1,5 +1,12 @@
 # External Secrets Operator - Cloud Secrets Integration
 
+## Upgrading an existing install
+
+Manifests here use `external-secrets.io/v1`. A cluster still on 0.9.x cannot jump
+straight to 2.x: first upgrade to 0.16.x (serves `v1`), rewrite stored resources
+and manifests to `v1`, then upgrade to 2.x, which stops serving `v1beta1`.
+A new install needs none of this.
+
 ## Purpose
 
 External Secrets Operator synchronizes secrets from external secret management systems (AWS Secrets Manager, Azure Key Vault, GCP Secret Manager) into Kubernetes secrets.
@@ -23,7 +30,7 @@ Cloud Secret Store → External Secrets Operator → Kubernetes Secret → Pod
 ### Create SecretStore
 
 ```yaml
-apiVersion: external-secrets.io/v1beta1
+apiVersion: external-secrets.io/v1
 kind: SecretStore
 metadata:
   name: aws-secrets
@@ -42,7 +49,7 @@ spec:
 ### Create ExternalSecret
 
 ```yaml
-apiVersion: external-secrets.io/v1beta1
+apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: database-credentials
@@ -71,7 +78,7 @@ spec:
 For Vault integration, use ClusterSecretStore:
 
 ```yaml
-apiVersion: external-secrets.io/v1beta1
+apiVersion: external-secrets.io/v1
 kind: ClusterSecretStore
 metadata:
   name: vault-backend
