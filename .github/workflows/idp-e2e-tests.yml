@@ -4,8 +4,21 @@ on:
   push:
     branches: [main]
   pull_request:
+    # Only what this job builds, applies or runs (#2397). Add a path here when
+    # the job starts using it. Every push to main still runs.
+    paths:
+      - "services/mcp-k8s-server/**"
+      - "services/friction-bot/**"
+      - "platform/apps/storage/**"
+      - "platform/apps-deferred/friction-bot/**"
+      - "infra/kubernetes/**"
+      - "tests/bdd/**"
+      - "tests/conftest.py"
+      - "pyproject.toml"
+      - "requirements-dev.txt"
+      - ".github/workflows/idp-e2e-tests.yml"
   schedule:
-    - cron: "0 */6 * * *" # Every 6 hours
+    - cron: "0 4 * * *" # Daily
   workflow_dispatch:
 
 permissions:
