@@ -25,7 +25,7 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 | Grafana chart | none: Grafana comes from `kube-prometheus-stack` | removed (#2382): unapplied `helm-release.yml` with `latest` | n/a | n/a | current |
 | ingress-nginx | `platform/apps/ingress-nginx/`; `platform/networking/ingress-controller/` | 4.15.1 (2026-03-19) | 4.15.1 (2026-03-19) | **upstream archived** | exception: one version, 4.15.1 (running on AKS 2026-11-28), until a replacement is chosen (#2376). Azure variant removed |
 | kube-prometheus-stack | `platform/apps/prometheus/`; `scripts/dev-up.sh` | 89.2.2 (2026-09-04), 67.9.0 | 94.2.0 (2026-11-27) | n/r | behind #1735 |
-| Kyverno | `platform/apps/kyverno/` | 3.9.2 (v1.19.2) | 3.10.0 (2026-11-11) | n/r | exception: not 3.10.0, which stops running the `kyverno.io` policies in `platform/policies`. Fresh install verified on AKS 2026-11-28: admit, deny and mutate work; generate rules created nothing (#2372) |
+| Kyverno | `platform/apps/kyverno/` | 3.9.2 (v1.19.2) | 3.10.0 (2026-11-11) | n/r | exception: not 3.10.0, which stops running the `kyverno.io` policies in `platform/policies`. Fresh install verified on AKS 2026-11-28: admit, deny and mutate work; generate rules fixed and verified the same day (#2372) |
 | Loki | `platform/apps/loki/` | 7.3.0 (2026-08-10) | 7.7.0 (2026-11-19); community 21.6.3 (2026-11-27) | n/r | behind #2383 |
 | OpenTelemetry Collector | `platform/apps/opentelemetry/` | 0.172.1 (2026-09-05), image 0.114.0 (2024-11-19) | 0.183.2 (2026-11-24) | n/r | behind #2384 |
 | sealed-secrets | `platform/apps/sealed-secrets/` | chart 2.19.3 (date n/r), image v0.28.0 (2025-01-16) | image v0.41.2 (2026-10-26); chart n/r (OCI) | n/r | behind #2388 |

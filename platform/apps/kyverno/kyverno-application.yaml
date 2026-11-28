@@ -121,6 +121,14 @@ spec:
         backgroundController:
           replicas: 2
 
+          # Needed by the generate-namespace-service-account policy (#2372).
+          rbac:
+            clusterRole:
+              extraResources:
+                - apiGroups: [""]
+                  resources: ["serviceaccounts"]
+                  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+
           container:
             resources:
               requests:
@@ -271,8 +279,6 @@ spec:
             - "[TokenReview,*,*]"
             - "[SubjectAccessReview,*,*]"
             - "[SelfSubjectAccessReview,*,*]"
-            - "[*,*,kube-controller-manager]"
-            - "[*,*,kube-scheduler]"
 
   destination:
     server: https://kubernetes.default.svc
