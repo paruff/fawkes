@@ -86,6 +86,7 @@ def test_planted_token_is_found(tmp_path: Path, path: str) -> None:
             "curl " + '-u "admin:admin{}" https://example.com',
         ),
         # Excusing the dev defaults must not excuse anything else in those files.
+        *[(path, 'password: "{}"') for path in HISTORY_ONLY_FILES],
     ],
 )
 def test_allowlists_do_not_hide_real_values(tmp_path: Path, path: str, template: str) -> None:

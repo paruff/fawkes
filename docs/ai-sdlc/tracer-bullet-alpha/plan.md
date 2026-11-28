@@ -42,6 +42,9 @@ paruff/fawkes#1804, monitoring UIs off the public load balancer:
 `tests/unit/test_monitoring_not_public.py`, then on AKS the three hosts return
 404 on the public IP.
 
+paruff/fawkes#1797: `tests/unit/test_no_committed_credentials.py`, then on AKS
+`scripts/bootstrap-secrets.sh` and the CloudNativePG roles reconcile.
+
 ### Make commands
 
 Per [the suite's rule for `make` commands](https://github.com/paruff/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/spec.md#make-verification-commands). `make validate` runs the hooks and needs no cluster; `make validate-cluster` checks manifests in a running one. `make lint` is an alias of `make validate`.
