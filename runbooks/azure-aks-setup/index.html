@@ -6665,7 +6665,8 @@ az<span class="w"> </span>reservations<span class="w"> </span>catalog<span class
 <hr />
 <h2 id="upgrade-procedures">Upgrade Procedures</h2>
 <h3 id="kubernetes-version-upgrade">Kubernetes Version Upgrade</h3>
-<div class="highlight"><pre><span></span><code><span class="c1"># Check available versions</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># Upgrade one minor version at a time (1.35 -&gt; 1.36 -&gt; 1.37); AKS refuses to skip.</span>
+<span class="c1"># Check available versions</span>
 az<span class="w"> </span>aks<span class="w"> </span>get-upgrades<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--resource-group<span class="w"> </span>fawkes-rg<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--name<span class="w"> </span>fawkes-aks<span class="w"> </span><span class="se">\</span>
@@ -6675,20 +6676,20 @@ az<span class="w"> </span>aks<span class="w"> </span>get-upgrades<span class="w"
 az<span class="w"> </span>aks<span class="w"> </span>upgrade<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--resource-group<span class="w"> </span>fawkes-rg<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--name<span class="w"> </span>fawkes-aks<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--kubernetes-version<span class="w"> </span><span class="m">1</span>.29.0
+<span class="w">  </span>--kubernetes-version<span class="w"> </span><span class="m">1</span>.37.1
 
 <span class="c1"># Upgrade node pools</span>
 az<span class="w"> </span>aks<span class="w"> </span>nodepool<span class="w"> </span>upgrade<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--resource-group<span class="w"> </span>fawkes-rg<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--cluster-name<span class="w"> </span>fawkes-aks<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--name<span class="w"> </span>system<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--kubernetes-version<span class="w"> </span><span class="m">1</span>.29.0
+<span class="w">  </span>--kubernetes-version<span class="w"> </span><span class="m">1</span>.37.1
 
 az<span class="w"> </span>aks<span class="w"> </span>nodepool<span class="w"> </span>upgrade<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--resource-group<span class="w"> </span>fawkes-rg<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--cluster-name<span class="w"> </span>fawkes-aks<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--name<span class="w"> </span>user<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--kubernetes-version<span class="w"> </span><span class="m">1</span>.29.0
+<span class="w">  </span>--kubernetes-version<span class="w"> </span><span class="m">1</span>.37.1
 </code></pre></div>
 <h3 id="terraform-state-upgrade">Terraform State Upgrade</h3>
 <div class="highlight"><pre><span></span><code><span class="c1"># Backup state</span>

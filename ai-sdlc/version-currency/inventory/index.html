@@ -5691,35 +5691,35 @@ status. Dates are publication dates. "n/r" means not read. State is <strong>curr
 </tr>
 <tr>
 <td>Kubernetes, AKS</td>
-<td><code>infra/azure/variables.tf</code></td>
-<td>null (unpinned)</td>
-<td>1.37 (AKS 2026-10-25)</td>
-<td>1.34 ends 2026-11-30</td>
-<td>behind #2378</td>
+<td><code>infra/azure/{variables.tf,terraform.tfvars.example}</code>; <code>modules/azure/{aks,kubernetes-cluster}</code>; <code>examples/azure-complete-new</code></td>
+<td>1.37.1, control plane and node pools</td>
+<td>1.37.1 offered in westeurope (2026-11-28)</td>
+<td>1.37 ends 2027-10-31</td>
+<td>pinned (#2378); not yet verified on a cluster</td>
 </tr>
 <tr>
 <td>Kubernetes, EKS</td>
-<td><code>infra/aws/{variables.tf,terraform.tfvars.example}</code></td>
-<td>1.28 (2023-09-26)</td>
+<td><code>infra/aws/{variables.tf,terraform.tfvars.example}</code>; <code>modules/aws/eks</code></td>
+<td>1.37 (minor only)</td>
 <td>1.37 (2026-10-01)</td>
-<td><strong>EOL 2024-11-26</strong></td>
-<td>behind #2378</td>
+<td>1.37 ends 2027-12-01</td>
+<td>pinned (#2378); never applied or verified (no AWS account)</td>
 </tr>
 <tr>
 <td>Kubernetes, local</td>
-<td><code>scripts/dev-up.sh</code> uses the current cluster</td>
-<td>none</td>
-<td>1.37.3 (2026-11-25); k3s v1.37.2 (2026-11-03)</td>
+<td><code>scripts/dev-up.sh</code> (k3s image)</td>
+<td>v1.37.2-k3s1</td>
+<td>k3s v1.37.2 (2026-11-03)</td>
 <td>n/r</td>
-<td>behind #2378</td>
+<td>pinned (#2378); not yet verified. CI's kind cluster still takes the kind-action default</td>
 </tr>
 <tr>
 <td>Kubernetes, GKE</td>
-<td><code>infra/terraform/modules/gcp/gke/</code></td>
-<td>null (unpinned)</td>
+<td><code>infra/terraform/modules/gcp/</code></td>
+<td>1.37 (minor only)</td>
 <td>1.37.3 (2026-11-25)</td>
 <td>n/r</td>
-<td>behind #2378</td>
+<td>pinned (#2378); never applied or verified (no GCP project)</td>
 </tr>
 <tr>
 <td>Database engines in Terraform</td>

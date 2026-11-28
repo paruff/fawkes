@@ -5495,7 +5495,7 @@ patch of a supported LTS line counts as current.</p>
 </tr>
 <tr>
 <td>Kubernetes</td>
-<td>the cluster module's <code>kubernetes_version</code> variable</td>
+<td>the cluster root's <code>kubernetes_version</code> (<code>eks_version</code> on AWS) variable; every cluster uses one minor</td>
 </tr>
 <tr>
 <td>Vendored release YAML (Tekton)</td>
@@ -5520,7 +5520,9 @@ should read it from the place above instead of copying it.</p>
 <p><strong>Pinning:</strong> every version is exact. No <code>latest</code>, no empty value that means
 "whatever is newest today". One carve-out: CI setup
 tools may name a language minor (<code>python-version: "3.13"</code>), which takes that
-line's newest patch.</p>
+line's newest patch. EKS and GKE Terraform names a Kubernetes minor (<code>1.37</code>):
+EKS takes only a minor, and GKE patch builds are withdrawn from release channels
+and upgraded by Google. AKS and k3s name the exact patch.</p>
 <p><strong>Exceptions:</strong> a component may stay behind with a written reason. A violation the
 guard can see is listed in <code>tests/unit/version_pin_exceptions.yaml</code> with an issue
 or reason; others are recorded in the inventory. An exception is removed in the PR
@@ -5534,9 +5536,10 @@ longer matches.</p>
 <p>It covers: Argo CD <code>Application</code> chart versions, <code>*_CHART_VERSION</code> in shell
 scripts, the Argo CD Terraform <code>chart_version</code>, Dockerfile <code>FROM</code> and manifest
 <code>image:</code> tags, <code>tag: latest</code>, setup versions in <code>.github/</code>, golangci-lint and
-gitleaks, Trivy, shell <code>helm install</code> without <code>--version</code>, and install URLs on a
-moving branch.</p>
-<p>It does <strong>not</strong> cover: Kubernetes versions, Terraform provider constraints,
+gitleaks, Trivy, shell <code>helm install</code> without <code>--version</code>, install URLs on a
+moving branch, and Kubernetes versions in Terraform, <code>.tfvars.example</code>, their
+README examples and k3s images in shell scripts (one minor everywhere, one AKS patch).</p>
+<p>It does <strong>not</strong> cover: the kind node image in CI, Terraform provider constraints,
 vendored Tekton files, other download URLs, language libraries, or
 <code>platform/apps-deferred/</code>. It does not know what upstream has released; that is
 the automation's job. It compares the set of versions, so a new file that copies
