@@ -16,7 +16,7 @@ Savings are estimates in runner minutes per 30 days, from the baseline.
 | 3 | IDP E2E on PRs only when what it deploys changes; schedule daily, not every 6 h | ~650 | Medium. The path list must be complete; push to main stays unfiltered as the net |
 | 4 | Service tests: only changed services (all when `common` or the workflow changes); drop the per-service Ruff steps | ~80 | Low. Main runs all |
 | 5 | Pin uFawkesPipe `v2.0.1` by SHA in four workflow calls and the hook `rev`; fix `AGENTS.md` and `docs/PR_STANDARD.md` | 0 | Low (see the mapping) |
-| 6 | Remove the DORA wrapper jobs around reusables that log for themselves | ~25 | Low |
+| 6 | Remove the DORA wrapper jobs around policy enforcement; keep those around the CI guard until [uFawkesPipe#329](https://github.com/paruff/uFawkesPipe/issues/329) | ~5 | Low |
 | 7 | Delete `reusable-policy.yml` | 0 | None found: no caller |
 | 8 | Delete `security-plane-adoption.yml` and correct `docs/security-plane/` | 0 | Approved. Three service templates and `docs/security-plane/` point at it and need a replacement |
 | 9 | Make `smart-alerting-ci.yml` call the Python golden path | 0 | Low. Needs a `platforms` input: the golden path builds `arm64` with no QEMU step |
@@ -46,7 +46,8 @@ call replace both.
 [#324](https://github.com/paruff/uFawkesPipe/issues/324),
 [#325](https://github.com/paruff/uFawkesPipe/issues/325),
 [#326](https://github.com/paruff/uFawkesPipe/issues/326),
-[#327](https://github.com/paruff/uFawkesPipe/issues/327).
+[#327](https://github.com/paruff/uFawkesPipe/issues/327),
+[#329](https://github.com/paruff/uFawkesPipe/issues/329).
 
 ## Verification Strategy
 
@@ -60,7 +61,7 @@ One small PR per item.
   service and link the red Code Quality run. For the deletions, link the search
   that shows no caller.
 - **Item 6:** link a run whose log still shows `job-start` and `job-finish`
-  from the called reusable.
+  from the called workflow.
 
 - **Item 9:** a PR run passes Test, and the first push to main builds `amd64`, scans and signs.
 - **Item 10:** link a nightly verification run that runs all four scripts

@@ -23,7 +23,8 @@ reason. **Upstream** = local until the linked issue is done.
 | Workflow: job | Mark | Reason or issue |
 |---|---|---|
 | main-ci-guard: Main CI Gate | Reusable | `reusable-main-ci-guard`; passes `workflow-id` only |
-| main-ci-guard, platform-policy-ci: DORA job start, job finish | Remove | The called reusables log `job-start`/`job-finish` themselves |
+| platform-policy-ci: DORA job start, job finish | Remove | The called workflow logs `job-start`/`job-finish` with the SHA itself |
+| main-ci-guard: DORA job start, job finish | Upstream | [#329](https://github.com/paruff/uFawkesPipe/issues/329): the guard logs no SHA and has no timeout |
 | code-quality: Security Scanning | Reusable | `reusable-security-scanning`; `scan-path: .`, `severity-threshold: LOW`, `fail-on-critical: false` |
 | golden path, smart-alerting: Security Scan | Reusable | `reusable-security-scanning`; `scan-type: vulnerabilities` with `image-ref` and its own SARIF category |
 | anomaly-detection-ci, ai-code-review-ci, nps-ci: golden-path | Upstream | [#326](https://github.com/paruff/uFawkesPipe/issues/326); each only calls the local golden path |
