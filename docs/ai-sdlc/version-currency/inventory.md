@@ -1,6 +1,7 @@
 # Version inventory (#2366)
 
-Read on 2026-11-27 from `main` at `febe2c7b`. Nothing was upgraded.
+Read on 2026-11-27 from `main` at `febe2c7b`. Nothing was upgraded then;
+rows that say "verified on AKS" were updated by later upgrade PRs.
 The rule is [ADR-040](../../adr/ADR-040-version-currency.md).
 
 Sources: each chart repository's `index.yaml` (highest non-prerelease), GitHub
@@ -17,7 +18,7 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 | Backstage | `platform/apps/backstage/`; `scripts/dev-up.sh` | 1.10.0 (2024-10-10), 2.3.0; image `latest` | 2.11.0 (2026-11-17) | n/r | behind #2375 |
 | cert-manager | `platform/apps/cert-manager/`; `platform/networking/cert-manager/` | v1.15.3 (2024-08-16), v1.16.2 | v1.21.3 (2026-10-23) | 1.21 supported | behind #2381 |
 | Chaos Mesh | `platform/apps/chaos-mesh/` | 2.8.4 (2026-08-18) | 2.8.8 (2026-11-06) | n/r | behind #2388 |
-| CloudNativePG | `platform/apps/postgresql/` | 0.22.1 (2024-10-17) | 0.29.2 (2026-11-17) | n/r | behind #2374 |
+| CloudNativePG | `platform/apps/postgresql/` | 0.29.2 (2026-11-17); PostgreSQL 17.12 | 0.29.2 (2026-11-17); PostgreSQL 19.0 | 17 supported | current (#2374, verified on AKS v1.36.5 2026-11-28, upgraded in place). Exception: PostgreSQL major stays 17 (a major is its own step) |
 | DevLake | `platform/apps/devlake/` | 1.0.3-beta15 (2026-07-19), pre-release | v1.0.2 GA (2025-07-02); beta19 (2026-11-02) | n/r | behind #2391 |
 | external-dns | `platform/networking/external-dns/` | 1.15.0 (2024-09-11) | 1.24.0 (2026-11-19) | n/r | behind #2391 |
 | External Secrets | `platform/apps/external-secrets/` | 0.9.19 (2024-06-04) | 2.15.0 (2026-11-10) | n/r | behind #2373 |
@@ -44,7 +45,7 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 |---|---|---|---|---|---|
 | Tekton Pipelines | `platform/apps/tekton/upstream/` | v1.15.1 (2026-08-27) | v1.18.0 (2026-10-29) | n/r | behind #2389 |
 | Tekton Triggers | `platform/apps/tekton/upstream/` | v0.37.0 (2026-08-05) | v0.38.0 (2026-11-09) | n/r | behind #2389 |
-| PostgreSQL | `platform/apps/postgresql/db-shared-dev-cluster.yaml`; Terraform examples | 17.11 (date n/r); examples 15 | 17.12 (2026-11-09); 19.0 newest GA | 17 EOL 2029-11-08 | behind #2374 |
+| PostgreSQL | `platform/apps/postgresql/db-shared-dev-cluster.yaml`; Terraform examples | 17.12 (2026-11-09); examples 15 | 17.12 (2026-11-09); 19.0 newest GA | 17 EOL 2029-11-08 | current (#2374, verified on AKS v1.36.5 2026-11-28, 17.11 to 17.12, data kept). Exception: major stays 17; Terraform examples stay 15 (never applied) |
 | OpenBao | not deployed (ADR-037) | none | chart 0.30.8 (2026-11-19), v2.7.3 | n/r | exception: not installed yet, #2380 |
 | Kubernetes, AKS | `infra/azure/variables.tf` | null (unpinned) | 1.37 (AKS 2026-10-25) | 1.34 ends 2026-11-30 | behind #2378 |
 | Kubernetes, EKS | `infra/aws/{variables.tf,terraform.tfvars.example}` | 1.28 (2023-09-26) | 1.37 (2026-10-01) | **EOL 2024-11-26** | behind #2378 |
@@ -124,6 +125,6 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 
 - Security advisories were counted by publication date, not checked against
   affected version ranges. Grafana and HashiCorp do not publish GitHub advisories.
-- Nothing here was checked against a running cluster. A pinned value is what Git
+- Unless a row says so, nothing here was checked against a running cluster. A pinned value is what Git
   says, not what is installed.
 - Whether a manifest is applied by a bootstrap was checked only where noted.
