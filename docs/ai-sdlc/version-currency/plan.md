@@ -18,6 +18,9 @@ guard exception and updates its inventory row.
 
 ## Verification Strategy
 
+For the Kyverno generate rules (#2372): on a fresh install, load the four generate
+policies and create a namespace; all four objects must appear.
+
 For removing the Azure ingress-nginx variant (#2376): nothing applied it, so there
 is no cluster change; the version guard passes and no live document points at it.
 
