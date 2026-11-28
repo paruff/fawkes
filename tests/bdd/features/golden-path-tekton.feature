@@ -22,14 +22,14 @@ Feature: Golden Path Tekton Pipeline
 
   @pipeline-definition
   Scenario: The golden-path Pipeline defines the required stages in order
-    When I inspect the "golden-path" Pipeline definition
+    When I inspect the "python-fawkes-path-pipeline" Pipeline definition
     Then it defines tasks "fetch-source, lint-and-test, build-and-push, scan-image, gitops-promote" in that order
     And the "scan-image" task fails on CRITICAL or HIGH severity vulnerabilities
     And the "scan-image" task has a step timeout configured
 
   @proven @build-and-push
   Scenario: A completed PipelineRun has successfully built and pushed an image
-    When I find the most recent "build-and-push" TaskRun for the "golden-path" pipeline
+    When I find the most recent "build-and-push" TaskRun for the "python-fawkes-path-pipeline" pipeline
     Then it completed with reason "Succeeded"
 
   @webhook
@@ -39,7 +39,7 @@ Feature: Golden Path Tekton Pipeline
 
   @end-to-end @slow
   Scenario: A fresh commit flows through build, scan, and promotion
-    Given a fresh PipelineRun is triggered for the "golden-path" pipeline
+    Given a fresh PipelineRun is triggered for the "python-fawkes-path-pipeline" pipeline
     When I wait for the PipelineRun to finish
     Then the "fetch-source", "lint-and-test", "build-and-push" tasks succeed
     And the "gitops-promote" task only runs if "scan-image" succeeded

@@ -9,6 +9,23 @@ provider is only (a) the URL/reference format and (b) how you generate the
 credential that goes into that Secret. This doc is the reference for both,
 per provider.
 
+## GitHub webhook on a new cluster
+
+The credentials in this document are not committed. On each cluster:
+
+1. `./scripts/bootstrap-secrets.sh` (creates `github-webhook-secret`).
+2. Create `ghcr-push-creds` (below), and two token Secrets in `fawkes`, each under
+   the key `token`: `sonarqube-scan-token` (SonarCloud) and
+   `tekton-gitops-github-token` (fine-grained PAT: contents and pull requests
+   write on the GitOps repo, deployments write on the app repo).
+3. Add a webhook on `paruff/python-fawkes-path`: URL
+   `http://<ingress IP>/tekton-webhook`, content type `application/json`, push
+   events only, secret from:
+
+   ```bash
+   kubectl -n fawkes get secret github-webhook-secret -o jsonpath='{.data.secretToken}' | base64 -d
+   ```
+
 ## How the pipeline consumes these
 
 ```yaml
