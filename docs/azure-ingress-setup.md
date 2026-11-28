@@ -61,7 +61,7 @@ Automates TLS certificate management:
 
 ```bash
 # Apply the ArgoCD Application
-kubectl apply -f platform/apps/ingress-nginx/ingress-nginx-azure-application.yaml
+kubectl apply -f platform/apps/ingress-nginx/ingress-nginx-application.yaml
 
 # Check ArgoCD sync status
 kubectl get application ingress-nginx -n fawkes
