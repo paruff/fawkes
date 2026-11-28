@@ -35,15 +35,10 @@ Authorization callback:  https://backstage.fawkes.idp/api/auth/github/handler/fr
 ### 4. Update Kubernetes Secret
 
 ```bash
-# Edit the secrets file
-vim platform/apps/backstage/secrets.yaml
-
-# Replace these values:
-github-client-id: "YOUR_CLIENT_ID"
-github-client-secret: "YOUR_CLIENT_SECRET"
-
-# Apply the secret
-kubectl apply -f platform/apps/backstage/secrets.yaml
+# Never commit these values
+kubectl create secret generic backstage-oauth-credentials -n fawkes \
+  --from-literal=github-client-id="YOUR_CLIENT_ID" \
+  --from-literal=github-client-secret="YOUR_CLIENT_SECRET"
 
 # Restart Backstage
 kubectl rollout restart deployment/backstage -n fawkes

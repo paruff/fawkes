@@ -31,21 +31,7 @@
 #    TriggerTemplate below ever run. Per AGENTS.md §6 and this issue, must
 #    not be merged without maintainer review.
 # ============================================================================
-apiVersion: v1
-kind: Secret
-metadata:
-  name: github-webhook-secret
-  namespace: fawkes
-  labels:
-    app: tekton
-    component: cicd
-type: Opaque
-stringData:
-  # Must match the "Secret" field configured on the GitHub webhook
-  # (repo/org Settings -> Webhooks). Generate with: openssl rand -hex 20
-  # DEV DEFAULT: local-dev-only generated value (see #1797 for the tracked
-  # Sealed Secrets rollout) - rotate before wiring a real GitHub webhook.
-  secretToken: "abbeb71904a363c4a62b3ce6c71638838d4b6359"
+# Secret github-webhook-secret is created by scripts/bootstrap-secrets.sh.
 ---
 apiVersion: v1
 kind: ServiceAccount

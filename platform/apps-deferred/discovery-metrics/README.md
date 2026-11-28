@@ -2,6 +2,8 @@
 
 This directory contains Kubernetes manifests for deploying the Discovery Metrics Service.
 
+> **Since #1797:** database credential files are no longer committed. `scripts/bootstrap-secrets.sh` generates them per cluster; any credential-file step below is obsolete.
+
 ## Overview
 
 The Discovery Metrics Service tracks continuous discovery activities including:
