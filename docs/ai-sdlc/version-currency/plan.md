@@ -63,3 +63,10 @@ For the priority-1 upgrades (#2372 to #2376), on AKS v1.36.5:
 For taking Backstage off the load balancer (#2375): the chart renders no Ingress;
 after merge, the Ingress is gone from the cluster, the hostname no longer answers
 and port-forward still reaches a ready Backstage.
+
+For Kubernetes (#2378): the version guard reads every cluster definition;
+`terraform plan` on the dev state upgrades in place with nothing added or
+destroyed. On the dev AKS cluster, back up the databases, upgrade 1.36 to 1.37
+(control plane, then node pools), then check that every node reports 1.37, that
+the Applications are no worse than before and that `db-shared-dev` data survives.
+EKS and GKE have no account, so they are checked by `terraform validate` only.
