@@ -5543,6 +5543,9 @@
 
 
 <h1 id="penpot-security-configuration">Penpot Security Configuration</h1>
+<blockquote>
+<p><strong>Since #1797:</strong> database credential files are no longer committed. <code>scripts/bootstrap-secrets.sh</code> generates them per cluster; any credential-file step below is obsolete.</p>
+</blockquote>
 <h2 id="secret-management">Secret Management</h2>
 <h3 id="default-placeholder-values">Default Placeholder Values</h3>
 <p>All secrets in the Penpot deployment use placeholder values prefixed with <code>CHANGE_ME_</code>. These <strong>MUST</strong> be changed before deploying to any environment.</p>

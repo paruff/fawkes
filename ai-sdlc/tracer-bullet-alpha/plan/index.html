@@ -5448,6 +5448,13 @@ repointed DORA plane against a stub cluster. A real cluster run is still owed.</
 <p>paruff/fawkes#2314, per-service lead time: the drift test requires the rule, its
 panel and the <code>&lt;service&gt;-pipeline</code> name in every golden-path template; the query is
 run through <code>promtool test rules</code>. Values still need a cluster.</p>
+<p>paruff/fawkes#1804, monitoring UIs off the public load balancer:
+<code>tests/unit/test_monitoring_not_public.py</code>, then on AKS the three hosts return
+404 on the public IP.</p>
+<p>paruff/fawkes#1797: <code>tests/unit/test_no_committed_credentials.py</code>, then on AKS
+<code>scripts/bootstrap-secrets.sh</code> and the CloudNativePG roles reconcile.</p>
+<p>paruff/fawkes#1858: <code>tests/unit/test_webhook_runs_golden_path.py</code>, then a real
+push to python-fawkes-path gives one green PipelineRun and a Running pod.</p>
 <h3 id="make-commands">Make commands</h3>
 <p>Per <a href="https://github.com/paruff/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/spec.md#make-verification-commands">the suite's rule for <code>make</code> commands</a>. <code>make validate</code> runs the hooks and needs no cluster; <code>make validate-cluster</code> checks manifests in a running one. <code>make lint</code> is an alias of <code>make validate</code>.</p>
 <table>

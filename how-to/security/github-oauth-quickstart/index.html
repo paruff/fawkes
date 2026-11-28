@@ -5515,15 +5515,10 @@ Authorization callback:  https://backstage.fawkes.idp/api/auth/github/handler/fr
 <li>Copy the <strong>Client Secret</strong> (shown only once!)</li>
 </ul>
 <h3 id="4-update-kubernetes-secret">4. Update Kubernetes Secret</h3>
-<div class="highlight"><pre><span></span><code><span class="c1"># Edit the secrets file</span>
-vim<span class="w"> </span>platform/apps/backstage/secrets.yaml
-
-<span class="c1"># Replace these values:</span>
-github-client-id:<span class="w"> </span><span class="s2">"YOUR_CLIENT_ID"</span>
-github-client-secret:<span class="w"> </span><span class="s2">"YOUR_CLIENT_SECRET"</span>
-
-<span class="c1"># Apply the secret</span>
-kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>platform/apps/backstage/secrets.yaml
+<div class="highlight"><pre><span></span><code><span class="c1"># Never commit these values</span>
+kubectl<span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>generic<span class="w"> </span>backstage-oauth-credentials<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--from-literal<span class="o">=</span>github-client-id<span class="o">=</span><span class="s2">"YOUR_CLIENT_ID"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--from-literal<span class="o">=</span>github-client-secret<span class="o">=</span><span class="s2">"YOUR_CLIENT_SECRET"</span>
 
 <span class="c1"># Restart Backstage</span>
 kubectl<span class="w"> </span>rollout<span class="w"> </span>restart<span class="w"> </span>deployment/backstage<span class="w"> </span>-n<span class="w"> </span>fawkes

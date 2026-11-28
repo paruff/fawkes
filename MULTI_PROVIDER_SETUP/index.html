@@ -5354,6 +5354,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#github-webhook-on-a-new-cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GitHub webhook on a new cluster
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#how-the-pipeline-consumes-these" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5534,6 +5545,20 @@ provider-specific is hardcoded in the pipeline itself - what differs per
 provider is only (a) the URL/reference format and (b) how you generate the
 credential that goes into that Secret. This doc is the reference for both,
 per provider.</p>
+<h2 id="github-webhook-on-a-new-cluster">GitHub webhook on a new cluster</h2>
+<p>The credentials in this document are not committed. On each cluster:</p>
+<ol>
+<li><code>./scripts/bootstrap-secrets.sh</code> (creates <code>github-webhook-secret</code>).</li>
+<li>Create <code>ghcr-push-creds</code> (below), and two token Secrets in <code>fawkes</code>, each under
+   the key <code>token</code>: <code>sonarqube-scan-token</code> (SonarCloud) and
+   <code>tekton-gitops-github-token</code> (fine-grained PAT: contents and pull requests
+   write on the GitOps repo, deployments write on the app repo).</li>
+<li>Add a webhook on <code>paruff/python-fawkes-path</code>: URL
+   <code>http://&lt;ingress IP&gt;/tekton-webhook</code>, content type <code>application/json</code>, push
+   events only, secret from:</li>
+</ol>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span>get<span class="w"> </span>secret<span class="w"> </span>github-webhook-secret<span class="w"> </span>-o<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{.data.secretToken}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>base64<span class="w"> </span>-d
+</code></pre></div>
 <h2 id="how-the-pipeline-consumes-these">How the pipeline consumes these</h2>
 <div class="highlight"><pre><span></span><code><span class="c1"># PipelineRun params</span>
 <span class="nt">params</span><span class="p">:</span>

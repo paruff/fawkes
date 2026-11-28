@@ -5438,21 +5438,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#method-1-update-secretsyaml-and-apply" class="md-nav__link">
+  <a href="#create-the-secret-with-kubectl" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Method 1: Update secrets.yaml and Apply
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#method-2-direct-kubectl-secret-creation-more-secure" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Method 2: Direct kubectl Secret Creation (More Secure)
+        Create the Secret with kubectl
       
     </span>
   </a>
@@ -5863,27 +5852,8 @@
 </ol>
 <h2 id="step-2-configure-backstage-secrets">Step 2: Configure Backstage Secrets</h2>
 <p>Update the Kubernetes secret with your GitHub OAuth credentials:</p>
-<h3 id="method-1-update-secretsyaml-and-apply">Method 1: Update secrets.yaml and Apply</h3>
-<div class="highlight"><pre><span></span><code><span class="c1"># Edit the secrets file</span>
-<span class="nb">cd</span><span class="w"> </span>/path/to/fawkes<span class="w">  </span><span class="c1"># Navigate to your Fawkes repository root</span>
-vim<span class="w"> </span>platform/apps/backstage/secrets.yaml
-</code></pre></div>
-<p>Update the OAuth credentials section:</p>
-<div class="highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
-<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Secret</span>
-<span class="nt">metadata</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">backstage-oauth-credentials</span>
-<span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fawkes</span>
-<span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Opaque</span>
-<span class="nt">stringData</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">github-client-id</span><span class="p">:</span><span class="w"> </span><span class="s">"YOUR_CLIENT_ID_HERE"</span>
-<span class="w">  </span><span class="nt">github-client-secret</span><span class="p">:</span><span class="w"> </span><span class="s">"YOUR_CLIENT_SECRET_HERE"</span>
-</code></pre></div>
-<p>Apply the updated secret:</p>
-<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>platform/apps/backstage/secrets.yaml
-</code></pre></div>
-<h3 id="method-2-direct-kubectl-secret-creation-more-secure">Method 2: Direct kubectl Secret Creation (More Secure)</h3>
-<p>This method doesn't store secrets in Git:</p>
+<h3 id="create-the-secret-with-kubectl">Create the Secret with kubectl</h3>
+<p>The values are never stored in Git:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Create the secret directly</span>
 kubectl<span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>generic<span class="w"> </span>backstage-oauth-credentials<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--from-literal<span class="o">=</span>github-client-id<span class="o">=</span><span class="s1">'YOUR_CLIENT_ID_HERE'</span><span class="w"> </span><span class="se">\</span>
