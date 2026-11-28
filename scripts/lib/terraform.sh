@@ -68,7 +68,12 @@ tf_destroy_dir() {
     # Deleting the node pool on its own drains it, and a PodDisruptionBudget (the
     # single-instance Postgres) blocks that. Deleting the cluster removes it without a drain.
     local pool="azurerm_kubernetes_cluster_node_pool.user"
-    if [[ "${PROVIDER:-}" == "azure" ]] && terraform state list | grep -qx "$pool"; then
+    local in_state=""
+    # Read the whole list first: "| grep -q" stops early and pipefail then reports no match.
+    if [[ "${PROVIDER:-}" == "azure" ]]; then
+      in_state=$(terraform state list) || error_exit "Cannot list the Terraform state in $dir"
+    fi
+    if grep -qx "$pool" <<< "$in_state"; then
       echo "ℹ️  The user node pool is deleted with the cluster; removing it from state first"
       terraform state rm "$pool" 2>&1 | tee -a terraform.log
     fi
