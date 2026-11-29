@@ -41,10 +41,14 @@ jobs:
     uses: paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@93650e69ae0fa22d9e1aaff0d4b98236ab52ab14 # v2.0.1
     with:
       scan-type: secrets
+      upload-sarif: false # findings are in the log; a private repo may lack code scanning
 
   # Reports to code scanning; does not fail the run (paruff/uFawkesPipe#322).
   vulnerabilities:
     name: Vulnerabilities
+    # Results go only to code scanning, which a private repo may not have.
+    # Remove this line if yours does.
+    if: "!github.event.repository.private"
     uses: paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@93650e69ae0fa22d9e1aaff0d4b98236ab52ab14 # v2.0.1
     with:
       scan-type: vulnerabilities
