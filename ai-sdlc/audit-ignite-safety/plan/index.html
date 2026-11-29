@@ -5375,6 +5375,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#follow-up-regressions-left-after-2458" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Follow-up: regressions left after #2458
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -5407,6 +5418,13 @@
 <li><code>bats tests/bats/unit/test_ignite_safety.bats</code> (kubectl mocked; nothing real
   is deleted).</li>
 <li>The other bats suites and <code>tests/unit/test_ignite_modules.sh</code>.</li>
+</ul>
+<h2 id="follow-up-regressions-left-after-2458">Follow-up: regressions left after #2458</h2>
+<ul>
+<li>Refuse a second argument and unknown options instead of dropping them.</li>
+<li>Skip the Argo CD cluster-resource cleanup in a dry run.</li>
+<li><code>--provider local</code> requires a local or LAN API server and no cloud nodes, also
+  after a resumed provision; the <code>local</code> environment requires <code>--provider local</code>.</li>
 </ul>
 
 
