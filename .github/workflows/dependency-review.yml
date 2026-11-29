@@ -38,5 +38,5 @@ jobs:
       contents: read
       pull-requests: write
     with:
-      fail-on-severity: high
+      fail-on-severity: moderate
       comment-summary-in-pr: on-failure
