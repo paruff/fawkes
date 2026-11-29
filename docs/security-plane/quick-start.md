@@ -45,12 +45,12 @@ permissions:
 
 jobs:
   secrets: # fails the run on a secret
-    uses: paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@719fa67c77cfedaeafacab591ebad551f46f4206 # v3.0.0
+    uses: paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@82f71c11a71824aa39304ccdb5ef022815449649 # v3.1.0
     with:
       scan-type: secrets
       upload-sarif: false
   vulnerabilities: # reports to code scanning; does not fail the run
-    uses: paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@719fa67c77cfedaeafacab591ebad551f46f4206 # v3.0.0
+    uses: paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@82f71c11a71824aa39304ccdb5ef022815449649 # v3.1.0
     with:
       scan-type: vulnerabilities
       severity-threshold: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL" # an exact list

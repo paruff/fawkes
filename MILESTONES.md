@@ -62,7 +62,7 @@ All 🔴 not started — correctly so, this is the next horizon, not a current g
 
 What must be true before any change ships to `main`, per `AGENTS.md` §9 and `docs/RELEASE.md`:
 
-- [ ] `reusable-main-ci-guard.yml@v3.0.0` passes (the shared CI gate every PR targeting `main` must pass)
+- [ ] `reusable-main-ci-guard.yml@v3.1.0` passes (the shared CI gate every PR targeting `main` must pass)
 - [ ] Commit messages pass Conventional Commits lint (`ci-commit-lint.yml`), every commit in the PR — not just the title
 - [ ] Tests for the touched layer pass locally and in CI (§7 language-specific checks: `pytest`/`ruff`/`black` for Python, `tflint`/`terraform validate`/`tfsec` for Terraform, `helm lint` for charts)
 - [ ] `CHANGELOG.md`'s `[Unreleased]` section is current (semi-automated via `chore(main): release` commits, per `docs/RELEASE.md`)
