@@ -20,13 +20,13 @@
 
 name: Service Python Tests
 
-# Generalized lint+test CI for every services/*/ directory with a
+# Generalized test CI for every services/*/ directory with a
 # requirements.txt that ISN'T already covered by its own dedicated pipeline
 # (python-fawkes-path-ci.yml, dora-metrics-ci.yml, smart-alerting-ci.yml, and
 # anomaly-detection-ci.yml also build+push+sign images, so they're excluded
 # here to avoid double-testing).
 #
-# This job intentionally only lints and tests - it doesn't build or deploy
+# This job intentionally only tests (Ruff runs repo-wide in code-quality.yml) - it does not build or deploy
 # anything, unlike the per-service pipelines above.
 
 on:
@@ -38,6 +38,7 @@ on:
     branches: [main]
     paths:
       - "services/**"
+      - ".github/workflows/service-python-tests.yml"
 
 permissions:
   contents: read
@@ -62,15 +63,34 @@ jobs:
           echo "job:${{ github.job }}"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          fetch-depth: 2 # HEAD^1 is the base of a pull request's merge commit
 
       - name: Discover Python services
         id: discover
+        env:
+          EVENT_NAME: ${{ github.event_name }}
         run: |
+          set -euo pipefail
           services=$(find services -mindepth 1 -maxdepth 1 -type d \
             -exec test -e "{}/requirements.txt" \; -print \
             | sed 's|^services/||' \
             | grep -vE '^(python-fawkes-path|dora-metrics|smart-alerting|anomaly-detection|ai-code-review|nps)$' \
-            | sort | jq -R -s -c 'split("\n")[:-1]')
+            | sort)
+          # A pull request tests only the services it changes. A change to
+          # common or to this workflow, and every push to main, tests them all.
+          if [ "$EVENT_NAME" = pull_request ]; then
+            changed=$(git diff --name-only --no-renames HEAD^1 HEAD)
+            if ! grep -qE '^(services/common/|\.github/workflows/service-python-tests\.yml$)' <<<"$changed"; then
+              services=$(for s in $services; do
+                pattern="^services/$s/"
+                # common's tests read the monoliths' pins (ADR-039 rule 5)
+                if [ "$s" = common ]; then pattern="$pattern|^services/fawkes-[^/]+/requirements\.txt$"; fi
+                if grep -qE "$pattern" <<<"$changed"; then echo "$s"; fi
+              done)
+            fi
+          fi
+          services=$(jq -R -s -c 'split("\n") | map(select(. != ""))' <<<"$services")
           echo "Discovered services: $services"
           echo "matrix=$services" >> "$GITHUB_OUTPUT"
 
@@ -79,7 +99,7 @@ jobs:
         run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
   # ==========================================================================
-  # Job 2: Lint + test each discovered service
+  # Job 2: Test each discovered service
   # ==========================================================================
   test:
     name: Test (${{ matrix.service }})
@@ -118,14 +138,9 @@ jobs:
             pip install -r requirements-dev.txt
           fi
           # Not every service's requirements-dev.txt includes lint/test tools
-          # (many have never run in CI before) - guarantee they're present.
-          pip install ruff pytest pytest-cov
-
-      - name: Lint
-        working-directory: services/${{ matrix.service }}
-        run: |
-          ruff check .
-          ruff format --check --diff --exclude '*.md' .
+          # (many have never run in CI before) - guarantee they're present. Ruff
+          # runs repo-wide in code-quality.yml.
+          pip install pytest pytest-cov
 
       - name: Test
         working-directory: services/${{ matrix.service }}
