@@ -18,7 +18,7 @@ source "$COMMON_LIB"
 provision_gcp_cluster() {
   echo "🔧 Provider=gcp selected. Applying Terraform under infra/gcp..."
   local dir
-  dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../infra/gcp" 2> /dev/null || true)"
+  dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../infra/gcp" 2> /dev/null && pwd || true)"
   if [[ -z "$dir" || ! -d "$dir" ]]; then
     error_exit "infra/gcp not found yet. GCP provisioning not implemented."
   fi
@@ -32,7 +32,7 @@ provision_gcp_cluster() {
 destroy_gcp_cluster() {
   echo "🔧 Provider=gcp selected. Destroying Terraform under infra/gcp..."
   local dir
-  dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../infra/gcp" 2> /dev/null || true)"
+  dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../infra/gcp" 2> /dev/null && pwd || true)"
   if [[ -z "$dir" || ! -d "$dir" ]]; then
     error_exit "infra/gcp not found yet. GCP provisioning not implemented."
   fi

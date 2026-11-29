@@ -119,7 +119,7 @@ parse_flags() {
         usage
         ;;
       *)
-        if [[ ! "$arg" =~ ^- && -z "$ENV" && "$arg" != "clean" && "$arg" != "cleanup" ]]; then
+        if [[ ! "$arg" =~ ^- && -z "$ENV" ]]; then
           ENV="$arg"
         fi
         i=$((i + 1))

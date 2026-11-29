@@ -6,13 +6,6 @@ set -euo pipefail
 # Purpose: Access summary generation for all services
 # =============================================================================
 
-get_service_password() {
-  local secret_name="$1"
-  local namespace="$2"
-  local key="${3:-password}"
-  kubectl get secret "$secret_name" -n "$namespace" -o jsonpath="{.data.$key}" 2> /dev/null | base64 -d 2> /dev/null || echo "N/A"
-}
-
 print_access_summary() {
   echo ""
   echo "════════════════════════════════════════════════════════════════════════════════"
@@ -48,7 +41,7 @@ print_access_summary() {
   echo "   Local URL:    http://localhost:8080"
   echo "   Port Forward: kubectl -n ${ARGO_NS} port-forward svc/argocd-server 8080:80"
   echo "   Username:     admin"
-  echo "   Password:     ${ARGOCD_PASSWORD}"
+  echo "   Password:     kubectl -n ${ARGO_NS} get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d"
   echo ""
 
   # Jenkins
@@ -62,9 +55,7 @@ print_access_summary() {
     echo "   Local URL:    http://localhost:8081"
     echo "   Port Forward: kubectl -n jenkins port-forward svc/jenkins 8081:8080"
     echo "   Username:     admin"
-    local jenkins_pwd
-    jenkins_pwd=$(get_service_password "jenkins" "jenkins" "jenkins-admin-password")
-    echo "   Password:     $jenkins_pwd"
+    echo "   Password:     kubectl -n jenkins get secret jenkins -o jsonpath='{.data.jenkins-admin-password}' | base64 -d"
     echo ""
   fi
 
@@ -112,9 +103,7 @@ print_access_summary() {
     echo "   Local URL:    http://localhost:3000"
     echo "   Port Forward: kubectl -n $grafana_ns port-forward svc/grafana 3000:80"
     echo "   Username:     admin"
-    local grafana_pwd
-    grafana_pwd=$(get_service_password "grafana" "$grafana_ns" "admin-password")
-    echo "   Password:     $grafana_pwd"
+    echo "   Password:     kubectl -n $grafana_ns get secret grafana -o jsonpath='{.data.admin-password}' | base64 -d"
     echo ""
   fi
 
@@ -166,7 +155,7 @@ print_access_summary() {
   echo "View nodes:                 kubectl get nodes -o wide"
   echo ""
   echo "ArgoCD CLI login:"
-  echo "  argocd login localhost:8080 --username admin --password ${ARGOCD_PASSWORD} --insecure"
+  echo "  argocd login localhost:8080 --username admin --insecure   # prompts for the password"
   echo ""
 
   if [[ "${PROVIDER}" == "azure" ]]; then

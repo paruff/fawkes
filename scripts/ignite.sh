@@ -54,14 +54,6 @@ source "${LIB_DIR}/providers/aws.sh"
 source "${LIB_DIR}/providers/azure.sh"
 source "${LIB_DIR}/providers/gcp.sh"
 
-# Handle cleanup command early
-for _arg in "$@"; do
-  if [[ "$_arg" == "cleanup" || "$_arg" == "clean" ]]; then
-    cleanup_resources
-    exit 0
-  fi
-done
-
 main() {
   parse_flags "$@"
 
@@ -75,12 +67,17 @@ main() {
     exit 0
   fi
 
+  if [[ "$ENV" == "cleanup" || "$ENV" == "clean" ]]; then
+    confirm_and_cleanup
+    return 0
+  fi
+
   # Validate environment
   if [[ -z "$ENV" ]]; then
     usage
   fi
   case "$ENV" in
-    local | dev | stage | production | destroy | cleanup) ;;
+    local | dev | stage | production | destroy) ;;
     *) error_exit "Invalid command/environment: $ENV. Must be one of: local, dev, stage, production, destroy, cleanup." ;;
   esac
 
@@ -132,6 +129,7 @@ main() {
     fi
   else
     echo "⏭️  Skipping cluster provisioning (--only-apps/--skip-cluster)."
+    require_provider_cluster
   fi
 
   # Validate cluster if not dry-run
