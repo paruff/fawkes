@@ -33,7 +33,7 @@ def upgrade() -> None:
     # Note: This maps the old StageType to the new StageCategory
     op.execute("""
         UPDATE stages SET
-            category = CASE
+            category = (CASE
                 WHEN name = 'Backlog' THEN 'wait'
                 WHEN name = 'Analysis' THEN 'active'
                 WHEN name = 'Development' THEN 'active'
@@ -41,7 +41,7 @@ def upgrade() -> None:
                 WHEN name = 'Deployment' THEN 'active'
                 WHEN name = 'Production' THEN 'done'
                 ELSE 'active'
-            END,
+            END)::stagecategory,
             wip_limit = CASE
                 WHEN name = 'Backlog' THEN NULL
                 WHEN name = 'Analysis' THEN 5

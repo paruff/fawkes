@@ -35,6 +35,7 @@ COPY --from=build /usr/local/bin /usr/local/bin
 # Copy application code
 COPY app ./app
 COPY migrations ./migrations
+COPY alembic.ini ./
 
 # Change ownership
 RUN chown -R appuser:appuser /app
