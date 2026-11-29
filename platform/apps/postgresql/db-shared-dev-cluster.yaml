@@ -42,6 +42,9 @@ metadata:
     team: platform
 spec:
   instances: 1
+  # With one instance the PodDisruptionBudget never allows an eviction, so it blocks
+  # node upgrades and drains. Remove this when running two or more instances.
+  enablePDB: false
 
   imageName: ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie
 
