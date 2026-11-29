@@ -186,13 +186,13 @@ async def ready():
 def verify_github_signature(payload_body: bytes, signature_header: str) -> bool:
     """Verify GitHub webhook signature."""
     if not GITHUB_WEBHOOK_SECRET:
-        logger.warning("GitHub webhook secret not configured, skipping verification")
-        return True
+        logger.error("GitHub webhook secret not configured; refusing the request")
+        return False
 
     if not signature_header:
         return False
 
-    hash_algorithm, github_signature = signature_header.split("=")
+    hash_algorithm, _, github_signature = signature_header.partition("=")
     algorithm = hashlib.sha256 if hash_algorithm == "sha256" else hashlib.sha1
     encoded_secret = GITHUB_WEBHOOK_SECRET.encode()
     mac = hmac.new(encoded_secret, msg=payload_body, digestmod=algorithm)

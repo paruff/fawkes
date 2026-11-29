@@ -133,7 +133,8 @@ def test_list_feedback_unauthorized(client):
 
 def test_list_feedback_invalid_token(client):
     """Test listing feedback with invalid token."""
-    response = client.get("/api/v1/feedback", headers={"Authorization": "Bearer invalid-token"})
+    with patch("app.main.ADMIN_TOKEN", "test-token"):
+        response = client.get("/api/v1/feedback", headers={"Authorization": "Bearer invalid-token"})
     assert response.status_code == 403
 
 
@@ -259,6 +260,7 @@ def test_automation_errors_do_not_leak_exception_text(client):
     )
 
     with (
+        patch("app.main.ADMIN_TOKEN", "test-token"),
         patch("app.main.db_pool", pool),
         patch("app.main.is_github_enabled", return_value=True),
         patch("app.main.triage_feedback", AsyncMock(side_effect=RuntimeError("INTERNAL_SECRET_DETAIL_12345"))),
@@ -266,7 +268,7 @@ def test_automation_errors_do_not_leak_exception_text(client):
     ):
         response = client.post(
             "/api/v1/automation/process-validated",
-            headers={"Authorization": "Bearer admin-secret-token"},
+            headers={"Authorization": "Bearer test-token"},
         )
 
     assert response.status_code == 200
