@@ -8,7 +8,7 @@ for Developer Experience measurement.
 import logging
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import PlainTextResponse
@@ -65,6 +65,15 @@ app = FastAPI(
 )
 
 
+TimeRange = Literal["24h", "7d", "30d", "90d"]
+TIME_RANGES: dict[str, timedelta] = {
+    "24h": timedelta(hours=24),
+    "7d": timedelta(days=7),
+    "30d": timedelta(days=30),
+    "90d": timedelta(days=90),
+}
+
+
 @app.get("/health")
 async def health_check():
     """Health check endpoint"""
@@ -87,25 +96,15 @@ async def prometheus_metrics():
 
 
 @app.get("/api/v1/metrics/space", response_model=SpaceMetricsResponse)
-async def get_space_metrics(time_range: str | None = "30d") -> SpaceMetricsResponse:
+async def get_space_metrics(time_range: TimeRange = "30d") -> SpaceMetricsResponse:
     """
     Get all SPACE dimension metrics (aggregated)
 
     time_range: Time range for metrics (24h, 7d, 30d, 90d)
     """
     try:
-        # Parse time range
         now = datetime.now(timezone.utc)
-        if time_range == "24h":
-            start_time = now - timedelta(hours=24)
-        elif time_range == "7d":
-            start_time = now - timedelta(days=7)
-        elif time_range == "30d":
-            start_time = now - timedelta(days=30)
-        elif time_range == "90d":
-            start_time = now - timedelta(days=90)
-        else:
-            start_time = now - timedelta(days=30)
+        start_time = now - TIME_RANGES[time_range]
 
         async with get_db_session() as session:
             # Collect metrics from each dimension
@@ -134,11 +133,11 @@ async def get_space_metrics(time_range: str | None = "30d") -> SpaceMetricsRespo
 
 
 @app.get("/api/v1/metrics/space/satisfaction", response_model=SatisfactionMetrics)
-async def get_satisfaction_metrics(time_range: str | None = "30d"):
+async def get_satisfaction_metrics(time_range: TimeRange = "30d"):
     """Get satisfaction dimension metrics"""
     try:
         now = datetime.now(timezone.utc)
-        start_time = now - timedelta(days=30)
+        start_time = now - TIME_RANGES[time_range]
 
         async with get_db_session() as session:
             metrics = await collect_satisfaction_metrics(session, start_time, now)
@@ -149,11 +148,11 @@ async def get_satisfaction_metrics(time_range: str | None = "30d"):
 
 
 @app.get("/api/v1/metrics/space/performance", response_model=PerformanceMetrics)
-async def get_performance_metrics(time_range: str | None = "30d"):
+async def get_performance_metrics(time_range: TimeRange = "30d"):
     """Get performance dimension metrics"""
     try:
         now = datetime.now(timezone.utc)
-        start_time = now - timedelta(days=30)
+        start_time = now - TIME_RANGES[time_range]
 
         async with get_db_session() as session:
             metrics = await collect_performance_metrics(session, start_time, now)
@@ -164,11 +163,11 @@ async def get_performance_metrics(time_range: str | None = "30d"):
 
 
 @app.get("/api/v1/metrics/space/activity", response_model=ActivityMetrics)
-async def get_activity_metrics(time_range: str | None = "30d"):
+async def get_activity_metrics(time_range: TimeRange = "30d"):
     """Get activity dimension metrics"""
     try:
         now = datetime.now(timezone.utc)
-        start_time = now - timedelta(days=30)
+        start_time = now - TIME_RANGES[time_range]
 
         async with get_db_session() as session:
             metrics = await collect_activity_metrics(session, start_time, now)
@@ -179,11 +178,11 @@ async def get_activity_metrics(time_range: str | None = "30d"):
 
 
 @app.get("/api/v1/metrics/space/communication", response_model=CommunicationMetrics)
-async def get_communication_metrics(time_range: str | None = "30d"):
+async def get_communication_metrics(time_range: TimeRange = "30d"):
     """Get communication dimension metrics"""
     try:
         now = datetime.now(timezone.utc)
-        start_time = now - timedelta(days=30)
+        start_time = now - TIME_RANGES[time_range]
 
         async with get_db_session() as session:
             metrics = await collect_communication_metrics(session, start_time, now)
@@ -194,11 +193,11 @@ async def get_communication_metrics(time_range: str | None = "30d"):
 
 
 @app.get("/api/v1/metrics/space/efficiency", response_model=EfficiencyMetrics)
-async def get_efficiency_metrics(time_range: str | None = "30d"):
+async def get_efficiency_metrics(time_range: TimeRange = "30d"):
     """Get efficiency dimension metrics"""
     try:
         now = datetime.now(timezone.utc)
-        start_time = now - timedelta(days=30)
+        start_time = now - TIME_RANGES[time_range]
 
         async with get_db_session() as session:
             metrics = await collect_efficiency_metrics(session, start_time, now)

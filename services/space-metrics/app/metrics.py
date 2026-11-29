@@ -215,4 +215,4 @@ async def expose_prometheus_metrics() -> str:
 
     except Exception as e:
         logger.error(f"Error generating Prometheus metrics: {e}")
-        return "# Error generating metrics\n"
+        raise
