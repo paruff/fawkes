@@ -81,6 +81,11 @@ main() {
     *) error_exit "Invalid command/environment: $ENV. Must be one of: local, dev, stage, production, destroy, cleanup." ;;
   esac
 
+  # `local` sets a public default admin password, so it never targets a cloud provider.
+  if [[ "$ENV" == "local" && "$PROVIDER" != "local" ]]; then
+    error_exit "Environment 'local' needs --provider local, not '${PROVIDER}'"
+  fi
+
   # Enable verbose mode
   if [[ $VERBOSE -eq 1 ]]; then set -x; fi
 

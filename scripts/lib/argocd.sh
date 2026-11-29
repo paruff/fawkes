@@ -8,6 +8,10 @@ set -euo pipefail
 
 maybe_cleanup_argocd_cluster_resources() {
   if [[ "${ENV}" != "local" ]]; then return 0; fi
+  if [[ ${DRY_RUN:-0} -eq 1 ]]; then
+    echo "[DRY-RUN] Skipping Argo CD cluster resource cleanup"
+    return 0
+  fi
   set +e
   if kubectl get clusterrole argocd-application-controller > /dev/null 2>&1 \
     || kubectl get crd applications.argoproj.io > /dev/null 2>&1; then

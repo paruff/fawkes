@@ -119,7 +119,9 @@ parse_flags() {
         usage
         ;;
       *)
-        if [[ ! "$arg" =~ ^- && -z "$ENV" ]]; then
+        if [[ ! "$arg" =~ ^- ]]; then
+          # Dropping it would turn `dev cleanup` into a full deployment.
+          [[ -z "$ENV" ]] || error_exit "Unexpected argument '$arg' after '$ENV'. Give one environment or command."
           ENV="$arg"
         fi
         i=$((i + 1))
