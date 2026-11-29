@@ -12,7 +12,7 @@ def test_single_instance_clusters_disable_the_pdb() -> None:
         doc
         for path in sorted((ROOT / "platform" / "apps" / "postgresql").glob("*.yaml"))
         for doc in yaml.safe_load_all(path.read_text())
-        if doc and doc.get("kind") == "Cluster" and doc.get("apiVersion", "").startswith("postgresql.cnpg.io/")
+        if doc and doc.get("kind") == "Cluster" and doc.get("apiVersion", "").split("/")[0] == "postgresql.cnpg.io"
     ]
     assert clusters, "no CloudNativePG Cluster found"
     for cluster in clusters:
