@@ -132,6 +132,8 @@ main() {
       echo "✅ Cluster provisioning completed (--only-cluster)."
       return 0
     fi
+    # --resume can skip provisioning, and a context switch can fail silently.
+    if [[ "$PROVIDER" == "local" && $DRY_RUN -eq 0 ]]; then require_provider_cluster; fi
   else
     echo "⏭️  Skipping cluster provisioning (--only-apps/--skip-cluster)."
     require_provider_cluster

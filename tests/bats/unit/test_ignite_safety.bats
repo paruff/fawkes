@@ -182,3 +182,37 @@ case \"\$*\" in 'get crd -o name') echo crd/applications.argoproj.io ;; esac"
   assert_failure
   assert_output --partial "needs --provider local"
 }
+
+@test "an unknown option is refused, so a mistyped --dry-run is not a real run" {
+  mock terraform 'exit 1'
+  mock_cluster lan https://192.168.1.10:6443
+  run bash "${SCRIPTS_DIR}/ignite.sh" --dryrun local < /dev/null
+  assert_failure
+  assert_output --partial "Unknown option '--dryrun'"
+  run cat "${LOG}"
+  assert_output ""
+}
+
+@test "resume: local re-checks the cluster when provisioning is skipped" {
+  # A copy, so the state file is not the repository's.
+  cp -R "${SCRIPTS_DIR}" "${TEST_TEMP_DIR}/scripts"
+  echo '{"runs":{"local:local:aks::":{"steps":{"provision_cluster":{"status":"done"}}}}}' \
+    > "${TEST_TEMP_DIR}/.ignite-state.json"
+  mock terraform 'exit 1'
+  mock_cluster aks https://x.hcp.westeurope.azmk8s.io:443
+  run bash "${TEST_TEMP_DIR}/scripts/ignite.sh" --resume --cluster-name aks local < /dev/null
+  assert_failure
+  assert_output --partial "is not a local cluster"
+}
+
+@test "local: userinfo and numeric hosts are refused, k3d's 0.0.0.0 is accepted" {
+  source "${LIB_DIR}/common.sh"
+  source "${LIB_DIR}/cluster.sh"
+  for server in https://10.0.0.1:x@evil.example https://u:p@34.1.2.3 \
+    https://134744072 https://0x08080808 https://10.1; do
+    run is_local_server "${server}"
+    assert_failure
+  done
+  run is_local_server https://0.0.0.0:6550
+  assert_success
+}

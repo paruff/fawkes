@@ -7,15 +7,19 @@ set -euo pipefail
 # =============================================================================
 
 # Loopback, private (RFC 1918, Tailscale), .local and single-label hosts only.
+# shortcut: judges the address, so a cloud cluster behind a local tunnel passes.
 is_local_server() {
   local host="${1#*://}"
   host="${host%%/*}"
+  [[ "$host" != *@* ]] || return 1
   if [[ "$host" == \[* ]]; then host="${host%%]*}]"; else host="${host%%:*}"; fi
   case "$host" in
-    localhost | "[::1]" | kubernetes.docker.internal | host.docker.internal | *.local) return 0 ;;
+    localhost | "[::1]" | 0.0.0.0 | kubernetes.docker.internal | host.docker.internal | *.local) return 0 ;;
   esac
-  [[ "$host" =~ ^[A-Za-z0-9_-]+$ ]] \
-    || [[ "$host" =~ ^(127|10|192\.168|172\.(1[6-9]|2[0-9]|3[01])|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7]))(\.[0-9]+)+$ ]]
+  # A single label starts with a letter: 134744072 and 0x08080808 are public addresses.
+  [[ "$host" =~ ^[A-Za-z][A-Za-z0-9_-]*$ ]] \
+    || [[ "$host" =~ ^(127|10)(\.[0-9]+){3}$ ]] \
+    || [[ "$host" =~ ^(192\.168|172\.(1[6-9]|2[0-9]|3[01])|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7]))(\.[0-9]+){2}$ ]]
 }
 
 # Without provisioning, kubectl may point anywhere; it must match the named provider.
