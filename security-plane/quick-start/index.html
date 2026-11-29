@@ -5631,15 +5631,16 @@ git<span class="w"> </span>push
 
 <span class="nt">jobs</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">secrets</span><span class="p">:</span><span class="w"> </span><span class="c1"># fails the run on a secret</span>
-<span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@93650e69ae0fa22d9e1aaff0d4b98236ab52ab14</span><span class="w"> </span><span class="c1"># v2.0.1</span>
+<span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@719fa67c77cfedaeafacab591ebad551f46f4206</span><span class="w"> </span><span class="c1"># v3.0.0</span>
 <span class="w">    </span><span class="nt">with</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">scan-type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">secrets</span>
 <span class="w">      </span><span class="nt">upload-sarif</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 <span class="w">  </span><span class="nt">vulnerabilities</span><span class="p">:</span><span class="w"> </span><span class="c1"># reports to code scanning; does not fail the run</span>
-<span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@93650e69ae0fa22d9e1aaff0d4b98236ab52ab14</span><span class="w"> </span><span class="c1"># v2.0.1</span>
+<span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@719fa67c77cfedaeafacab591ebad551f46f4206</span><span class="w"> </span><span class="c1"># v3.0.0</span>
 <span class="w">    </span><span class="nt">with</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">scan-type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vulnerabilities</span>
 <span class="w">      </span><span class="nt">severity-threshold</span><span class="p">:</span><span class="w"> </span><span class="s">"UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"</span><span class="w"> </span><span class="c1"># an exact list</span>
+<span class="w">      </span><span class="nt">fail-on-critical</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w"> </span><span class="c1"># report only; see the security tab</span>
 </code></pre></div>
 <p>Also add <code>.gitleaks.toml</code> at the repository root; the scan fails without it:</p>
 <div class="highlight"><pre><span></span><code><span class="n">title</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"gitleaks"</span>
