@@ -190,7 +190,7 @@ spec:
               - record: "dora:lead_time_hours:p50_30d"
                 expr: |
                   histogram_quantile(0.5,
-                    sum(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}) by (le)
+                    sum(increase(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[30d])) by (le)
                   ) / 3600
               - record: "dora:change_failure_rate:ratio30d"
                 expr: |
@@ -226,7 +226,7 @@ spec:
                 expr: |
                   label_replace(
                     histogram_quantile(0.5,
-                      sum by (le, pipeline) (tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success", pipeline=~".+-pipeline"})
+                      sum by (le, pipeline) (increase(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success", pipeline=~".+-pipeline"}[30d]))
                     ) / 3600,
                     "name", "$1", "pipeline", "(.+)-pipeline"
                   )
