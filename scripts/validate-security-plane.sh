@@ -92,7 +92,6 @@ WORKFLOW_FILES=(
   "reusable-policy-enforcement.yml"
   "reusable-sbom-generation.yml"
   "reusable-image-signing.yml"
-  "security-plane-adoption.yml"
 )
 
 for workflow in "${WORKFLOW_FILES[@]}"; do
