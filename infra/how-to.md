@@ -131,11 +131,16 @@ This guide provides step-by-step instructions for setting up the Fawkes infrastr
 
 ### Terraform Version Compatibility
 
-To prevent issues with Terraform provider versions, add version constraints to your `provider` blocks:
+To prevent issues with Terraform provider versions, pin the exact version in `required_providers` and commit the lock file (ADR-040):
 
 ```hcl
-provider "aws" {
-  version = "~> 3.0"
+terraform {
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "6.73.0"
+    }
+  }
 }
 ```
 

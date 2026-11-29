@@ -24,19 +24,19 @@ terraform {
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "~> 5.0"
+      version = "5.14.0"
     }
     http = {
       source  = "hashicorp/http"
-      version = "~> 3.4"
+      version = "3.6.3"
     }
     time = {
       source  = "hashicorp/time"
-      version = "~> 0.10"
+      version = "0.14.2"
     }
     local = {
       source  = "hashicorp/local"
-      version = "~> 2.5"
+      version = "2.9.1"
     }
   }
 }

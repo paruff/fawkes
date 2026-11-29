@@ -24,15 +24,15 @@ terraform {
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = ">= 3.110.0"
+      version = "5.14.0"
     }
     kubernetes = {
       source  = "hashicorp/kubernetes"
-      version = ">= 2.11.0"
+      version = "3.5.0"
     }
     helm = {
       source  = "hashicorp/helm"
-      version = ">= 2.7.0, < 3.0.0"
+      version = "3.3.0"
     }
   }
 }
@@ -51,7 +51,7 @@ provider "kubernetes" {
 }
 
 provider "helm" {
-  kubernetes {
+  kubernetes = {
     host                   = module.aks_cluster.kube_config[0].host
     client_certificate     = base64decode(module.aks_cluster.kube_config[0].client_certificate)
     client_key             = base64decode(module.aks_cluster.kube_config[0].client_key)

@@ -72,11 +72,11 @@ It covers: Argo CD `Application` chart versions, `*_CHART_VERSION` in shell
 scripts, the Argo CD Terraform `chart_version`, Dockerfile `FROM` and manifest
 `image:` tags, `tag: latest`, setup versions in `.github/`, golangci-lint and
 gitleaks, Trivy, shell `helm install` without `--version`, install URLs on a
-moving branch, and Kubernetes versions in Terraform, `.tfvars.example`, their
+moving branch, Terraform provider and registry module versions (`.tf` and lock
+files), and Kubernetes versions in Terraform, `.tfvars.example`, their
 README examples and k3s images in shell scripts (one minor everywhere, one AKS patch).
 
-It does **not** cover: the kind node image in CI, Terraform provider constraints,
-vendored Tekton files, other download URLs, language libraries, or
+It does **not** cover: the kind node image in CI, vendored Tekton files, other download URLs, language libraries, or
 `platform/apps-deferred/`. It does not know what upstream has released; that is
 the automation's job. It compares the set of versions, so a new file that copies
 an already-excepted old version passes.

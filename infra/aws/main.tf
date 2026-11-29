@@ -23,15 +23,15 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 6.0" # Updated to support VPC module v6.5
+      version = "6.73.0"
     }
     kubernetes = {
       source  = "hashicorp/kubernetes"
-      version = "~> 3.0" # Matches current cluster compatibility
+      version = "3.5.0"
     }
     random = {
       source  = "hashicorp/random"
-      version = "~> 3.6"
+      version = "3.9.1"
     }
   }
 }
@@ -134,7 +134,7 @@ resource "aws_security_group" "all_worker_mgmt" {
 
 module "vpc" {
   source  = "terraform-aws-modules/vpc/aws"
-  version = "~> 6.5"
+  version = "6.8.0"
 
   name                 = "fawkes-vpc"
   cidr                 = var.vpc_cidr
@@ -168,7 +168,7 @@ module "vpc" {
 # justified dismissal (issue #1539).
 module "eks" {
   source  = "terraform-aws-modules/eks/aws"
-  version = "~> 21.0" # Updated to support AWS provider 6.x
+  version = "21.30.2"
 
   name               = local.cluster_name
   kubernetes_version = var.eks_version

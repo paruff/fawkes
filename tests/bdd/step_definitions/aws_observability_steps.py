@@ -9,6 +9,7 @@ pattern.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -602,7 +603,8 @@ def step_then_tf_providers():
 @then("provider versions should be >= 5.0.0")
 def step_then_tf_versions():
     """Verify provider versions."""
-    assert "5.0.0" in _cloudwatch_tf() or ">= 5" in _cloudwatch_tf()
+    majors = re.findall(r'version\s*=\s*"(\d+)\.\d+\.\d+"', _cloudwatch_tf())
+    assert majors and all(int(major) >= 5 for major in majors), f"provider versions below 5.0.0: {majors}"
 
 
 # ---------------------------------------------------------------------------
