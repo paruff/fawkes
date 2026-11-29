@@ -141,8 +141,9 @@ esac"
 @test "dry run: leaves Argo CD cluster resources alone, even with AUTO_CLEAN_ARGO" {
   mock kubectl "echo \"kubectl \$*\" >> '${LOG}'
 case \"\$*\" in 'get crd -o name') echo crd/applications.argoproj.io ;; esac"
-  run bash -c 'source "$1/common.sh"; source "$1/argocd.sh"
-    ENV=local DRY_RUN=1 AUTO_CLEAN_ARGO=1 maybe_cleanup_argocd_cluster_resources' _ "${LIB_DIR}"
+  source "${LIB_DIR}/common.sh"
+  source "${LIB_DIR}/argocd.sh"
+  ENV=local DRY_RUN=1 AUTO_CLEAN_ARGO=1 run maybe_cleanup_argocd_cluster_resources
   assert_success
   run grep ' delete ' "${LOG}"
   assert_failure
