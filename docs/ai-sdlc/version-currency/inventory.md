@@ -86,12 +86,13 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 | Component | Set in | Pinned (date) | Latest stable (date) | Support / EOL | State |
 |---|---|---|---|---|---|
 | Terraform CLI | workflows | 1.15.8 (2026-07-08) | 1.17.2 (2026-11-11) | n/r | behind #2385 |
-| aws provider | `infra/aws`, modules, observability, networking | locks 5.100.0 to 6.73.0 | 6.74.0 (2026-11-23) | n/r | behind #2387 |
-| azurerm provider | `infra/azure`, modules | locks 5.0.1 (2026-07-30), 5.14.0 | 5.15.0 (2026-11-24) | n/r | behind #2387 |
-| google provider | modules, observability | locks 7.14.1 to 7.42.0 | 8.12.0 (2026-11-17) | n/r | behind #2387 |
-| helm, kubernetes providers | `infra/terraform` | helm 2.17.0 (2024-12-20), kubernetes 3.2.1 | 3.3.0 (2026-09-02), 3.5.0 (2026-11-05) | n/r | behind #2387 |
-| cloudinit, http, local, null, random, time, tls providers | lock files | patch or minor behind at most | local 2.9.1, random 3.9.1, time 0.14.2, tls 4.4.2 | n/r | behind #2387 |
-| EKS and VPC modules | `infra/aws/main.tf` | `~> 21.0`, `~> 6.5` | 21.30.2, 6.9.0 | n/r | behind #2387 (ranges, not exact) |
+| aws provider | `required_providers` and lock files | 6.73.0 (2026-11-11) | 6.74.0 (2026-11-23) | n/r | current (#2387; 6.74.0 inside the 7-day wait). Never applied (no AWS account) |
+| azurerm provider | `required_providers` and lock files | 5.14.0 (2026-11-13) | 5.15.0 (2026-11-24) | n/r | current (#2387; 5.15.0 inside the 7-day wait) |
+| google, google-beta providers | `required_providers` and lock files | 8.12.0 (2026-11-17) | 8.12.0 | n/r | current (#2387); `validate` only, never applied (no GCP project) |
+| helm, kubernetes providers | `required_providers` and lock files | helm 3.3.0 (2026-09-02), kubernetes 3.5.0 (2026-11-05) | 3.3.0, 3.6.0 (2026-11-27) | n/r | current (#2387; 3.6.0 inside the 7-day wait) |
+| http, local, random, time, tls providers | `required_providers` and lock files | http 3.6.3, local 2.9.1, random 3.9.1, time 0.14.2, tls 4.4.2 | same | n/r | current (#2387) |
+| cloudinit, null providers | `infra/aws` lock file (module dependencies) | cloudinit 2.4.1, null 3.3.2 (2026-09-10) | same | n/r | current (#2387) |
+| EKS and VPC modules | `infra/aws/main.tf` | 21.30.2 (2026-11-17), 6.8.0 (2026-11-17) | 21.30.2, 6.9.0 (2026-11-25) | n/r | current (#2387; 6.9.0 inside the 7-day wait) |
 | TFLint | workflows | v0.64.0 (2026-07-17) | v0.66.0 (2026-11-08) | n/r | behind #2385 |
 | tfsec | pre-commit workflow | v1.28.14 (2025-05-02) | v1.28.14 | superseded by Trivy | behind #2385 |
 | golangci-lint | pre-commit; `code-quality.yml` | v2.15.0, v2.12.2 | v2.15.0 (2026-10-16) | n/r | behind #2385 |

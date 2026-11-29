@@ -22,11 +22,11 @@ terraform {
   required_providers {
     kubernetes = {
       source  = "hashicorp/kubernetes"
-      version = ">= 2.11.0"
+      version = "3.5.0"
     }
     helm = {
       source  = "hashicorp/helm"
-      version = ">= 2.7.0, < 3.0.0"
+      version = "3.3.0"
     }
   }
   required_version = ">= 1.4.0"
@@ -37,15 +37,8 @@ provider "kubernetes" {
   config_path = var.kubeconfig_path
 }
 
-# The helm provider will inherit kubeconfig from the environment or the
-# kubernetes provider; avoid specifying a nested `kubernetes {}` block here
-# because some provider versions expect different configuration shapes and
-# it can cause HCL parsing errors in older/newer provider combinations.
-# If you need to customize Kubernetes connection for Helm, set `kubeconfig`
-# or configure a separate provider alias.
-
 provider "helm" {
-  kubernetes {
+  kubernetes = {
     config_path = var.kubeconfig_path
   }
 }

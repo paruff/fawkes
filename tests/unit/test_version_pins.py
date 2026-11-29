@@ -129,6 +129,31 @@ def text_pins(path: str, text: str) -> list[Pin]:
     return pins
 
 
+def terraform_pins(path: str, text: str) -> list[Pin]:
+    """Provider and registry module versions: constraints and the locks that resolve them."""
+    if path.endswith(".terraform.lock.hcl"):
+        locked = re.findall(
+            r'^provider "registry\.terraform\.io/([^"]+)" \{\s*version\s*=\s*"([^"]+)"', text, re.MULTILINE
+        )
+        return [(f"tf-provider:{source}", version, path) for source, version in locked]
+    if not path.endswith(".tf"):
+        return []
+    text = re.sub(r"(?m)(^|\s)(#|//).*$", "", text)  # comments can hold braces or dead entries
+    # shortcut: no host-qualified or legacy `aws = "x"` entries are read; add them if one appears.
+    # Innermost `x = { ... }` objects are required_providers entries; registry modules have three-part sources.
+    blocks = [("tf-provider", 2, body) for body in re.findall(r"=\s*\{([^{}]*)\}", text)]
+    blocks += [
+        ("tf-module", 3, body) for body in re.findall(r'^module "[^"]+" \{(.*?)^\}', text, re.MULTILINE | re.DOTALL)
+    ]
+    pins: list[Pin] = []
+    for kind, parts, body in blocks:
+        source = re.search(rf'\bsource[ \t]*=[ \t]*"([\w-]+(?:/[\w-]+){{{parts - 1}}})(?://[^"]*)?"', body)
+        if source:
+            version = re.search(r'\bversion[ \t]*=[ \t]*"([^"]*)"', body)
+            pins.append((f"{kind}:{source.group(1)}", version.group(1) if version else "", path))
+    return pins
+
+
 def kubernetes_pins(path: str, text: str) -> list[Pin]:
     """Cluster versions. All share a minor; AKS also names one exact patch."""
     found: list[str] = []
@@ -156,7 +181,7 @@ def collect_pins(files: dict[str, str]) -> list[Pin]:
         if path.endswith((".yaml", ".yml")) and not re.search(r"^\s*\{\{", text, re.MULTILINE):
             if re.search(r"^kind:\s*Application\s*$", text, re.MULTILINE):
                 pins += application_pins(path, text)
-        pins += text_pins(path, text) + kubernetes_pins(path, text)
+        pins += text_pins(path, text) + kubernetes_pins(path, text) + terraform_pins(path, text)
     return pins
 
 
@@ -174,7 +199,7 @@ def violations(pins: list[Pin]) -> dict[str, list[str]]:
 
 def repo_files() -> dict[str, str]:
     names = subprocess.run(["git", "ls-files"], cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout
-    wanted = (".yaml", ".yml", ".sh", ".tf", ".md", ".tfvars.example")
+    wanted = (".yaml", ".yml", ".sh", ".tf", ".md", ".tfvars.example", ".terraform.lock.hcl")
     return {
         name: (REPO_ROOT / name).read_text()
         for name in names.splitlines()
@@ -339,3 +364,32 @@ def test_guard_accepts_one_kubernetes_minor_and_ignores_references() -> None:
         'variable "other" {\n  default = "9"\n}\n',
     }
     assert violations(collect_pins(files)) == {}
+
+
+def test_guard_compares_terraform_providers_with_lock_files() -> None:
+    files = {
+        "infra/a/main.tf": "terraform {\n  required_providers {\n    aws = {\n"
+        '      source  = "hashicorp/aws"\n      version = ">= 5.0.0"\n    }\n'
+        '    tls = { source = "hashicorp/tls" }\n  }\n}\n'
+        'module "vpc" {\n  source  = "terraform-aws-modules/vpc/aws"\n  version = "~> 6.5"\n}\n'
+        'module "local" {\n  source = "../x"\n}\n',
+        "infra/a/.terraform.lock.hcl": 'provider "registry.terraform.io/hashicorp/aws" {\n  version     = "6.50.0"\n}\n',
+    }
+    assert violations(collect_pins(files)) == {
+        "tf-provider:hashicorp/aws": ["6.50.0", ">= 5.0.0"],
+        "tf-provider:hashicorp/tls": [""],
+        "tf-module:terraform-aws-modules/vpc/aws": ["~> 6.5"],
+    }
+
+
+def test_guard_reads_past_comments_and_into_submodules() -> None:
+    files = {
+        "infra/a/main.tf": '    aws = {\n      # braces {like this}\n      source  = "hashicorp/aws"\n'
+        '      version = "~> 5.0"\n    }\n'
+        '    # old = { source = "hashicorp/gone" }\n'
+        'module "irsa" {\n  source  = "a/iam/aws//modules/irsa"\n  version = "~> 5.0"\n}\n',
+    }
+    assert violations(collect_pins(files)) == {
+        "tf-provider:hashicorp/aws": ["~> 5.0"],
+        "tf-module:a/iam/aws": ["~> 5.0"],
+    }

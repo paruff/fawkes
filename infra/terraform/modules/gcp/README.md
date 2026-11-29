@@ -263,8 +263,8 @@ Complete examples are available in the [examples directory](./examples/):
 ## Requirements
 
 - Terraform >= 1.6.0
-- Google Provider >= 5.0.0
-- Google Beta Provider >= 5.0.0 (for GKE)
+- Google Provider 8.12.0
+- Google Beta Provider 8.12.0 (for GKE)
 - Authenticated gcloud CLI or valid service account credentials
 - Required GCP APIs enabled:
   - Compute Engine API

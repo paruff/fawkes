@@ -227,7 +227,7 @@ Complete examples are available in the [examples directory](./examples/):
 ## Requirements
 
 - Terraform >= 1.6.0
-- AWS Provider >= 5.0.0
+- AWS Provider 6.73.0
 - Authenticated AWS CLI or valid credentials
 
 ## Support

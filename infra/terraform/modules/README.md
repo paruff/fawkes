@@ -158,7 +158,7 @@ Each module includes:
 
 ### 6. Version Constraints
 
-Modules specify minimum provider versions:
+Modules pin the exact provider version (ADR-040):
 
 ```hcl
 terraform {
@@ -166,7 +166,7 @@ terraform {
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = ">= 3.110.0"
+      version = "5.14.0"
     }
   }
 }
@@ -248,7 +248,7 @@ terraform {
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "~> 3.110.0"  # Pin to minor version
+      version = "5.14.0" # exact, same as every other file (ADR-040)
     }
   }
 }
