@@ -18,7 +18,9 @@ def test_no_second_state_storage_account() -> None:
 
 
 def test_backup_alert_email_must_be_given() -> None:
-    block = re.search(r'variable "backup_alert_email" \{.*?\n\}', _tf(), re.DOTALL).group(0)
+    match = re.search(r'variable "backup_alert_email" \{.*?\n\}', _tf(), re.DOTALL)
+    assert match, "backup_alert_email is not declared"
+    block = match.group(0)
     assert "default" not in block
     assert "validation" in block
 
