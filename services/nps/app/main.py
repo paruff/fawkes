@@ -164,6 +164,15 @@ async def init_database():
         db_pool = None
 
 
+def naive_utc(value: datetime) -> datetime:
+    """Our columns are TIMESTAMP (naive UTC); asyncpg refuses aware datetimes."""
+    return value.astimezone(timezone.utc).replace(tzinfo=None) if value.tzinfo else value
+
+
+def utcnow() -> datetime:
+    return naive_utc(datetime.now(timezone.utc))
+
+
 def calculate_score_type(score: int) -> str:
     """Calculate NPS score type from numeric score."""
     if score >= 9:
@@ -178,10 +187,8 @@ async def calculate_nps(
     conn: asyncpg.Connection, start_date: datetime | None = None, end_date: datetime | None = None
 ) -> NPSMetrics:
     """Calculate NPS metrics for a given period."""
-    if not start_date:
-        start_date = datetime.now(timezone.utc) - timedelta(days=90)  # Last quarter
-    if not end_date:
-        end_date = datetime.now(timezone.utc)
+    start_date = naive_utc(start_date) if start_date else utcnow() - timedelta(days=90)  # Last quarter
+    end_date = naive_utc(end_date) if end_date else utcnow()
 
     # Get response counts by score type
     stats = await conn.fetchrow(
@@ -352,7 +359,7 @@ async def get_survey_page(token: str = Path(..., description="Survey token")):
                 """
                 )
 
-            if datetime.now(timezone.utc) > link["expires_at"]:
+            if utcnow() > link["expires_at"]:
                 return HTMLResponse(
                     content="""
                     <!DOCTYPE html>
@@ -673,7 +680,7 @@ async def submit_survey_response(token: str = Path(..., description="Survey toke
                 if link["responded"]:
                     raise HTTPException(status_code=400, detail="Survey already completed")
 
-                if datetime.now(timezone.utc) > link["expires_at"]:
+                if utcnow() > link["expires_at"]:
                     raise HTTPException(status_code=400, detail="Survey link expired")
 
                 # Calculate score type
@@ -755,7 +762,7 @@ async def generate_survey_link(user_id: str, email: str):
 
     try:
         token = secrets.token_urlsafe(32)
-        expires_at = datetime.now(timezone.utc) + timedelta(days=SURVEY_EXPIRY_DAYS)
+        expires_at = utcnow() + timedelta(days=SURVEY_EXPIRY_DAYS)
 
         async with db_pool.acquire() as conn:
             await conn.execute(
