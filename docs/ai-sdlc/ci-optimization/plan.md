@@ -39,13 +39,6 @@ call replace both.
 | Push to main | The PR checks without the path filters of items 1, 3 and 4. PR-only gates (artifact chain, commit lint, PR size, Main CI Gate) do not run |
 | Schedule | E2E daily; golden-path verification daily; CodeQL weekly; accessibility daily as now |
 
-## Progress
-
-Items 1, 3, 4, 5 and 9 merged as #2442 to #2446. Item 7 deletes
-`reusable-policy.yml`, which had no caller. Item 8 deletes
-`security-plane-adoption.yml`: manual only, no `workflow_call` trigger, and its
-jobs only echoed.
-
 ## Upstream
 
 [#322](https://github.com/paruff/uFawkesPipe/issues/322) (defect),
@@ -67,6 +60,8 @@ One small PR per item.
 - **Items 4, 7, 8 (something is removed):** for Ruff, seed a lint fault in a
   service and link the red Code Quality run. For the deletions, link the search
   that shows no caller.
+- **Item 8:** the deleted jobs only echoed, so nothing needs a seeded fault.
+  `scripts/validate-security-plane.sh` no longer expects the file.
 - **Item 6:** link a run whose log still shows `job-start` and `job-finish`
   from the called workflow.
 
