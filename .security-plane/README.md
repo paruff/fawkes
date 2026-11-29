@@ -9,6 +9,11 @@
 
 The Fawkes Security Plane provides automated security scanning, SBOM generation, image signing, and policy enforcement that can be adopted by any repository, existing or new.
 
+> **Design, not what runs.** The orchestration workflow, `enforcement-mode` and
+> the blocking behaviour on this page were never implemented. The workflow only
+> printed messages and has been removed. For a setup that works, follow the
+> [quick start](../docs/security-plane/quick-start.md).
+
 ## 🚀 Quick Start
 
 ### 1. Copy Security Plane Files
@@ -23,25 +28,7 @@ cp -r /path/to/fawkes/.security-plane/* .security-plane/
 
 Create `.github/workflows/security.yml`:
 
-```yaml
-name: Security Checks
-
-on: [push, pull_request]
-
-permissions:
-  contents: read
-  security-events: write
-  packages: write
-  id-token: write
-
-jobs:
-  security:
-    uses: paruff/fawkes/.github/workflows/security-plane-adoption.yml@main
-    with:
-      enforcement-mode: advisory
-      enable-sbom: true
-      enable-signing: false
-```
+See the [quick start](../docs/security-plane/quick-start.md) for the workflow to copy.
 
 ### 3. Run Your First Scan
 
@@ -63,7 +50,6 @@ git push
 | `reusable-policy-enforcement.yml` | Enforce security policies with OPA              | [Docs](docs/security-plane/policies.md) |
 | `reusable-sbom-generation.yml`    | Generate SBOMs with Syft                        | [Docs](docs/security-plane/sbom.md)     |
 | `reusable-image-signing.yml`      | Sign images with Cosign                         | [Docs](docs/security-plane/signing.md)  |
-| `security-plane-adoption.yml`     | Complete security orchestration                 | [Docs](docs/security-plane/adoption.md) |
 
 ### OPA/Rego Policies
 
@@ -327,18 +313,6 @@ metadata:
   annotations:
     security-plane/enabled: "true"
     security-plane/mode: "strict"
-```
-
-### Jenkins
-
-Call from Jenkins pipelines:
-
-```groovy
-stage('Security Scan') {
-    steps {
-        sh 'gh workflow run security-plane-adoption.yml'
-    }
-}
 ```
 
 ### ArgoCD

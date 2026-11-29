@@ -1,5 +1,10 @@
 # Fawkes Security Plane - Reference Architecture
 
+> **Design, not what runs.** The orchestration workflow, `enforcement-mode` and
+> the blocking behaviour on this page were never implemented. The workflow only
+> printed messages and has been removed. For a setup that works, follow the
+> [quick start](quick-start.md).
+
 ## Overview
 
 The **Fawkes Security Plane** is a comprehensive, repository-agnostic security framework designed to provide automated security scanning, policy enforcement, SBOM generation, and image signing for the Fawkes Internal Developer Platform (IDP).
@@ -43,7 +48,7 @@ The **Fawkes Security Plane** is a comprehensive, repository-agnostic security f
 │  │  • reusable-policy-enforcement.yml                       │  │
 │  │  • reusable-sbom-generation.yml                          │  │
 │  │  • reusable-image-signing.yml                            │  │
-│  │  • security-plane-adoption.yml (orchestrator)            │  │
+│  │                                                          │  │
 │  └──────────────────────────────────────────────────────────┘  │
 │                                                                   │
 │  ┌──────────────────────────────────────────────────────────┐  │
@@ -65,8 +70,8 @@ The **Fawkes Security Plane** is a comprehensive, repository-agnostic security f
 │  ┌────────────────────────────────────────────────────┐   │
 │  │  .github/workflows/security.yml                     │   │
 │  │  ↓                                                  │   │
-│  │  Uses: paruff/fawkes/.github/workflows/            │   │
-│  │        security-plane-adoption.yml@main            │   │
+│  │  Uses: paruff/uFawkesPipe/                          │   │
+│  │        reusable-security-scanning.yml              │   │
 │  └────────────────────────────────────────────────────┘   │
 │                                                             │
 │  ┌────────────────────────────────────────────────────┐   │
@@ -201,26 +206,6 @@ The **Fawkes Security Plane** is a comprehensive, repository-agnostic security f
 - `registry`: Container registry (ghcr.io)
 - `sign-sbom`: Also sign SBOM attestation
 
-### 5. Orchestration Workflow
-
-**Purpose**: Coordinate all security plane components
-
-**Workflow**: `security-plane-adoption.yml`
-
-**Jobs**:
-
-1. `security-scan`: Run all security scans
-2. `policy-enforcement`: Validate against policies
-3. `generate-sbom`: Create SBOM (if image specified)
-4. `sign-image`: Sign image (on push to main)
-5. `security-summary`: Generate status badge
-
-**Trigger Events**:
-
-- `push`: On commits to main/develop
-- `pull_request`: On PRs
-- `workflow_dispatch`: Manual trigger with options
-
 ## Adoption Patterns
 
 ### Pattern 1: Advisory Mode (Getting Started)
@@ -229,15 +214,7 @@ The **Fawkes Security Plane** is a comprehensive, repository-agnostic security f
 
 **Configuration**:
 
-```yaml
-# .github/workflows/security.yml
-jobs:
-  security:
-    uses: paruff/fawkes/.github/workflows/security-plane-adoption.yml@main
-    with:
-      enforcement-mode: advisory
-      fail-on-critical: false
-```
+See the [quick start](quick-start.md) for the workflow to copy.
 
 **Behavior**:
 
@@ -254,15 +231,7 @@ jobs:
 
 **Configuration**:
 
-```yaml
-jobs:
-  security:
-    uses: paruff/fawkes/.github/workflows/security-plane-adoption.yml@main
-    with:
-      enforcement-mode: strict
-      fail-on-critical: true
-      severity-threshold: CRITICAL
-```
+See the [quick start](quick-start.md) for the workflow to copy.
 
 **Behavior**:
 
@@ -279,18 +248,7 @@ jobs:
 
 **Configuration**:
 
-```yaml
-jobs:
-  security:
-    uses: paruff/fawkes/.github/workflows/security-plane-adoption.yml@main
-    with:
-      enforcement-mode: strict
-      fail-on-critical: true
-      fail-on-violation: true
-      severity-threshold: MEDIUM
-      enable-signing: true
-      enable-sbom: true
-```
+See the [quick start](quick-start.md) for the workflow to copy.
 
 **Behavior**:
 
@@ -335,19 +293,6 @@ metadata:
     github.com/project-slug: org/repo
     security-plane/enabled: "true"
     security-plane/mode: "strict"
-```
-
-### Jenkins Integration
-
-Jenkins pipelines can call security workflows:
-
-```groovy
-// Jenkinsfile
-stage('Security Scan') {
-    steps {
-        sh 'gh workflow run security-plane-adoption.yml'
-    }
-}
 ```
 
 ### ArgoCD Integration

@@ -1,5 +1,10 @@
 # Security Plane Adoption Patterns
 
+> **Design, not what runs.** The orchestration workflow, `enforcement-mode` and
+> the blocking behaviour on this page were never implemented. The workflow only
+> printed messages and has been removed. For a setup that works, follow the
+> [quick start](quick-start.md).
+
 ## Overview
 
 The Fawkes Security Plane supports three distinct adoption patterns, each suited to different organizational maturity levels and risk tolerances.
@@ -15,21 +20,7 @@ The Fawkes Security Plane supports three distinct adoption patterns, each suited
 
 ### Configuration
 
-```yaml
-name: Security Checks
-
-on: [push, pull_request]
-
-jobs:
-  security:
-    uses: paruff/fawkes/.github/workflows/security-plane-adoption.yml@main
-    with:
-      enforcement-mode: advisory
-      fail-on-critical: false
-      severity-threshold: MEDIUM
-      enable-signing: false
-      enable-sbom: true
-```
+See the [quick start](quick-start.md) for the workflow to copy.
 
 ### Behavior
 
@@ -75,21 +66,7 @@ jobs:
 
 ### Configuration
 
-```yaml
-name: Security Checks
-
-on: [push, pull_request]
-
-jobs:
-  security:
-    uses: paruff/fawkes/.github/workflows/security-plane-adoption.yml@main
-    with:
-      enforcement-mode: strict
-      fail-on-critical: true
-      severity-threshold: CRITICAL
-      enable-signing: false
-      enable-sbom: true
-```
+See the [quick start](quick-start.md) for the workflow to copy.
 
 ### Behavior
 
@@ -136,22 +113,7 @@ jobs:
 
 ### Configuration
 
-```yaml
-name: Security Checks
-
-on: [push, pull_request]
-
-jobs:
-  security:
-    uses: paruff/fawkes/.github/workflows/security-plane-adoption.yml@main
-    with:
-      enforcement-mode: strict
-      fail-on-critical: true
-      fail-on-violation: true
-      severity-threshold: MEDIUM
-      enable-signing: true
-      enable-sbom: true
-```
+See the [quick start](quick-start.md) for the workflow to copy.
 
 ### Behavior
 
@@ -270,15 +232,7 @@ with:
 
 ### Production-Only Strict
 
-```yaml
-# Strict on main, advisory on branches
-jobs:
-  security:
-    uses: paruff/fawkes/.github/workflows/security-plane-adoption.yml@main
-    with:
-      enforcement-mode: ${{ github.ref == 'refs/heads/main' && 'strict' || 'advisory' }}
-      fail-on-critical: ${{ github.ref == 'refs/heads/main' }}
-```
+See the [quick start](quick-start.md) for the workflow to copy.
 
 ## Best Practices
 

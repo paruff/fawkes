@@ -35,30 +35,34 @@ name: Security Checks
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
   pull_request:
-    branches: [main, develop]
+    branches: [main]
 
 permissions:
   contents: read
   security-events: write
-  packages: write
-  id-token: write
 
 jobs:
-  security:
-    name: Security Plane
-    uses: paruff/fawkes/.github/workflows/security-plane-adoption.yml@main
+  secrets: # fails the run on a secret
+    uses: paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@93650e69ae0fa22d9e1aaff0d4b98236ab52ab14 # v2.0.1
     with:
-      enforcement-mode: advisory
-      image-name: ${{ github.repository }}
-      enable-signing: false
-      enable-sbom: true
-    permissions:
-      contents: read
-      security-events: write
-      packages: write
-      id-token: write
+      scan-type: secrets
+      upload-sarif: false
+  vulnerabilities: # reports to code scanning; does not fail the run
+    uses: paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@93650e69ae0fa22d9e1aaff0d4b98236ab52ab14 # v2.0.1
+    with:
+      scan-type: vulnerabilities
+      severity-threshold: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL" # an exact list
+```
+
+Also add `.gitleaks.toml` at the repository root; the scan fails without it:
+
+```toml
+title = "gitleaks"
+
+[extend]
+useDefault = true
 ```
 
 Commit and push:
@@ -77,12 +81,12 @@ git push
 4. Click on the latest run
 5. Review the security scan results
 
-✅ You should see:
+✅ You should see two jobs: **Secrets**, which fails the run if it finds one,
+and **Vulnerabilities**, which reports to code scanning and does not fail the
+run. This workflow checks no policies and builds no SBOM.
 
-- Secret scanning results
-- Vulnerability scan results
-- Policy check results
-- SBOM generation (if applicable)
+A private repository needs GitHub code scanning for the vulnerability results;
+without it, remove that job.
 
 ## Step 4: Review Results (3 minutes)
 
@@ -91,26 +95,6 @@ git push
 1. Go to **Security** → **Code scanning**
 2. Review any vulnerabilities found
 3. Click on each alert for details
-
-### Check Workflow Summary
-
-1. In the Actions tab, click on your workflow run
-2. Scroll to **Summary**
-3. Review security badges and counts
-
-### Common First Results
-
-**✅ Good News**:
-
-- "No secrets found"
-- "All policy checks passed"
-- "SBOM generated successfully"
-
-**⚠️ Action Needed**:
-
-- "Found X critical vulnerabilities"
-- "Policy violations detected"
-- "Secrets found in code"
 
 ## Next Steps
 
@@ -133,14 +117,7 @@ git push
 
 ### If Everything Passes
 
-Congratulations! 🎉 Consider:
-
-1. **Enable stricter mode** after 1-2 weeks:
-
-   ```yaml
-   enforcement-mode: strict
-   fail-on-critical: true
-   ```
+1. **Review code scanning** after each change to your dependencies
 
 2. **Add security badge** to README.md:
 
@@ -233,16 +210,6 @@ gitleaks detect --source . --verbose
 2. Add specific exemptions with justification
 3. Re-run workflow
 
-### SBOM Generation Fails
-
-**Issue**: SBOM generation reports errors
-
-**Solution**:
-
-1. Ensure you have a package manifest (package.json, requirements.txt, etc.)
-2. Check Syft supports your language
-3. Try different SBOM format in workflow config
-
 ### Scans Take Too Long
 
 **Issue**: Security workflow runs for more than 10 minutes
@@ -260,17 +227,6 @@ gitleaks detect --source . --verbose
 - 📋 **Reference Architecture**: [docs/security-plane/reference-architecture.md](docs/security-plane/reference-architecture.md)
 - 💬 **Slack**: #fawkes-security
 - 🐛 **GitHub Issues**: https://github.com/paruff/fawkes/issues
-
-## What's Next?
-
-After successfully onboarding:
-
-1. **Week 1-2**: Run in advisory mode, catalog issues
-2. **Week 3-4**: Fix critical and high-severity issues
-3. **Week 5-6**: Enable progressive enforcement
-4. **Week 7+**: Move to strict mode for production
-
-See [Adoption Patterns](docs/security-plane/adoption-patterns.md) for detailed timeline.
 
 ---
 
