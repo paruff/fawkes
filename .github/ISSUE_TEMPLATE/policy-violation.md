@@ -157,9 +157,6 @@ After fix is implemented:
 ```bash
 # Verify policy compliance
 conftest test {{ FILE_PATH }} -p .security-plane/policies/ --all-namespaces
-
-# Run full security workflow
-gh workflow run security-plane-adoption.yml
 ```
 
 **Expected Result**: Policy violation no longer appears in scan results

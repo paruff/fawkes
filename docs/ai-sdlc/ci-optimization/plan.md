@@ -60,6 +60,8 @@ One small PR per item.
 - **Items 4, 7, 8 (something is removed):** for Ruff, seed a lint fault in a
   service and link the red Code Quality run. For the deletions, link the search
   that shows no caller.
+- **Item 8:** the deleted jobs only echoed, so nothing needs a seeded fault.
+  `scripts/validate-security-plane.sh` no longer expects the file.
 - **Item 6:** link a run whose log still shows `job-start` and `job-finish`
   from the called workflow.
 
