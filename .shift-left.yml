@@ -7,7 +7,7 @@ local-only:
   - id: conventional-commit-msg
     reason: ci-commit-lint.yml checks every PR commit against the same regex
   - id: terraform_validate
-    reason: security-and-terraform.yml runs terraform init + validate in every infra/ Terraform directory
+    reason: terraform-checks.yml runs terraform init + validate in every infra/ Terraform directory
   - id: terraform_docs
     reason: generates README tables; CI doesn't install terraform-docs, so doc drift is caught only locally
   - id: shfmt

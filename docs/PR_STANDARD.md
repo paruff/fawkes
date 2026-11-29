@@ -38,7 +38,7 @@ Every PR must pass the following CI gates before merge:
 3. **Pre-commit Validation** — base, language, tool, and platform pre-commit hooks
 4. **PR Size Gate** — maximum 400 lines changed (override with `large-pr-approved` label)
 5. **Accessibility Testing** — axe-core and Lighthouse CI for design-system changes
-6. **Security & Terraform Validation** — Gitleaks, Trivy, TFLint, Terraform validate
+6. **Security Validation** — Gitleaks and Trivy on every PR; **Terraform Checks** (validate, TFLint) when Terraform changes
 7. **Terraform Tests** — validation and cost estimation (integration/E2E manual only)
 8. **IDP E2E Tests** — smoke tests on kind cluster (full suite on schedule)
 

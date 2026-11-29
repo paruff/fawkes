@@ -46,7 +46,7 @@ jobs:
           git config --global user.email "opencode-agent[bot]@users.noreply.github.com"
 
       # Pre-install Terraform/TFLint so opencode never needs to self-install
-      # them mid-session. Same pinned versions as security-and-terraform.yml.
+      # them mid-session. Same pinned versions as terraform-checks.yml.
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e  # v4
         with:

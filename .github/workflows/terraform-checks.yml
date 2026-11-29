@@ -1,0 +1,86 @@
+---
+name: Terraform Checks
+
+# Split out of security-and-terraform.yml (#2397): init + validate takes minutes,
+# so PRs run it only when Terraform changes. Every push to main runs it.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    paths:
+      - "**/*.tf"
+      - "infra/**"
+      - ".tflint.hcl"
+      - ".github/workflows/terraform-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    name: Terraform validate and lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4
+        with:
+          terraform_version: 1.15.8
+
+      # Cache Terraform providers (global plugin cache only — avoids filling disk with per-module .terraform/)
+      - name: Cache Terraform providers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
+        with:
+          path: ~/.terraform.d/plugin-cache
+          key: ${{ runner.os }}-terraform-${{ hashFiles('**/.terraform.lock.hcl') }}
+          restore-keys: |
+            ${{ runner.os }}-terraform-${{ hashFiles('infra/**/.terraform.lock.hcl') }}
+
+      - name: Terraform fmt check (non-blocking)
+        run: terraform fmt -check -recursive || echo "⚠️ Formatting issues found"
+
+      - name: Terraform init and validate (per module)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t TF_DIRS < <(find infra -type f -name '*.tf' -not -path '*/.terraform/*' -print0 | xargs -0 -n1 dirname | sort -u)
+          if [[ ${#TF_DIRS[@]} -eq 0 ]]; then
+            echo "No Terraform directories found under infra/"; exit 0
+          fi
+          for d in "${TF_DIRS[@]}"; do
+            echo "\n=== Validating Terraform in $d ==="
+            pushd "$d" >/dev/null
+            terraform init -backend=false -input=false -no-color -upgrade
+            terraform validate -no-color
+            popd >/dev/null
+          done
+
+      # Static linting for Terraform (required on PRs)
+      - name: Setup TFLint
+        uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6
+        with:
+          tflint_version: v0.64.0
+          github_token: ${{ github.token }}
+
+      - name: TFLint init
+        run: tflint --init
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Run TFLint (recursive)
+        run: tflint --recursive
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
