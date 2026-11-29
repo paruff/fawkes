@@ -45,15 +45,16 @@ permissions:
 
 jobs:
   secrets: # fails the run on a secret
-    uses: paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@93650e69ae0fa22d9e1aaff0d4b98236ab52ab14 # v2.0.1
+    uses: paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@719fa67c77cfedaeafacab591ebad551f46f4206 # v3.0.0
     with:
       scan-type: secrets
       upload-sarif: false
   vulnerabilities: # reports to code scanning; does not fail the run
-    uses: paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@93650e69ae0fa22d9e1aaff0d4b98236ab52ab14 # v2.0.1
+    uses: paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@719fa67c77cfedaeafacab591ebad551f46f4206 # v3.0.0
     with:
       scan-type: vulnerabilities
       severity-threshold: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL" # an exact list
+      fail-on-critical: false # report only; see the security tab
 ```
 
 Also add `.gitleaks.toml` at the repository root; the scan fails without it:

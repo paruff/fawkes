@@ -38,18 +38,19 @@ jobs:
   # A secret fails the run. Add an allowlist to .gitleaks.toml for false positives.
   secrets:
     name: Secrets
-    uses: paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@93650e69ae0fa22d9e1aaff0d4b98236ab52ab14 # v2.0.1
+    uses: paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@719fa67c77cfedaeafacab591ebad551f46f4206 # v3.0.0
     with:
       scan-type: secrets
       upload-sarif: false # findings are in the log; a private repo may lack code scanning
 
-  # Reports to code scanning; does not fail the run (paruff/uFawkesPipe#322).
+  # Reports to code scanning; does not fail the run.
   vulnerabilities:
     name: Vulnerabilities
     # Results go only to code scanning, which a private repo may not have.
     # Remove this line if yours does.
     if: "!github.event.repository.private"
-    uses: paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@93650e69ae0fa22d9e1aaff0d4b98236ab52ab14 # v2.0.1
+    uses: paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@719fa67c77cfedaeafacab591ebad551f46f4206 # v3.0.0
     with:
       scan-type: vulnerabilities
       severity-threshold: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL" # an exact list
+      fail-on-critical: false # report only; see the security tab
