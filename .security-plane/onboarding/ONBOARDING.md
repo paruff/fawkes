@@ -1,5 +1,10 @@
 # Security Plane - Onboarding Guide
 
+> **Design, not what runs.** The orchestration workflow, `enforcement-mode` and
+> the blocking behaviour on this page were never implemented. The workflow only
+> printed messages and has been removed. For a setup that works, follow the
+> [quick start](../../docs/security-plane/quick-start.md).
+
 ## 🔒 Welcome to the Fawkes Security Plane
 
 This guide will help you onboard your repository to the Fawkes Security Plane, which provides:
@@ -23,30 +28,7 @@ cp -r /path/to/fawkes/.security-plane .
 
 Create `.github/workflows/security.yml`:
 
-```yaml
-name: Security Checks
-
-on:
-  push:
-    branches: [main, develop]
-  pull_request:
-    branches: [main, develop]
-
-permissions:
-  contents: read
-  security-events: write
-  packages: write
-  id-token: write
-
-jobs:
-  security:
-    uses: paruff/fawkes/.github/workflows/security-plane-adoption.yml@main
-    with:
-      enforcement-mode: advisory # or 'strict' for blocking
-      image-name: ${{ github.repository }}
-      enable-signing: true
-      enable-sbom: true
-```
+See the [quick start](../../docs/security-plane/quick-start.md) for the workflow to copy.
 
 ### Step 3: Configure Policies (Optional)
 

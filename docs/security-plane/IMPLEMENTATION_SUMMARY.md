@@ -1,5 +1,10 @@
 # Security Plane Implementation Summary
 
+> **Design, not what runs.** The orchestration workflow, `enforcement-mode` and
+> the blocking behaviour on this page were never implemented. The workflow only
+> printed messages and has been removed. For a setup that works, follow the
+> [quick start](quick-start.md).
+
 ## Overview
 
 Successfully implemented a comprehensive, repository-agnostic Security Plane for the Fawkes Internal Developer Platform. This security framework can be adopted by any repository (existing or new) and provides automated security scanning, SBOM generation, image signing, and policy enforcement.
@@ -14,7 +19,6 @@ Successfully implemented a comprehensive, repository-agnostic Security Plane for
 | `reusable-policy-enforcement.yml` | Policy enforcement     | Conftest/OPA, Kubernetes & Dockerfile validation     |
 | `reusable-sbom-generation.yml`    | SBOM generation        | Syft-based, CycloneDX/SPDX formats, 90-day retention |
 | `reusable-image-signing.yml`      | Image signing          | Cosign keyless signing, SBOM attestation             |
-| `security-plane-adoption.yml`     | Complete orchestration | Coordinates all security checks, badges, summaries   |
 
 ### 2. OPA/Rego Security Policies (3 policy sets)
 
@@ -220,16 +224,6 @@ metadata:
   annotations:
     security-plane/enabled: "true"
     security-plane/mode: "strict"
-```
-
-### Jenkins
-
-```groovy
-stage('Security') {
-    steps {
-        sh 'gh workflow run security-plane-adoption.yml'
-    }
-}
 ```
 
 ### ArgoCD
