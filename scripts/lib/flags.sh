@@ -118,10 +118,13 @@ parse_flags() {
       --help | -h)
         usage
         ;;
+      # Dropping an argument would turn `--dryrun` or `dev cleanup` into a real deployment.
+      -*)
+        error_exit "Unknown option '$arg'. See --help."
+        ;;
       *)
-        if [[ ! "$arg" =~ ^- && -z "$ENV" ]]; then
-          ENV="$arg"
-        fi
+        [[ -z "$ENV" ]] || error_exit "Unexpected argument '$arg' after '$ENV'. Give one environment or command."
+        ENV="$arg"
         i=$((i + 1))
         ;;
     esac
