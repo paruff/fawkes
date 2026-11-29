@@ -20,9 +20,9 @@
 
 name: Service Images
 
-# Builds every service Dockerfile without pushing, then checks the image can
-# import its app and parse its migration config. Publishing stays with the
-# golden-path workflows (uFawkesPipe's reusable-image-build always pushes).
+# Builds service images without pushing, starts each one and proves it works
+# (scripts/smoke-service-image.sh). Publishing stays with the golden-path
+# workflows (uFawkesPipe's reusable-image-build always pushes).
 
 on:
   push:
@@ -30,11 +30,10 @@ on:
     paths:
       - "services/**"
       - ".github/workflows/service-images.yml"
+      - "scripts/smoke-service-image.sh"
+  # No path filter: "Service images" is a required check, so it must always report.
   pull_request:
     branches: [main]
-    paths:
-      - "services/**"
-      - ".github/workflows/service-images.yml"
   workflow_dispatch:
 
 permissions:
@@ -71,11 +70,11 @@ jobs:
         run: |
           set -euo pipefail
           services=$(git ls-files 'services/*Dockerfile' | sed 's|^services/||; s|/Dockerfile$||' | sort)
-          # A pull request builds only what it changes. A change to this
-          # workflow, and every push to main, builds them all.
+          # A pull request builds only what it changes (often nothing). A change to
+          # this workflow or the smoke script, and every push to main, builds all.
           if [ "$EVENT_NAME" = pull_request ]; then
             changed=$(git diff --name-only --no-renames HEAD^1 HEAD)
-            if ! grep -qE '^\.github/workflows/service-images\.yml$' <<<"$changed"; then
+            if ! grep -qE '^(\.github/workflows/service-images\.yml|scripts/smoke-service-image\.sh)$' <<<"$changed"; then
               services=$(for s in $services; do
                 pattern="^services/$s/"
                 # the monoliths' images copy common/ (ADR-039)
@@ -123,23 +122,10 @@ jobs:
           if grep -qE '^COPY common/' "$context/Dockerfile"; then context=services; fi
           docker build --file "services/$SERVICE/Dockerfile" --tag service:ci "$context"
 
-      - name: App imports
-        run: |
-          set -euo pipefail
-          if [ -f "services/$SERVICE/app/main.py" ]; then
-            docker run --rm --entrypoint python service:ci -c "import app.main"
-          else
-            echo "No app/main.py; nothing to import"
-          fi
-
-      - name: Migration config parses
-        run: |
-          set -euo pipefail
-          if [ -f "services/$SERVICE/alembic.ini" ]; then
-            docker run --rm --entrypoint alembic service:ci heads
-          else
-            echo "No alembic.ini; no migrations"
-          fi
+      # Health endpoint, Docker HEALTHCHECK, and for database services the
+      # migrations plus a write and a read against Postgres.
+      - name: Start and smoke test
+        run: scripts/smoke-service-image.sh "$SERVICE" service:ci
 
       - name: job-finish
         if: always()
