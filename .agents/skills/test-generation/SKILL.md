@@ -59,17 +59,19 @@ import pytest
 from unittest.mock import patch, MagicMock
 from src.services.auth import sign_in, AuthError
 
+
 def test_sign_in_returns_user_on_valid_credentials():
-    with patch('src.services.auth.firebase_auth') as mock_auth:
-        mock_auth.sign_in_with_password.return_value = {'uid': 'user-123'}
-        result = sign_in('test@test.com', 'valid-password')
-        assert result['uid'] == 'user-123'
+    with patch("src.services.auth.firebase_auth") as mock_auth:
+        mock_auth.sign_in_with_password.return_value = {"uid": "user-123"}
+        result = sign_in("test@test.com", "valid-password")
+        assert result["uid"] == "user-123"
+
 
 def test_sign_in_raises_on_invalid_credentials():
-    with patch('src.services.auth.firebase_auth') as mock_auth:
-        mock_auth.sign_in_with_password.side_effect = Exception('INVALID_PASSWORD')
+    with patch("src.services.auth.firebase_auth") as mock_auth:
+        mock_auth.sign_in_with_password.side_effect = Exception("INVALID_PASSWORD")
         with pytest.raises(AuthError):
-            sign_in('test@test.com', 'wrong')
+            sign_in("test@test.com", "wrong")
 ```
 
 ## Go Pattern

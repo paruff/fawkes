@@ -18,6 +18,7 @@ FastAPI auto-instrument:
 
 ```python
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+
 app = FastAPI()
 FastAPIInstrumentor.instrument_app(app)
 ```
@@ -26,6 +27,7 @@ Custom span:
 
 ```python
 from opentelemetry import trace
+
 tracer = trace.get_tracer(__name__)
 with tracer.start_as_current_span("operation") as span:
     span.set_attribute("key", value)

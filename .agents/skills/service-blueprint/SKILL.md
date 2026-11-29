@@ -27,11 +27,15 @@ from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 app = FastAPI(title="NAME", version="0.1.0")
 FastAPIInstrumentor.instrument_app(app)
 
+
 @app.get("/health")
-async def health(): return {"status": "ok", "service": "NAME"}
+async def health():
+    return {"status": "ok", "service": "NAME"}
+
 
 @app.get("/ready")
-async def ready(): return {"status": "READY"}
+async def ready():
+    return {"status": "READY"}
 ```
 
 Dockerfile:
