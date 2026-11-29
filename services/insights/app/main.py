@@ -4,11 +4,12 @@ import logging
 import os
 from typing import List, Optional
 
-from fastapi import Depends, FastAPI, HTTPException, Query, status
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from sqlalchemy import func, or_
+from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.orm import Session
 
 from app import __version__
@@ -66,6 +67,21 @@ app.add_middleware(
 
 
 # Health check endpoint
+
+
+# A bad reference or value is the caller's error. The database's own message stays in the log.
+@app.exception_handler(IntegrityError)
+async def integrity_error(_request: Request, error: IntegrityError) -> JSONResponse:
+    logger.warning("Rejected by a database constraint: %s", error.orig)
+    return JSONResponse(status_code=409, content={"detail": "Conflicts with, or refers to missing, data"})
+
+
+@app.exception_handler(DataError)
+async def data_error(_request: Request, error: DataError) -> JSONResponse:
+    logger.warning("Rejected by the database as invalid: %s", error.orig)
+    return JSONResponse(status_code=422, content={"detail": "Invalid value"})
+
+
 @app.get("/health", response_model=HealthResponse, tags=["Health"])
 async def health_check(db: Session = Depends(get_db)):
     """Health check endpoint."""

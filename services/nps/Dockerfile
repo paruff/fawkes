@@ -23,9 +23,6 @@ RUN apt-get update && \
     apt-get upgrade -y && \
     rm -rf /var/lib/apt/lists/*
 
-# Create non-root user
-RUN addgroup --gid 65534 appuser && \
-    adduser --uid 65534 --gid 65534 --disabled-password --gecos "" appuser
 
 # Copy installed packages from build stage
 COPY --from=build /usr/local/lib/python3.13/site-packages /usr/local/lib/python3.13/site-packages
@@ -37,10 +34,11 @@ COPY integrations ./integrations
 COPY scripts ./scripts
 
 # Change ownership
-RUN chown -R appuser:appuser /app
+# 65534 is the base image's nobody:nogroup
+RUN chown -R 65534:65534 /app
 
 # Switch to non-root user
-USER appuser
+USER 65534:65534
 
 # Expose port
 EXPOSE 8000

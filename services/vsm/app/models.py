@@ -15,6 +15,11 @@ def utcnow():
     return datetime.now(timezone.utc)
 
 
+def _values_enum(enum_class: type[enum.Enum]) -> SQLEnum:
+    """Store the values ("backlog"), as the migrations do, not the member names ("BACKLOG")."""
+    return SQLEnum(enum_class, values_callable=lambda members: [member.value for member in members])
+
+
 class WorkItemType(str, enum.Enum):
     """Work item types."""
 
@@ -50,7 +55,7 @@ class WorkItem(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String(500), nullable=False)
-    type = Column(SQLEnum(WorkItemType), nullable=False)
+    type = Column(_values_enum(WorkItemType), nullable=False)
     created_at = Column(DateTime, default=utcnow, nullable=False)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
@@ -66,8 +71,8 @@ class Stage(Base):
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(100), unique=True, nullable=False, index=True)
     order = Column(Integer, nullable=False)
-    type = Column(SQLEnum(StageType), nullable=False)
-    category = Column(SQLEnum(StageCategory), nullable=True)  # wait/active/done for flow metrics
+    type = Column(_values_enum(StageType), nullable=False)
+    category = Column(_values_enum(StageCategory), nullable=True)  # wait/active/done for flow metrics
     wip_limit = Column(Integer, nullable=True)  # Work in progress limit, NULL means no limit
     description = Column(String(1000), nullable=True)  # Stage description
     created_at = Column(DateTime, default=utcnow, nullable=False)
