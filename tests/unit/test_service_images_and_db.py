@@ -9,10 +9,18 @@ import pytest
 SERVICES = Path(__file__).resolve().parents[2] / "services"
 
 
-@pytest.mark.parametrize("dockerfile", sorted(SERVICES.glob("*/Dockerfile")), ids=lambda p: p.parent.name)
+ROOT = SERVICES.parent
+ALL_DOCKERFILES = sorted(
+    path
+    for pattern in ("services/**/Dockerfile*", "templates/*/skeleton/Dockerfile", "extensions/**/Dockerfile")
+    for path in ROOT.glob(pattern)
+)
+
+
+@pytest.mark.parametrize("dockerfile", ALL_DOCKERFILES, ids=lambda p: str(p.relative_to(ROOT).parent))
 def test_no_dockerfile_recreates_the_existing_nogroup(dockerfile: Path) -> None:
-    # python:slim already has gid/uid 65534, so addgroup fails and the image does not build.
-    assert not re.search(r"addgroup\s+--gid\s+65534", dockerfile.read_text())
+    # Base images already have uid/gid 65534, so creating it fails and the image does not build.
+    assert not re.search(r"(addgroup|groupadd)[^&\n]*(-g|--gid)[ =]+65534", dockerfile.read_text())
 
 
 @pytest.mark.parametrize("ini", sorted(SERVICES.glob("*/alembic.ini")), ids=lambda p: p.parent.name)

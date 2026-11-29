@@ -20,18 +20,16 @@ RUN apk upgrade --no-cache && \
     apk add --no-cache netcat-openbsd && \
     rm -rf /var/cache/apk/*
 
-# Create non-root user
-RUN addgroup -g 65534 appuser && \
-    adduser -D -u 65534 -G appuser appuser
 
 # Copy JAR from build stage
 COPY --from=build /app/target/*.jar app.jar
 
 # Change ownership
-RUN chown -R appuser:appuser /app
+RUN chown -R 65534:65534 /app
 
 # Switch to non-root user
-USER appuser
+# 65534 is the base image's nobody user and group
+USER 65534:65534
 
 # Expose port
 EXPOSE 8080
