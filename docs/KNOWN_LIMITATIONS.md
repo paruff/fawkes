@@ -424,3 +424,15 @@ Pattern analysis first ruled out a node-wide network problem: only `argocd-repo-
 - Safe to leave as-is indefinitely (no risk), but provides no value until workloads are opted in
 
 **Tracking:** Create `VerticalPodAutoscaler` objects (`updateMode: "Off"`) for the platform's actual resource-constrained workloads (starting with `python-fawkes-path`, `space-metrics`, and the observability stack) as a follow-up.
+
+---
+
+## KL-22 — Azure Backups Are Configured but Protect Nothing
+
+**Description:** `infra/azure/backup.tf` creates a Recovery Services vault, a Data Protection vault, two policies and a failure alert, but no `azurerm_data_protection_backup_instance_*` or protected item, so nothing is enrolled.
+
+**Impact:**
+- No restore point exists for any volume or database
+- The failure alert can never fire, because no backup job runs
+
+**Tracking:** Real enrolment (for example AKS Backup) needs a design; until then treat all cluster data as unrecoverable.

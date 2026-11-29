@@ -183,18 +183,6 @@ variable "private_cluster_enabled" {
 # NOTE: Azure Key Vault variables removed - Fawkes uses HashiCorp Vault
 
 # Storage Account
-variable "storage_account_name" {
-  description = "Name of the storage account for Terraform state (must be globally unique)"
-  type        = string
-  default     = "fawkestfstate"
-}
-
-variable "storage_replication_type" {
-  description = "Replication type for storage account (LRS, GRS, RAGRS, ZRS)"
-  type        = string
-  default     = "LRS"
-}
-
 variable "oidc_issuer_enabled" {
   description = "Enable OIDC issuer for AKS (workload identity)"
   type        = bool
@@ -272,7 +260,11 @@ variable "backup_storage_redundancy" {
 }
 
 variable "backup_alert_email" {
-  description = "Email address for backup failure alerts"
+  description = "Email address for backup failure alerts. Required: an unread placeholder is no alert."
   type        = string
-  default     = "platform-team@example.com"
+
+  validation {
+    condition     = can(regex("^[^@ ]+@[^@ ]+$", var.backup_alert_email)) && !endswith(var.backup_alert_email, "@example.com")
+    error_message = "backup_alert_email must be a real address that someone reads."
+  }
 }

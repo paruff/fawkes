@@ -68,17 +68,6 @@ output "oidc_issuer_url" {
 # NOTE: ACR outputs removed - Fawkes uses Harbor for container registry
 # NOTE: Key Vault outputs removed - Fawkes uses HashiCorp Vault for secret management
 
-output "storage_account_name" {
-  description = "Name of the storage account for Terraform state"
-  value       = azurerm_storage_account.terraform_state.name
-}
-
-output "storage_account_primary_access_key" {
-  description = "Primary access key for the storage account"
-  value       = azurerm_storage_account.terraform_state.primary_access_key
-  sensitive   = true
-}
-
 output "vnet_id" {
   description = "ID of the virtual network"
   value       = azurerm_virtual_network.aks_vnet.id

@@ -12,7 +12,7 @@ This directory contains Kubernetes StorageClass definitions for Azure persistent
 - **Features**:
   - Volume expansion enabled
   - ReadOnly caching for better performance
-  - Automatic backup via tags
+  - Tagged `backup=enabled` (not yet backed up, see below)
   - WaitForFirstConsumer binding mode
 
 ### 2. azure-disk-standard
@@ -23,7 +23,7 @@ This directory contains Kubernetes StorageClass definitions for Azure persistent
 - **Features**:
   - Volume expansion enabled
   - Cost-effective alternative to Premium
-  - Automatic backup via tags
+  - Tagged `backup=enabled` (not yet backed up, see below)
   - WaitForFirstConsumer binding mode
 
 ### 3. azure-file
@@ -114,14 +114,10 @@ spec:
 
 ## Backup Configuration
 
-All StorageClasses are tagged with `backup=enabled`. The Azure Backup configuration
-is managed through Terraform in `infra/azure/backup.tf`.
-
-Backup policies:
-
-- Daily backups retained for 7 days
-- Weekly backups retained for 4 weeks
-- Automatic backup for all tagged persistent volumes
+**Nothing is backed up yet.** `infra/azure/backup.tf` creates the vaults, policies
+and a failure alert, but enrols no disk or workload, so no restore point is ever
+made. The `backup=enabled` StorageClass tag does not protect a volume by itself.
+See KL-22 in [KNOWN_LIMITATIONS](../../../docs/KNOWN_LIMITATIONS.md).
 
 ## Volume Expansion
 
