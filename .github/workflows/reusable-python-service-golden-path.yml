@@ -164,7 +164,7 @@ jobs:
     name: Security Scan
     needs: build
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    uses: paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@93650e69ae0fa22d9e1aaff0d4b98236ab52ab14 # v2.0.1
+    uses: paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@719fa67c77cfedaeafacab591ebad551f46f4206 # v3.0.0
     permissions:
       contents: read
       security-events: write

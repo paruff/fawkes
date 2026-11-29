@@ -27,7 +27,7 @@ jobs:
   main-ci-guard:
     name: Main CI Gate
     needs: dora-start
-    uses: paruff/ufawkespipe/.github/workflows/reusable-main-ci-guard.yml@93650e69ae0fa22d9e1aaff0d4b98236ab52ab14 # v2.0.1
+    uses: paruff/ufawkespipe/.github/workflows/reusable-main-ci-guard.yml@719fa67c77cfedaeafacab591ebad551f46f4206 # v3.0.0
     with:
       workflow-id: code-quality.yml
     permissions:
