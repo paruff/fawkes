@@ -39,13 +39,20 @@ redis=0
 kubeconfig=0 # reads a cluster config at startup
 expect_db=0  # the health body must say the database is connected
 requests=()  # "METHOD|path|json|expected status"
+extra_env=()
 case "$service" in
   mcp-k8s-server)
     port=8080
     health="/healthz"
     kubeconfig=1
     ;;
-  samples/sample-java-app) port=8080 ;;
+  samples/sample-java-app)
+    port=8080
+    # what its k8s manifest probes; Spring enables these by itself only in a cluster
+    health="/actuator/health/readiness"
+    extra_env=(-e MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED=true)
+    requests=('GET|/actuator/health/liveness||200' 'GET|/api/health||200')
+    ;;
   samples/sample-nodejs-app) port=3000 ;;
   smart-alerting) redis=1 ;;
   insights)
@@ -96,7 +103,7 @@ esac
 
 # --- dependencies ---------------------------------------------------------------
 docker network create "$network" > /dev/null
-env_args=(-e "ADMIN_TOKEN=$token")
+env_args=(-e "ADMIN_TOKEN=$token" ${extra_env[@]+"${extra_env[@]}"})
 if [[ -n "$database" ]]; then
   docker run -d --name "$run-db" --network "$network" -e "POSTGRES_PASSWORD=$password" -e POSTGRES_DB=smoke postgres:18-alpine > /dev/null
   for _ in $(seq 1 60); do
