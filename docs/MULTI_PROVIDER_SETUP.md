@@ -32,8 +32,10 @@ with `whitelist-source-range` in
 `platform/apps/tekton/eventlistener-github-skeleton.yaml`. This needs the ingress
 controller to see the real client address: nothing may proxy in front of it.
 
-Only the current tip of `main` is promoted. Redelivering an older push builds it
-but does not deploy it; to roll back, revert in the GitOps repo.
+Only the current tip of `main` is promoted. A redelivered older push, or a
+manual run of an older revision, builds and reports success but does not deploy.
+If the tip fails, nothing older deploys in its place. To roll back, revert in the
+GitOps repo.
 
 ## How the pipeline consumes these
 

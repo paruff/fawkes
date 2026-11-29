@@ -98,6 +98,31 @@ def test_ingress_does_not_trust_a_client_supplied_source_address() -> None:
     controller = yaml.safe_load(path.read_text())["spec"]["source"]["helm"]["valuesObject"]["controller"]
     assert controller["config"]["use-forwarded-headers"] == "false"
     assert controller["service"]["externalTrafficPolicy"] == "Local"
+    azure = yaml.safe_load((path.parent / "values-azure.yaml").read_text())["controller"]["config"]
+    # enable-real-ip alone also reads X-Forwarded-For.
+    assert azure["use-forwarded-headers"] == "false"
+    assert "enable-real-ip" not in azure
+
+
+def test_listener_account_can_only_start_the_golden_path() -> None:
+    # `create pipelineruns` alone is enough to mount any Secret in the namespace.
+    manifests = docs("eventlistener-github-skeleton.yaml")
+    spec = manifests["ValidatingAdmissionPolicy"]["spec"]
+    assert spec["failurePolicy"] == "Fail"
+    assert "system:serviceaccount:fawkes:tekton-triggers-github-sa" in spec["matchConditions"][0]["expression"]
+    rules = " ".join(v["expression"] for v in spec["validations"])
+    for needle in (
+        "pipelineSpec",
+        "taskRunSpecs",
+        "podTemplate",
+        PIPELINE_NAME,
+        "golden-path-pipeline-sa",
+        "ghcr-push-creds",
+    ):
+        assert needle in rules
+    binding = manifests["ValidatingAdmissionPolicyBinding"]["spec"]
+    assert binding["policyName"] == manifests["ValidatingAdmissionPolicy"]["metadata"]["name"]
+    assert binding["validationActions"] == ["Deny"]
 
 
 def test_listener_has_resource_limits() -> None:
@@ -124,15 +149,21 @@ def test_only_the_tip_of_main_is_promoted(tmp_path: Path, tag: str, tip: str, ex
     script = re.sub(
         r"\$\(params\.([a-z-]+)\)", lambda m: tag if m[1] == "new-tag" else m[1], task["taskSpec"]["steps"][0]["script"]
     )
-    # Stubs: `git clone` is the first step of a promotion, so reaching it means "would promote".
+    # Stubs: reaching `git checkout -b` means "would promote".
+    script = script.replace("/tmp/gitops", str(tmp_path / "gitops"))
     ref = f"{tip}\trefs/heads/main" if tip else ""
-    stubs = {"apk": "exit 0", "git": f'[ "$1" = ls-remote ] && {{ echo "{ref}"; exit 0; }}\necho CLONED; exit 3'}
-    for name, body in stubs.items():
+    git = f"""case "$1" in
+ls-remote) echo "{ref}" ;;
+clone) mkdir -p "{tmp_path}/gitops" ;;
+config) ;;
+checkout) echo PROMOTING; exit 3 ;;
+esac"""
+    for name, body in {"apk": "exit 0", "git": git}.items():
         (tmp_path / name).write_text(f"#!/bin/sh\n{body}\n")
         (tmp_path / name).chmod(0o755)
     env = {"PATH": f"{tmp_path}{os.pathsep}/usr/bin:/bin", "GH_TOKEN": "x"}
     result = subprocess.run(
         ["/bin/sh", "-c", script], check=False, env=env, capture_output=True, text=True, cwd=tmp_path
     )
-    assert ("CLONED" in result.stdout) is promotes
+    assert ("PROMOTING" in result.stdout) is promotes
     assert result.returncode == (3 if promotes else exit_code)

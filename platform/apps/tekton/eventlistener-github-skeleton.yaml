@@ -123,6 +123,60 @@ subjects:
     name: tekton-triggers-github-sa
     namespace: fawkes
 ---
+# `create pipelineruns` is enough to mount any Secret in fawkes or inject shell
+# into the pipeline through a param, so the listener's account may only create
+# the PipelineRun that the TriggerTemplate below describes. Change them together.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: github-listener-pipelineruns
+  labels:
+    app: tekton
+    component: cicd
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["tekton.dev"]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pipelineruns"]
+  matchConditions:
+    - name: from-the-github-listener
+      expression: request.userInfo.username == "system:serviceaccount:fawkes:tekton-triggers-github-sa"
+  validations:
+    - message: only pipelineRef python-fawkes-path-pipeline is allowed
+      expression: >-
+        !has(object.spec.pipelineSpec) && has(object.spec.pipelineRef) &&
+        !has(object.spec.pipelineRef.resolver) && has(object.spec.pipelineRef.name) &&
+        object.spec.pipelineRef.name == "python-fawkes-path-pipeline"
+    - message: only golden-path-pipeline-sa, with no pod or task overrides
+      expression: >-
+        !has(object.spec.taskRunSpecs) && has(object.spec.taskRunTemplate) &&
+        !has(object.spec.taskRunTemplate.podTemplate) &&
+        has(object.spec.taskRunTemplate.serviceAccountName) &&
+        object.spec.taskRunTemplate.serviceAccountName == "golden-path-pipeline-sa"
+    - message: the only param is revision, a full commit SHA
+      expression: >-
+        has(object.spec.params) && object.spec.params.all(p, p.name == "revision" &&
+        type(p.value) == string && p.value.matches("^[0-9a-f]{40}$"))
+    - message: workspaces are a fresh volume and ghcr-push-creds only
+      expression: >-
+        !has(object.spec.workspaces) || object.spec.workspaces.all(w,
+        (w.name == "source" && has(w.volumeClaimTemplate)) ||
+        (w.name == "dockerconfig" && has(w.secret) && w.secret.secretName == "ghcr-push-creds"))
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: github-listener-pipelineruns
+  labels:
+    app: tekton
+    component: cicd
+spec:
+  policyName: github-listener-pipelineruns
+  validationActions: ["Deny"]
+---
 apiVersion: triggers.tekton.dev/v1beta1
 kind: TriggerBinding
 metadata:

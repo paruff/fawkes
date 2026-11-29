@@ -392,6 +392,15 @@ spec:
             script: |
               #!/bin/sh
               set -eu
+              apk add --no-cache github-cli jq >/dev/null
+
+              WORK=/tmp/gitops
+              rm -rf "$WORK"
+              git clone --depth 1 \
+                "https://x-access-token:${GH_TOKEN}@github.com/$(params.gitops-repo).git" \
+                "$WORK"
+              cd "$WORK"
+
               # A replayed or out-of-order push must not roll the deployment
               # back: promote only the current tip of main. To roll back,
               # revert in the GitOps repo.
@@ -401,15 +410,6 @@ spec:
                 "$(params.new-tag)"*) ;;
                 *) echo "$(params.new-tag) is not the tip of main - not promoting"; exit 0 ;;
               esac
-
-              apk add --no-cache github-cli jq >/dev/null
-
-              WORK=/tmp/gitops
-              rm -rf "$WORK"
-              git clone --depth 1 \
-                "https://x-access-token:${GH_TOKEN}@github.com/$(params.gitops-repo).git" \
-                "$WORK"
-              cd "$WORK"
 
               BRANCH="promote/$(params.new-tag)"
               git config user.email "tekton@fawkes.local"
