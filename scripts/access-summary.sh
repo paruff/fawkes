@@ -34,9 +34,9 @@ print_service_header() {
   echo "────────────────────────────────────────────────────────────────────────────────"
 }
 
-get_password() {
-  local secret="$1" namespace="$2" key="${3:-password}"
-  kubectl get secret "$secret" -n "$namespace" -o jsonpath="{.data.$key}" 2> /dev/null | base64 -d 2> /dev/null || echo "N/A"
+# Passwords are never printed: say how to read them.
+password_command() {
+  echo "kubectl -n $2 get secret $1 -o jsonpath='{.data.$3}' | base64 -d"
 }
 
 check_namespace() {
@@ -77,13 +77,11 @@ show_argocd() {
   echo ""
   echo "   Username:     admin"
 
-  local password
-  password=$(get_password "argocd-initial-admin-secret" "$ARGO_NS" "password")
-  echo "   Password:     $password"
+  echo "   Password:     $(password_command argocd-initial-admin-secret "$ARGO_NS" password)"
   echo ""
   echo "   Port Forward: kubectl -n $ARGO_NS port-forward svc/argocd-server 8080:80"
   echo ""
-  echo "   CLI Login:    argocd login localhost:8080 --username admin --password '$password' --insecure"
+  echo "   CLI Login:    argocd login localhost:8080 --username admin --insecure   # prompts"
   echo ""
 
   if [[ "$SERVICE" == "argocd" ]]; then
@@ -113,9 +111,7 @@ show_jenkins() {
   echo ""
   echo "   Username:     admin"
 
-  local password
-  password=$(get_password "jenkins" "jenkins" "jenkins-admin-password")
-  echo "   Password:     $password"
+  echo "   Password:     $(password_command jenkins "jenkins" jenkins-admin-password)"
   echo ""
   echo "   Port Forward: kubectl -n jenkins port-forward svc/jenkins 8081:8080"
   echo ""
@@ -183,9 +179,7 @@ show_grafana() {
   echo ""
   echo "   Username:     admin"
 
-  local password
-  password=$(get_password "grafana" "$ns" "admin-password")
-  echo "   Password:     $password"
+  echo "   Password:     $(password_command grafana "$ns" admin-password)"
   echo ""
   echo "   Port Forward: kubectl -n $ns port-forward svc/grafana 3000:80"
   echo ""
