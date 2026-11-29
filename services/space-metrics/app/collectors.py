@@ -29,6 +29,16 @@ logger = logging.getLogger(__name__)
 AGGREGATION_THRESHOLD = int(os.getenv("AGGREGATION_THRESHOLD", "5"))
 
 
+def _rounded(value: float | None, digits: int) -> float | None:
+    """Round, keeping a true zero apart from "no data"."""
+    return None if value is None else round(value, digits)
+
+
+def _anonymous(value: float | None, responses: int | None, digits: int) -> float | None:
+    """Hide survey answers from too few responses to be anonymous."""
+    return _rounded(value, digits) if (responses or 0) >= AGGREGATION_THRESHOLD else None
+
+
 async def collect_satisfaction_metrics(
     session: AsyncSession, start_time: datetime, end_time: datetime
 ) -> SatisfactionMetrics:
@@ -55,14 +65,14 @@ async def collect_satisfaction_metrics(
         row = result.first()
 
         return SatisfactionMetrics(
-            nps_score=round(row.nps_score, 1) if row.nps_score else None,
-            satisfaction_rating=round(row.satisfaction_rating, 2) if row.satisfaction_rating else None,
-            burnout_percentage=round(row.burnout_percentage, 1) if row.burnout_percentage else None,
+            nps_score=_anonymous(row.nps_score, row.response_count, 1),
+            satisfaction_rating=_anonymous(row.satisfaction_rating, row.response_count, 2),
+            burnout_percentage=_anonymous(row.burnout_percentage, row.response_count, 1),
             response_count=int(row.response_count) if row.response_count else 0,
         )
     except Exception as e:
         logger.error(f"Error collecting satisfaction metrics: {e}")
-        return SatisfactionMetrics(response_count=0)
+        raise
 
 
 async def collect_performance_metrics(
@@ -91,16 +101,16 @@ async def collect_performance_metrics(
         row = result.first()
 
         return PerformanceMetrics(
-            deployment_frequency=round(row.deployment_frequency, 2) if row.deployment_frequency else None,
-            lead_time_hours=round(row.lead_time_hours, 1) if row.lead_time_hours else None,
-            change_failure_rate=round(row.change_failure_rate, 1) if row.change_failure_rate else None,
-            mttr_minutes=round(row.mttr_minutes, 1) if row.mttr_minutes else None,
-            build_success_rate=round(row.build_success_rate, 1) if row.build_success_rate else None,
-            test_coverage=round(row.test_coverage, 1) if row.test_coverage else None,
+            deployment_frequency=_rounded(row.deployment_frequency, 2),
+            lead_time_hours=_rounded(row.lead_time_hours, 1),
+            change_failure_rate=_rounded(row.change_failure_rate, 1),
+            mttr_minutes=_rounded(row.mttr_minutes, 1),
+            build_success_rate=_rounded(row.build_success_rate, 1),
+            test_coverage=_rounded(row.test_coverage, 1),
         )
     except Exception as e:
         logger.error(f"Error collecting performance metrics: {e}")
-        return PerformanceMetrics()
+        raise
 
 
 async def collect_activity_metrics(session: AsyncSession, start_time: datetime, end_time: datetime) -> ActivityMetrics:
@@ -136,12 +146,12 @@ async def collect_activity_metrics(session: AsyncSession, start_time: datetime, 
             pull_requests_count=int(row.pull_requests_count) if row.pull_requests_count else 0,
             code_reviews_count=int(row.code_reviews_count) if row.code_reviews_count else 0,
             active_developers_count=active_devs,
-            ai_tool_adoption_rate=round(row.ai_tool_adoption_rate, 1) if row.ai_tool_adoption_rate else None,
+            ai_tool_adoption_rate=_rounded(row.ai_tool_adoption_rate, 1),
             platform_usage_count=int(row.platform_usage_count) if row.platform_usage_count else 0,
         )
     except Exception as e:
         logger.error(f"Error collecting activity metrics: {e}")
-        return ActivityMetrics()
+        raise
 
 
 async def collect_communication_metrics(
@@ -169,17 +179,15 @@ async def collect_communication_metrics(
         row = result.first()
 
         return CommunicationMetrics(
-            avg_review_time_hours=round(row.avg_review_time_hours, 1) if row.avg_review_time_hours else None,
-            pr_comments_avg=round(row.pr_comments_avg, 1) if row.pr_comments_avg else None,
+            avg_review_time_hours=_rounded(row.avg_review_time_hours, 1),
+            pr_comments_avg=_rounded(row.pr_comments_avg, 1),
             cross_team_prs=int(row.cross_team_prs) if row.cross_team_prs else 0,
             mattermost_messages=int(row.mattermost_messages) if row.mattermost_messages else 0,
-            constructive_feedback_rate=(
-                round(row.constructive_feedback_rate, 1) if row.constructive_feedback_rate else None
-            ),
+            constructive_feedback_rate=(_rounded(row.constructive_feedback_rate, 1)),
         )
     except Exception as e:
         logger.error(f"Error collecting communication metrics: {e}")
-        return CommunicationMetrics()
+        raise
 
 
 async def collect_efficiency_metrics(
@@ -198,6 +206,9 @@ async def collect_efficiency_metrics(
                 func.sum(SpaceEfficiency.friction_incidents).label("friction_incidents"),
                 func.avg(SpaceEfficiency.context_switches).label("context_switches"),
                 func.avg(SpaceEfficiency.cognitive_load_avg).label("cognitive_load_avg"),
+                func.count(SpaceEfficiency.flow_state_days).label("flow_state_days_count"),
+                func.count(SpaceEfficiency.valuable_work_percentage).label("valuable_work_percentage_count"),
+                func.count(SpaceEfficiency.cognitive_load_avg).label("cognitive_load_avg_count"),
             ).where(
                 SpaceEfficiency.timestamp >= start_time,
                 SpaceEfficiency.timestamp <= end_time,
@@ -207,12 +218,12 @@ async def collect_efficiency_metrics(
         row = result.first()
 
         return EfficiencyMetrics(
-            flow_state_days=round(row.flow_state_days, 1) if row.flow_state_days else None,
-            valuable_work_percentage=round(row.valuable_work_percentage, 1) if row.valuable_work_percentage else None,
+            flow_state_days=_anonymous(row.flow_state_days, row.flow_state_days_count, 1),
+            valuable_work_percentage=_anonymous(row.valuable_work_percentage, row.valuable_work_percentage_count, 1),
             friction_incidents=int(row.friction_incidents) if row.friction_incidents else 0,
-            context_switches=round(row.context_switches, 1) if row.context_switches else None,
-            cognitive_load_avg=round(row.cognitive_load_avg, 1) if row.cognitive_load_avg else None,
+            context_switches=_rounded(row.context_switches, 1),
+            cognitive_load_avg=_anonymous(row.cognitive_load_avg, row.cognitive_load_avg_count, 1),
         )
     except Exception as e:
         logger.error(f"Error collecting efficiency metrics: {e}")
-        return EfficiencyMetrics()
+        raise
