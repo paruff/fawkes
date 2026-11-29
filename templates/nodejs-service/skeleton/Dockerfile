@@ -21,9 +21,6 @@ WORKDIR /app
 RUN apk upgrade --no-cache && \
     rm -rf /var/cache/apk/*
 
-# Create non-root user
-RUN addgroup -g 65534 appuser && \
-    adduser -D -u 65534 -G appuser appuser
 
 # Copy dependencies from build stage
 COPY --from=build /app/node_modules ./node_modules
@@ -33,10 +30,11 @@ COPY src ./src
 COPY package*.json ./
 
 # Change ownership
-RUN chown -R appuser:appuser /app
+RUN chown -R 65534:65534 /app
 
 # Switch to non-root user
-USER appuser
+# 65534 is the base image's nobody user and group
+USER 65534:65534
 
 # Expose port
 EXPOSE 3000

@@ -1,0 +1,173 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+name: Service Images
+
+# Builds every service Dockerfile without pushing, then checks the image can
+# import its app and parse its migration config. Publishing stays with the
+# golden-path workflows (uFawkesPipe's reusable-image-build always pushes).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "services/**"
+      - ".github/workflows/service-images.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "services/**"
+      - ".github/workflows/service-images.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: service-images-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  discover:
+    name: Discover images
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.discover.outputs.matrix }}
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          fetch-depth: 2 # HEAD^1 is the base of a pull request's merge commit
+          persist-credentials: false
+
+      - name: Discover Dockerfiles
+        id: discover
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          services=$(git ls-files 'services/*Dockerfile' | sed 's|^services/||; s|/Dockerfile$||' | sort)
+          # A pull request builds only what it changes. A change to this
+          # workflow, and every push to main, builds them all.
+          if [ "$EVENT_NAME" = pull_request ]; then
+            changed=$(git diff --name-only --no-renames HEAD^1 HEAD)
+            if ! grep -qE '^\.github/workflows/service-images\.yml$' <<<"$changed"; then
+              services=$(for s in $services; do
+                pattern="^services/$s/"
+                # the monoliths' images copy common/ (ADR-039)
+                case "$s" in fawkes-*) pattern="$pattern|^services/common/" ;; esac
+                if grep -qE "$pattern" <<<"$changed"; then echo "$s"; fi
+              done)
+            fi
+          fi
+          matrix=$(jq -R -s -c 'split("\n") | map(select(. != ""))' <<<"$services")
+          echo "Images to build: $matrix"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+  build:
+    name: Build (${{ matrix.service }})
+    needs: discover
+    if: needs.discover.outputs.matrix != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJson(needs.discover.outputs.matrix) }}
+    env:
+      SERVICE: ${{ matrix.service }}
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
+
+      - name: Build
+        run: |
+          set -euo pipefail
+          context="services/$SERVICE"
+          if grep -qE '^COPY common/' "$context/Dockerfile"; then context=services; fi
+          docker build --file "services/$SERVICE/Dockerfile" --tag service:ci "$context"
+
+      - name: App imports
+        run: |
+          set -euo pipefail
+          if [ -f "services/$SERVICE/app/main.py" ]; then
+            docker run --rm --entrypoint python service:ci -c "import app.main"
+          else
+            echo "No app/main.py; nothing to import"
+          fi
+
+      - name: Migration config parses
+        run: |
+          set -euo pipefail
+          if [ -f "services/$SERVICE/alembic.ini" ]; then
+            docker run --rm --entrypoint alembic service:ci heads
+          else
+            echo "No alembic.ini; no migrations"
+          fi
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+  # One stable check name, whatever the matrix holds, so it can be made required.
+  result:
+    name: Service images
+    needs: [discover, build]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+
+      - name: All builds succeeded
+        env:
+          DISCOVER: ${{ needs.discover.result }}
+          BUILD: ${{ needs.build.result }}
+        run: |
+          echo "discover=$DISCOVER build=$BUILD"
+          [ "$DISCOVER" = success ] && { [ "$BUILD" = success ] || [ "$BUILD" = skipped ]; }
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
