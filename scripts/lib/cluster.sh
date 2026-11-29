@@ -7,7 +7,6 @@ set -euo pipefail
 # =============================================================================
 
 # Loopback, private (RFC 1918, Tailscale), .local and single-label hosts only.
-# shortcut: judges the address, so a cloud cluster behind a local tunnel passes.
 is_local_server() {
   local host="${1#*://}"
   host="${host%%/*}"
@@ -22,6 +21,13 @@ is_local_server() {
     || [[ "$host" =~ ^(192\.168|172\.(1[6-9]|2[0-9]|3[01])|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7]))(\.[0-9]+){2}$ ]]
 }
 
+# A tunnel gives a cloud cluster a local address, but its nodes still name the cloud.
+has_cloud_nodes() {
+  local ids
+  ids=$(kubectl get nodes -o jsonpath='{.items[*].spec.providerID}') || return 0
+  [[ "$ids" =~ (azure|aws|gce):// ]]
+}
+
 # Without provisioning, kubectl may point anywhere; it must match the named provider.
 require_provider_cluster() {
   local context server
@@ -32,7 +38,7 @@ require_provider_cluster() {
     aws) [[ "$server" =~ \.eks\.amazonaws\.com(:[0-9]+)?$ ]] ;;
     gcp) [[ "$context" == gke_* ]] ;;
     # A private GKE endpoint has a private address, so check the context name too.
-    local) [[ "$context" != gke_* ]] && is_local_server "$server" ;;
+    local) [[ "$context" != gke_* ]] && is_local_server "$server" && ! has_cloud_nodes ;;
     *) return 0 ;;
   esac || error_exit "--provider ${PROVIDER} was given, but context '$context' ($server) is not a ${PROVIDER} cluster. Switch context first."
 }

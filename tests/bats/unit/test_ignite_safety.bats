@@ -217,3 +217,25 @@ case \"\$*\" in 'get crd -o name') echo crd/applications.argoproj.io ;; esac"
   run is_local_server https://0.0.0.0:6550
   assert_success
 }
+
+@test "local: a cloud cluster behind a local address is refused by its nodes" {
+  source "${LIB_DIR}/common.sh"
+  source "${LIB_DIR}/cluster.sh"
+  for id in azure:///subscriptions/x aws:///eu-west-1a/i-1 gce://p/z/n; do
+    mock kubectl "case \"\$*\" in
+  'config current-context') echo tunnel ;;
+  'config view'*) echo https://127.0.0.1:6443 ;;
+  'get nodes'*) echo '${id}' ;;
+esac"
+    PROVIDER=local run require_provider_cluster
+    assert_failure
+  done
+  # Node list unreadable: refuse rather than guess.
+  mock kubectl "case \"\$*\" in
+  'config current-context') echo tunnel ;;
+  'config view'*) echo https://127.0.0.1:6443 ;;
+  'get nodes'*) exit 1 ;;
+esac"
+  PROVIDER=local run require_provider_cluster
+  assert_failure
+}

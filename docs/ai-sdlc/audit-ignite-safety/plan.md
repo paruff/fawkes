@@ -20,5 +20,5 @@ From the repository audit of 2026-11-28 (findings 1, 2, 9, 10, 11 and 15).
 
 - Refuse a second argument and unknown options instead of dropping them.
 - Skip the Argo CD cluster-resource cleanup in a dry run.
-- `--provider local` requires a local or LAN API server, also after a resumed
-  provision; the `local` environment requires `--provider local`.
+- `--provider local` requires a local or LAN API server and no cloud nodes, also
+  after a resumed provision; the `local` environment requires `--provider local`.
