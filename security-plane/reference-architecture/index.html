@@ -5459,17 +5459,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#5-orchestration-workflow" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        5. Orchestration Workflow
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -5553,17 +5542,6 @@
     <span class="md-ellipsis">
       
         Backstage Integration
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#jenkins-integration" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Jenkins Integration
       
     </span>
   </a>
@@ -5804,6 +5782,12 @@
 
 
 <h1 id="fawkes-security-plane-reference-architecture">Fawkes Security Plane - Reference Architecture</h1>
+<blockquote>
+<p><strong>Design, not what runs.</strong> The orchestration workflow, <code>enforcement-mode</code> and
+the blocking behaviour on this page were never implemented. The workflow only
+printed messages and has been removed. For a setup that works, follow the
+<a href="../quick-start/">quick start</a>.</p>
+</blockquote>
 <h2 id="overview">Overview</h2>
 <p>The <strong>Fawkes Security Plane</strong> is a comprehensive, repository-agnostic security framework designed to provide automated security scanning, policy enforcement, SBOM generation, and image signing for the Fawkes Internal Developer Platform (IDP).</p>
 <h3 id="design-principles">Design Principles</h3>
@@ -5843,7 +5827,7 @@
 │  │  • reusable-policy-enforcement.yml                       │  │
 │  │  • reusable-sbom-generation.yml                          │  │
 │  │  • reusable-image-signing.yml                            │  │
-│  │  • security-plane-adoption.yml (orchestrator)            │  │
+│  │                                                          │  │
 │  └──────────────────────────────────────────────────────────┘  │
 │                                                                   │
 │  ┌──────────────────────────────────────────────────────────┐  │
@@ -5865,8 +5849,8 @@
 │  ┌────────────────────────────────────────────────────┐   │
 │  │  .github/workflows/security.yml                     │   │
 │  │  ↓                                                  │   │
-│  │  Uses: paruff/fawkes/.github/workflows/            │   │
-│  │        security-plane-adoption.yml@main            │   │
+│  │  Uses: paruff/uFawkesPipe/                          │   │
+│  │        reusable-security-scanning.yml              │   │
 │  └────────────────────────────────────────────────────┘   │
 │                                                             │
 │  ┌────────────────────────────────────────────────────┐   │
@@ -5997,35 +5981,11 @@
 <li><code>registry</code>: Container registry (ghcr.io)</li>
 <li><code>sign-sbom</code>: Also sign SBOM attestation</li>
 </ul>
-<h3 id="5-orchestration-workflow">5. Orchestration Workflow</h3>
-<p><strong>Purpose</strong>: Coordinate all security plane components</p>
-<p><strong>Workflow</strong>: <code>security-plane-adoption.yml</code></p>
-<p><strong>Jobs</strong>:</p>
-<ol>
-<li><code>security-scan</code>: Run all security scans</li>
-<li><code>policy-enforcement</code>: Validate against policies</li>
-<li><code>generate-sbom</code>: Create SBOM (if image specified)</li>
-<li><code>sign-image</code>: Sign image (on push to main)</li>
-<li><code>security-summary</code>: Generate status badge</li>
-</ol>
-<p><strong>Trigger Events</strong>:</p>
-<ul>
-<li><code>push</code>: On commits to main/develop</li>
-<li><code>pull_request</code>: On PRs</li>
-<li><code>workflow_dispatch</code>: Manual trigger with options</li>
-</ul>
 <h2 id="adoption-patterns">Adoption Patterns</h2>
 <h3 id="pattern-1-advisory-mode-getting-started">Pattern 1: Advisory Mode (Getting Started)</h3>
 <p><strong>Use Case</strong>: Understanding current security posture without blocking</p>
 <p><strong>Configuration</strong>:</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># .github/workflows/security.yml</span>
-<span class="nt">jobs</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">security</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">paruff/fawkes/.github/workflows/security-plane-adoption.yml@main</span>
-<span class="w">    </span><span class="nt">with</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">enforcement-mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">advisory</span>
-<span class="w">      </span><span class="nt">fail-on-critical</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
-</code></pre></div>
+<p>See the <a href="../quick-start/">quick start</a> for the workflow to copy.</p>
 <p><strong>Behavior</strong>:</p>
 <ul>
 <li>✅ Scans run on every PR and push</li>
@@ -6037,14 +5997,7 @@
 <h3 id="pattern-2-progressive-enforcement">Pattern 2: Progressive Enforcement</h3>
 <p><strong>Use Case</strong>: Gradual rollout with critical-only blocking</p>
 <p><strong>Configuration</strong>:</p>
-<div class="highlight"><pre><span></span><code><span class="nt">jobs</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">security</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">paruff/fawkes/.github/workflows/security-plane-adoption.yml@main</span>
-<span class="w">    </span><span class="nt">with</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">enforcement-mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">strict</span>
-<span class="w">      </span><span class="nt">fail-on-critical</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-<span class="w">      </span><span class="nt">severity-threshold</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">CRITICAL</span>
-</code></pre></div>
+<p>See the <a href="../quick-start/">quick start</a> for the workflow to copy.</p>
 <p><strong>Behavior</strong>:</p>
 <ul>
 <li>✅ Scans run on every PR and push</li>
@@ -6056,17 +6009,7 @@
 <h3 id="pattern-3-strict-mode-production">Pattern 3: Strict Mode (Production)</h3>
 <p><strong>Use Case</strong>: Full enforcement for production-ready repos</p>
 <p><strong>Configuration</strong>:</p>
-<div class="highlight"><pre><span></span><code><span class="nt">jobs</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">security</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">paruff/fawkes/.github/workflows/security-plane-adoption.yml@main</span>
-<span class="w">    </span><span class="nt">with</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">enforcement-mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">strict</span>
-<span class="w">      </span><span class="nt">fail-on-critical</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-<span class="w">      </span><span class="nt">fail-on-violation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-<span class="w">      </span><span class="nt">severity-threshold</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">MEDIUM</span>
-<span class="w">      </span><span class="nt">enable-signing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-<span class="w">      </span><span class="nt">enable-sbom</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-</code></pre></div>
+<p>See the <a href="../quick-start/">quick start</a> for the workflow to copy.</p>
 <p><strong>Behavior</strong>:</p>
 <ul>
 <li>❌ Any policy violation blocks</li>
@@ -6101,15 +6044,6 @@
 <span class="w">    </span><span class="nt">github.com/project-slug</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">org/repo</span>
 <span class="w">    </span><span class="nt">security-plane/enabled</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
 <span class="w">    </span><span class="nt">security-plane/mode</span><span class="p">:</span><span class="w"> </span><span class="s">"strict"</span>
-</code></pre></div>
-<h3 id="jenkins-integration">Jenkins Integration</h3>
-<p>Jenkins pipelines can call security workflows:</p>
-<div class="highlight"><pre><span></span><code><span class="c1">// Jenkinsfile</span>
-<span class="n">stage</span><span class="o">(</span><span class="s1">'Security Scan'</span><span class="o">)</span><span class="w"> </span><span class="o">{</span>
-<span class="w">    </span><span class="n">steps</span><span class="w"> </span><span class="o">{</span>
-<span class="w">        </span><span class="n">sh</span><span class="w"> </span><span class="s1">'gh workflow run security-plane-adoption.yml'</span>
-<span class="w">    </span><span class="o">}</span>
-<span class="o">}</span>
 </code></pre></div>
 <h3 id="argocd-integration">ArgoCD Integration</h3>
 <p>Security policies enforced before deployment:</p>

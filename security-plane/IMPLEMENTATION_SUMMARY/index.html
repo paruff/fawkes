@@ -5699,17 +5699,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#jenkins" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Jenkins
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#argocd" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5926,6 +5915,12 @@
 
 
 <h1 id="security-plane-implementation-summary">Security Plane Implementation Summary</h1>
+<blockquote>
+<p><strong>Design, not what runs.</strong> The orchestration workflow, <code>enforcement-mode</code> and
+the blocking behaviour on this page were never implemented. The workflow only
+printed messages and has been removed. For a setup that works, follow the
+<a href="../quick-start/">quick start</a>.</p>
+</blockquote>
 <h2 id="overview">Overview</h2>
 <p>Successfully implemented a comprehensive, repository-agnostic Security Plane for the Fawkes Internal Developer Platform. This security framework can be adopted by any repository (existing or new) and provides automated security scanning, SBOM generation, image signing, and policy enforcement.</p>
 <h2 id="what-was-implemented">What Was Implemented</h2>
@@ -5958,11 +5953,6 @@
 <td><code>reusable-image-signing.yml</code></td>
 <td>Image signing</td>
 <td>Cosign keyless signing, SBOM attestation</td>
-</tr>
-<tr>
-<td><code>security-plane-adoption.yml</code></td>
-<td>Complete orchestration</td>
-<td>Coordinates all security checks, badges, summaries</td>
 </tr>
 </tbody>
 </table>
@@ -6174,13 +6164,6 @@
 <span class="w">  </span><span class="nt">annotations</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">security-plane/enabled</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
 <span class="w">    </span><span class="nt">security-plane/mode</span><span class="p">:</span><span class="w"> </span><span class="s">"strict"</span>
-</code></pre></div>
-<h3 id="jenkins">Jenkins</h3>
-<div class="highlight"><pre><span></span><code><span class="n">stage</span><span class="o">(</span><span class="s1">'Security'</span><span class="o">)</span><span class="w"> </span><span class="o">{</span>
-<span class="w">    </span><span class="n">steps</span><span class="w"> </span><span class="o">{</span>
-<span class="w">        </span><span class="n">sh</span><span class="w"> </span><span class="s1">'gh workflow run security-plane-adoption.yml'</span>
-<span class="w">    </span><span class="o">}</span>
-<span class="o">}</span>
 </code></pre></div>
 <h3 id="argocd">ArgoCD</h3>
 <div class="highlight"><pre><span></span><code><span class="nt">spec</span><span class="p">:</span>

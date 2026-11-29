@@ -5853,6 +5853,12 @@
 
 
 <h1 id="security-plane-adoption-patterns">Security Plane Adoption Patterns</h1>
+<blockquote>
+<p><strong>Design, not what runs.</strong> The orchestration workflow, <code>enforcement-mode</code> and
+the blocking behaviour on this page were never implemented. The workflow only
+printed messages and has been removed. For a setup that works, follow the
+<a href="../quick-start/">quick start</a>.</p>
+</blockquote>
 <h2 id="overview">Overview</h2>
 <p>The Fawkes Security Plane supports three distinct adoption patterns, each suited to different organizational maturity levels and risk tolerances.</p>
 <h2 id="pattern-1-advisory-mode">Pattern 1: Advisory Mode 🟢</h2>
@@ -5864,20 +5870,7 @@
 <li><strong>New teams</strong> - Teams unfamiliar with security tooling</li>
 </ul>
 <h3 id="configuration">Configuration</h3>
-<div class="highlight"><pre><span></span><code><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Security Checks</span>
-
-<span class="nt">on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">push</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">pull_request</span><span class="p p-Indicator">]</span>
-
-<span class="nt">jobs</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">security</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">paruff/fawkes/.github/workflows/security-plane-adoption.yml@main</span>
-<span class="w">    </span><span class="nt">with</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">enforcement-mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">advisory</span>
-<span class="w">      </span><span class="nt">fail-on-critical</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
-<span class="w">      </span><span class="nt">severity-threshold</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">MEDIUM</span>
-<span class="w">      </span><span class="nt">enable-signing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
-<span class="w">      </span><span class="nt">enable-sbom</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-</code></pre></div>
+<p>See the <a href="../quick-start/">quick start</a> for the workflow to copy.</p>
 <h3 id="behavior">Behavior</h3>
 <table>
 <thead>
@@ -5941,20 +5934,7 @@
 <li><strong>Production-bound services</strong> - Pre-production hardening</li>
 </ul>
 <h3 id="configuration_1">Configuration</h3>
-<div class="highlight"><pre><span></span><code><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Security Checks</span>
-
-<span class="nt">on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">push</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">pull_request</span><span class="p p-Indicator">]</span>
-
-<span class="nt">jobs</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">security</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">paruff/fawkes/.github/workflows/security-plane-adoption.yml@main</span>
-<span class="w">    </span><span class="nt">with</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">enforcement-mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">strict</span>
-<span class="w">      </span><span class="nt">fail-on-critical</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-<span class="w">      </span><span class="nt">severity-threshold</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">CRITICAL</span>
-<span class="w">      </span><span class="nt">enable-signing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
-<span class="w">      </span><span class="nt">enable-sbom</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-</code></pre></div>
+<p>See the <a href="../quick-start/">quick start</a> for the workflow to copy.</p>
 <h3 id="behavior_1">Behavior</h3>
 <table>
 <thead>
@@ -6023,21 +6003,7 @@
 <li><strong>Mature security posture</strong> - After progressive enforcement</li>
 </ul>
 <h3 id="configuration_2">Configuration</h3>
-<div class="highlight"><pre><span></span><code><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Security Checks</span>
-
-<span class="nt">on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">push</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">pull_request</span><span class="p p-Indicator">]</span>
-
-<span class="nt">jobs</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">security</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">paruff/fawkes/.github/workflows/security-plane-adoption.yml@main</span>
-<span class="w">    </span><span class="nt">with</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">enforcement-mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">strict</span>
-<span class="w">      </span><span class="nt">fail-on-critical</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-<span class="w">      </span><span class="nt">fail-on-violation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-<span class="w">      </span><span class="nt">severity-threshold</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">MEDIUM</span>
-<span class="w">      </span><span class="nt">enable-signing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-<span class="w">      </span><span class="nt">enable-sbom</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-</code></pre></div>
+<p>See the <a href="../quick-start/">quick start</a> for the workflow to copy.</p>
 <h3 id="behavior_2">Behavior</h3>
 <table>
 <thead>
@@ -6160,14 +6126,7 @@
 <span class="w">  </span><span class="nt">severity-threshold</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">CRITICAL</span>
 </code></pre></div>
 <h3 id="production-only-strict">Production-Only Strict</h3>
-<div class="highlight"><pre><span></span><code><span class="c1"># Strict on main, advisory on branches</span>
-<span class="nt">jobs</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">security</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">paruff/fawkes/.github/workflows/security-plane-adoption.yml@main</span>
-<span class="w">    </span><span class="nt">with</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">enforcement-mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ github.ref == 'refs/heads/main' &amp;&amp; 'strict' || 'advisory' }}</span>
-<span class="w">      </span><span class="nt">fail-on-critical</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ github.ref == 'refs/heads/main' }}</span>
-</code></pre></div>
+<p>See the <a href="../quick-start/">quick start</a> for the workflow to copy.</p>
 <h2 id="best-practices">Best Practices</h2>
 <h3 id="dos">Do's ✅</h3>
 <ol>
