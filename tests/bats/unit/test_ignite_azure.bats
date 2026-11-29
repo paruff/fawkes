@@ -173,8 +173,23 @@ exit 0'
   assert_success
   assert_output --partial "deleted with the cluster"
   run grep -E 'state rm|destroy' "${TEST_TEMP_DIR}/tf.log"
-  assert_line --index 0 "terraform state rm azurerm_kubernetes_cluster_node_pool.user"
-  assert_line --index 1 "terraform destroy -auto-approve -input=false"
+  assert_line --index 0 "terraform plan -destroy -input=false"
+  assert_line --index 1 "terraform state rm azurerm_kubernetes_cluster_node_pool.user"
+  assert_line --index 2 "terraform destroy -auto-approve -input=false"
+}
+
+@test "destroy: a variable error stops it before the state is touched" {
+  mock terraform 'echo "terraform $*" >> "${TEST_TEMP_DIR}/tf.log"
+case "$*" in
+  "state list") echo azurerm_kubernetes_cluster_node_pool.user ;;
+  *-destroy*) echo "Error: No value for required variable" >&2; exit 1 ;;
+esac'
+  mock az 'exit 0'
+  PROVIDER=azure run tf_destroy_dir "${TEST_TEMP_DIR}/tf"
+  assert_failure
+  assert_output --partial "Nothing was changed"
+  run grep -E 'state rm|terraform destroy' "${TEST_TEMP_DIR}/tf.log"
+  assert_failure
 }
 
 @test "destroy: a dry run leaves the state alone" {
