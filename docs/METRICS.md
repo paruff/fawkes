@@ -159,7 +159,7 @@ The other 4 are computed natively in Prometheus; see `platform/apps/prometheus/r
 | Deployment Frequency  | ≥ 1/day        | Prometheus `dora:deployment_frequency:rate30d`               |
 | Lead Time for Changes | < 1 hour       | Prometheus `dora:lead_time_hours:p50_30d`                    |
 | Change Failure Rate   | < 5 %          | Prometheus `dora:change_failure_rate:ratio30d`                |
-| MTTR                  | < 1 hour       | Prometheus `dora:fdrt_hours:p50_30d` (Alertmanager-backed)    |
+| MTTR                  | < 1 hour       | Not measured. `dora:fdrt_hours:p50_30d` is current outage age |
 | **Rework Rate**       | **< 10 %**     | **GitHub PRs via `scripts/weekly-metrics.sh`**                |
 
 ---

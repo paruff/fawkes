@@ -44,7 +44,7 @@ data:
           }
         ]
       },
-      "description": "Fawkes DORA metrics \u2014 Deployment Frequency, Lead Time for Changes, Change Failure Rate, Failed Deployment Recovery Time (FDRT), and Rework Rate with performance band thresholds (Elite/High/Medium/Low). Data from Prometheus recording rules.",
+      "description": "Fawkes DORA metrics \u2014 Deployment Frequency, Lead Time for Changes, Change Failure Rate, Current Outage Age (recovery time is not measured), and Rework Rate with performance band thresholds (Elite/High/Medium/Low). Data from Prometheus recording rules.",
       "editable": true,
       "fiscalYearStartMonth": 0,
       "graphTooltip": 1,
@@ -316,7 +316,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "Median time to restore service after an incident (hours, 30d).\n\n**DORA 2026 Performance Bands:**\n- Elite: < 1 hour\n- High: < 4 hours\n- Medium: < 1 day (24h)\n- Low: > 1 week (168h)",
+          "description": "Average age of outages open now (hours). Not recovery time: past incidents are not recorded.\n\n**DORA 2026 Performance Bands:**\n- Elite: < 1 hour\n- High: < 4 hours\n- Medium: < 1 day (24h)\n- Low: > 1 week (168h)",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -378,11 +378,11 @@ data:
               },
               "expr": "dora:fdrt_hours:p50_30d",
               "instant": true,
-              "legendFormat": "P50 FDRT (30d)",
+              "legendFormat": "Outage age",
               "refId": "A"
             }
           ],
-          "title": "Failed Deployment Recovery Time (hours)",
+          "title": "Current Outage Age (hours)",
           "type": "stat"
         },
         {
@@ -846,7 +846,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "Mean time to restore trend over the selected time range. Shows median hours to recover from incidents over 30-day rolling window.",
+          "description": "Age of open outages over the selected time range (hours). Not recovery time.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -940,11 +940,11 @@ data:
                 "uid": "prometheus"
               },
               "expr": "dora:fdrt_hours:p50_30d",
-              "legendFormat": "P50 FDRT",
+              "legendFormat": "Outage age",
               "refId": "A"
             }
           ],
-          "title": "Failed Deployment Recovery Time Trend (hours)",
+          "title": "Current Outage Age Trend (hours)",
           "type": "timeseries"
         },
         {
@@ -1282,7 +1282,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "FDRT performance band: Elite (< 1h), High (< 4h), Medium (< 24h), Low (>= 168h)",
+          "description": "Band for the age of open outages (not recovery time): Elite (< 1h), High (< 4h), Medium (< 24h), Low (>= 168h)",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -1344,11 +1344,11 @@ data:
               },
               "expr": "dora:fdrt_hours:p50_30d",
               "instant": true,
-              "legendFormat": "FDRT",
+              "legendFormat": "Outage age",
               "refId": "A"
             }
           ],
-          "title": "FDRT Band (hours)",
+          "title": "Current Outage Age Band (hours)",
           "type": "stat"
         },
         {
@@ -1531,7 +1531,7 @@ data:
               },
               "expr": "count(dora:fdrt_hours:p50_30d) or vector(0)",
               "instant": true,
-              "legendFormat": "FDRT",
+              "legendFormat": "Outage age",
               "refId": "D"
             }
           ],
@@ -1713,7 +1713,7 @@ data:
         {
           "id": 72,
           "type": "timeseries",
-          "title": "Failed Deployment Recovery Time by service (hours)",
+          "title": "Current Outage Age by service (hours)",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"

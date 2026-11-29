@@ -305,3 +305,18 @@ def test_series_in_expr() -> None:
     }
     for expr, expected in cases.items():
         assert series_in_expr(expr) == expected, expr
+
+
+def test_lead_time_rules_cover_30_days_not_the_life_of_tekton() -> None:
+    for ref in (True, False):
+        rules = {r["record"]: r["expr"] for r in _rules(ROOT, ref) if "record" in r}
+        for name in ("dora:lead_time_hours:p50_30d", "dora:lead_time_hours:p50_30d_by_app"):
+            assert "increase(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{" in rules[name], name
+            assert "[30d]" in rules[name], name
+
+
+def test_open_outage_age_is_not_labelled_recovery_time() -> None:
+    config = (ROOT / DASHBOARDS_DIR / "dora-metrics-dashboard-configmap.yaml").read_text()
+    for wrong in ("Failed Deployment Recovery Time", "FDRT Band", "Mean time to restore"):
+        assert wrong not in config, wrong
+    assert "Current Outage Age" in config
