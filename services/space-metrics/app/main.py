@@ -65,6 +65,9 @@ app = FastAPI(
 )
 
 
+# Callers get no internals (queries, hosts); the log line above each raise has them.
+INTERNAL_ERROR = "Internal server error"
+
 TimeRange = Literal["24h", "7d", "30d", "90d"]
 TIME_RANGES: dict[str, timedelta] = {
     "24h": timedelta(hours=24),
@@ -129,7 +132,7 @@ async def get_space_metrics(time_range: TimeRange = "30d") -> SpaceMetricsRespon
             )
     except Exception as e:
         logger.error(f"Error getting SPACE metrics: {e}")
-        raise HTTPException(status_code=500, detail=f"Error retrieving metrics: {e!s}")
+        raise HTTPException(status_code=500, detail=INTERNAL_ERROR)
 
 
 @app.get("/api/v1/metrics/space/satisfaction", response_model=SatisfactionMetrics)
@@ -144,7 +147,7 @@ async def get_satisfaction_metrics(time_range: TimeRange = "30d"):
             return metrics
     except Exception as e:
         logger.error(f"Error getting satisfaction metrics: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=INTERNAL_ERROR)
 
 
 @app.get("/api/v1/metrics/space/performance", response_model=PerformanceMetrics)
@@ -159,7 +162,7 @@ async def get_performance_metrics(time_range: TimeRange = "30d"):
             return metrics
     except Exception as e:
         logger.error(f"Error getting performance metrics: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=INTERNAL_ERROR)
 
 
 @app.get("/api/v1/metrics/space/activity", response_model=ActivityMetrics)
@@ -174,7 +177,7 @@ async def get_activity_metrics(time_range: TimeRange = "30d"):
             return metrics
     except Exception as e:
         logger.error(f"Error getting activity metrics: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=INTERNAL_ERROR)
 
 
 @app.get("/api/v1/metrics/space/communication", response_model=CommunicationMetrics)
@@ -189,7 +192,7 @@ async def get_communication_metrics(time_range: TimeRange = "30d"):
             return metrics
     except Exception as e:
         logger.error(f"Error getting communication metrics: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=INTERNAL_ERROR)
 
 
 @app.get("/api/v1/metrics/space/efficiency", response_model=EfficiencyMetrics)
@@ -204,7 +207,7 @@ async def get_efficiency_metrics(time_range: TimeRange = "30d"):
             return metrics
     except Exception as e:
         logger.error(f"Error getting efficiency metrics: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=INTERNAL_ERROR)
 
 
 @app.post("/api/v1/friction/log")
@@ -228,7 +231,7 @@ async def log_friction_incident(request: FrictionLogRequest):
             }
     except Exception as e:
         logger.error(f"Error logging friction: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=INTERNAL_ERROR)
 
 
 @app.post("/api/v1/surveys/pulse/submit")
@@ -252,7 +255,7 @@ async def submit_pulse_survey(request: PulseSurveyRequest):
             }
     except Exception as e:
         logger.error(f"Error submitting pulse survey: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=INTERNAL_ERROR)
 
 
 @app.get("/api/v1/metrics/space/health")
@@ -278,7 +281,7 @@ async def get_devex_health():
             }
     except Exception as e:
         logger.error(f"Error calculating health score: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=INTERNAL_ERROR)
 
 
 if __name__ == "__main__":
