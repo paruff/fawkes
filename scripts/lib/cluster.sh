@@ -6,6 +6,19 @@ set -euo pipefail
 # Purpose: Cluster provisioning orchestration
 # =============================================================================
 
+# Without provisioning, kubectl may point anywhere; a named cloud provider must match it.
+require_provider_cluster() {
+  local context server
+  context=$(kubectl config current-context) || error_exit "No current kubectl context"
+  server=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}')
+  case "${PROVIDER:-}" in
+    azure) [[ "$server" =~ \.azmk8s\.io(:[0-9]+)?$ ]] ;;
+    aws) [[ "$server" =~ \.eks\.amazonaws\.com(:[0-9]+)?$ ]] ;;
+    gcp) [[ "$context" == gke_* ]] ;;
+    *) return 0 ;;
+  esac || error_exit "--provider ${PROVIDER} was given, but context '$context' ($server) is not a ${PROVIDER} cluster. Switch context first."
+}
+
 provision_cluster() {
   if [[ -n "${PROVIDER}" ]]; then
     case "${PROVIDER}" in

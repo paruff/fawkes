@@ -7,8 +7,8 @@ set -euo pipefail
 # =============================================================================
 
 maybe_cleanup_argocd_cluster_resources() {
-  set +e
   if [[ "${ENV}" != "local" ]]; then return 0; fi
+  set +e
   if kubectl get clusterrole argocd-application-controller > /dev/null 2>&1 \
     || kubectl get crd applications.argoproj.io > /dev/null 2>&1; then
     echo "⚠️  Detected pre-existing Argo CD cluster-scoped resources. These can block Helm from installing."
@@ -60,7 +60,9 @@ resolve_kubeconfig_for_argocd() {
   fi
   # Fallback: create a temp kubeconfig from current kubectl context
   # This is the old behavior, used only when KUBECONFIG is unset or invalid.
-  echo "[WARN] KUBECONFIG not set or no valid file found; falling back to kubectl config view" >&2
+  if [[ -n "${KUBECONFIG:-}" ]]; then
+    echo "[WARN] KUBECONFIG names no existing file; falling back to kubectl config view" >&2
+  fi
   local fallback
   fallback=$(mktemp -t fawkes-kubeconfig-fallback-XXXX.yaml)
   kubectl config view --raw --minify --flatten > "${fallback}"
@@ -235,7 +237,11 @@ deploy_argocd() {
   echo "==================== ArgoCD Credentials ===================="
   echo "URL:      ${svc_scheme_summary}://localhost:8080 (use port-forward below)"
   echo "Username: admin"
-  echo "Password: ${ARGOCD_PASSWORD}"
+  if [[ "${ENV}" == "local" ]]; then
+    echo "Password: the local default (FAWKES_LOCAL_PASSWORD), if it was set above"
+  else
+    echo "Password: kubectl -n ${ARGO_NS} get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d"
+  fi
   echo "============================================================"
   echo ""
 }

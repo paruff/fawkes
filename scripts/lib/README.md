@@ -109,7 +109,6 @@ ArgoCD deployment and configuration:
 
 Access information display:
 
-- `get_service_password()` - Retrieve service credentials
 - `print_access_summary()` - Display comprehensive access guide
 - `post_deploy_summary()` - Post-deployment summary
 - Shows URLs, credentials, and quick commands for all services

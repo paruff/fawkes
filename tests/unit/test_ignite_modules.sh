@@ -103,7 +103,6 @@ echo ""
 # Test summary.sh
 echo "Testing summary.sh..."
 source "${LIB_DIR}/summary.sh"
-test_function_exists "get_service_password" "summary.sh"
 test_function_exists "print_access_summary" "summary.sh"
 test_function_exists "post_deploy_summary" "summary.sh"
 echo ""

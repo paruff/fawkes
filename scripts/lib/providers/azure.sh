@@ -224,9 +224,8 @@ provision_azure_cluster() {
   }
   azure_check_state_access "$dir"
   tf_apply_dir "$dir"
-  try_set_kubeconfig_from_tf_outputs "$dir"
 
-  # The kubeconfig Terraform just wrote is raw (kube_config_raw) - on an
+  # The kubeconfig Terraform writes is raw (kube_config_raw) - on an
   # Azure-RBAC-enabled cluster that's not directly usable, it needs
   # `kubelogin convert-kubeconfig` first (confirmed live 2026-09-16/17:
   # every apply during the westeurope migration required this by hand,

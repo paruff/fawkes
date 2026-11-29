@@ -115,6 +115,20 @@ run_step() {
   fi
 }
 
+# Cleanup deletes whole namespaces (fawkes holds the database), so name the cluster first.
+confirm_and_cleanup() {
+  local context typed=""
+  context=$(kubectl config current-context) || error_exit "No current kubectl context"
+  echo "⚠️  Cleanup deletes the argocd, fawkes and jenkins namespaces and the Argo CD CRDs on context '$context'."
+  if [[ ${DRY_RUN:-0} -eq 1 ]]; then
+    echo "[DRY-RUN] Nothing deleted"
+    return 0
+  fi
+  read -r -p "Type the context name to continue: " typed || true
+  [[ "$typed" == "$context" ]] || error_exit "Context name not confirmed; nothing deleted"
+  cleanup_resources
+}
+
 # Cleanup resources
 cleanup_resources() {
   echo "🧹 Cleaning up ArgoCD and Fawkes namespaces..."
