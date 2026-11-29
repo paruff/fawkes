@@ -5516,8 +5516,8 @@ is computed separately from GitHub PR history.</strong></p>
 <td><code>argocd_app_sync_total{phase="Failed"}</code> / total</td>
 </tr>
 <tr>
-<td>MTTR (FDRT)</td>
-<td><code>dora:fdrt_hours:p50_30d</code></td>
+<td>Open outage age (MTTR not measured)</td>
+<td><code>dora:outage_age_hours:current</code></td>
 <td><code>ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded"}</code>, a real alerting rule wired to Alertmanager (confirmed live: reached <code>/api/v2/alerts</code> during a genuine <code>devlake</code> Degraded incident)</td>
 </tr>
 <tr>
