@@ -5,6 +5,77 @@ All notable changes to the Fawkes platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.165](https://github.com/paruff/fawkes/compare/v0.3.164...v0.3.165) (2026-11-29)
+
+
+### Added
+
+* **observability:** DORA rules and panels per service ([#2314](https://github.com/paruff/fawkes/issues/2314)) ([#2406](https://github.com/paruff/fawkes/issues/2406)) ([b7175c4](https://github.com/paruff/fawkes/commit/b7175c4871ee381e993031583450eebd2823500a))
+* **observability:** lead time per service ([#2314](https://github.com/paruff/fawkes/issues/2314)) ([#2408](https://github.com/paruff/fawkes/issues/2408)) ([0f1a386](https://github.com/paruff/fawkes/commit/0f1a386220c102261efae266c99addce49a386c1))
+* **postgresql:** move the shared dev database to PostgreSQL 18 ([#2430](https://github.com/paruff/fawkes/issues/2430)) ([dc906bb](https://github.com/paruff/fawkes/commit/dc906bb8eee99f20c17276e33f82749ea102c04f))
+* **security:** close Alpha gaps: dashboards, credentials, webhook ([#2417](https://github.com/paruff/fawkes/issues/2417)) ([efa5b0c](https://github.com/paruff/fawkes/commit/efa5b0cd7788042bcaf08b8c6b52a31fafd09c66))
+
+
+### Fixed
+
+* **azure:** drop unused state account, state backup gap ([#2459](https://github.com/paruff/fawkes/issues/2459)) ([4a3dbc6](https://github.com/paruff/fawkes/commit/4a3dbc634e2cca140976e76146ee5559f8db1cf8))
+* **backstage:** chart 2.11.0 and image 1.55.2 ([#2424](https://github.com/paruff/fawkes/issues/2424)) ([02f008a](https://github.com/paruff/fawkes/commit/02f008a94f5b820edd80f8c5b544f8737ab9dfac))
+* **backstage:** remove the public ingress ([#2428](https://github.com/paruff/fawkes/issues/2428)) ([1cb5f44](https://github.com/paruff/fawkes/commit/1cb5f44ff0e09b087098acfa35963a0a1253f463))
+* **design-system:** check suite tokens and use Red 700 danger ([#2311](https://github.com/paruff/fawkes/issues/2311)) ([#2405](https://github.com/paruff/fawkes/issues/2405)) ([66f48d9](https://github.com/paruff/fawkes/commit/66f48d9ac1fdadacf07ad26e1127dcd3596a15fe))
+* **dora:** 30-day lead time; label open outage age ([#2461](https://github.com/paruff/fawkes/issues/2461)) ([d43c6f6](https://github.com/paruff/fawkes/commit/d43c6f6646baffb3d2b6c5b03a0fd3ed990b033d))
+* **dora:** rename outage age; hide passwords in --access ([#2465](https://github.com/paruff/fawkes/issues/2465)) ([b3f7a0d](https://github.com/paruff/fawkes/commit/b3f7a0d4dd9facaaeaaca8e0d0ed3b17a6fb95d7))
+* **eso:** upgrade External Secrets to 2.15.0 and v1 APIs ([#2426](https://github.com/paruff/fawkes/issues/2426)) ([e205b31](https://github.com/paruff/fawkes/commit/e205b31c73ede080912c1690ce2f39837f02a2e6))
+* **ignite:** Azure provisioning needs no hand steps ([#2434](https://github.com/paruff/fawkes/issues/2434)) ([f1f7032](https://github.com/paruff/fawkes/commit/f1f7032639bd80b2e64a53b7f83285286dcd00fc))
+* **ignite:** check write access to the Azure state ([#2435](https://github.com/paruff/fawkes/issues/2435)) ([579655b](https://github.com/paruff/fawkes/commit/579655bbd0373da164b477c22115e63191a9eed3))
+* **ignite:** destroy reliably skips the user pool drain ([#2436](https://github.com/paruff/fawkes/issues/2436)) ([c0973c4](https://github.com/paruff/fawkes/commit/c0973c48b65ada067ce2651cad6753d16017e94f))
+* **ignite:** plan the destroy before removing the node pool from state ([#2480](https://github.com/paruff/fawkes/issues/2480)) ([440d0fa](https://github.com/paruff/fawkes/commit/440d0fa294385284fecb9f9cc3d4a098671e81b8))
+* **ignite:** stop on errors, confirm cleanup, hide passwords ([#2458](https://github.com/paruff/fawkes/issues/2458)) ([434640c](https://github.com/paruff/fawkes/commit/434640ce6e07f9def6418bf0c35410cc3de3feae))
+* **infra:** raise Argo CD controller memory limit to 2Gi ([#2371](https://github.com/paruff/fawkes/issues/2371)) ([#2416](https://github.com/paruff/fawkes/issues/2416)) ([7f776a6](https://github.com/paruff/fawkes/commit/7f776a6b68fa80a8d3a4ef3522b917729ba86be7))
+* **ingress:** delete the unused Azure ingress-nginx variant ([#2429](https://github.com/paruff/fawkes/issues/2429)) ([79f7c1f](https://github.com/paruff/fawkes/commit/79f7c1fc38ce2936eb540016d9539c8219111a14))
+* **ingress:** pin every ingress-nginx copy to 4.15.1 ([#2423](https://github.com/paruff/fawkes/issues/2423)) ([a03e269](https://github.com/paruff/fawkes/commit/a03e26976ed6b78df3d17afd9cb054acfd913104))
+* **kyverno:** make the namespace generate policies work ([#2431](https://github.com/paruff/fawkes/issues/2431)) ([276cfc6](https://github.com/paruff/fawkes/commit/276cfc6f72aff69b5bb4bfb50dc750632ce97a2b))
+* **kyverno:** upgrade chart to 3.9.2 ([#2427](https://github.com/paruff/fawkes/issues/2427)) ([21afc77](https://github.com/paruff/fawkes/commit/21afc7754b3ba4ec8c359c61d68ecae23f1213a9))
+* **observability:** one DORA dashboard fed by fawkes's rules ([#2310](https://github.com/paruff/fawkes/issues/2310)) ([#2400](https://github.com/paruff/fawkes/issues/2400)) ([ec4f918](https://github.com/paruff/fawkes/commit/ec4f918c06d4bbdaca195e9aae8beae95623e595))
+* **platform:** do not abort a healthy canary on empty data ([#2322](https://github.com/paruff/fawkes/issues/2322)) ([#2403](https://github.com/paruff/fawkes/issues/2403)) ([ac790b4](https://github.com/paruff/fawkes/commit/ac790b4311748040deda6e0279e85608e0ff6a66))
+* **platform:** make the webhook reach its interceptors ([#2421](https://github.com/paruff/fawkes/issues/2421)) ([f986300](https://github.com/paruff/fawkes/commit/f986300652d2531526cae0f30e18f4a270c91e21))
+* **platform:** remove unapplied Grafana release pinned to latest ([#2382](https://github.com/paruff/fawkes/issues/2382)) ([#2410](https://github.com/paruff/fawkes/issues/2410)) ([5ac1c17](https://github.com/paruff/fawkes/commit/5ac1c17abd16fa94f01da257f93f4f8efeb5e367))
+* **platform:** stop ApplicationSets deleting Applications ([#2323](https://github.com/paruff/fawkes/issues/2323)) ([#2364](https://github.com/paruff/fawkes/issues/2364)) ([2db8ef0](https://github.com/paruff/fawkes/commit/2db8ef0471c91d7b686f80ab85c85d25ed8d2243))
+* **postgresql:** allow drains while there is one instance ([#2460](https://github.com/paruff/fawkes/issues/2460)) ([363f526](https://github.com/paruff/fawkes/commit/363f526d18f679c2a93b5dfb703d3feec8c53874))
+* **postgresql:** CloudNativePG 0.29.2 and PostgreSQL 17.12 ([#2425](https://github.com/paruff/fawkes/issues/2425)) ([7be7a69](https://github.com/paruff/fawkes/commit/7be7a6964ed439e3a8fbab1a71ea503ee4cbe5e9))
+* **security:** refuse requests when a secret is not configured ([#2463](https://github.com/paruff/fawkes/issues/2463)) ([df4c380](https://github.com/paruff/fawkes/commit/df4c380624c3fb4b5a34d049298e4e14df40ec96))
+* **services:** images build, migrate and report database health ([#2470](https://github.com/paruff/fawkes/issues/2470)) ([8006544](https://github.com/paruff/fawkes/commit/8006544e8cdf431ce3297b5706a91b86bca58e00))
+* **services:** nps and devex accept times on Postgres ([#2468](https://github.com/paruff/fawkes/issues/2468)) ([ac82c92](https://github.com/paruff/fawkes/commit/ac82c927768aec87cce70a3c5aaab45db262c8f2))
+* **space-metrics:** accept aware datetimes on Postgres ([#2466](https://github.com/paruff/fawkes/issues/2466)) ([bc7591a](https://github.com/paruff/fawkes/commit/bc7591aba054634efc065fb683ab92580ae46559))
+* **space-metrics:** hide errors and pin the fixed image ([#2469](https://github.com/paruff/fawkes/issues/2469)) ([2b64dce](https://github.com/paruff/fawkes/commit/2b64dcec32bb067d3ac2f29388a4cde8c37f694d))
+* **space-metrics:** report zeros and errors, hide tiny samples ([#2462](https://github.com/paruff/fawkes/issues/2462)) ([814f53e](https://github.com/paruff/fawkes/commit/814f53e45f4b4944898708d9fa09946778fc41c4))
+* **tekton:** drop the unused volume claim that hung syncs ([#2422](https://github.com/paruff/fawkes/issues/2422)) ([fa3b07c](https://github.com/paruff/fawkes/commit/fa3b07cbbb658ecb235bc783f81ceedbc51e7d49)), closes [#1804](https://github.com/paruff/fawkes/issues/1804)
+* **templates:** commit Node.js lock files for npm ci ([#2472](https://github.com/paruff/fawkes/issues/2472)) ([58e4513](https://github.com/paruff/fawkes/commit/58e45130a02b606e3df6491617b3977380f84626))
+* **templates:** scan new services with uFawkesPipe, not a stub ([#2451](https://github.com/paruff/fawkes/issues/2451)) ([8175d06](https://github.com/paruff/fawkes/commit/8175d067c1191325b17785c30f65b1bf0c7cb1c6))
+
+
+### Docs
+
+* **adr:** amend ADR-039 to match what phase 1 built ([#2299](https://github.com/paruff/fawkes/issues/2299)) ([#2369](https://github.com/paruff/fawkes/issues/2369)) ([febe2c7](https://github.com/paruff/fawkes/commit/febe2c7b5aadb7d262bea0b35b2c297289a0ea63))
+* **adr:** inventory stack versions and propose ADR-040 ([#2366](https://github.com/paruff/fawkes/issues/2366)) ([#2395](https://github.com/paruff/fawkes/issues/2395)) ([e9afe1b](https://github.com/paruff/fawkes/commit/e9afe1bec31ed62f6fb33dc7e63054bace32ed40))
+* **ci:** baseline, uFawkesPipe mapping and CI optimization plan ([#2441](https://github.com/paruff/fawkes/issues/2441)) ([b6b82ab](https://github.com/paruff/fawkes/commit/b6b82abbd5e3699f6222a2e888cd256a0130565d))
+* drop retired parts and names from docs and Makefile ([#2312](https://github.com/paruff/fawkes/issues/2312)) ([#2402](https://github.com/paruff/fawkes/issues/2402)) ([2dcf3cc](https://github.com/paruff/fawkes/commit/2dcf3ccfbba477783301cf907f32706d1de6b6a7))
+* **gateway:** plan the move to Envoy Gateway ([#2432](https://github.com/paruff/fawkes/issues/2432)) ([092fb05](https://github.com/paruff/fawkes/commit/092fb058cef3254199765f4a9fcb6f6408b9a0e2))
+* **metrics:** document the Change Failure Rate method ([#1948](https://github.com/paruff/fawkes/issues/1948)) ([#2404](https://github.com/paruff/fawkes/issues/2404)) ([da5de9e](https://github.com/paruff/fawkes/commit/da5de9e7351a8fd2b17df95fbabbaf337d9970ca))
+* scope the README's claims to Alpha ([#2420](https://github.com/paruff/fawkes/issues/2420)) ([688cd61](https://github.com/paruff/fawkes/commit/688cd61fd712352852d82955eb8cc68867ab1e43))
+* **security:** stop pointing adopters at the stub workflow ([#2452](https://github.com/paruff/fawkes/issues/2452)) ([3e71687](https://github.com/paruff/fawkes/commit/3e7168708cd67130d113ac543903c777b6148f23))
+
+
+### Chores
+
+* **deps:** bump the npm_and_yarn group across 3 directories with 3 updates ([#2476](https://github.com/paruff/fawkes/issues/2476)) ([d5311b3](https://github.com/paruff/fawkes/commit/d5311b37a1f6e7030dff60b06f3ca113eae62ebe))
+* **infra:** pin Kubernetes 1.37 on every cluster definition ([#2433](https://github.com/paruff/fawkes/issues/2433)) ([14a3c89](https://github.com/paruff/fawkes/commit/14a3c894aa65d3072a6e846b8406e696a1fd1141))
+* **infra:** pin one version per Terraform provider and module ([#2457](https://github.com/paruff/fawkes/issues/2457)) ([2ec1dc6](https://github.com/paruff/fawkes/commit/2ec1dc663b692043289389d4ea5ca9845b197fa2))
+* **platform:** pin Argo CD chart 10.20.0 everywhere ([#2371](https://github.com/paruff/fawkes/issues/2371)) ([#2409](https://github.com/paruff/fawkes/issues/2409)) ([cf5d8e8](https://github.com/paruff/fawkes/commit/cf5d8e84e1274be0a473641a0c501be270cba247))
+* **platform:** remove DevLake and its tests ([#2312](https://github.com/paruff/fawkes/issues/2312)) ([#2407](https://github.com/paruff/fawkes/issues/2407)) ([e192e54](https://github.com/paruff/fawkes/commit/e192e546d964e33f6c6fabd296bab7be6ec462c0))
+* **renovate:** add config for pins Dependabot cannot read ([#2386](https://github.com/paruff/fawkes/issues/2386)) ([#2399](https://github.com/paruff/fawkes/issues/2399)) ([e91aee3](https://github.com/paruff/fawkes/commit/e91aee391b8ce6fc9c8bc14e3993ba31f4ddd53a))
+* **scripts:** delete the old copy of ignite.sh ([#2464](https://github.com/paruff/fawkes/issues/2464)) ([dd51c8f](https://github.com/paruff/fawkes/commit/dd51c8f8a316054b2c41c6c471039608f6dda55a))
+* **scripts:** delete unused emit-dora-event.sh ([#2344](https://github.com/paruff/fawkes/issues/2344)) ([#2401](https://github.com/paruff/fawkes/issues/2401)) ([b54ac84](https://github.com/paruff/fawkes/commit/b54ac84174d3dcdd9ba0968746e3497917fe2059))
+
 ## [0.3.164](https://github.com/paruff/fawkes/compare/v0.3.163...v0.3.164) (2026-11-27)
 
 
