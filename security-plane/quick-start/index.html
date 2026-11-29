@@ -5631,12 +5631,12 @@ git<span class="w"> </span>push
 
 <span class="nt">jobs</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">secrets</span><span class="p">:</span><span class="w"> </span><span class="c1"># fails the run on a secret</span>
-<span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@719fa67c77cfedaeafacab591ebad551f46f4206</span><span class="w"> </span><span class="c1"># v3.0.0</span>
+<span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@82f71c11a71824aa39304ccdb5ef022815449649</span><span class="w"> </span><span class="c1"># v3.1.0</span>
 <span class="w">    </span><span class="nt">with</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">scan-type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">secrets</span>
 <span class="w">      </span><span class="nt">upload-sarif</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 <span class="w">  </span><span class="nt">vulnerabilities</span><span class="p">:</span><span class="w"> </span><span class="c1"># reports to code scanning; does not fail the run</span>
-<span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@719fa67c77cfedaeafacab591ebad551f46f4206</span><span class="w"> </span><span class="c1"># v3.0.0</span>
+<span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@82f71c11a71824aa39304ccdb5ef022815449649</span><span class="w"> </span><span class="c1"># v3.1.0</span>
 <span class="w">    </span><span class="nt">with</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">scan-type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vulnerabilities</span>
 <span class="w">      </span><span class="nt">severity-threshold</span><span class="p">:</span><span class="w"> </span><span class="s">"UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"</span><span class="w"> </span><span class="c1"># an exact list</span>
