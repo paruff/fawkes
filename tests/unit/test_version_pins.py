@@ -138,6 +138,8 @@ def terraform_pins(path: str, text: str) -> list[Pin]:
         return [(f"tf-provider:{source}", version, path) for source, version in locked]
     if not path.endswith(".tf"):
         return []
+    text = re.sub(r"(?m)(^|\s)(#|//).*$", "", text)  # comments can hold braces or dead entries
+    # shortcut: no host-qualified or legacy `aws = "x"` entries are read; add them if one appears.
     # Innermost `x = { ... }` objects are required_providers entries; registry modules have three-part sources.
     blocks = [("tf-provider", 2, body) for body in re.findall(r"=\s*\{([^{}]*)\}", text)]
     blocks += [
@@ -145,7 +147,7 @@ def terraform_pins(path: str, text: str) -> list[Pin]:
     ]
     pins: list[Pin] = []
     for kind, parts, body in blocks:
-        source = re.search(rf'\bsource[ \t]*=[ \t]*"([\w-]+(?:/[\w-]+){{{parts - 1}}})"', body)
+        source = re.search(rf'\bsource[ \t]*=[ \t]*"([\w-]+(?:/[\w-]+){{{parts - 1}}})(?://[^"]*)?"', body)
         if source:
             version = re.search(r'\bversion[ \t]*=[ \t]*"([^"]*)"', body)
             pins.append((f"{kind}:{source.group(1)}", version.group(1) if version else "", path))
@@ -377,4 +379,17 @@ def test_guard_compares_terraform_providers_with_lock_files() -> None:
         "tf-provider:hashicorp/aws": ["6.50.0", ">= 5.0.0"],
         "tf-provider:hashicorp/tls": [""],
         "tf-module:terraform-aws-modules/vpc/aws": ["~> 6.5"],
+    }
+
+
+def test_guard_reads_past_comments_and_into_submodules() -> None:
+    files = {
+        "infra/a/main.tf": '    aws = {\n      # braces {like this}\n      source  = "hashicorp/aws"\n'
+        '      version = "~> 5.0"\n    }\n'
+        '    # old = { source = "hashicorp/gone" }\n'
+        'module "irsa" {\n  source  = "a/iam/aws//modules/irsa"\n  version = "~> 5.0"\n}\n',
+    }
+    assert violations(collect_pins(files)) == {
+        "tf-provider:hashicorp/aws": ["~> 5.0"],
+        "tf-module:a/iam/aws": ["~> 5.0"],
     }

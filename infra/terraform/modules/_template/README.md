@@ -50,7 +50,7 @@ terraform {
     # Add provider-specific requirements
     provider_name = {
       source  = "hashicorp/{provider-name}"
-      version = ">= X.Y.Z"
+      version = "X.Y.Z" # exact (ADR-040)
     }
   }
 }

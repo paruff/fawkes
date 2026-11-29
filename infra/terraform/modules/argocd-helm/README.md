@@ -51,8 +51,8 @@ output "argocd_admin_password" {
 | Name       | Version           |
 | ---------- | ----------------- |
 | terraform  | >= 1.6.0          |
-| kubernetes | >= 2.11.0         |
-| helm       | >= 2.7.0, < 3.0.0 |
+| kubernetes | 3.5.0             |
+| helm       | 3.3.0             |
 
 ## Inputs
 

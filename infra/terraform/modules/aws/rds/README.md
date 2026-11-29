@@ -56,8 +56,8 @@ module "rds" {
 | Name      | Version  |
 | --------- | -------- |
 | terraform | >= 1.6.0 |
-| aws       | >= 5.0.0 |
-| random    | >= 3.0.0 |
+| aws       | 6.73.0   |
+| random    | 3.9.1    |
 
 ## Inputs
 
@@ -200,8 +200,8 @@ See the [examples directory](../examples/) for complete usage examples:
 | Name                                                                     | Version  |
 | ------------------------------------------------------------------------ | -------- |
 | <a name="requirement_terraform"></a> [terraform](#requirement_terraform) | >= 1.6.0 |
-| <a name="requirement_aws"></a> [aws](#requirement_aws)                   | >= 5.0.0 |
-| <a name="requirement_random"></a> [random](#requirement_random)          | >= 3.0.0 |
+| <a name="requirement_aws"></a> [aws](#requirement_aws)                   | 6.73.0   |
+| <a name="requirement_random"></a> [random](#requirement_random)          | 3.9.1    |
 
 ## Providers
 

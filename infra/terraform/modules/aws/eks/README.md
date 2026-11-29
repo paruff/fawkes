@@ -53,8 +53,8 @@ module "eks" {
 | Name      | Version  |
 | --------- | -------- |
 | terraform | >= 1.6.0 |
-| aws       | >= 5.0.0 |
-| tls       | >= 4.0.0 |
+| aws       | 6.73.0   |
+| tls       | 4.4.2    |
 
 ## Inputs
 

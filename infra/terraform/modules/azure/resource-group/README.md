@@ -21,7 +21,7 @@ module "rg" {
 | Name      | Version    |
 | --------- | ---------- |
 | terraform | >= 1.6.0   |
-| azurerm   | >= 3.110.0 |
+| azurerm   | 5.14.0     |
 
 ## Inputs
 
