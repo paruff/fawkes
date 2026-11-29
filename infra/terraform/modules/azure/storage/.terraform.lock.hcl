@@ -3,6 +3,7 @@
 
 provider "registry.terraform.io/hashicorp/azurerm" {
   version     = "5.14.0"
+  constraints = "5.14.0"
   hashes = [
     "h1:k4wL2SdfLxI+5Jkx/MdjdOUwhg4dSYqd8bCMZtu4YBE=",
     "h1:kxss1RxzCoYmJFalzYWp7IngIYdPVxVpNpUBCQQdpF4=",
