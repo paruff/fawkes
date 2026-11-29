@@ -213,7 +213,7 @@ added/updated, linters passing locally, judgment calls flagged for human review,
 
 ### Deployment Gates
 
-- Every PR targeting `main` must pass `paruff/ufawkespipe/.github/workflows/reusable-main-ci-guard.yml@v1.2.0` (more reusable workflows from `paruff/ufawkespipe` may be added as the deployment lifecycle matures)
+- Every PR targeting `main` must pass `paruff/ufawkespipe/.github/workflows/reusable-main-ci-guard.yml@v2.0.1` (more reusable workflows from `paruff/ufawkespipe` may be added as the deployment lifecycle matures)
 - Post-deployment verification and auto-rollback on failure are targets, not yet built — see `docs/DEPLOYMENT_STRATEGY.md`
 - Every CI/CD job logs `job-start`/`job-finish` with workflow, job, and SHA for DORA traceability
 
