@@ -74,6 +74,9 @@ tf_destroy_dir() {
       in_state=$(terraform state list) || error_exit "Cannot list the Terraform state in $dir"
     fi
     if grep -qx "$pool" <<< "$in_state"; then
+      # A bad or missing variable must fail here, not after the pool has left the state.
+      terraform plan -destroy -input=false 2>&1 | tee -a terraform.log \
+        || error_exit "Terraform cannot plan the destroy of $dir; see $dir/terraform.log. Nothing was changed."
       echo "ℹ️  The user node pool is deleted with the cluster; removing it from state first"
       terraform state rm "$pool" 2>&1 | tee -a terraform.log
     fi
