@@ -47,9 +47,8 @@ user_node_pool_spot_max_price     = -1           # -1 caps at on-demand price
 # NOTE: Azure Key Vault is NOT provisioned
 # Fawkes uses a self-hosted HashiCorp Vault instance for secret management
 
-# Storage Account for Terraform state (must be globally unique, lowercase alphanumeric only)
-storage_account_name     = "fawkestfstate"
-storage_replication_type = "LRS"
+# Required: a mailbox someone reads, for backup failure alerts
+backup_alert_email = "you@your-domain.tld"
 
 # Log Analytics for monitoring
 log_analytics_sku  = "PerGB2018"

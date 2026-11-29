@@ -48,8 +48,8 @@ resource "azurerm_subnet" "aks_subnet" {
   resource_group_name  = azurerm_resource_group.aks_rg.name
   virtual_network_name = azurerm_virtual_network.aks_vnet.name
   address_prefixes     = [var.aks_subnet_address_prefix]
-  # Required by azurerm_storage_account.terraform_state's network_rules
-  # below, which ACLs itself to this subnet - confirmed live via a real
+  # Required by azurerm_storage_account.backup_staging's network_rules
+  # (backup.tf), which ACLs itself to this subnet - confirmed live via a real
   # apply failure ("SubnetsHaveNoServiceEndpointsConfigured") before this
   # was added. azurerm provider v5 moved this from a plain
   # service_endpoints list to a repeatable service_endpoint block -
@@ -210,30 +210,6 @@ resource "azurerm_kubernetes_cluster_node_pool" "user" {
 
 # NOTE: Azure Key Vault is NOT provisioned here.
 # Fawkes uses a self-hosted HashiCorp Vault instance for secret management.
-
-# Storage account for Terraform state and general storage
-resource "azurerm_storage_account" "terraform_state" {
-  name                     = var.storage_account_name
-  resource_group_name      = azurerm_resource_group.aks_rg.name
-  location                 = azurerm_resource_group.aks_rg.location
-  account_tier             = "Standard"
-  account_replication_type = var.storage_replication_type
-
-  network_rules {
-    default_action             = "Deny"
-    bypass                     = ["AzureServices"]
-    virtual_network_subnet_ids = [azurerm_subnet.aks_subnet.id]
-  }
-
-  tags = var.tags
-}
-
-# Container for Terraform state
-resource "azurerm_storage_container" "terraform_state" {
-  name                  = "tfstate"
-  storage_account_id    = azurerm_storage_account.terraform_state.id
-  container_access_type = "private"
-}
 
 # Get your current public IP (IPv4 only for AKS)
 data "http" "my_ip" {
