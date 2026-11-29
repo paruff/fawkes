@@ -5584,6 +5584,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#kl-22-azure-backups-are-configured-but-protect-nothing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        KL-22 — Azure Backups Are Configured but Protect Nothing
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -5930,6 +5941,13 @@ re-collecting data may be required. To proceed, please send a request to
 - No resource-rightsizing data being collected yet despite the addon being enabled
 - Safe to leave as-is indefinitely (no risk), but provides no value until workloads are opted in</p>
 <p><strong>Tracking:</strong> Create <code>VerticalPodAutoscaler</code> objects (<code>updateMode: "Off"</code>) for the platform's actual resource-constrained workloads (starting with <code>python-fawkes-path</code>, <code>space-metrics</code>, and the observability stack) as a follow-up.</p>
+<hr />
+<h2 id="kl-22-azure-backups-are-configured-but-protect-nothing">KL-22 — Azure Backups Are Configured but Protect Nothing</h2>
+<p><strong>Description:</strong> <code>infra/azure/backup.tf</code> creates a Recovery Services vault, a Data Protection vault, two policies and a failure alert, but no <code>azurerm_data_protection_backup_instance_*</code> or protected item, so nothing is enrolled.</p>
+<p><strong>Impact:</strong>
+- No restore point exists for any volume or database
+- The failure alert can never fire, because no backup job runs</p>
+<p><strong>Tracking:</strong> Real enrolment (for example AKS Backup) needs a design; until then treat all cluster data as unrecoverable.</p>
 
 
 
