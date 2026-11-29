@@ -5537,10 +5537,10 @@ longer matches.</p>
 scripts, the Argo CD Terraform <code>chart_version</code>, Dockerfile <code>FROM</code> and manifest
 <code>image:</code> tags, <code>tag: latest</code>, setup versions in <code>.github/</code>, golangci-lint and
 gitleaks, Trivy, shell <code>helm install</code> without <code>--version</code>, install URLs on a
-moving branch, and Kubernetes versions in Terraform, <code>.tfvars.example</code>, their
+moving branch, Terraform provider and registry module versions (<code>.tf</code> and lock
+files), and Kubernetes versions in Terraform, <code>.tfvars.example</code>, their
 README examples and k3s images in shell scripts (one minor everywhere, one AKS patch).</p>
-<p>It does <strong>not</strong> cover: the kind node image in CI, Terraform provider constraints,
-vendored Tekton files, other download URLs, language libraries, or
+<p>It does <strong>not</strong> cover: the kind node image in CI, vendored Tekton files, other download URLs, language libraries, or
 <code>platform/apps-deferred/</code>. It does not know what upstream has released; that is
 the automation's job. It compares the set of versions, so a new file that copies
 an already-excepted old version passes.</p>

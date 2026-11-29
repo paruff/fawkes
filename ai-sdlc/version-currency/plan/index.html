@@ -5453,6 +5453,11 @@ destroyed. On the dev AKS cluster, back up the databases, upgrade 1.36 to 1.37
 (control plane, then node pools), then check that every node reports 1.37, that
 the Applications are no worse than before and that <code>db-shared-dev</code> data survives.
 EKS and GKE have no account, so they are checked by <code>terraform validate</code> only.</p>
+<p>For the Terraform providers and modules (#2387): the version guard passes and
+<code>terraform validate</code> passes in every directory with a lock file. Compare <code>plan</code> for
+<code>infra/azure</code> and <code>infra/terraform/argocd</code> on dev AKS with <code>main</code>. For the Helm
+provider 3 upgrade, apply with the old providers and then the new ones on a
+throwaway cluster; the next plan must show no changes. AWS and GCP have no account.</p>
 
 
 

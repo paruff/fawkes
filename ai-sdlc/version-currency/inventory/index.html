@@ -5953,51 +5953,59 @@ status. Dates are publication dates. "n/r" means not read. State is <strong>curr
 </tr>
 <tr>
 <td>aws provider</td>
-<td><code>infra/aws</code>, modules, observability, networking</td>
-<td>locks 5.100.0 to 6.73.0</td>
+<td><code>required_providers</code> and lock files</td>
+<td>6.73.0 (2026-11-11)</td>
 <td>6.74.0 (2026-11-23)</td>
 <td>n/r</td>
-<td>behind #2387</td>
+<td>current (#2387; 6.74.0 inside the 7-day wait). Never applied (no AWS account)</td>
 </tr>
 <tr>
 <td>azurerm provider</td>
-<td><code>infra/azure</code>, modules</td>
-<td>locks 5.0.1 (2026-07-30), 5.14.0</td>
+<td><code>required_providers</code> and lock files</td>
+<td>5.14.0 (2026-11-13)</td>
 <td>5.15.0 (2026-11-24)</td>
 <td>n/r</td>
-<td>behind #2387</td>
+<td>current (#2387; 5.15.0 inside the 7-day wait)</td>
 </tr>
 <tr>
-<td>google provider</td>
-<td>modules, observability</td>
-<td>locks 7.14.1 to 7.42.0</td>
+<td>google, google-beta providers</td>
+<td><code>required_providers</code> and lock files</td>
 <td>8.12.0 (2026-11-17)</td>
+<td>8.12.0</td>
 <td>n/r</td>
-<td>behind #2387</td>
+<td>current (#2387); <code>validate</code> only, never applied (no GCP project)</td>
 </tr>
 <tr>
 <td>helm, kubernetes providers</td>
-<td><code>infra/terraform</code></td>
-<td>helm 2.17.0 (2024-12-20), kubernetes 3.2.1</td>
-<td>3.3.0 (2026-09-02), 3.5.0 (2026-11-05)</td>
+<td><code>required_providers</code> and lock files</td>
+<td>helm 3.3.0 (2026-09-02), kubernetes 3.5.0 (2026-11-05)</td>
+<td>3.3.0, 3.6.0 (2026-11-27)</td>
 <td>n/r</td>
-<td>behind #2387</td>
+<td>current (#2387; 3.6.0 inside the 7-day wait)</td>
 </tr>
 <tr>
-<td>cloudinit, http, local, null, random, time, tls providers</td>
-<td>lock files</td>
-<td>patch or minor behind at most</td>
-<td>local 2.9.1, random 3.9.1, time 0.14.2, tls 4.4.2</td>
+<td>http, local, random, time, tls providers</td>
+<td><code>required_providers</code> and lock files</td>
+<td>http 3.6.3, local 2.9.1, random 3.9.1, time 0.14.2, tls 4.4.2</td>
+<td>same</td>
 <td>n/r</td>
-<td>behind #2387</td>
+<td>current (#2387)</td>
+</tr>
+<tr>
+<td>cloudinit, null providers</td>
+<td><code>infra/aws</code> lock file (module dependencies)</td>
+<td>cloudinit 2.4.1, null 3.3.2 (2026-09-10)</td>
+<td>same</td>
+<td>n/r</td>
+<td>current (#2387)</td>
 </tr>
 <tr>
 <td>EKS and VPC modules</td>
 <td><code>infra/aws/main.tf</code></td>
-<td><code>~&gt; 21.0</code>, <code>~&gt; 6.5</code></td>
-<td>21.30.2, 6.9.0</td>
+<td>21.30.2 (2026-11-17), 6.8.0 (2026-11-17)</td>
+<td>21.30.2, 6.9.0 (2026-11-25)</td>
 <td>n/r</td>
-<td>behind #2387 (ranges, not exact)</td>
+<td>current (#2387; 6.9.0 inside the 7-day wait)</td>
 </tr>
 <tr>
 <td>TFLint</td>
