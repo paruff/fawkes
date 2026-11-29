@@ -221,7 +221,8 @@ async def send_surveys_to_users(
                 import secrets
 
                 token = secrets.token_urlsafe(32)
-                expires_at = datetime.now(timezone.utc) + timedelta(days=30)
+                # TIMESTAMP columns: naive UTC, asyncpg refuses aware values
+                expires_at = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=30)
 
                 await conn.execute(
                     """
@@ -257,7 +258,7 @@ async def send_reminders(db_pool: asyncpg.Pool, base_survey_url: str, bot_user_i
     client = MattermostClient()
     results = {"sent": 0, "skipped": 0}
 
-    reminder_threshold = datetime.now(timezone.utc) - timedelta(days=REMINDER_DAYS)
+    reminder_threshold = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=REMINDER_DAYS)
 
     async with db_pool.acquire() as conn:
         # Find users who need reminders
