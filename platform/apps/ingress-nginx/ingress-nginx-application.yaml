@@ -108,8 +108,9 @@ spec:
             proxy-body-size: "50m"
             proxy-read-timeout: "60"
             proxy-send-timeout: "60"
-            # Use forwarded headers
-            use-forwarded-headers: "true"
+            # No proxy sits in front: trusting X-Forwarded-For would let any
+            # caller forge its way past source allowlists and rate limits.
+            use-forwarded-headers: "false"
             compute-full-forwarded-for: "true"
 
           # Metrics for Prometheus

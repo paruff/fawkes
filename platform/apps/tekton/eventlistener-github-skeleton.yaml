@@ -49,6 +49,8 @@ metadata:
     app: tekton
     component: cicd
 rules:
+  # No "secrets": the listener is internet-facing and never reads them. The
+  # core interceptors read github-webhook-secret with their own account.
   # Standard Tekton Triggers EventListener permissions, scoped to this
   # namespace. "interceptors" (namespaced) was missing entirely; a Role
   # granting "clusterinterceptors"/"clustertriggerbindings" here does
@@ -66,10 +68,10 @@ rules:
       - interceptors
     verbs: ["get", "list", "watch"]
   - apiGroups: ["tekton.dev"]
-    resources: ["taskruns", "pipelineruns"]
+    resources: ["pipelineruns"]
     verbs: ["create"]
   - apiGroups: [""]
-    resources: ["configmaps", "secrets"]
+    resources: ["configmaps"]
     verbs: ["get", "list", "watch"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -196,6 +198,19 @@ metadata:
     component: cicd
 spec:
   serviceAccountName: tekton-triggers-github-sa
+  resources:
+    kubernetesResource:
+      spec:
+        template:
+          spec:
+            containers:
+              - resources:
+                  requests:
+                    cpu: 100m
+                    memory: 64Mi
+                  limits:
+                    cpu: 500m
+                    memory: 256Mi
   triggers:
     - name: github-push-trigger
       interceptors:
@@ -234,6 +249,15 @@ metadata:
     component: cicd
   annotations:
     nginx.ingress.kubernetes.io/ssl-redirect: "false"
+    # GitHub's webhook ranges (`gh api meta --jq .hooks`); refresh if
+    # deliveries start returning 403. Any GitHub user can send from these, so
+    # the HMAC check is still what authenticates.
+    nginx.ingress.kubernetes.io/whitelist-source-range: "9.234.106.48/28,9.234.98.160/28,9.234.98.176/28,192.30.252.0/22,185.199.108.0/22,140.82.112.0/20,143.55.64.0/20,2a0a:a440::/29,2606:50c0::/32"
+    # Per source address, per controller replica.
+    nginx.ingress.kubernetes.io/limit-rpm: "30"
+    nginx.ingress.kubernetes.io/limit-burst-multiplier: "2"
+    nginx.ingress.kubernetes.io/limit-connections: "5"
+    nginx.ingress.kubernetes.io/proxy-body-size: "5m"
 spec:
   ingressClassName: nginx
   rules:

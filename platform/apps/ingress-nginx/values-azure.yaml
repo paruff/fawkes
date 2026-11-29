@@ -104,7 +104,7 @@ controller:
     # Note: Enable this if Azure LB is configured with PROXY protocol
     use-proxy-protocol: "false"
     # Use forwarded headers
-    use-forwarded-headers: "true"
+    use-forwarded-headers: "false"
     compute-full-forwarded-for: "true"
     # Real IP extraction from Azure Load Balancer
     enable-real-ip: "true"

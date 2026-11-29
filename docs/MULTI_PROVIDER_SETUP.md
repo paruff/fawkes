@@ -26,6 +26,15 @@ The credentials in this document are not committed. On each cluster:
    kubectl -n fawkes get secret github-webhook-secret -o jsonpath='{.data.secretToken}' | base64 -d
    ```
 
+The Ingress accepts only GitHub's webhook addresses, so a `curl` from elsewhere
+gets 403. If GitHub's own deliveries get 403, compare `gh api meta --jq .hooks`
+with `whitelist-source-range` in
+`platform/apps/tekton/eventlistener-github-skeleton.yaml`. This needs the ingress
+controller to see the real client address: nothing may proxy in front of it.
+
+Only the current tip of `main` is promoted. Redelivering an older push builds it
+but does not deploy it; to roll back, revert in the GitOps repo.
+
 ## How the pipeline consumes these
 
 ```yaml
