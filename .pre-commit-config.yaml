@@ -416,7 +416,7 @@ repos:
   # every hook above ran). Tools that aren't hooks run through scripts/shift-left.sh.
   # ============================================================================
   - repo: https://github.com/paruff/uFawkesPipe
-    rev: v2.0.1
+    rev: v3.0.0
     hooks:
       - id: shift-left-parity
       - id: semgrep
