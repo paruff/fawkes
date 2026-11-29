@@ -197,7 +197,7 @@ spec:
                   sum(increase(argocd_app_sync_total{phase="Failed"}[30d]))
                   /
                   sum(increase(argocd_app_sync_total[30d]))
-              - record: "dora:fdrt_hours:p50_30d"
+              - record: "dora:outage_age_hours:current"
                 expr: |
                   (
                     avg(time() - ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded"})
@@ -219,7 +219,7 @@ spec:
                   )
                   /
                   sum by (name) (increase(argocd_app_sync_total[30d]))
-              - record: "dora:fdrt_hours:current_by_app"
+              - record: "dora:outage_age_hours:current_by_app"
                 expr: |
                   avg by (name) (time() - ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded"}) / 3600
               - record: "dora:lead_time_hours:p50_30d_by_app"

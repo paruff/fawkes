@@ -376,7 +376,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "dora:fdrt_hours:p50_30d",
+              "expr": "dora:outage_age_hours:current",
               "instant": true,
               "legendFormat": "Outage age",
               "refId": "A"
@@ -939,7 +939,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "dora:fdrt_hours:p50_30d",
+              "expr": "dora:outage_age_hours:current",
               "legendFormat": "Outage age",
               "refId": "A"
             }
@@ -1342,7 +1342,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "dora:fdrt_hours:p50_30d",
+              "expr": "dora:outage_age_hours:current",
               "instant": true,
               "legendFormat": "Outage age",
               "refId": "A"
@@ -1529,7 +1529,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "count(dora:fdrt_hours:p50_30d) or vector(0)",
+              "expr": "count(dora:outage_age_hours:current) or vector(0)",
               "instant": true,
               "legendFormat": "Outage age",
               "refId": "D"
@@ -1732,7 +1732,7 @@ data:
           },
           "targets": [
             {
-              "expr": "dora:fdrt_hours:current_by_app{name=~\"$app\"}",
+              "expr": "dora:outage_age_hours:current_by_app{name=~\"$app\"}",
               "legendFormat": "{{name}}",
               "refId": "A"
             }

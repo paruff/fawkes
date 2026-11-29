@@ -33,7 +33,7 @@ is computed separately from GitHub PR history.**
 | Deployment Frequency | `dora:deployment_frequency:rate30d` | `argocd_app_sync_total{phase="Succeeded"}` |
 | Lead Time for Changes | `dora:lead_time_hours:p50_30d` | `tekton_pipelines_controller_pipelinerun_duration_seconds_bucket` |
 | Change Failure Rate | `dora:change_failure_rate:ratio30d` | `argocd_app_sync_total{phase="Failed"}` / total |
-| MTTR (FDRT) | `dora:fdrt_hours:p50_30d` | `ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded"}`, a real alerting rule wired to Alertmanager (confirmed live: reached `/api/v2/alerts` during a genuine `devlake` Degraded incident) |
+| Open outage age (MTTR not measured) | `dora:outage_age_hours:current` | `ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded"}`, a real alerting rule wired to Alertmanager (confirmed live: reached `/api/v2/alerts` during a genuine `devlake` Degraded incident) |
 | **Rework Rate** | not a Prometheus rule | `scripts/weekly-metrics.sh`, GitHub PR data via `gh` |
 
 ### Rework Rate: resolving a previously-undefined metric

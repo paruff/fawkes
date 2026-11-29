@@ -110,10 +110,10 @@ groups:
       sum(increase(argocd_app_sync_total[30d]))
 
   # Unit: hours.
-  # NOT recovery time yet, despite the name (shared with uFawkesObs): the
+  # NOT recovery time (uFawkesObs records that as dora:fdrt_hours:*): the
   # average age of outages open now, 0 when none is. Recovery times are not
   # recorded; see the dora-alerts group above.
-  - record: dora:fdrt_hours:p50_30d
+  - record: dora:outage_age_hours:current
     expr: |
       (
         avg(time() - ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded"})
@@ -163,7 +163,7 @@ groups:
       )
 
   # Unit: hours, apps degraded now.
-  - record: dora:fdrt_hours:current_by_app
+  - record: dora:outage_age_hours:current_by_app
     expr: |
       avg by (name) (time() - ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded"}) / 3600
 

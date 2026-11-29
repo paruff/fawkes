@@ -118,3 +118,12 @@ esac"
   run grep -n 'try_set_kubeconfig_from_tf_outputs' "${LIB_DIR}/providers/azure.sh"
   assert_failure
 }
+
+@test "access summary: says how to read passwords, prints none" {
+  mock kubectl 'case "$*" in *"get secret"*) echo c2VjcmV0cHc= ;; esac'
+  run bash "${SCRIPTS_DIR}/access-summary.sh" all
+  assert_success
+  refute_output --partial "secretpw"
+  assert_output --partial "get secret argocd-initial-admin-secret"
+  assert_output --partial "get secret grafana"
+}

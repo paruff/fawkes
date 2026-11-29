@@ -28,7 +28,6 @@ SHARED_RULE_UNITS = {
     "dora:deployment_frequency:rate30d": "(per day)",
     "dora:lead_time_hours:p50_30d": "(hours)",
     "dora:change_failure_rate:ratio30d": "(%)",
-    "dora:fdrt_hours:p50_30d": "(hours)",
     "dora:rework_rate:ratio": "(extra syncs per app)",
 }
 
@@ -230,7 +229,7 @@ PER_APP_RULES = {
     "dora:deployment_frequency:rate30d_by_app",
     "dora:change_failure_rate:ratio30d_by_app",
     "dora:lead_time_hours:p50_30d_by_app",
-    "dora:fdrt_hours:current_by_app",
+    "dora:outage_age_hours:current_by_app",
 }
 
 
@@ -320,3 +319,11 @@ def test_open_outage_age_is_not_labelled_recovery_time() -> None:
     for wrong in ("Failed Deployment Recovery Time", "FDRT Band", "Mean time to restore"):
         assert wrong not in config, wrong
     assert "Current Outage Age" in config
+
+
+def test_outage_age_is_not_published_as_recovery_time() -> None:
+    # uFawkesObs records real recovery times as dora:fdrt_hours:*; ours is the age of open outages.
+    for ref in (True, False):
+        records = {r["record"] for r in _rules(ROOT, ref) if "record" in r}
+        assert not [name for name in records if name.startswith("dora:fdrt_hours")]
+        assert {"dora:outage_age_hours:current", "dora:outage_age_hours:current_by_app"} <= records
