@@ -209,3 +209,19 @@ def test_stats_endpoint(mock_env):
     data = response.json()
     assert data["service"] == "ai-code-review"
     assert "metrics" in data["message"].lower()
+
+
+def test_signature_is_refused_when_no_secret_is_configured():
+    """An unconfigured webhook must not accept unsigned or signed requests."""
+    from app import main
+
+    with patch.object(main, "GITHUB_WEBHOOK_SECRET", ""):
+        assert main.verify_github_signature(b"{}", None) is False
+        assert main.verify_github_signature(b"{}", "sha256=abc") is False
+
+
+def test_malformed_signature_header_is_refused_not_a_crash():
+    from app import main
+
+    with patch.object(main, "GITHUB_WEBHOOK_SECRET", "test-secret"):
+        assert main.verify_github_signature(b"{}", "no-equals-sign") is False

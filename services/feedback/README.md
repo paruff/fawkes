@@ -125,7 +125,7 @@ A comprehensive analytics dashboard is available at `/grafana/d/feedback-analyti
 ## Environment Variables
 
 - `DATABASE_URL` - PostgreSQL connection URL (default: `postgresql://feedback:feedback@db-feedback-dev-rw.fawkes.svc.cluster.local:5432/feedback_db`)
-- `ADMIN_TOKEN` - Admin authentication token (default: `admin-secret-token`)
+- `ADMIN_TOKEN` - Admin authentication token (required; admin endpoints return 503 without it)
 
 ## Development
 

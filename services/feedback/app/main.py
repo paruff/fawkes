@@ -7,6 +7,7 @@ Admins can view and manage all feedback submissions.
 """
 
 import base64
+import hmac
 import logging
 import os
 from contextlib import asynccontextmanager
@@ -53,9 +54,8 @@ DATABASE_URL = os.getenv(
     "DATABASE_URL",
     "postgresql://feedback:feedback@db-feedback-dev-rw.fawkes.svc.cluster.local:5432/feedback_db",  # pragma: allowlist secret
 )
-# SECURITY: In production, ADMIN_TOKEN must be set via environment variable
-# This default is ONLY for development/testing purposes
-ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "admin-secret-token")
+# No default: without ADMIN_TOKEN the admin endpoints refuse every request.
+ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "")
 
 # Global database pool
 db_pool = None
@@ -246,8 +246,11 @@ async def verify_admin_token(authorization: str | None = Header(None)):
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Missing or invalid authorization header")
 
+    if not ADMIN_TOKEN:
+        raise HTTPException(status_code=503, detail="Admin access is not configured")
+
     token = authorization.replace("Bearer ", "")
-    if token != ADMIN_TOKEN:
+    if not hmac.compare_digest(token.encode(), ADMIN_TOKEN.encode()):
         raise HTTPException(status_code=403, detail="Invalid admin token")
     return token
 

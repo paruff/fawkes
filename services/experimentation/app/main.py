@@ -1,5 +1,6 @@
 """Main FastAPI application for Experimentation Service"""
 
+import hmac
 import os
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -75,8 +76,11 @@ def verify_admin_token(authorization: str = Header(None)) -> bool:
     if not authorization:
         raise HTTPException(status_code=401, detail="Authorization header missing")
 
-    expected_token = f"Bearer {os.getenv('ADMIN_TOKEN', 'dev-admin-token')}"
-    if authorization != expected_token:
+    admin_token = os.getenv("ADMIN_TOKEN")
+    if not admin_token:
+        raise HTTPException(status_code=503, detail="Admin access is not configured")
+
+    if not hmac.compare_digest(authorization.encode(), f"Bearer {admin_token}".encode()):
         raise HTTPException(status_code=401, detail="Invalid authorization token")
 
     return True

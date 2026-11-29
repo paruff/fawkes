@@ -77,8 +77,8 @@ def step_feedback_service_accessible(context):
 @given("I have admin authorization")
 def step_have_admin_auth(context):
     """Set up admin authorization header."""
-    # In a real environment, this would use the actual admin token from secrets
-    context["admin_token"] = "admin-secret-token"
+    # The running service has no default token; use the one it was deployed with
+    context["admin_token"] = os.environ.get("ADMIN_TOKEN", "")
     context["auth_headers"] = {"Authorization": f"Bearer {context['admin_token']}"}
 
 
