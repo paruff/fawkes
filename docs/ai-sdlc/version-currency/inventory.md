@@ -74,7 +74,7 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 | Devfile images (universal developer, TensorFlow), redis | `platform/devfiles/`; `services/smart-alerting/docker-compose.yaml` | `ubi8-latest`, 2.15.0, `7-alpine` | redis 8.12.0 (2026-11-22) | n/r | behind #2385 |
 | Devcontainer image | `.devcontainer/devcontainer.json` | 2.2.0 by digest | n/r | n/r | exception: Fawkes' sibling image, released by us |
 | Vault server and CSI provider images | `platform/apps/vault/` | 1.17.3 (2024-08-07), 1.4.3 (2024-07-03) | v2.2.2 (2026-11-12), v1.8.0 (2026-11-26) | **server 1.17 EOL** | behind #2380 |
-| Grafana images | `platform/apps/prometheus/`, `platform/apps/devlake/` | 11.5.2 (2025-02-19), 10.2.2 (2023-11-21) | 13.3.2 (2026-11-24) | **11.5 EOL 2025-10-28** | behind #2382 |
+| Grafana image | `platform/apps/prometheus/` | 13.3.2 (2026-11-24) | 13.3.2 (2026-11-24) | n/r | current (#2382): security fixes, so no wait (ADR-040); overrides the chart default (13.2.1) for them. Upgraded in place from 11.5.2 and installed fresh on k3s v1.37.2 (2026-11-30, `helm`, not Argo CD; Loki and Tempo queries not tested). Exception: Grafana still downloads its preinstalled drill-down apps at their newest version on start |
 | Weaviate server, transformers-inference | `extensions/ai/` | 1.24.1 (2024-03-01); model tag | v1.41.0 (2026-11-23); n/r | n/r | behind #2392 |
 | DataHub images | `extensions/data-platform/` | `head` | v1.9.1 (2026-11-19) | n/r | behind #2392 |
 | SonarQube plugins | both SonarQube values files | several, disagreeing | n/r | n/r | behind #2390 |
