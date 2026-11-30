@@ -66,7 +66,6 @@ The observability stack provides:
 | `slo-alerting-rules.yaml`        | SLO-based alerting rules (P99 latency, error rate, availability) |
 | `golden-signals-dashboard.yaml`  | Grafana dashboard ConfigMap for Golden Signals                   |
 | `alerting-rules-mvp.yaml`        | Basic infrastructure alerting rules                              |
-| `values-mvp.yaml`                | Minimal Prometheus configuration for MVP deployments             |
 | `additional-scrape-configs.yaml` | Legacy scrape configuration for Jenkins                          |
 
 ## Deployment
