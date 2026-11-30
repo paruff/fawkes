@@ -26,7 +26,7 @@ def test_prometheus_app_monitors_each_argocd_metrics_service() -> None:
 
 
 def test_terraform_does_not_also_create_them() -> None:
-    """A second monitor would scrape twice and double deployment counts."""
+    """A second monitor would scrape the same targets twice, into the same series."""
     values = yaml.safe_load(ARGOCD_VALUES.read_text())
     for component in ("server", "controller", "repoServer"):
         assert values[component]["metrics"]["enabled"] is True
