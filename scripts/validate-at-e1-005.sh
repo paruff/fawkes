@@ -369,8 +369,7 @@ validate_security_documentation() {
   fi
 
   # Check SonarQube documentation
-  if [ -f "platform/apps/sonarqube/README.md" ] \
-    || [ -f "platform/apps/sonarqube/sonarqube-notes.md" ]; then
+  if [ -f "platform/apps/sonarqube/README.md" ]; then
     record_test "SonarQube Documentation" "PASS" "SonarQube documentation exists"
   else
     record_test "SonarQube Documentation" "WARN" "SonarQube documentation not found"
