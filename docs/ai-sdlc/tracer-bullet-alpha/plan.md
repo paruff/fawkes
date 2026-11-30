@@ -64,7 +64,8 @@ then on AKS `argocd_app_sync_total` returns a series and
 `dora:deployment_frequency:rate30d` has a value.
 
 paruff/fawkes#1661: `tests/unit/test_tekton_app_syncs.py`, then on AKS the `tekton`
-Application reads `Synced` after a PipelineRun.
+Application reads `Synced` after a PipelineRun. Runs made before the change
+keep it `OutOfSync` until they are deleted.
 
 ### Make commands
 
