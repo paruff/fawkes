@@ -106,3 +106,10 @@ and stalled the rollout. `tests/unit/test_node_exporter_priority.py`, the
 rendered DaemonSet passes a server-side dry run, then after merge on AKS: all
 node-exporter pods Ready on the new image, `prometheus-stack` Healthy, and any
 evicted pod running again.
+
+For Tekton (#2389): `tests/unit/test_tekton_app_syncs.py`. On a throwaway
+cluster, install the old releases and upgrade in place: before and after, a signed
+push to the EventListener starts one run and a badly signed one none, and the
+clone, lint, test and build steps pass. After merge, on AKS: the `tekton`
+Application is Synced and Healthy and one golden path run completes, which also
+covers `set-security-context` on Azure disks.

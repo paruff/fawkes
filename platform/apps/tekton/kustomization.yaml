@@ -60,9 +60,9 @@
 # ============================================================================
 
 resources:
-  - upstream/pipeline-v1.15.1.yaml
-  - upstream/triggers-v0.37.0.yaml
-  - upstream/triggers-interceptors-v0.37.0.yaml
+  - upstream/pipeline-v1.18.0.yaml
+  - upstream/triggers-v0.38.0.yaml
+  - upstream/triggers-interceptors-v0.38.0.yaml
   - eventlistener-github-skeleton.yaml
   - golden-path-pipeline.yaml
   - pr-preview-environment-task.yaml
