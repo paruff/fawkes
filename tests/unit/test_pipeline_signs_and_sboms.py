@@ -24,8 +24,10 @@ def test_what_is_signed_is_the_digest_that_was_built() -> None:
     """A tag can move; the digest kaniko pushed cannot."""
     build = tasks()["build-and-push"]["taskSpec"]
     assert "--digest-file=$(results.digest.path)" in build["steps"][0]["args"]
-    params = {p["name"]: p["value"] for p in tasks()["sign-and-sbom"]["params"]}
-    assert params["image"] == "$(params.image-name)@$(tasks.build-and-push.results.digest)"
+    # The scan must see the same bytes as the signature, or a moved tag gets signed unscanned.
+    for name in ("scan-image", "sign-and-sbom"):
+        params = {p["name"]: p["value"] for p in tasks()[name]["params"]}
+        assert params["image"] == "$(params.image-name)@$(tasks.build-and-push.results.digest)"
 
 
 def test_sbom_is_generated_then_signed_and_attested() -> None:

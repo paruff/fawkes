@@ -319,7 +319,7 @@ spec:
       runAfter: [build-and-push]
       params:
         - name: image
-          value: $(params.image-name):$(tasks.fetch-source.results.short-sha)
+          value: $(params.image-name)@$(tasks.build-and-push.results.digest)
       taskSpec:
         params:
           - name: image
@@ -397,8 +397,6 @@ spec:
               - $(params.image)
           - name: sign
             image: ghcr.io/sigstore/cosign/cosign:v3.1.6
-            securityContext:
-              runAsUser: 0
             env:
               - name: DOCKER_CONFIG
                 value: $(workspaces.dockerconfig.path)
@@ -423,8 +421,6 @@ spec:
               - $(params.image)
           - name: attest
             image: ghcr.io/sigstore/cosign/cosign:v3.1.6
-            securityContext:
-              runAsUser: 0
             env:
               - name: DOCKER_CONFIG
                 value: $(workspaces.dockerconfig.path)
