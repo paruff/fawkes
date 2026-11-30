@@ -43,8 +43,8 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 
 | Component | Set in | Pinned (date) | Latest stable (date) | Support / EOL | State |
 |---|---|---|---|---|---|
-| Tekton Pipelines | `platform/apps/tekton/upstream/` | v1.15.1 (2026-08-27) | v1.18.0 (2026-10-29) | n/r | behind #2389 |
-| Tekton Triggers | `platform/apps/tekton/upstream/` | v0.37.0 (2026-08-05) | v0.38.0 (2026-11-09) | n/r | behind #2389 |
+| Tekton Pipelines | `platform/apps/tekton/upstream/` | v1.18.0 (2026-10-29) | v1.19.0 (2026-11-30), inside the 7-day wait | n/r | current under ADR-040 (#2389). Upgraded in place from v1.15.1 on k3s v1.37.2 (2026-11-30, `kubectl apply --server-side`, not Argo CD; sonar, image scan, signing, promotion and the preview and DAST tasks not tested). `set-security-context` is now `true` (upstream default since v1.16). Not yet verified on AKS |
+| Tekton Triggers | `platform/apps/tekton/upstream/` | v0.38.0 (2026-11-09) | v0.38.0 (2026-11-09) | n/r | current (#2389). Upgraded in place from v0.37.0 on k3s v1.37.2 (2026-11-30): a signed push started the pipeline, a bad signature did not. Not yet verified on AKS |
 | PostgreSQL | `platform/apps/postgresql/db-shared-dev-cluster.yaml`; Terraform examples | 18.7 (2026-11-09); examples 15 | 17.12 (2026-11-09); 19.0 newest GA | n/r | 18.7: in-place upgrade from 17.12 verified on a restored copy on AKS 2026-11-28 (#2374). Exception: not 19 yet (30-day wait for majors); Terraform examples stay 15 (never applied) |
 | OpenBao | not deployed (ADR-037) | none | chart 0.30.8 (2026-11-19), v2.7.3 | n/r | exception: not installed yet, #2380 |
 | Kubernetes, AKS | `infra/azure/{variables.tf,terraform.tfvars.example}`; `modules/azure/{aks,kubernetes-cluster}`; `examples/azure-complete-new` | 1.37.1, control plane and node pools | 1.37.1 offered in westeurope (2026-11-28) | 1.37 ends 2027-10-31 | pinned (#2378); not yet verified on a cluster |

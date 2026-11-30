@@ -31,26 +31,18 @@ sharing Jenkins's `fawkes` namespace). Reasoning:
 Deployed via a plain-manifest ArgoCD `Application`
 (`platform/apps/tekton-application.yaml`), not Helm — `tektoncd/pipeline` and
 `tektoncd/triggers` do not publish an official Helm chart, only versioned
-release YAML. `platform/apps/tekton/kustomization.yaml` references the
-pinned release manifests **by URL** rather than vendoring a local copy —
-the CRD-heavy Pipelines release alone is over 1.5MB and fails this repo's
-`check-added-large-files` (1MB limit) and `yamllint` (upstream isn't
-formatted to this repo's yamllint config) pre-commit hooks. Kustomize
-fetches them at build/ArgoCD-sync time; the exact tag is pinned in each URL
-so a version bump is still an explicit, reviewable PR diff, same as any
-other pinned chart version in this repo:
+release YAML. The pinned release files are vendored in
+`platform/apps/tekton/upstream/` and referenced by
+`platform/apps/tekton/kustomization.yaml`, which explains why they are not
+fetched by URL. Upgrade by replacing the files; do not edit them. They are
+excluded from the large-file, license-header and `yamllint` checks.
 
-- Tekton Pipelines v1.16.0
-  (https://github.com/tektoncd/pipeline/releases/tag/v1.16.0)
-- Tekton Triggers v0.37.0, plus its core interceptors bundle (webhook
+- Tekton Pipelines v1.18.0
+  (https://github.com/tektoncd/pipeline/releases/tag/v1.18.0)
+- Tekton Triggers v0.38.0, plus its core interceptors bundle (webhook
   signature validation, CEL, GitHub/GitLab/Bitbucket helpers - required
   for the GitHub webhook `EventListener` skeleton, see issue 1660)
-  (https://github.com/tektoncd/triggers/releases/tag/v0.37.0)
-
-Trade-off: ArgoCD needs outbound network access to fetch these URLs at
-every sync, unlike a fully vendored/self-contained repo. Accepted here
-since it's the only way to keep the pre-commit gates green without
-disabling or weakening them for this one directory.
+  (https://github.com/tektoncd/triggers/releases/tag/v0.38.0)
 
 ## Verify
 
