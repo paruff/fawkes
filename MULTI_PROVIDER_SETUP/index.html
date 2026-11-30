@@ -5559,6 +5559,15 @@ per provider.</p>
 </ol>
 <div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span>get<span class="w"> </span>secret<span class="w"> </span>github-webhook-secret<span class="w"> </span>-o<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{.data.secretToken}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>base64<span class="w"> </span>-d
 </code></pre></div>
+<p>The Ingress accepts only GitHub's webhook addresses, so a <code>curl</code> from elsewhere
+gets 403. If GitHub's own deliveries get 403, compare <code>gh api meta --jq .hooks</code>
+with <code>whitelist-source-range</code> in
+<code>platform/apps/tekton/eventlistener-github-skeleton.yaml</code>. This needs the ingress
+controller to see the real client address: nothing may proxy in front of it.</p>
+<p>Only the current tip of <code>main</code> is promoted. A redelivered older push, or a
+manual run of an older revision, builds and reports success but does not deploy.
+If the tip fails, nothing older deploys in its place. To roll back, revert in the
+GitOps repo.</p>
 <h2 id="how-the-pipeline-consumes-these">How the pipeline consumes these</h2>
 <div class="highlight"><pre><span></span><code><span class="c1"># PipelineRun params</span>
 <span class="nt">params</span><span class="p">:</span>
