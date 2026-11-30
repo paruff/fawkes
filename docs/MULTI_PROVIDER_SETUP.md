@@ -17,7 +17,8 @@ The credentials in this document are not committed. On each cluster:
 2. Create `ghcr-push-creds` (below), and two token Secrets in `fawkes`, each under
    the key `token`: `sonarqube-scan-token` (SonarCloud) and
    `tekton-gitops-github-token` (fine-grained PAT: contents and pull requests
-   write on the GitOps repo, deployments write on the app repo).
+   write on the GitOps repo, deployments write on the app repo). Also create
+   `cosign-signing-key` (see "Image signing key" below).
 3. Add a webhook on `paruff/python-fawkes-path`: URL
    `http://<ingress IP>/tekton-webhook`, content type `application/json`, push
    events only, secret from:
@@ -36,6 +37,32 @@ Only the current tip of `main` is promoted. A redelivered older push, or a
 manual run of an older revision, builds and reports success but does not deploy.
 If the tip fails, nothing older deploys in its place. To roll back, revert in the
 GitOps repo.
+
+### Image signing key
+
+The pipeline signs each image and attaches a CycloneDX SBOM with the Secret
+`cosign-signing-key`. **Without it the run fails and nothing is deployed.** On
+each cluster, with `cosign` run from its image (the directory must be under
+`$HOME` so Docker can mount it):
+
+```bash
+d=$(mktemp -d "$HOME/cosign.XXXXXX")
+P=$(openssl rand -hex 24)   # stored in the Secret; nobody needs to type it
+docker run --rm --user 0 -v "$d:/w" -w /w -e COSIGN_PASSWORD="$P" \
+  ghcr.io/sigstore/cosign/cosign:v3.1.6 generate-key-pair
+kubectl -n fawkes create secret generic cosign-signing-key \
+  --from-file=cosign.key="$d/cosign.key" --from-file=cosign.pub="$d/cosign.pub" \
+  --from-literal=cosign.password="$P"
+rm -rf "$d"; unset P
+```
+
+Signatures are not written to the public transparency log. To verify an image:
+
+```bash
+kubectl -n fawkes get secret cosign-signing-key -o jsonpath='{.data.cosign\.pub}' | base64 -d > cosign.pub
+docker run --rm -v "$PWD:/w" -w /w ghcr.io/sigstore/cosign/cosign:v3.1.6 \
+  verify --key cosign.pub --insecure-ignore-tlog=true ghcr.io/paruff/python-fawkes-path:<tag>
+```
 
 ## How the pipeline consumes these
 
