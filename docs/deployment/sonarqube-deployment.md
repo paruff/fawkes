@@ -36,7 +36,7 @@ Before deploying SonarQube, ensure the following components are running:
 │                           │                                      │
 │  ┌──────────────────────────────────────────────────────────┐  │
 │  │                    PostgreSQL                             │  │
-│  │              (db-sonarqube-dev cluster)                   │  │
+│  │              (db-shared-dev cluster)                   │  │
 │  └──────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -45,38 +45,23 @@ Before deploying SonarQube, ensure the following components are running:
 
 ### Step 1: Deploy PostgreSQL Database
 
-The PostgreSQL database cluster for SonarQube is already defined in the repository.
-
-**Files**:
-
-- `platform/apps/postgresql/db-sonarqube-cluster.yaml` - PostgreSQL cluster definition
-- `platform/apps/postgresql/db-sonarqube-credentials.yaml` - Database credentials
+SonarQube uses the `sonarqube` database on the shared CloudNativePG cluster
+(`platform/apps/postgresql/db-shared-dev-cluster.yaml`).
 
 **Verify PostgreSQL Deployment**:
 
 ```bash
-# Check if PostgreSQL operator is running
-kubectl get pods -n cloudnativepg-system
-
-# Check if SonarQube database cluster is deployed
-kubectl get cluster -n fawkes db-sonarqube-dev
-
-# Verify cluster is ready
-kubectl get cluster -n fawkes db-sonarqube-dev -o jsonpath='{.status.phase}'
-# Expected output: Cluster in healthy state
+kubectl get cluster -n fawkes db-shared-dev
+# STATUS: Cluster in healthy state
 ```
 
 **Database Details**:
 
-- **Cluster Name**: `db-sonarqube-dev`
+- **Cluster Name**: `db-shared-dev`
 - **Namespace**: `fawkes`
 - **Database**: `sonarqube`
-- **User**: `sonarqube_user`
-- **Instances**: 3 (1 primary + 2 replicas)
-- **Storage**: 20Gi per instance
-- **Connection String**: `jdbc:postgresql://db-sonarqube-dev-rw.fawkes.svc.cluster.local:5432/sonarqube`
-
-**⚠️ Security Note**: Change the default password in `db-sonarqube-credentials.yaml` before deploying to production!
+- **User**: `sonarqube_user` (password in Secret `db-sonarqube-credentials`)
+- **Connection String**: `jdbc:postgresql://db-shared-dev-rw.fawkes.svc.cluster.local:5432/sonarqube`
 
 ### Step 2: Deploy SonarQube via ArgoCD
 
@@ -104,9 +89,9 @@ kubectl get application -n fawkes sonarqube -w
 3. Application Name: `sonarqube`
 4. Project: `default`
 5. Sync Policy: `Automatic`
-6. Repository URL: `https://charts.sonarsource.com`
+6. Repository URL: `https://sonarsource.github.io/helm-chart-sonarqube`
 7. Chart: `sonarqube`
-8. Target Revision: `2025.1.0`
+8. Target Revision: `targetRevision` in `sonarqube-application.yaml`
 9. Cluster: `https://kubernetes.default.svc`
 10. Namespace: `fawkes`
 11. Values: Copy from `sonarqube-application.yaml`
@@ -365,13 +350,11 @@ git push
 
 The following plugins are pre-installed:
 
-- sonar-scm-git-plugin (Git integration)
-- sonar-jacoco-plugin (Java code coverage)
 - sonar-findbugs-plugin (SpotBugs integration)
 - checkstyle-sonar-plugin (Java code style)
 - sonar-yaml-plugin (Infrastructure as Code analysis)
 
-See `sonarqube-application.yaml` for plugin URLs and versions.
+Git and JaCoCo support are built into SonarQube. See `sonarqube-application.yaml` for plugin URLs and versions.
 
 ## Monitoring
 
@@ -456,13 +439,13 @@ kubectl logs -n fawkes -l app=sonarqube --previous
 
 ```bash
 # Verify PostgreSQL cluster is healthy
-kubectl get cluster -n fawkes db-sonarqube-dev
+kubectl get cluster -n fawkes db-shared-dev
 
 # Check PostgreSQL logs
-kubectl logs -n fawkes db-sonarqube-dev-1
+kubectl logs -n fawkes db-shared-dev-1
 
 # Test database connection
-kubectl exec -it -n fawkes db-sonarqube-dev-1 -- psql -U sonarqube_user -d sonarqube -c "SELECT version();"
+kubectl exec -it -n fawkes db-shared-dev-1 -- psql -U sonarqube_user -d sonarqube -c "SELECT version();"
 
 # Verify credentials match
 kubectl get secret -n fawkes db-sonarqube-credentials -o yaml
@@ -557,7 +540,7 @@ backup:
 
 ```bash
 # Export database
-kubectl exec -it -n fawkes db-sonarqube-dev-1 -- \
+kubectl exec -it -n fawkes db-shared-dev-1 -- \
   pg_dump -U sonarqube_user -d sonarqube > sonarqube-backup.sql
 
 # Backup quality profiles
@@ -571,7 +554,7 @@ curl -u admin:${SONAR_PASSWORD} \
 ```bash
 # Restore database
 cat sonarqube-backup.sql | \
-  kubectl exec -i -n fawkes db-sonarqube-dev-1 -- \
+  kubectl exec -i -n fawkes db-shared-dev-1 -- \
   psql -U sonarqube_user -d sonarqube
 
 # Restore quality profiles
@@ -587,7 +570,9 @@ curl -u admin:${SONAR_PASSWORD} \
 
 ```bash
 # Update targetRevision in sonarqube-application.yaml
-# Example: 2025.1.0 → 2025.2.0
+# The image follows the chart; do not override it (ADR-040)
+# A database from SonarQube 10.7 has not been tested with this version: back it up and
+# check the upgrade path in the SonarQube documentation first
 
 # Apply changes
 kubectl apply -f platform/apps/sonarqube-application.yaml
