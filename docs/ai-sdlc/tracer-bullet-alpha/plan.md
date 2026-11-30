@@ -59,6 +59,10 @@ paruff/fawkes#1808, crash-loop chat notification:
 `crashloop-notification.feature` with the webhook Secret created, and a real chat
 message from a crash-looping test pod.
 
+paruff/fawkes#1808, Argo CD metrics: `tests/unit/test_argocd_metrics_scraped.py`,
+then on AKS `argocd_app_sync_total` returns a series and
+`dora:deployment_frequency:rate30d` has a value.
+
 ### Make commands
 
 Per [the suite's rule for `make` commands](https://github.com/paruff/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/spec.md#make-verification-commands). `make validate` runs the hooks and needs no cluster; `make validate-cluster` checks manifests in a running one. `make lint` is an alias of `make validate`.

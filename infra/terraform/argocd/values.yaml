@@ -46,10 +46,12 @@ server:
   # was scraping it. Prometheus already watches ServiceMonitors across
   # namespaces (the existing fawkes/tracer-bullet ServiceMonitor proves
   # this), so no extra namespace selector config needed.
+  # ServiceMonitors come from the Prometheus app: this chart skips them until the CRD
+  # exists (#1808).
   metrics:
     enabled: true
     serviceMonitor:
-      enabled: true
+      enabled: false
   ingress:
     enabled: true
     ingressClassName: nginx
@@ -86,7 +88,7 @@ controller:
   metrics:
     enabled: true
     serviceMonitor:
-      enabled: true
+      enabled: false
 
 # Repo server configuration
 repoServer:
@@ -111,7 +113,7 @@ repoServer:
   metrics:
     enabled: true
     serviceMonitor:
-      enabled: true
+      enabled: false
 
 # Redis configuration
 redis:
