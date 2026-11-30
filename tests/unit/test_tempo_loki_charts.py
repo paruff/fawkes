@@ -14,11 +14,13 @@ APPS = Path(__file__).resolve().parents[2] / "platform/apps"
 
 
 def source(name: str) -> dict:
+    """The chart source of one Application manifest."""
     return yaml.safe_load((APPS / name / f"{name}-application.yaml").read_text())["spec"]["source"]
 
 
 @pytest.mark.parametrize("name", ["tempo", "loki"])
 def test_chart_comes_from_the_community_repo(name: str) -> None:
+    """Neither chart may go back to grafana.github.io."""
     assert source(name)["repoURL"] == "https://grafana-community.github.io/helm-charts"
 
 
