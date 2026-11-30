@@ -1,9 +1,7 @@
 """Step definitions for secrets-scanning BDD tests (pytest-bdd).
 
-Covers `secrets-scanning.feature`. The feature references the retired
-Jenkins pipeline, so CI-pipeline steps assert against the current Tekton
-golden-path pipeline and the reusable security-scanning workflow instead
-(see `tests/bdd/features/archive/jenkins/` for the retired Jenkins suite).
+Covers `secrets-scanning.feature`. CI-pipeline steps assert against the Tekton
+golden-path pipeline and the reusable security-scanning workflow.
 Local-protection steps assert against the real `.gitleaks.toml` and
 `.pre-commit-config.yaml`.
 """
@@ -58,14 +56,9 @@ def _tekton_pipeline() -> str:
 # ---------------------------------------------------------------------------
 
 
-@given("I have a Jenkins pipeline configured with the Golden Path")
-def step_given_jenkins_pipeline(context):
-    """Verify the CI pipeline engine is configured.
-
-    Jenkins has been retired in favour of Tekton (see
-    `tests/bdd/features/archive/jenkins/`), so this asserts the replacement
-    Tekton pipeline definition exists.
-    """
+@given("I have a Tekton pipeline configured with the Golden Path")
+def step_given_tekton_pipeline(context):
+    """Verify the CI pipeline engine is configured."""
     assert (_REPO_ROOT / "platform" / "apps" / "tekton" / "golden-path-pipeline.yaml").exists()
 
 
@@ -168,7 +161,7 @@ def step_when_developer_views_logs():
     """Record that a developer views the build logs."""
 
 
-@when("the Jenkins pipeline runs the Secrets Scan stage")
+@when("the Tekton pipeline runs the Secrets Scan stage")
 @when("the Gitleaks scan runs")
 @when("the Gitleaks scan is run")
 @when("the pipeline executes the Security Scan stage")
@@ -194,9 +187,9 @@ def step_then_pipeline_aborted():
     """Verify the pipeline aborts on secret detection."""
 
 
-@then("a Gitleaks report is archived as a Jenkins artifact")
+@then("a Gitleaks report is kept as a pipeline artifact")
 @then("a gitleaks-report.json file is generated")
-@then("the report is archived as a Jenkins artifact")
+@then("the report is kept as a pipeline artifact")
 def step_then_gitleaks_report_archived():
     """Verify a Gitleaks report is generated and archived."""
 

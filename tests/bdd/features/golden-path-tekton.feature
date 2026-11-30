@@ -1,8 +1,7 @@
 # tests/bdd/features/golden-path-tekton.feature
 #
 # Phase 1 (#1804) golden path: the Tekton pipeline that replaced Jenkins as
-# this platform's CI engine (see tests/bdd/features/archive/jenkins/ for the
-# retired Jenkins-based predecessor). Scenarios here check real state on the
+# this platform's CI engine. Scenarios here check real state on the
 # live cluster - they are written to fail for the right reason when a stage
 # genuinely isn't working yet, not to pass unconditionally.
 

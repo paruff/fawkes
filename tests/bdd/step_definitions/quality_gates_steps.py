@@ -46,15 +46,9 @@ def step_given_kubectl_configured():
         pytest.skip("kubectl not configured or cluster unreachable")
 
 
-@given("the Jenkins shared library is loaded")
-def step_given_jenkins_shared_library():
-    """Verify the CI pipeline engine is configured.
-
-    Jenkins has been retired in favour of Tekton (see
-    `tests/bdd/features/archive/jenkins/` and `platform/apps/tekton/`), so
-    this step asserts the replacement pipeline definition exists instead of
-    the removed Jenkins shared library.
-    """
+@given("the Tekton golden-path pipeline is defined")
+def step_given_tekton_pipeline_defined():
+    """Verify the CI pipeline engine is configured."""
     pipeline = _REPO_ROOT / "platform" / "apps" / "tekton" / "golden-path-pipeline.yaml"
     assert pipeline.exists(), "Tekton golden-path pipeline (platform/apps/tekton/) not found in repository"
 
@@ -113,7 +107,7 @@ def step_given_language_service(language):
 @given("a service using the Golden Path pipeline")
 @given("a service with the Golden Path pipeline")
 @given("a repository with the Golden Path pipeline")
-@given("a service Jenkinsfile using Golden Path pipeline")
+@given("a service pipeline definition using the Golden Path")
 def step_given_service_with_pipeline():
     """Set up a generic service context."""
 
@@ -160,9 +154,9 @@ def step_given_trivy_false_positive():
 # ---------------------------------------------------------------------------
 
 
-@when("the Jenkins pipeline executes the Security Scan stage")
-@when("the Jenkins pipeline executes the Container Security Scan stage")
-@when("the Jenkins pipeline executes the Secrets Scan stage")
+@when("the Tekton pipeline executes the Security Scan stage")
+@when("the Tekton pipeline executes the Container Security Scan stage")
+@when("the Tekton pipeline executes the Secrets Scan stage")
 def step_when_pipeline_executes_scan_stage():
     """Simulate the pipeline executing the relevant scan stage."""
 
@@ -559,7 +553,7 @@ def step_then_docs_approval_process():
     assert "approval" in docs
 
 
-@then("it must include a complete Jenkinsfile example")
+@then("it must include a language-specific example")
 @then("it must show SonarQube configuration in pom.xml")
 @then("it must show SonarQube configuration in sonar-project.properties")
 @then("it must show SonarQube configuration in sonar-project.js")
@@ -571,7 +565,6 @@ def step_then_docs_approval_process():
 def step_then_docs_language_example():
     """Verify the documentation shows language-specific examples."""
     docs = _read_repo_file(_QUALITY_GATES_DOC).lower()
-    assert "jenkinsfile" in docs
     assert "language-specific" in docs or "java example" in docs
 
 
@@ -613,11 +606,6 @@ def step_then_failure_recorded():
 def step_then_failure_tagged(failure_type):
     """Verify the failure type is tagged correctly."""
     _ = failure_type
-
-
-@then("the metrics must be sent to DevLake for DORA tracking")
-def step_then_metrics_sent_devlake():
-    """Verify metrics are sent to DevLake for DORA tracking."""
 
 
 @then("the Change Failure Rate metric must be updated")

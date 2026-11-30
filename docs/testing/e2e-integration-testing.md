@@ -123,34 +123,6 @@ Preserve test resources for debugging:
 ./tests/e2e/run-e2e-integration-test.sh --skip-cleanup
 ```
 
-### Running BDD Feature Tests
-
-Run the complete BDD test suite:
-
-```bash
-behave tests/bdd/features/e2e-platform-integration.feature
-```
-
-Run specific scenarios:
-
-```bash
-behave tests/bdd/features/e2e-platform-integration.feature \
-  --name "Complete workflow - Scaffold new Python service"
-```
-
-Run with tags:
-
-```bash
-# Run all E2E tests
-behave tests/bdd/features --tags=@e2e
-
-# Run only scaffold tests
-behave tests/bdd/features --tags=@scaffold
-
-# Run security tests
-behave tests/bdd/features --tags=@security
-```
-
 ## Test Scenarios
 
 ### Complete Workflow Tests
@@ -549,9 +521,7 @@ When adding new platform components:
 
 1. Add health check to `check_component_health()`
 2. Add integration validation to `test_integration_points()`
-3. Add BDD scenarios to `e2e-platform-integration.feature`
-4. Add step definitions to `test_e2e_integration.py`
-5. Update documentation
+3. Update documentation
 
 ### Test Data Management
 

@@ -108,14 +108,6 @@ Feature: kube-prometheus-stack Deployment
     And the ServiceMonitor should target namespace "fawkes"
     And Prometheus should be scraping ArgoCD metrics
 
-  @servicemonitor @ci
-  Scenario: ServiceMonitor for Jenkins metrics
-    Given ServiceMonitors are configured in namespace "monitoring"
-    When I check for ServiceMonitor "jenkins-metrics"
-    Then the ServiceMonitor should exist
-    And the ServiceMonitor should target namespace "fawkes"
-    And Prometheus should be scraping Jenkins metrics
-
   @servicemonitor @postgresql
   Scenario: ServiceMonitor for PostgreSQL metrics
     Given ServiceMonitors are configured in namespace "monitoring"
@@ -170,7 +162,6 @@ Feature: kube-prometheus-stack Deployment
     Then metrics should be available for:
       | component     |
       | argocd        |
-      | jenkins       |
       | postgresql    |
       | backstage     |
 

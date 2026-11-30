@@ -7,7 +7,7 @@ Feature: Secrets Detection in CI/CD Pipelines
   So that hardcoded secrets are detected and prevented from being deployed
 
   Background:
-    Given I have a Jenkins pipeline configured with the Golden Path
+    Given I have a Tekton pipeline configured with the Golden Path
     And Gitleaks is available as a container in the pipeline
     And the secrets scanning stage is enabled
 
@@ -23,18 +23,18 @@ Feature: Secrets Detection in CI/CD Pipelines
   @pipeline @secrets-detected @failure
   Scenario: Pipeline Fails When Secrets Are Detected
     Given a repository contains a file with a hardcoded API key
-    When the Jenkins pipeline runs the Secrets Scan stage
+    When the Tekton pipeline runs the Secrets Scan stage
     Then the Gitleaks scan detects the secret
     And the Secrets Scan stage fails
     And the pipeline is aborted
-    And a Gitleaks report is archived as a Jenkins artifact
+    And a Gitleaks report is kept as a pipeline artifact
     And the build description includes a link to the report
 
   @pipeline @no-secrets @success
   Scenario: Pipeline Passes When No Secrets Are Detected
     Given a repository contains no hardcoded secrets
     And all secrets are properly externalized
-    When the Jenkins pipeline runs the Secrets Scan stage
+    When the Tekton pipeline runs the Secrets Scan stage
     Then the Gitleaks scan completes successfully
     And no secrets are detected
     And the pipeline continues to the next stage
@@ -43,7 +43,7 @@ Feature: Secrets Detection in CI/CD Pipelines
   Scenario: False Positives Are Handled Via Allowlist
     Given a test file contains a fake API key for testing
     And the fake key is added to the .gitleaks.toml allowlist
-    When the Jenkins pipeline runs the Secrets Scan stage
+    When the Tekton pipeline runs the Secrets Scan stage
     Then the Gitleaks scan ignores the allowlisted value
     And the scan completes successfully
 
@@ -78,7 +78,7 @@ Feature: Secrets Detection in CI/CD Pipelines
     Given a pipeline detects secrets in code
     When the Secrets Scan stage completes
     Then a gitleaks-report.json file is generated
-    And the report is archived as a Jenkins artifact
+    And the report is kept as a pipeline artifact
     And the report includes the commit SHA
     And the report includes the file path and line number
     And the report includes the secret type detected

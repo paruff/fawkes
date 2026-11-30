@@ -127,7 +127,7 @@ Feature: DataHub Data Catalog Deployment
   @ingestion-postgres @metadata-extraction
   Scenario: PostgreSQL Metadata Ingestion
     Given DataHub is deployed and running
-    And PostgreSQL databases exist (Backstage, Harbor, SonarQube)
+    And PostgreSQL databases exist (Backstage, SonarQube)
     When the PostgreSQL ingestion job runs
     Then database schemas must be ingested into DataHub
     And table metadata must be visible in the UI
@@ -145,12 +145,11 @@ Feature: DataHub Data Catalog Deployment
     And Kubernetes resources must be searchable in DataHub
 
   @ingestion-git-ci @pipeline-lineage
-  Scenario: GitHub and Jenkins Metadata Ingestion
+  Scenario: GitHub Metadata Ingestion
     Given DataHub is deployed and running
-    And GitHub repositories and Jenkins jobs exist
+    And GitHub repositories exist
     When the Git/CI ingestion job runs
     Then GitHub repositories must be ingested with branches and commits
-    And Jenkins jobs must be ingested with build history
     And pipeline lineage must link jobs to repositories
     And DORA metrics data must be extracted from builds
 
@@ -163,8 +162,8 @@ Feature: DataHub Data Catalog Deployment
       | Source Type | Example |
       | Database Tables | PostgreSQL tables used by the service |
       | GitHub Repository | Source code repository |
-      | Jenkins Pipeline | CI/CD pipeline that builds the service |
-      | Container Image | Docker image in Harbor registry |
+      | Tekton Pipeline | CI/CD pipeline that builds the service |
+      | Container Image | Container image in GHCR |
       | Kubernetes Resources | Deployment and Service in K8s |
     And the lineage graph must show upstream and downstream dependencies
     And I must be able to navigate between related entities
