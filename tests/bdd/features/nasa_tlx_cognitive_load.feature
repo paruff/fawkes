@@ -68,13 +68,13 @@ Feature: NASA-TLX Cognitive Load Assessment Tool
 
   @nasa-tlx @integration
   Scenario: NASA-TLX integrated with platform workflows
-    Given I complete a deployment via Jenkins
+    Given I complete a deployment via Tekton
     When the deployment finishes successfully
     Then I should receive a prompt to complete a NASA-TLX assessment
     And the assessment should be pre-filled with task details:
       | field     | value               |
       | task_type | deployment          |
-      | task_id   | jenkins-build-1234  |
+      | task_id   | tekton-build-1234  |
 
   @nasa-tlx @analytics
   Scenario: View NASA-TLX analytics in DevEx dashboard

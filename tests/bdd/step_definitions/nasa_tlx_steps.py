@@ -63,7 +63,7 @@ def step_given_nasa_tlx_endpoint():
 @given(parsers.parse('I just completed a "{task}" task'))
 @given(parsers.parse('I am on the NASA-TLX assessment page for task_type "{task_type}"'))
 @given(parsers.parse('I completed a "{task_type}" task'))
-@given(parsers.parse("I complete a deployment via Jenkins"))
+@given(parsers.parse("I complete a deployment via Tekton"))
 @when(parsers.parse('I submit a NASA-TLX assessment for "{task_type}"'))
 @when(parsers.parse('I access the NASA-TLX assessment page with task_type "{task_type}"'))
 def step_given_nasa_tlx_task(task_type: str = "deployment"):
