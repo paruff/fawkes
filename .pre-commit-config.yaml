@@ -411,6 +411,17 @@ repos:
         pass_filenames: false
         files: ^(design-system/(tokens\.json|src/tokens/colors\.ts)|scripts/check-design-token-sync\.py)$
 
+  # Values of the DORA recording rules. docker_image needs a Docker daemon, so
+  # CI runs it in the Platform layer.
+  - repo: local
+    hooks:
+      - id: promtool-test-rules
+        name: Test Prometheus recording rules (promtool)
+        entry: --entrypoint promtool prom/prometheus@sha256:a75c5a35bc21d7afe69551eefa3cb1e1fb1775fe759408007a66b54ec3de1f29 test rules tests/prometheus/dora_rules_test.yml
+        language: docker_image
+        pass_filenames: false
+        files: ^(platform/apps/prometheus/rules/|tests/prometheus/)
+
   # ============================================================================
   # Shared shift-left hooks from uFawkesPipe (keep last: the stamps record that
   # every hook above ran). Tools that aren't hooks run through scripts/shift-left.sh.
