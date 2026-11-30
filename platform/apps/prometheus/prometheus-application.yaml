@@ -253,6 +253,36 @@ spec:
         # ============================================================
         prometheus:
           enabled: true
+          # Argo CD's chart renders no ServiceMonitor until this stack's CRD exists,
+          # and Terraform installs Argo CD first. Deployment frequency needs these (#1808).
+          additionalServiceMonitors:
+            - name: argocd-application-controller
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: argocd-metrics
+              namespaceSelector:
+                matchNames: [argocd]
+              endpoints:
+                - port: http-metrics
+                  interval: 30s
+            - name: argocd-server
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: argocd-server-metrics
+              namespaceSelector:
+                matchNames: [argocd]
+              endpoints:
+                - port: http-metrics
+                  interval: 30s
+            - name: argocd-repo-server
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: argocd-repo-server-metrics
+              namespaceSelector:
+                matchNames: [argocd]
+              endpoints:
+                - port: http-metrics
+                  interval: 30s
           prometheusSpec:
             # The DORA rules read 30 days plus the day before them.
             retention: 35d
