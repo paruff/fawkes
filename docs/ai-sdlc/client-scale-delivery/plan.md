@@ -81,6 +81,53 @@ happens; #2004 was approved as decision C12.
 | **Beside Beta, not gating it** | #2116, #2299 (monolith scaffolds), #2301, #2303, #2304, #2311, #2296, #2227, #2326, #1715, #1792, #1795, #1796, #1949, #1496 |
 | **Host hardware, unrelated to the adopter** | #2351, #1922 |
 
+Issues filed since `0904e2a9`, reviewed at `c0973c48` on 2026-11-28:
+
+| Verdict | Issues |
+| --- | --- |
+| **Beta, G4** | #2411 and #2412 (ignite builds a cluster that converges with no hand step); #2438 (runbook for a cluster that does not converge) |
+| **Beta, G2** | #2439 (the nightly golden-path verification is green with no cluster; move it to the LAN cluster); #2440 (`promtool` tests for the DORA rules and alerts) |
+| **Beta, G6** | #2437 (Argo CD and space-metrics off the public ingress, TLS on the webhook, no committed passwords; #2417 left these) |
+| **Goal 2 (scale)** | #2413 (EKS) |
+| **Deferred** (`VISION.md` non-goal) | #2414 (GCP) |
+| **Own plan, not gating Beta** | [version-currency](../version-currency/plan.md) (#2366, #2375 to #2394, #2398); #2397 (CI); #2368; #2415; #2370 |
+
+### Outside roadmap suggestions (2026-11-28)
+
+A roadmap that someone outside the project suggested was checked against this
+plan. Only #2437 and #2438 were new. The rest are already covered or are
+declined:
+
+| Suggestion | Where it is, or why not |
+| --- | --- |
+| One golden path, commit to production | G3 (#2352) and G7 (#2355) |
+| Getting Started tutorial | The install runbook in G4 (#2353), with [`docs/tutorials/1-deploy-first-service.md`](../../tutorials/1-deploy-first-service.md) |
+| Contributing guide, `good first issue` | `CONTRIBUTING.md` exists. Goals label `good first issue` sub-issues as they split them (Harnesses and models, below) |
+| Case study with DORA deltas | G7: the adopter's own account on #2355, with G2's DORA panels |
+| SLOs, incident runbooks, automated rollback | Goal 2 (#2356, #2124, #1943); canary rollback is #2322 in G3 |
+| Defer AWS and GCP | #2413 is Goal 2. #2414 is deferred. Neither is closed without the owner's approval |
+| Quarantine `.agents/skills/` | Declined: these files are agent tooling, not part of the product |
+| Recruit co-maintainers | Not agent work. The owner decides after G7 |
+
+### Where each check runs
+
+Each environment proves only what a cheaper one cannot. The same plane scripts
+(`docs/golden-path-verification-planes.md`) run in each, so a result means the
+same thing everywhere. #2368 sets the rule: local before commit, cloud before
+merge.
+
+| Environment | Proves | Issues |
+| --- | --- | --- |
+| Local Docker | Unit and bats tests, rendered manifests, policy tests, and the values of the alert and DORA rules (synthetic series) | #2440 |
+| LAN k3s (arm64 and x86) | Argo CD convergence from Git, Tekton, canary and rollback, and the scheduled plane scripts, which give a golden-path success rate | #2351, #2368, #2439 |
+| Azure test (rebuilt) | `ignite` from empty, load balancers, TLS, no public UIs, registry access, SSO, cost, and the adopter's run | #2411, #2412, #2437, #2355 |
+
+From the second outside roadmap: the golden-path success rate is recorded as
+data, with no target yet. Targets, chaos drills and SLOs are Goal 2
+(#2124, #1942, #1943), and drills run on the LAN cluster. Time to first success is an
+exit criterion of #2355. Gremlin and a breakdown by workflow are declined:
+Chaos Mesh is already in `platform/apps/`, and those workflows don't exist.
+
 ## Harnesses and models
 
 As in the spec's table. In practice:
