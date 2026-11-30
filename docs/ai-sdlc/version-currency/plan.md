@@ -93,3 +93,10 @@ dry run of both rendered charts over the live StatefulSets; and, on one volume,
 old then new images with the rendered configs: a trace and a log line written
 before the upgrade must still be readable. After merge, on AKS: both Applications
 Synced and Healthy, the same PVCs bound, and data from before the sync readable.
+
+For kube-prometheus-stack (#1735): on k3s, with Argo CD, sync the old version,
+save a dashboard and a silence, then apply the new Application. The CRDs move to
+the new operator version, the PVCs stay bound, the dashboard, silence and old
+samples survive, and the same targets are up with no unhealthy rule. Also check a
+fresh install and the `scripts/dev-up.sh` block over the old chart. After merge,
+on AKS: repeat the target, rule, PVC and CRD checks.

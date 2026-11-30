@@ -126,7 +126,7 @@ jobs:
           # reconciles it, which is fine — this smoke test doesn't need
           # monitoring to actually work, just the deployment to come up.
           kubectl apply --server-side -f \
-            https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.93.1/example/prometheus-operator-crd/monitoring.coreos.com_servicemonitors.yaml
+            https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.95.2/example/prometheus-operator-crd/monitoring.coreos.com_servicemonitors.yaml
 
       - name: Deploy friction-bot (real GitOps manifests, platform/apps-deferred/friction-bot)
         run: |

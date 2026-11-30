@@ -27,7 +27,7 @@ SAMPLE_NS="sample-apps"
 ARGOCD_CHART_VERSION="10.20.0"
 VAULT_CHART_VERSION="0.29.1"
 BACKSTAGE_CHART_VERSION="2.11.0"
-PROMETHEUS_CHART_VERSION="67.9.0"
+PROMETHEUS_CHART_VERSION="93.11.1"
 # Dev-only Grafana admin password; override with GRAFANA_ADMIN_PASSWORD. Never reuse in production.
 GRAFANA_ADMIN_PASSWORD="${GRAFANA_ADMIN_PASSWORD:-fawkes-grafana}" # pragma: allowlist secret
 
@@ -123,6 +123,9 @@ log "All other apps (Vault, Prometheus, Backstage, podinfo) will be deployed by 
 # ---------------------------------------------------------------------------
 step "Installing Prometheus + Grafana (kube-prometheus-stack)"
 kubectl create namespace "${MONITORING_NS}" --dry-run=client -o yaml | kubectl apply -f -
+# Helm never upgrades CRDs, so an existing cluster needs them applied first.
+helm show crds prometheus-community/kube-prometheus-stack --version "${PROMETHEUS_CHART_VERSION}" \
+  | kubectl apply --server-side --force-conflicts -f -
 # WARNING: dev-only password — never use this password in production
 helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheus-stack \
   --version "${PROMETHEUS_CHART_VERSION}" \
