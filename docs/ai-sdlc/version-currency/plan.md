@@ -44,6 +44,11 @@ For the Grafana chart (#2382): nothing applied the removed file, so there is no
 cluster change to check. Verify that the guard passes without its exception and
 that the Loki data source assertions read the live Grafana configuration.
 
+For the Grafana image (#2382), on k3s: install the old version, save a
+dashboard, upgrade in place and check that the dashboard survives, that a PromQL
+query works through Grafana and that the log has no plugin errors. Repeat the
+checks on a fresh install.
+
 For the Argo CD controller memory limit (#2371): on a cluster running the whole
 platform, sync every Application and check that the controller is not restarted
 and that its memory stays below the limit.
