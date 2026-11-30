@@ -37,6 +37,10 @@ release YAML. The pinned release files are vendored in
 fetched by URL. Upgrade by replacing the files; do not edit them. They are
 excluded from the large-file, license-header and `yamllint` checks.
 
+Since Triggers v0.38.0 the EventListener rejects request bodies over 3 MiB with
+`413` (controller flag `-el-max-body-size`). A very large push would not start a
+build.
+
 - Tekton Pipelines v1.18.0
   (https://github.com/tektoncd/pipeline/releases/tag/v1.18.0)
 - Tekton Triggers v0.38.0, plus its core interceptors bundle (webhook

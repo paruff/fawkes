@@ -76,7 +76,10 @@ moving branch, Terraform provider and registry module versions (`.tf` and lock
 files), and Kubernetes versions in Terraform, `.tfvars.example`, their
 README examples and k3s images in shell scripts (one minor everywhere, one AKS patch).
 
-It does **not** cover: the kind node image in CI, vendored Tekton files, other download URLs, language libraries, or
+`test_tekton_app_syncs.py` checks that the vendored Tekton files, their images, README and inventory
+rows name one version.
+
+It does **not** cover: the kind node image in CI, other download URLs, language libraries, or
 `platform/apps-deferred/`. It does not know what upstream has released; that is
 the automation's job. It compares the set of versions, so a new file that copies
 an already-excepted old version passes.

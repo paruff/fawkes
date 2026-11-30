@@ -43,7 +43,7 @@ def test_vendored_releases_match_their_file_names_and_the_docs() -> None:
         name, version = path.stem.rsplit("-", 1)
         tags = set(re.findall(r"ghcr\.io/tektoncd/(?:pipeline|triggers)/[\w-]+:(v[\d.]+)@sha256:", path.read_text()))
         assert tags == {version}, path.name
-        product = "Pipelines" if name == "pipeline" else "Triggers"
+        product = {"pipeline": "Pipelines", "triggers": "Triggers", "triggers-interceptors": "Triggers"}[name]
         assert versions.setdefault(product, version) == version, path.name
     readme = (TEKTON / "README.md").read_text()
     inventory = (TEKTON.parents[2] / "docs/ai-sdlc/version-currency/inventory.md").read_text()
