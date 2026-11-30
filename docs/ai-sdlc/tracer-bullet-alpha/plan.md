@@ -63,6 +63,10 @@ paruff/fawkes#1808, Argo CD metrics: `tests/unit/test_argocd_metrics_scraped.py`
 then on AKS `argocd_app_sync_total` returns a series and
 `dora:deployment_frequency:rate30d` has a value.
 
+paruff/fawkes#1804, sign and SBOM: `tests/unit/test_pipeline_signs_and_sboms.py`,
+then on AKS a run whose image passes `cosign verify` and
+`cosign verify-attestation --type cyclonedx`.
+
 ### Make commands
 
 Per [the suite's rule for `make` commands](https://github.com/paruff/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/spec.md#make-verification-commands). `make validate` runs the hooks and needs no cluster; `make validate-cluster` checks manifests in a running one. `make lint` is an alias of `make validate`.

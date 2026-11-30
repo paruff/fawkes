@@ -22,7 +22,7 @@ Feature: Golden Path Tekton Pipeline
   @pipeline-definition
   Scenario: The golden-path Pipeline defines the required stages in order
     When I inspect the "python-fawkes-path-pipeline" Pipeline definition
-    Then it defines tasks "fetch-source, lint-and-test, build-and-push, scan-image, gitops-promote" in that order
+    Then it defines tasks "fetch-source, lint-and-test, sonar-scan, build-and-push, scan-image, sign-and-sbom, gitops-promote" in that order
     And the "scan-image" task fails on CRITICAL or HIGH severity vulnerabilities
     And the "scan-image" task has a step timeout configured
 

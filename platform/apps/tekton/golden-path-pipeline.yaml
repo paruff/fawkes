@@ -294,6 +294,9 @@ spec:
           - name: source
           - name: dockerconfig
             optional: true
+        results:
+          - name: digest
+            description: Digest of the image that was pushed
         steps:
           - name: build-and-push
             image: gcr.io/kaniko-project/executor:v1.23.2
@@ -307,6 +310,7 @@ spec:
               - --context=$(workspaces.source.path)
               - --destination=$(params.image)
               - --cache=true
+              - --digest-file=$(results.digest.path)
 
     # ------------------------------------------------------------------
     # 4. Vulnerability scan of the published image
@@ -350,13 +354,112 @@ spec:
                 "$(params.image)"
 
     # ------------------------------------------------------------------
+    # 4b. SBOM and signature for the exact digest that was built. Needs
+    #     the Secret `cosign-signing-key` (docs/MULTI_PROVIDER_SETUP.md);
+    #     without it this fails and nothing is promoted.
+    # ------------------------------------------------------------------
+    - name: sign-and-sbom
+      runAfter: [scan-image]
+      workspaces:
+        - name: dockerconfig
+          workspace: dockerconfig
+      params:
+        - name: image
+          value: $(params.image-name)@$(tasks.build-and-push.results.digest)
+      taskSpec:
+        params:
+          - name: image
+            type: string
+        workspaces:
+          - name: dockerconfig
+            optional: true
+        volumes:
+          - name: sbom
+            emptyDir: {}
+        stepTemplate:
+          volumeMounts:
+            - name: sbom
+              mountPath: /sbom
+        steps:
+          - name: sbom
+            image: docker.io/aquasec/trivy:0.74.0
+            timeout: 10m
+            env:
+              - name: DOCKER_CONFIG
+                value: $(workspaces.dockerconfig.path)
+            args:
+              - image
+              - --quiet
+              - --format
+              - cyclonedx
+              - --output
+              - /sbom/sbom.cdx.json
+              - $(params.image)
+          - name: sign
+            image: ghcr.io/sigstore/cosign/cosign:v3.1.6
+            securityContext:
+              runAsUser: 0
+            env:
+              - name: DOCKER_CONFIG
+                value: $(workspaces.dockerconfig.path)
+              - name: COSIGN_PRIVATE_KEY
+                valueFrom:
+                  secretKeyRef:
+                    name: cosign-signing-key
+                    key: cosign.key
+              - name: COSIGN_PASSWORD
+                valueFrom:
+                  secretKeyRef:
+                    name: cosign-signing-key
+                    key: cosign.password
+            args:
+              - sign
+              - --yes
+              - --key
+              - env://COSIGN_PRIVATE_KEY
+              # Keeps image digests out of the public transparency log.
+              - --use-signing-config=false
+              - --tlog-upload=false
+              - $(params.image)
+          - name: attest
+            image: ghcr.io/sigstore/cosign/cosign:v3.1.6
+            securityContext:
+              runAsUser: 0
+            env:
+              - name: DOCKER_CONFIG
+                value: $(workspaces.dockerconfig.path)
+              - name: COSIGN_PRIVATE_KEY
+                valueFrom:
+                  secretKeyRef:
+                    name: cosign-signing-key
+                    key: cosign.key
+              - name: COSIGN_PASSWORD
+                valueFrom:
+                  secretKeyRef:
+                    name: cosign-signing-key
+                    key: cosign.password
+            args:
+              - attest
+              - --yes
+              - --key
+              - env://COSIGN_PRIVATE_KEY
+              # Keeps image digests out of the public transparency log.
+              - --use-signing-config=false
+              - --tlog-upload=false
+              - --type
+              - cyclonedx
+              - --predicate
+              - /sbom/sbom.cdx.json
+              - $(params.image)
+
+    # ------------------------------------------------------------------
     # 5. GitOps promotion: raise a PR bumping the image tag in the
     #    separate config repo. Direct pushes to main are rejected by the
     #    main-protection ruleset (GH013), so this must be a PR - the same
     #    constraint already proven on the GitHub Actions side.
     # ------------------------------------------------------------------
     - name: gitops-promote
-      runAfter: [scan-image]
+      runAfter: [sign-and-sbom]
       params:
         - name: repo-url
           value: $(params.repo-url)
