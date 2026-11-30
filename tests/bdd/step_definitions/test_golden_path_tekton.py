@@ -12,6 +12,7 @@ import subprocess
 import time
 
 import pytest
+import requests
 from pytest_bdd import given, parsers, scenarios, then, when
 
 scenarios("../features/golden-path-tekton.feature")
@@ -124,6 +125,43 @@ def assert_pod_running_ready(context):
     assert pod["status"]["phase"] == "Running", f"pod phase is {pod['status']['phase']}"
     statuses = pod["status"].get("containerStatuses", [])
     assert statuses and all(s["ready"] for s in statuses), "not all containers are ready"
+
+
+@when(parsers.parse('I send the "{listener_name}" a push with a bad signature and one with none'))
+def send_unsigned_pushes(context, listener_name):
+    """Post two forged pushes to the listener through a port-forward."""
+    # Not main, so even a wrongly accepted request is dropped by the CEL filter and starts nothing.
+    body = {
+        "ref": "refs/heads/signature-test",
+        "after": "0" * 40,
+        "repository": {"full_name": "paruff/python-fawkes-path"},
+    }
+    context["since"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 5))
+    forward = subprocess.Popen(
+        ["kubectl", "-n", NAMESPACE, "port-forward", f"svc/el-{listener_name}", ":8080"],
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        port = re.search(r"127\.0\.0\.1:(\d+)", forward.stdout.readline()).group(1)
+        for signature in ({"X-Hub-Signature-256": "sha256=" + "0" * 64}, {}):
+            headers = {"X-GitHub-Event": "push", "Content-Type": "application/json", **signature}
+            requests.post(f"http://127.0.0.1:{port}/", json=body, headers=headers, timeout=30)
+    finally:
+        forward.terminate()
+        forward.wait(timeout=10)
+
+
+@then("the signature check rejects both")
+def assert_both_rejected(context):
+    """The listener answers 202 before checking, so the interceptor's log is the evidence."""
+    wanted = ("payload signature check failed", "no X-Hub-Signature-256 header set")
+    for _ in range(15):
+        logs = _kubectl("logs", "deployment/tekton-triggers-core-interceptors", f"--since-time={context['since']}")
+        if all(message in logs for message in wanted):
+            return
+        time.sleep(2)
+    pytest.fail(f"interceptor did not log both rejections: {wanted}")
 
 
 @given(parsers.parse('a fresh PipelineRun is triggered for the "{pipeline_name}" pipeline'))

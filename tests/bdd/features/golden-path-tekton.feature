@@ -36,6 +36,11 @@ Feature: Golden Path Tekton Pipeline
     When I check the "github-listener" EventListener's pod
     Then the pod is Running and ready
 
+  @webhook
+  Scenario: The GitHub EventListener rejects unsigned and badly signed payloads
+    When I send the "github-push-listener" a push with a bad signature and one with none
+    Then the signature check rejects both
+
   @end-to-end @slow
   Scenario: A fresh commit flows through build, scan, and promotion
     Given a fresh PipelineRun is triggered for the "python-fawkes-path-pipeline" pipeline
