@@ -30,7 +30,9 @@ private_cluster_enabled = true
 #   Dadsv6 family vCPUs         24
 #   Regional Spot vCPUs         12   (only if spot_node_pool_max_count > 0)
 # With only 10 regional vCPUs, use "Standard_D2ads_v6" for the system pool,
-# user_node_pool_max_count = 2 and spot_node_pool_max_count = 0.
+# user_node_pool_max_count = 2 and spot_node_pool_max_count = 0 (leaves no
+# spare vCPUs for an upgrade at full scale).
+# New clusters only: a subnet in use cannot change its prefix.
 system_node_pool_vm_size = "Standard_D4ads_v6"
 system_node_pool_count   = 1
 node_max_pods            = 50

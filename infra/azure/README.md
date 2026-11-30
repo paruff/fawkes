@@ -125,7 +125,11 @@ All pools use `Standard_D4ads_v6` and allow `node_max_pods` (50) pods per node.
 | Regional Spot vCPUs  | 12    |
 
 With 10 regional vCPUs, use `Standard_D2ads_v6` for the system pool,
-`user_node_pool_max_count = 2` and no Spot pool.
+`user_node_pool_max_count = 2` and no Spot pool. At full scale that leaves no
+spare vCPUs for an upgrade.
+
+**Apply these sizes to a new cluster only.** Azure will not change the prefix of
+a subnet that nodes are using.
 
 #### Running on the Spot pool
 
