@@ -47,7 +47,7 @@ each cluster, with `cosign` run from its image (the directory must be under
 
 ```bash
 d=$(mktemp -d "$HOME/cosign.XXXXXX")
-read -rs "P?New key password: "; echo   # zsh; in bash: read -rsp "New key password: " P
+P=$(openssl rand -hex 24)   # stored in the Secret; nobody needs to type it
 docker run --rm --user 0 -v "$d:/w" -w /w -e COSIGN_PASSWORD="$P" \
   ghcr.io/sigstore/cosign/cosign:v3.1.6 generate-key-pair
 kubectl -n fawkes create secret generic cosign-signing-key \
