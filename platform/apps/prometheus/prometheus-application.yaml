@@ -345,6 +345,18 @@ spec:
                     requests:
                       storage: 2Gi
 
+            # The slack_configs below read the chat webhook from this Secret.
+            # optional: Alertmanager still starts on a cluster that has none.
+            volumes:
+              - name: slack-webhook
+                secret:
+                  secretName: alertmanager-slack-webhook
+                  optional: true
+            volumeMounts:
+              - name: slack-webhook
+                mountPath: /etc/alertmanager/secrets
+                readOnly: true
+
           config:
             global:
               resolve_timeout: 5m

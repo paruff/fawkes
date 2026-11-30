@@ -98,6 +98,14 @@ kubectl create secret generic alertmanager-slack-webhook \
   --from-literal=slack-webhook-url=https://hooks.slack.com/services/YOUR/WEBHOOK/URL
 ```
 
+Alertmanager mounts the Secret and picks it up within a minute or two, with no
+restart. Mattermost and other Slack-compatible incoming webhooks work too.
+
+A pod in `CrashLoopBackOff` notifies the chat within about 16 minutes: the chart's
+`KubePodCrashLooping` rule waits 15 minutes, then Alertmanager waits 30 seconds
+(`group_wait`). `tests/bdd/features/crashloop-notification.feature` checks the
+wiring on a running cluster.
+
 ## Accessing the Services
 
 None of these has an Ingress: forward a port to your machine.
