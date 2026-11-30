@@ -1,0 +1,69 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# Values of the DORA recording rules (the rest of the rules: #2440). Run from the repo root:
+#   docker run --rm -v "$PWD:/w" -w /w/tests/prometheus --entrypoint promtool \
+#     prom/prometheus@sha256:a75c5a35bc21d7afe69551eefa3cb1e1fb1775fe759408007a66b54ec3de1f29 \
+#     test rules dora_rules_test.yml
+rule_files:
+  - ../../platform/apps/prometheus/rules/dora.yml
+evaluation_interval: 1h
+fuzzy_compare: true
+
+tests:
+  # One run ever: Tekton creates the histogram series already holding it.
+  - name: lead time after a single pipeline run
+    interval: 1h
+    input_series:
+      - series: 'tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success",pipeline="svc-pipeline",le="600"}'
+        values: '_ 0x5'
+      - series: 'tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success",pipeline="svc-pipeline",le="1800"}'
+        values: '_ 1x5'
+      - series: 'tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success",pipeline="svc-pipeline",le="+Inf"}'
+        values: '_ 1x5'
+    promql_expr_test:
+      - expr: dora:lead_time_hours:p50_30d
+        eval_time: 4h
+        exp_samples:
+          - labels: 'dora:lead_time_hours:p50_30d'
+            value: 0.3333333333333333
+      - expr: dora:lead_time_hours:p50_30d_by_app
+        eval_time: 4h
+        exp_samples:
+          - labels: 'dora:lead_time_hours:p50_30d_by_app{name="svc",pipeline="svc-pipeline"}'
+            value: 0.3333333333333333
+
+  # Ten slow runs before the window, three fast ones inside it: only the fast ones count.
+  - name: lead time ignores runs older than 30 days
+    interval: 1h
+    input_series:
+      - series: 'tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success",pipeline="svc-pipeline",le="600"}'
+        values: '0x839 3x130'
+      - series: 'tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success",pipeline="svc-pipeline",le="7200"}'
+        values: '10x839 13x130'
+      - series: 'tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success",pipeline="svc-pipeline",le="+Inf"}'
+        values: '10x839 13x130'
+    promql_expr_test:
+      # Rounded: increase() extrapolates each bucket a little differently.
+      - expr: round(dora:lead_time_hours:p50_30d, 0.01)
+        eval_time: 40d
+        exp_samples:
+          - labels: '{}'
+            value: 0.08

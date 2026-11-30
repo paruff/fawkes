@@ -42,12 +42,12 @@
 #   (/api/v2/alerts showed it "active") after a real devlake Degraded
 #   incident on this cluster.
 #
-# Lead Time uses raw cumulative bucket sums, not rate()/increase() - with
-# only a handful of real PipelineRuns so far, rate()/increase() over a 30d
-# window returned NaN (needs 2+ samples spaced apart to compute a slope,
-# confirmed live). Revisit once real PipelineRun volume is high enough for
-# rate() to behave, so this stops being effectively all-time instead of a
-# rolling window.
+# Lead Time counts the runs of the last 30 days. increase() alone misses a
+# series' first sample, and Tekton creates a histogram series already holding
+# its first run, so a series born inside the window adds its starting value
+# (min_over_time). Needs Prometheus retention above 31 days.
+# shortcut: a counter reset inside a new series can lose runs; use created
+# timestamps if Tekton exports them.
 #
 # FDRT/MTTR uses REAL Alertmanager-backed incident data now, not a proxy -
 # ALERTS_FOR_STATE for the ArgoCDAppDegraded alert defined below, which
@@ -98,7 +98,14 @@ groups:
   - record: dora:lead_time_hours:p50_30d
     expr: |
       histogram_quantile(0.5,
-        sum(increase(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[30d])) by (le)
+        sum by (le) (
+          increase(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[30d])
+          + (
+            (min_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[30d])
+              unless last_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[1d] offset 30d))
+            or 0 * min_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[30d])
+          )
+        )
       ) / 3600
 
   # Unit: ratio, 0 to 1.
@@ -157,7 +164,14 @@ groups:
     expr: |
       label_replace(
         histogram_quantile(0.5,
-          sum by (le, pipeline) (increase(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success", pipeline=~".+-pipeline"}[30d]))
+          sum by (le, pipeline) (
+          increase(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success", pipeline=~".+-pipeline"}[30d])
+          + (
+            (min_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success", pipeline=~".+-pipeline"}[30d])
+              unless last_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success", pipeline=~".+-pipeline"}[1d] offset 30d))
+            or 0 * min_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success", pipeline=~".+-pipeline"}[30d])
+          )
+        )
         ) / 3600,
         "name", "$1", "pipeline", "(.+)-pipeline"
       )

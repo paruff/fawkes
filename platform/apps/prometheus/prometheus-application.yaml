@@ -145,12 +145,8 @@ spec:
         # - argocd_app_sync_total{name,namespace,phase} - phase="Succeeded"|"Failed"
         # - tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status,pipeline}
         #
-        # Lead Time uses raw cumulative bucket sums, not rate()/increase() -
-        # with only a handful of real PipelineRuns so far, rate()/increase()
-        # over a 30d window returned NaN (needs 2+ samples spaced apart to
-        # compute a slope; confirmed live). Revisit once real PipelineRun
-        # volume is high enough for rate() to behave, so this stops being
-        # effectively all-time instead of a rolling window.
+        # Lead Time adds a new series' starting value to increase(), which
+        # otherwise misses a first run; see rules/dora.yml.
         #
         # FDRT/MTTR now uses REAL Alertmanager-backed incident data (not a
         # proxy) via the dora-alerts group below: ALERTS_FOR_STATE for the
@@ -190,7 +186,14 @@ spec:
               - record: "dora:lead_time_hours:p50_30d"
                 expr: |
                   histogram_quantile(0.5,
-                    sum(increase(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[30d])) by (le)
+                    sum by (le) (
+                      increase(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[30d])
+                      + (
+                        (min_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[30d])
+                          unless last_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[1d] offset 30d))
+                        or 0 * min_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[30d])
+                      )
+                    )
                   ) / 3600
               - record: "dora:change_failure_rate:ratio30d"
                 expr: |
@@ -226,7 +229,14 @@ spec:
                 expr: |
                   label_replace(
                     histogram_quantile(0.5,
-                      sum by (le, pipeline) (increase(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success", pipeline=~".+-pipeline"}[30d]))
+                      sum by (le, pipeline) (
+                        increase(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success", pipeline=~".+-pipeline"}[30d])
+                        + (
+                          (min_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success", pipeline=~".+-pipeline"}[30d])
+                            unless last_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success", pipeline=~".+-pipeline"}[1d] offset 30d))
+                          or 0 * min_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success", pipeline=~".+-pipeline"}[30d])
+                        )
+                      )
                     ) / 3600,
                     "name", "$1", "pipeline", "(.+)-pipeline"
                   )
@@ -244,8 +254,9 @@ spec:
         prometheus:
           enabled: true
           prometheusSpec:
-            retention: 15d
-            retentionSize: "10GB"
+            # The DORA rules read 30 days plus the day before them.
+            retention: 35d
+            retentionSize: "16GB"
             replicas: 1
 
             resources:

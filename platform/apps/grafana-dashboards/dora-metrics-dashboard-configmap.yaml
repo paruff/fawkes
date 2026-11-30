@@ -316,31 +316,34 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "Average age of outages open now (hours). Not recovery time: past incidents are not recorded.\n\n**DORA 2026 Performance Bands:**\n- Elite: < 1 hour\n- High: < 4 hours\n- Medium: < 1 day (24h)\n- Low: > 1 week (168h)",
+          "description": "Average age of outages open now (hours). Not recovery time: past incidents are not recorded, so no DORA performance band applies.",
           "fieldConfig": {
             "defaults": {
               "color": {
                 "mode": "thresholds"
               },
-              "mappings": [],
+              "mappings": [
+                {
+                  "options": {
+                    "0": {
+                      "color": "blue",
+                      "index": 0,
+                      "text": "No open outage"
+                    }
+                  },
+                  "type": "value"
+                }
+              ],
               "thresholds": {
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "green",
+                    "color": "blue",
                     "value": null
                   },
                   {
-                    "color": "yellow",
-                    "value": 1
-                  },
-                  {
-                    "color": "orange",
-                    "value": 4
-                  },
-                  {
                     "color": "red",
-                    "value": 168
+                    "value": 0.000001
                   }
                 ]
               },
@@ -881,28 +884,27 @@ data:
                   "mode": "none"
                 },
                 "thresholdsStyle": {
-                  "mode": "line"
+                  "mode": "off"
                 }
               },
-              "mappings": [],
+              "mappings": [
+                {
+                  "options": {
+                    "0": {
+                      "color": "blue",
+                      "index": 0,
+                      "text": "No open outage"
+                    }
+                  },
+                  "type": "value"
+                }
+              ],
               "thresholds": {
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "green",
+                    "color": "blue",
                     "value": null
-                  },
-                  {
-                    "color": "yellow",
-                    "value": 1
-                  },
-                  {
-                    "color": "orange",
-                    "value": 4
-                  },
-                  {
-                    "color": "red",
-                    "value": 168
                   }
                 ]
               },
@@ -1282,31 +1284,34 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "Band for the age of open outages (not recovery time): Elite (< 1h), High (< 4h), Medium (< 24h), Low (>= 168h)",
+          "description": "Age of outages open now (not recovery time). No DORA performance band applies.",
           "fieldConfig": {
             "defaults": {
               "color": {
                 "mode": "thresholds"
               },
-              "mappings": [],
+              "mappings": [
+                {
+                  "options": {
+                    "0": {
+                      "color": "blue",
+                      "index": 0,
+                      "text": "No open outage"
+                    }
+                  },
+                  "type": "value"
+                }
+              ],
               "thresholds": {
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "green",
+                    "color": "blue",
                     "value": null
                   },
                   {
-                    "color": "yellow",
-                    "value": 1
-                  },
-                  {
-                    "color": "orange",
-                    "value": 4
-                  },
-                  {
                     "color": "red",
-                    "value": 168
+                    "value": 0.000001
                   }
                 ]
               },
@@ -1348,7 +1353,7 @@ data:
               "refId": "A"
             }
           ],
-          "title": "Current Outage Age Band (hours)",
+          "title": "Open Outage Now (hours)",
           "type": "stat"
         },
         {

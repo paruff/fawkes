@@ -114,7 +114,7 @@ def dashboard_expressions(root: Path) -> Iterator[tuple[str, str, str, str]]:
 def series_in_expr(expr: str) -> set[str]:
     # shortcut: regex tokenizer, not a parser; fine for these dashboards, upgrade if PromQL gets fancier.
     expr = re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', " ", expr)
-    expr = re.sub(r"\{[^}]*\}|\[[^\]]*\]|\$\{[^}]*\}|\$\w+", " ", expr)
+    expr = re.sub(r"\{[^}]*\}|\[[^\]]*\]|\$\{[^}]*\}|\$\w+|\boffset\s+\d+\w+", " ", expr)
     expr = re.sub(r"\b(?:by|without|on|ignoring|group_left|group_right)\s*\([^)]*\)", " ", expr)
     names = re.findall(r"[a-zA-Z_:][a-zA-Z0-9_:]*(?!\s*\()(?![a-zA-Z0-9_:])", expr)
     return {n for n in names if n not in PROMQL_WORDS}
@@ -327,3 +327,27 @@ def test_outage_age_is_not_published_as_recovery_time() -> None:
         records = {r["record"] for r in _rules(ROOT, ref) if "record" in r}
         assert not [name for name in records if name.startswith("dora:fdrt_hours")]
         assert {"dora:outage_age_hours:current", "dora:outage_age_hours:current_by_app"} <= records
+
+
+def test_prometheus_keeps_more_data_than_the_longest_rule_window() -> None:
+    # The lead time rules also read the day before their 30-day window.
+    app = yaml.safe_load((ROOT / PROM_APP).read_text())
+    values = yaml.safe_load(app["spec"]["source"]["helm"]["values"])
+    retention = _find_key(values, "retention")
+    assert retention.endswith("d") and int(retention[:-1]) > 31, retention
+
+
+def test_no_open_outage_is_not_shown_as_a_performance_band() -> None:
+    panels = [
+        p
+        for _, dash in _dashboards(ROOT)
+        for p in _panels(dash["panels"])
+        if any(t.get("expr") == "dora:outage_age_hours:current" for t in p.get("targets", []))
+    ]
+    assert panels
+    for panel in panels:
+        title = panel["title"]
+        assert "Band" not in title and "Elite" not in panel["description"], title
+        defaults = panel["fieldConfig"]["defaults"]
+        assert "green" not in [s["color"] for s in defaults["thresholds"]["steps"]], title
+        assert defaults["mappings"][0]["options"]["0"]["text"] == "No open outage", title
