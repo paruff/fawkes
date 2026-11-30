@@ -5540,7 +5540,9 @@ gitleaks, Trivy, shell <code>helm install</code> without <code>--version</code>,
 moving branch, Terraform provider and registry module versions (<code>.tf</code> and lock
 files), and Kubernetes versions in Terraform, <code>.tfvars.example</code>, their
 README examples and k3s images in shell scripts (one minor everywhere, one AKS patch).</p>
-<p>It does <strong>not</strong> cover: the kind node image in CI, vendored Tekton files, other download URLs, language libraries, or
+<p><code>test_tekton_app_syncs.py</code> checks that the vendored Tekton files, their images, README and inventory
+rows name one version.</p>
+<p>It does <strong>not</strong> cover: the kind node image in CI, other download URLs, language libraries, or
 <code>platform/apps-deferred/</code>. It does not know what upstream has released; that is
 the automation's job. It compares the set of versions, so a new file that copies
 an already-excepted old version passes.</p>

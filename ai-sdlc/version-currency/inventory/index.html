@@ -5660,18 +5660,18 @@ status. Dates are publication dates. "n/r" means not read. State is <strong>curr
 <tr>
 <td>Tekton Pipelines</td>
 <td><code>platform/apps/tekton/upstream/</code></td>
-<td>v1.15.1 (2026-08-27)</td>
 <td>v1.18.0 (2026-10-29)</td>
+<td>v1.19.0 (2026-11-30), inside the 7-day wait</td>
 <td>n/r</td>
-<td>behind #2389</td>
+<td>current under ADR-040 (#2389). Upgraded in place from v1.15.1 on k3s v1.37.2 (2026-11-30, <code>kubectl apply --server-side</code>, not Argo CD; sonar, image scan, signing, promotion and the preview and DAST tasks not tested). <code>set-security-context</code> is now <code>true</code> (upstream default since v1.16). Not yet verified on AKS</td>
 </tr>
 <tr>
 <td>Tekton Triggers</td>
 <td><code>platform/apps/tekton/upstream/</code></td>
-<td>v0.37.0 (2026-08-05)</td>
+<td>v0.38.0 (2026-11-09)</td>
 <td>v0.38.0 (2026-11-09)</td>
 <td>n/r</td>
-<td>behind #2389</td>
+<td>current (#2389). Upgraded in place from v0.37.0 on k3s v1.37.2 (2026-11-30): a signed push started the pipeline, a bad signature did not. Not yet verified on AKS</td>
 </tr>
 <tr>
 <td>PostgreSQL</td>
