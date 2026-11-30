@@ -58,7 +58,7 @@ jobs:
             echo "terraform=false" >> "$GITHUB_OUTPUT"
           fi
 
-          if git diff --name-only "$BASE" HEAD -- 'infra/kubernetes/**' 'platform/**' 'charts/**' | grep -q .; then
+          if git diff --name-only "$BASE" HEAD -- 'infra/kubernetes/**' 'platform/**' 'charts/**' 'tests/prometheus/**' | grep -q .; then
             echo "platform=true" >> "$GITHUB_OUTPUT"
           else
             echo "platform=false" >> "$GITHUB_OUTPUT"
@@ -393,6 +393,7 @@ jobs:
           pre-commit run helm-lint --from-ref "$BASE" --to-ref HEAD
           pre-commit run check-k8s-secrets --from-ref "$BASE" --to-ref HEAD
           pre-commit run mkdocs-validate --from-ref "$BASE" --to-ref HEAD
+          pre-commit run promtool-test-rules --from-ref "$BASE" --to-ref HEAD
 
       # The hook step above already failed the job; this says which stage.
       - name: Check status
