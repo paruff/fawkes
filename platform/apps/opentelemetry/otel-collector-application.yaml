@@ -48,19 +48,12 @@ spec:
   source:
     repoURL: https://open-telemetry.github.io/opentelemetry-helm-charts
     chart: opentelemetry-collector
-    targetRevision: "0.172.1" # #1738: was 0.108.0
+    targetRevision: "0.182.0"
     helm:
       values: |
-        # The chart's rewriteDeprecatedComponentNames defaults to true and
-        # silently rewrites the modern component names used in config:
-        # below (filelog, k8sattributes, otlp, otlphttp) into deprecated
-        # underscored aliases (file_log, k8s_attributes, otlp_grpc,
-        # otlp_http) intended for older collector images. Our pinned image
-        # (otel/opentelemetry-collector-contrib:0.114.0) only recognizes
-        # the modern names - confirmed live via a real collector startup
-        # failure ("unknown type: file_log", "unknown type: otlp_http",
-        # etc., with the valid-values list explicitly NOT containing the
-        # deprecated aliases). Every agent pod crash-looped on this.
+        # Keep the component names as written in config: below. Left on, the chart
+        # rewrites them to underscored names, which once crash-looped every agent on
+        # an older collector. Renaming them in config: is a separate change (#2384).
         rewriteDeprecatedComponentNames: false
 
         # ============================================================
@@ -83,7 +76,6 @@ spec:
         # ============================================================
         image:
           repository: otel/opentelemetry-collector-contrib
-          tag: "0.114.0"
 
         # ============================================================
         # Resource Configuration

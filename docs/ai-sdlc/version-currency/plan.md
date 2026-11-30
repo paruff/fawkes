@@ -76,3 +76,7 @@ For the Terraform providers and modules (#2387): the version guard passes and
 `infra/azure` and `infra/terraform/argocd` on dev AKS with `main`. For the Helm
 provider 3 upgrade, apply with the old providers and then the new ones on a
 throwaway cluster; the next plan must show no changes. AWS and GCP have no account.
+
+For the OpenTelemetry Collector (#2384): `tests/unit/test_otel_collector_image.py`,
+and the rendered config passes `validate` on the new image. After merge, on AKS:
+agent pods run the chart's image, and metrics, logs and traces still arrive.
