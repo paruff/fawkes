@@ -411,7 +411,7 @@ def step_then_ingestion_secrets():
 
 @given(parsers.parse("PostgreSQL databases exist ({dbs})"))
 @given("Kubernetes resources exist in platform namespaces")
-@given("GitHub repositories and Jenkins jobs exist")
+@given("GitHub repositories exist")
 def step_given_ingestion_sources():
     """Record ingestion sources."""
 
@@ -477,11 +477,6 @@ def step_when_git_ci_job():
 @then("GitHub repositories must be ingested with branches and commits")
 def step_then_github_ingested():
     """Verify GitHub ingestion."""
-
-
-@then("Jenkins jobs must be ingested with build history")
-def step_then_jenkins_ingested():
-    """Verify Jenkins ingestion."""
 
 
 @then("pipeline lineage must link jobs to repositories")

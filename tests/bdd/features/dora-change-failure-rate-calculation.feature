@@ -2,15 +2,7 @@
 #
 # #1947: Change Failure Rate calculation verified against known fixture
 # deployment+incident data, deterministic and independent of any live
-# cluster or DevLake instance.
-#
-# A CFR scenario already exists in devlake-dora-metrics.feature, but that
-# feature's Background ("Given I have kubectl configured for the cluster")
-# skips ALL of its scenarios - including that deterministic one - whenever
-# no live cluster is reachable, which defeats the point of a fixture-based
-# test. This file is deliberately separate and Background-free so it
-# always runs, matching #1947's explicit "don't test this against a live
-# DevLake instance" instruction.
+# cluster.
 
 @dora @cfr @dora-metric
 Feature: DORA Change Failure Rate calculation from fixture data

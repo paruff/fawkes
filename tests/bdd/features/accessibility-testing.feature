@@ -108,17 +108,6 @@ Feature: Automated Accessibility Testing
     And I should find examples of common violations and fixes
     And I should find links to accessibility resources
 
-  @accessibility @ci @important
-  Scenario: Jenkins pipeline includes accessibility testing stage
-    Given a service uses the Golden Path pipeline
-    When the Jenkins pipeline executes
-    Then there should be an accessibility testing stage
-    And the stage should run after unit tests
-    And the stage should run before deployment
-    And axe-core tests should execute in the stage
-    And Lighthouse CI should execute in the stage
-    And results should be published to Jenkins
-
   @accessibility @metrics @normal
   Scenario: Accessibility metrics are tracked over time
     Given accessibility tests run regularly

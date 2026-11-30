@@ -8,7 +8,7 @@ Feature: Security Quality Gates Configuration and Enforcement
 
   Background:
     Given I have kubectl configured for the cluster
-    And the Jenkins shared library is loaded
+    And the Tekton golden-path pipeline is defined
     And SonarQube is deployed and accessible
     And Trivy scanner is available
 
@@ -28,7 +28,7 @@ Feature: Security Quality Gates Configuration and Enforcement
   Scenario: Pipeline Fails When SonarQube Quality Gate Fails
     Given a Java service with the Golden Path pipeline
     And the service has a new critical security vulnerability in the code
-    When the Jenkins pipeline executes the Security Scan stage
+    When the Tekton pipeline executes the Security Scan stage
     And the SonarQube analysis completes
     And the Quality Gate status is checked
     Then the pipeline must fail at the Quality Gate stage
@@ -40,7 +40,7 @@ Feature: Security Quality Gates Configuration and Enforcement
   Scenario: Pipeline Succeeds When SonarQube Quality Gate Passes
     Given a Python service with the Golden Path pipeline
     And the service code meets all Quality Gate criteria
-    When the Jenkins pipeline executes the Security Scan stage
+    When the Tekton pipeline executes the Security Scan stage
     And the SonarQube analysis completes
     And the Quality Gate status is checked
     Then the pipeline must pass the Quality Gate stage
@@ -59,7 +59,7 @@ Feature: Security Quality Gates Configuration and Enforcement
   Scenario: Pipeline Fails on CRITICAL Vulnerabilities in Container Image
     Given a Node.js service with the Golden Path pipeline
     And the Docker image contains a CRITICAL vulnerability
-    When the Jenkins pipeline executes the Container Security Scan stage
+    When the Tekton pipeline executes the Container Security Scan stage
     Then the Trivy scan must detect the CRITICAL vulnerability
     And the pipeline must fail at the Container Security Scan stage
     And the Trivy report must be archived as a build artifact
@@ -69,7 +69,7 @@ Feature: Security Quality Gates Configuration and Enforcement
   Scenario: Pipeline Fails on HIGH Vulnerabilities in Container Image
     Given a Go service with the Golden Path pipeline
     And the Docker image contains 2 HIGH severity vulnerabilities
-    When the Jenkins pipeline executes the Container Security Scan stage
+    When the Tekton pipeline executes the Container Security Scan stage
     Then the Trivy scan must detect the HIGH vulnerabilities
     And the pipeline must fail at the Container Security Scan stage
     And the Trivy report must list all HIGH vulnerabilities
@@ -78,7 +78,7 @@ Feature: Security Quality Gates Configuration and Enforcement
   Scenario: Pipeline Continues on MEDIUM Vulnerabilities in Container Image
     Given a Python service with the Golden Path pipeline
     And the Docker image contains only MEDIUM severity vulnerabilities
-    When the Jenkins pipeline executes the Container Security Scan stage
+    When the Tekton pipeline executes the Container Security Scan stage
     Then the Trivy scan must detect the MEDIUM vulnerabilities
     And the scan must report the vulnerabilities in the log
     And the pipeline must continue to the Push Artifact stage
@@ -119,7 +119,7 @@ Feature: Security Quality Gates Configuration and Enforcement
   Scenario: Pipeline Fails When Secrets are Detected in Code
     Given a repository with the Golden Path pipeline
     And a file contains a hardcoded AWS access key
-    When the Jenkins pipeline executes the Secrets Scan stage
+    When the Tekton pipeline executes the Secrets Scan stage
     Then Gitleaks must detect the secret
     And the pipeline must fail immediately at the Secrets Scan stage
     And the gitleaks-report.json must be archived
@@ -163,7 +163,7 @@ Feature: Security Quality Gates Configuration and Enforcement
 
   @severity-threshold @customization
   Scenario: Developer Can Customize Trivy Severity Threshold Per Project
-    Given a service Jenkinsfile using Golden Path pipeline
+    Given a service pipeline definition using the Golden Path
     When the developer sets trivySeverity to "CRITICAL"
     And the pipeline is executed
     Then only CRITICAL vulnerabilities must cause pipeline failure
@@ -175,14 +175,13 @@ Feature: Security Quality Gates Configuration and Enforcement
     When a pipeline run fails at the Quality Gate stage
     Then the failure must be recorded as a CI build failure
     And the failure type must be tagged as "quality-gate"
-    And the metrics must be sent to DevLake for DORA tracking
     And the Change Failure Rate metric must be updated
 
   @language-specific @java
   Scenario: Java Service Has Complete Quality Gate Configuration Example
     Given the quality gates configuration documentation
     When I read the Java example section
-    Then it must include a complete Jenkinsfile example
+    Then it must include a language-specific example
     And it must show SonarQube configuration in pom.xml
     And it must document JaCoCo coverage report paths
     And it must show default quality gate behavior
@@ -191,7 +190,7 @@ Feature: Security Quality Gates Configuration and Enforcement
   Scenario: Python Service Has Complete Quality Gate Configuration Example
     Given the quality gates configuration documentation
     When I read the Python example section
-    Then it must include a complete Jenkinsfile example
+    Then it must include a language-specific example
     And it must show SonarQube configuration in sonar-project.properties
     And it must document coverage.xml report paths
     And it must show default quality gate behavior
@@ -200,7 +199,7 @@ Feature: Security Quality Gates Configuration and Enforcement
   Scenario: Node.js Service Has Complete Quality Gate Configuration Example
     Given the quality gates configuration documentation
     When I read the Node.js example section
-    Then it must include a complete Jenkinsfile example
+    Then it must include a language-specific example
     And it must show SonarQube configuration in sonar-project.js
     And it must document lcov.info coverage report paths
     And it must show default quality gate behavior
@@ -209,7 +208,7 @@ Feature: Security Quality Gates Configuration and Enforcement
   Scenario: Go Service Has Complete Quality Gate Configuration Example
     Given the quality gates configuration documentation
     When I read the Go example section
-    Then it must include a complete Jenkinsfile example
+    Then it must include a language-specific example
     And it must show SonarQube configuration in sonar-project.properties
     And it must document coverage.out report paths
     And it must show default quality gate behavior

@@ -371,10 +371,6 @@ kubectl get applications -n argocd -o json | \
 
 2. **BDD Tests** (`tests/bdd/features/golden-path-tekton.feature`)
    - Golden Path CI/CD pipeline tests against the current Tekton-based pipeline
-   - The Jenkins-based predecessors (`jenkins-kubernetes-deployment.feature`,
-     `jcasc-configuration.feature`, `golden-path.feature`, `pipeline-creation.feature`)
-     are archived under `tests/bdd/features/archive/jenkins/` - Jenkins was
-     removed from this platform in favor of Tekton
 
 ### Test Reports
 
@@ -433,21 +429,6 @@ jenkins-cli build golden-path-java -s -v
    - Validates Redis cache
    - Checks persistent storage (PVCs)
    - Verifies admin credentials secret
-
-2. **BDD Tests** (`tests/bdd/features/harbor-deployment.feature`)
-   - Database provisioning
-   - Namespace and pod health
-   - UI accessibility via ingress
-   - Authentication
-   - Trivy scanner functionality
-   - Default projects
-   - Image push and pull
-   - Automatic vulnerability scanning
-   - Robot account creation
-   - Metrics exposure
-   - Redis cache
-   - Persistent storage
-   - REST API functionality
 
 ### Test Reports
 

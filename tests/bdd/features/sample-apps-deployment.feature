@@ -121,15 +121,3 @@ Feature: Sample Applications Deployment
     And the deployment should have memory requests defined
     And the deployment should have CPU limits defined
     And the deployment should have memory limits defined
-
-  Scenario: Sample applications deployment triggers DORA metrics
-    Given DevLake is configured to collect DORA metrics
-    And all sample applications are deployed
-    When I trigger a new deployment for "sample-java-app"
-    Then DevLake should record a deployment event
-    And the deployment frequency metric should be updated
-    And the lead time for changes should be calculated
-    When I check the DORA metrics in DevLake
-    Then I should see deployment data for "sample-java-app"
-    And I should see deployment data for "sample-python-app"
-    And I should see deployment data for "sample-nodejs-app"

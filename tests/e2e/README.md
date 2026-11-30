@@ -347,7 +347,6 @@ kubectl top pods -n fawkes
 ## Related Documentation
 
 - **Main E2E Guide**: `../../docs/testing/e2e-integration-testing.md`
-- **BDD Features**: `../bdd/features/e2e-platform-integration.feature`
 - **Architecture**: `../../docs/architecture.md`
 - **Golden Path**: `../../docs/golden-path-usage.md`
 
@@ -356,10 +355,8 @@ kubectl top pods -n fawkes
 To add new E2E tests:
 
 1. Add test phase to `run-e2e-integration-test.sh`
-2. Create BDD scenario in `../bdd/features/e2e-platform-integration.feature`
-3. Add step definitions in `../bdd/step_definitions/test_e2e_integration.py`
-4. Update documentation
-5. Test locally before submitting PR
+2. Update documentation
+3. Test locally before submitting PR
 
 ## Support
 
