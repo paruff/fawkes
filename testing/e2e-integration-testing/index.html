@@ -5498,17 +5498,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#running-bdd-feature-tests" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Running BDD Feature Tests
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -6258,24 +6247,6 @@
 <p>Preserve test resources for debugging:</p>
 <div class="highlight"><pre><span></span><code>./tests/e2e/run-e2e-integration-test.sh<span class="w"> </span>--skip-cleanup
 </code></pre></div>
-<h3 id="running-bdd-feature-tests">Running BDD Feature Tests</h3>
-<p>Run the complete BDD test suite:</p>
-<div class="highlight"><pre><span></span><code>behave<span class="w"> </span>tests/bdd/features/e2e-platform-integration.feature
-</code></pre></div>
-<p>Run specific scenarios:</p>
-<div class="highlight"><pre><span></span><code>behave<span class="w"> </span>tests/bdd/features/e2e-platform-integration.feature<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--name<span class="w"> </span><span class="s2">"Complete workflow - Scaffold new Python service"</span>
-</code></pre></div>
-<p>Run with tags:</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># Run all E2E tests</span>
-behave<span class="w"> </span>tests/bdd/features<span class="w"> </span>--tags<span class="o">=</span>@e2e
-
-<span class="c1"># Run only scaffold tests</span>
-behave<span class="w"> </span>tests/bdd/features<span class="w"> </span>--tags<span class="o">=</span>@scaffold
-
-<span class="c1"># Run security tests</span>
-behave<span class="w"> </span>tests/bdd/features<span class="w"> </span>--tags<span class="o">=</span>@security
-</code></pre></div>
 <h2 id="test-scenarios">Test Scenarios</h2>
 <h3 id="complete-workflow-tests">Complete Workflow Tests</h3>
 <h4 id="scaffold-to-deploy">Scaffold to Deploy</h4>
@@ -6604,8 +6575,6 @@ kubectl<span class="w"> </span>top<span class="w"> </span>nodes
 <ol>
 <li>Add health check to <code>check_component_health()</code></li>
 <li>Add integration validation to <code>test_integration_points()</code></li>
-<li>Add BDD scenarios to <code>e2e-platform-integration.feature</code></li>
-<li>Add step definitions to <code>test_e2e_integration.py</code></li>
 <li>Update documentation</li>
 </ol>
 <h3 id="test-data-management">Test Data Management</h3>
