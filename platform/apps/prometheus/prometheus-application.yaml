@@ -190,7 +190,7 @@ spec:
                       increase(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[30d])
                       + (
                         (min_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[30d])
-                          unless last_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[1d] offset 30d))
+                          unless last_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[5d] offset 30d))
                         or 0 * min_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[30d])
                       )
                     )
@@ -233,7 +233,7 @@ spec:
                         increase(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success", pipeline=~".+-pipeline"}[30d])
                         + (
                           (min_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success", pipeline=~".+-pipeline"}[30d])
-                            unless last_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success", pipeline=~".+-pipeline"}[1d] offset 30d))
+                            unless last_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success", pipeline=~".+-pipeline"}[5d] offset 30d))
                           or 0 * min_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success", pipeline=~".+-pipeline"}[30d])
                         )
                       )

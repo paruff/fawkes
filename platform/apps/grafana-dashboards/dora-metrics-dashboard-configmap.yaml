@@ -44,7 +44,7 @@ data:
           }
         ]
       },
-      "description": "Fawkes DORA metrics \u2014 Deployment Frequency, Lead Time for Changes, Change Failure Rate, Current Outage Age (recovery time is not measured), and Rework Rate with performance band thresholds (Elite/High/Medium/Low). Data from Prometheus recording rules.",
+      "description": "Fawkes DORA metrics \u2014 Deployment Frequency, Lead Time for Changes, Change Failure Rate, Current Outage Age, and Rework Rate. Performance band thresholds (Elite/High/Medium/Low) do not apply to outage age: recovery time is not measured. Data from Prometheus recording rules.",
       "editable": true,
       "fiscalYearStartMonth": 0,
       "graphTooltip": 1,

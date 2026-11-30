@@ -67,3 +67,20 @@ tests:
         exp_samples:
           - labels: '{}'
             value: 0.08
+
+  # Same old runs, but no samples for two days where the window starts: still old.
+  - name: lead time survives a scrape gap at the window start
+    interval: 1h
+    input_series:
+      - series: 'tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success",pipeline="svc-pipeline",le="600"}'
+        values: '0x199 _x48 0x600 1x100'
+      - series: 'tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success",pipeline="svc-pipeline",le="7200"}'
+        values: '10x199 _x48 10x600 11x100'
+      - series: 'tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success",pipeline="svc-pipeline",le="+Inf"}'
+        values: '10x199 _x48 10x600 11x100'
+    promql_expr_test:
+      - expr: round(dora:lead_time_hours:p50_30d, 0.01)
+        eval_time: 40d
+        exp_samples:
+          - labels: '{}'
+            value: 0.08
