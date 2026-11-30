@@ -5375,6 +5375,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#follow-up-to-2461-pr-2485" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Follow-up to #2461 (PR #2485)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -5406,6 +5417,14 @@ are tracked in #2440.</p>
 <li><code>pytest tests/unit/test_dora_rules_and_dashboards.py</code>.</li>
 <li><code>promtool test rules</code> (Docker): old slow builds do not affect the 30-day value.</li>
 </ul>
+<h2 id="follow-up-to-2461-pr-2485">Follow-up to #2461 (PR #2485)</h2>
+<ul>
+<li>Lead time adds the starting value of a series born inside the window.</li>
+<li>Retention is 35 days; outage age has no DORA performance bands.</li>
+<li>The <code>promtool-test-rules</code> hook runs the rule tests in CI's Platform layer.</li>
+</ul>
+<p>Verification: <code>pre-commit run promtool-test-rules --all-files</code> covers a single
+run, runs older than 30 days and a scrape gap at the window start.</p>
 
 
 
