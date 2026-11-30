@@ -5395,6 +5395,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Existing issues">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#outside-roadmap-suggestions-2026-11-28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Outside roadmap suggestions (2026-11-28)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#where-each-check-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where each check runs
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -5682,6 +5710,123 @@ happens; #2004 was approved as decision C12.</p>
 </tr>
 </tbody>
 </table>
+<p>Issues filed since <code>0904e2a9</code>, reviewed at <code>c0973c48</code> on 2026-11-28:</p>
+<table>
+<thead>
+<tr>
+<th>Verdict</th>
+<th>Issues</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Beta, G4</strong></td>
+<td>#2411 and #2412 (ignite builds a cluster that converges with no hand step); #2438 (runbook for a cluster that does not converge)</td>
+</tr>
+<tr>
+<td><strong>Beta, G2</strong></td>
+<td>#2439 (the nightly golden-path verification is green with no cluster; move it to the LAN cluster); #2440 (<code>promtool</code> tests for the DORA rules and alerts)</td>
+</tr>
+<tr>
+<td><strong>Beta, G6</strong></td>
+<td>#2437 (Argo CD and space-metrics off the public ingress, TLS on the webhook, no committed passwords; #2417 left these)</td>
+</tr>
+<tr>
+<td><strong>Goal 2 (scale)</strong></td>
+<td>#2413 (EKS)</td>
+</tr>
+<tr>
+<td><strong>Deferred</strong> (<code>VISION.md</code> non-goal)</td>
+<td>#2414 (GCP)</td>
+</tr>
+<tr>
+<td><strong>Own plan, not gating Beta</strong></td>
+<td><a href="../../version-currency/plan/">version-currency</a> (#2366, #2375 to #2394, #2398); #2397 (CI); #2368; #2415; #2370</td>
+</tr>
+</tbody>
+</table>
+<h3 id="outside-roadmap-suggestions-2026-11-28">Outside roadmap suggestions (2026-11-28)</h3>
+<p>A roadmap that someone outside the project suggested was checked against this
+plan. Only #2437 and #2438 were new. The rest are already covered or are
+declined:</p>
+<table>
+<thead>
+<tr>
+<th>Suggestion</th>
+<th>Where it is, or why not</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One golden path, commit to production</td>
+<td>G3 (#2352) and G7 (#2355)</td>
+</tr>
+<tr>
+<td>Getting Started tutorial</td>
+<td>The install runbook in G4 (#2353), with <a href="../../../tutorials/1-deploy-first-service/"><code>docs/tutorials/1-deploy-first-service.md</code></a></td>
+</tr>
+<tr>
+<td>Contributing guide, <code>good first issue</code></td>
+<td><code>CONTRIBUTING.md</code> exists. Goals label <code>good first issue</code> sub-issues as they split them (Harnesses and models, below)</td>
+</tr>
+<tr>
+<td>Case study with DORA deltas</td>
+<td>G7: the adopter's own account on #2355, with G2's DORA panels</td>
+</tr>
+<tr>
+<td>SLOs, incident runbooks, automated rollback</td>
+<td>Goal 2 (#2356, #2124, #1943); canary rollback is #2322 in G3</td>
+</tr>
+<tr>
+<td>Defer AWS and GCP</td>
+<td>#2413 is Goal 2. #2414 is deferred. Neither is closed without the owner's approval</td>
+</tr>
+<tr>
+<td>Quarantine <code>.agents/skills/</code></td>
+<td>Declined: these files are agent tooling, not part of the product</td>
+</tr>
+<tr>
+<td>Recruit co-maintainers</td>
+<td>Not agent work. The owner decides after G7</td>
+</tr>
+</tbody>
+</table>
+<h3 id="where-each-check-runs">Where each check runs</h3>
+<p>Each environment proves only what a cheaper one cannot. The same plane scripts
+(<code>docs/golden-path-verification-planes.md</code>) run in each, so a result means the
+same thing everywhere. #2368 sets the rule: local before commit, cloud before
+merge.</p>
+<table>
+<thead>
+<tr>
+<th>Environment</th>
+<th>Proves</th>
+<th>Issues</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Local Docker</td>
+<td>Unit and bats tests, rendered manifests, policy tests, and the values of the alert and DORA rules (synthetic series)</td>
+<td>#2440</td>
+</tr>
+<tr>
+<td>LAN k3s (arm64 and x86)</td>
+<td>Argo CD convergence from Git, Tekton, canary and rollback, and the scheduled plane scripts, which give a golden-path success rate</td>
+<td>#2351, #2368, #2439</td>
+</tr>
+<tr>
+<td>Azure test (rebuilt)</td>
+<td><code>ignite</code> from empty, load balancers, TLS, no public UIs, registry access, SSO, cost, and the adopter's run</td>
+<td>#2411, #2412, #2437, #2355</td>
+</tr>
+</tbody>
+</table>
+<p>From the second outside roadmap: the golden-path success rate is recorded as
+data, with no target yet. Targets, chaos drills and SLOs are Goal 2
+(#2124, #1942, #1943), and drills run on the LAN cluster. Time to first success is an
+exit criterion of #2355. Gremlin and a breakdown by workflow are declined:
+Chaos Mesh is already in <code>platform/apps/</code>, and those workflows don't exist.</p>
 <h2 id="harnesses-and-models">Harnesses and models</h2>
 <p>As in the spec's table. In practice:</p>
 <ul>
