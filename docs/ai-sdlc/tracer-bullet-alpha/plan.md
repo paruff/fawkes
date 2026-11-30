@@ -54,6 +54,11 @@ test files, then on AKS a signed non-main push logs no interceptor error.
 paruff/fawkes#1858, unused volume claim: the same unit test, then on AKS the
 `tekton` Application finishes its sync.
 
+paruff/fawkes#1808, crash-loop chat notification:
+`tests/unit/test_alertmanager_chat_webhook.py`, then on AKS
+`crashloop-notification.feature` with the webhook Secret created, and a real chat
+message from a crash-looping test pod.
+
 ### Make commands
 
 Per [the suite's rule for `make` commands](https://github.com/paruff/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/spec.md#make-verification-commands). `make validate` runs the hooks and needs no cluster; `make validate-cluster` checks manifests in a running one. `make lint` is an alias of `make validate`.
