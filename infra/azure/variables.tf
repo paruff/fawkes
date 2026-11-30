@@ -81,7 +81,7 @@ variable "vnet_address_space" {
 variable "aks_subnet_address_prefix" {
   description = "Address prefix for the AKS subnet"
   type        = string
-  default     = "10.0.1.0/24"
+  default     = "10.0.4.0/22"
 }
 
 variable "service_cidr" {
@@ -106,7 +106,7 @@ variable "network_policy" {
 variable "system_node_pool_vm_size" {
   description = "VM size for the system node pool (choose an allowed, economical SKU)"
   type        = string
-  default     = "Standard_B2s"
+  default     = "Standard_D4ads_v6"
 }
 
 variable "system_node_pool_count" {
@@ -119,7 +119,7 @@ variable "system_node_pool_count" {
 variable "user_node_pool_vm_size" {
   description = "VM size for the user node pool (choose an allowed, economical SKU)"
   type        = string
-  default     = "Standard_D2s_v3"
+  default     = "Standard_D4ads_v6"
 }
 
 variable "user_node_pool_min_count" {
@@ -131,7 +131,7 @@ variable "user_node_pool_min_count" {
 variable "user_node_pool_max_count" {
   description = "Maximum node count for user node pool (auto-scaling)"
   type        = number
-  default     = 5
+  default     = 3
 }
 
 variable "user_node_pool_enable_autoscaling" {
@@ -149,7 +149,7 @@ variable "user_node_pool_node_count" {
 variable "user_node_pool_priority" {
   description = "VM priority for user node pool: Regular or Spot"
   type        = string
-  default     = "Spot"
+  default     = "Regular"
   validation {
     condition     = contains(["Regular", "Spot"], var.user_node_pool_priority)
     error_message = "user_node_pool_priority must be either 'Regular' or 'Spot'"
@@ -170,6 +170,25 @@ variable "user_node_pool_spot_max_price" {
   description = "Maximum price for Spot instances in USD per hour. Use -1 for on-demand price cap."
   type        = number
   default     = -1
+}
+
+variable "node_max_pods" {
+  description = "Most pods per node. Azure CNI reserves one subnet address for each, plus one per node."
+  type        = number
+  default     = 50
+}
+
+# Spot node pool configuration
+variable "spot_node_pool_vm_size" {
+  description = "VM size for the optional Spot node pool"
+  type        = string
+  default     = "Standard_D4ads_v6"
+}
+
+variable "spot_node_pool_max_count" {
+  description = "Maximum nodes in the Spot pool, which scales from 0. 0 means no pool. Needs Spot (low-priority) vCPU quota."
+  type        = number
+  default     = 0
 }
 
 # Private cluster configuration

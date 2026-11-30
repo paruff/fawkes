@@ -6,7 +6,7 @@ This directory contains Terraform configuration for provisioning a cost-optimize
 
 The infrastructure is designed with the following principles:
 
-- **Cost Optimization**: Uses Spot instances, burstable VMs, and auto-scaling
+- **Cost Optimization**: Auto-scaling, with an optional Spot pool
 - **Security**: Private cluster with no public API endpoint exposure
 - **GitOps**: All configuration stored in Git, managed by Terraform
 - **Cloud Native**: Azure CNI networking with network policies
@@ -64,8 +64,8 @@ terraform plan -out=tfplan
 Review the output to ensure all resources are configured correctly:
 
 - ✅ Private cluster enabled
-- ✅ Spot instances configured for user node pool
-- ✅ Autoscaling with min=1, max=5 for dev
+- ✅ Spot pool only if `spot_node_pool_max_count` > 0
+- ✅ User pool autoscaling from 1 to 3 nodes
 - ✅ No ACR or Key Vault resources (Harbor and Vault used instead)
 
 ### 4. Apply the Configuration
@@ -100,7 +100,7 @@ kubectl get pods --all-namespaces
 ### Network Configuration
 
 - **VNet CIDR**: `10.0.0.0/16`
-- **AKS Subnet**: `10.0.1.0/24`
+- **AKS Subnet**: `10.0.4.0/22`. Azure CNI reserves `node_max_pods` + 1 addresses per node
 - **Service CIDR**: `10.1.0.0/16`
 - **DNS Service IP**: `10.1.0.10`
 - **Network Plugin**: Azure CNI
@@ -108,22 +108,43 @@ kubectl get pods --all-namespaces
 
 ### Node Pools
 
-#### System Node Pool
+All pools use `Standard_D4ads_v6` and allow `node_max_pods` (50) pods per node.
 
-- **Purpose**: Critical system workloads (CoreDNS, metrics-server, etc.)
-- **VM Size**: `Standard_B2s` (burstable, cost-optimized)
-- **Count**: 1 node (fixed)
-- **Priority**: Regular (not Spot)
+| Pool   | Nodes              | Priority | For                                                  |
+| ------ | ------------------ | -------- | ---------------------------------------------------- |
+| system | 1, fixed           | Regular  | Cluster services                                     |
+| user   | 1 to 3, autoscaled | Regular  | Platform and stateful workloads                      |
+| spot   | 0 to the set limit | Spot     | Work that can be evicted; off unless the limit is >0 |
 
-#### User Node Pool
+#### Quota these sizes need
 
-- **Purpose**: Application workloads
-- **VM Size**: `Standard_D2s_v3`
-- **Autoscaling**: Enabled
-  - **Min Count**: 1 node
-  - **Max Count**: 5 nodes (strict limit for dev)
-- **Priority**: Spot instances for cost savings
-- **Eviction Policy**: Delete
+| Quota                | vCPUs |
+| -------------------- | ----- |
+| Total Regional vCPUs | 24    |
+| Dadsv6 family vCPUs  | 24    |
+| Regional Spot vCPUs  | 12    |
+
+With 10 regional vCPUs, use `Standard_D2ads_v6` for the system pool,
+`user_node_pool_max_count = 2` and no Spot pool.
+
+#### Running on the Spot pool
+
+Spot nodes carry the taint `kubernetes.azure.com/scalesetpriority=spot:NoSchedule`.
+A workload opts in with a toleration, and must cope with eviction:
+
+```yaml
+tolerations:
+  - key: kubernetes.azure.com/scalesetpriority
+    operator: Equal
+    value: spot
+    effect: NoSchedule
+nodeSelector:
+  kubernetes.azure.com/scalesetpriority: spot
+```
+
+The node selector matters when the pool is at zero: a pod that only _prefers_
+Spot runs on a Regular node with room, and no Spot node is added. Per-node agents
+need the toleration too, or Spot nodes report nothing.
 
 ### Security Features
 
@@ -134,28 +155,20 @@ kubectl get pods --all-namespaces
 
 ## Cost Optimization Features
 
-### 1. Spot Instances
+### 1. Spot Pool
 
-The user node pool uses Azure Spot VMs, which can save up to 90% compared to regular VMs:
-
-- **Eviction Policy**: Delete (no charges when evicted)
-- **Max Price**: -1 (capped at on-demand price)
-- Suitable for dev/test workloads that can tolerate interruptions
+Spot VMs cost less than regular VMs and can be evicted at any time. The pool
+scales from 0, so it costs nothing while no pod asks for it.
 
 ### 2. Autoscaling
 
-The cluster automatically scales based on resource requests:
+The cluster autoscaler adds a node when a pod cannot be scheduled from its
+resource requests, and removes idle ones. Actual CPU use does not drive it.
 
-- Scales down to 1 node during low usage
-- Scales up to 5 nodes maximum during high usage
-- Cluster Autoscaler evaluates every 10 seconds
+### 3. Right-sized Requests
 
-### 3. Burstable VMs
-
-System node pool uses `Standard_B2s` which provides:
-
-- Low baseline CPU usage with burst capability
-- Significant cost savings for workloads with variable CPU needs
+The Vertical Pod Autoscaler add-on is enabled. Use its recommendations (with
+`updateMode: "Off"`) to lower over-sized requests before adding nodes.
 
 ### 4. Automated Shutdown (Manual Setup Required)
 
@@ -291,7 +304,8 @@ To adjust autoscaling limits, update `terraform.tfvars`:
 
 ```hcl
 user_node_pool_min_count = 2
-user_node_pool_max_count = 10
+user_node_pool_max_count = 3
+spot_node_pool_max_count = 3
 ```
 
 ## Troubleshooting
@@ -308,9 +322,8 @@ Since the cluster is private, you need network connectivity to the VNet:
 
 If Spot instances are evicted frequently:
 
-1. Check Azure's Spot eviction rate for your region/SKU
-2. Consider switching to Regular priority for user pool
-3. Or increase the `spot_max_price` to be more competitive
+1. Check Azure's Spot eviction rate for your region and size
+2. Move the workload off the Spot pool by removing its toleration
 
 ### Autoscaler Not Scaling
 
@@ -328,23 +341,9 @@ Common issues:
 
 ## Cost Estimation
 
-Estimated monthly costs for dev environment (eastus2 region):
-
-| Resource         | Configuration             | Estimated Cost     |
-| ---------------- | ------------------------- | ------------------ |
-| System Node Pool | 1x Standard_B2s           | ~$15/month         |
-| User Node Pool   | 1-5x Standard_D2s_v3 Spot | ~$20-100/month     |
-| Log Analytics    | 30-day retention          | ~$5-20/month       |
-| Storage Account  | LRS                       | ~$1-5/month        |
-| Network          | VNet, Load Balancer       | ~$10-20/month      |
-| **Total**        |                           | **~$51-160/month** |
-
-With automated shutdown (12 hours/day, 5 days/week):
-
-- **Savings**: ~65% on compute costs
-- **Estimated Total**: ~$30-80/month
-
-_Note: Costs vary based on actual usage, data transfer, and spot instance availability._
+Compute dominates, and depends on region, size and how far the pools scale. Use
+the [Azure pricing calculator](https://azure.microsoft.com/pricing/calculator/)
+with the pool table above.
 
 ## Compliance and Security
 
