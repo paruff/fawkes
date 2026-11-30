@@ -80,3 +80,5 @@ throwaway cluster; the next plan must show no changes. AWS and GCP have no accou
 For the OpenTelemetry Collector (#2384): `tests/unit/test_otel_collector_image.py`,
 and the rendered config passes `validate` on the new image. After merge, on AKS:
 agent pods run the chart's image, and metrics, logs and traces still arrive.
+Full nodes left agents `Pending`: `tests/unit/test_otel_agent_priority.py`, then
+on AKS the DaemonSet reaches desired = ready.
