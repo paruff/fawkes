@@ -5478,6 +5478,11 @@ the new operator version, the PVCs stay bound, the dashboard, silence and old
 samples survive, and the same targets are up with no unhealthy rule. Also check a
 fresh install and the <code>scripts/dev-up.sh</code> block over the old chart. After merge,
 on AKS: repeat the target, rule, PVC and CRD checks.</p>
+<p>For the node-exporter priority class (#1735): a full node left its pod <code>Pending</code>
+and stalled the rollout. <code>tests/unit/test_node_exporter_priority.py</code>, the
+rendered DaemonSet passes a server-side dry run, then after merge on AKS: all
+node-exporter pods Ready on the new image, <code>prometheus-stack</code> Healthy, and any
+evicted pod running again.</p>
 
 
 
