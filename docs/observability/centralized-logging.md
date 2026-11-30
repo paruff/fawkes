@@ -153,7 +153,7 @@ Loki's chart values (schema, retention, storage) are defined in:
 platform/apps/loki/loki-application.yaml
 ```
 
-Single-binary MVP deployment: `deploymentMode: SingleBinary`, filesystem
+Single-binary MVP deployment: `deploymentMode: Monolithic`, filesystem
 chunk storage, `retention_period: 720h` (30 days). No index-template or
 ILM-policy configuration is needed - Loki derives its index directly from
 stream labels and the schema config in the chart values.

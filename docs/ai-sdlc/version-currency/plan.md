@@ -82,3 +82,9 @@ and the rendered config passes `validate` on the new image. After merge, on AKS:
 agent pods run the chart's image, and metrics, logs and traces still arrive.
 Full nodes left agents `Pending`: `tests/unit/test_otel_agent_priority.py`, then
 on AKS the DaemonSet reaches desired = ready.
+
+For Tempo and Loki (#2383): `tests/unit/test_tempo_loki_charts.py`; a server-side
+dry run of both rendered charts over the live StatefulSets; and, on one volume,
+old then new images with the rendered configs: a trace and a log line written
+before the upgrade must still be readable. After merge, on AKS: both Applications
+Synced and Healthy, the same PVCs bound, and data from before the sync readable.

@@ -40,17 +40,18 @@ spec:
   project: default
 
   source:
-    repoURL: https://grafana.github.io/helm-charts
+    # The OSS chart moved to grafana-community; grafana.github.io is Enterprise only (#2383).
+    repoURL: https://grafana-community.github.io/helm-charts
     chart: loki
-    targetRevision: "7.3.0"
+    targetRevision: "21.6.4"
     helm:
       valuesObject:
         # ===== Deployment Mode =====
-        # SingleBinary runs all Loki components (distributor, ingester,
+        # Monolithic runs all Loki components (distributor, ingester,
         # querier, etc.) in one process - the MVP equivalent of OpenSearch's
         # singleNode: true. Suitable for the same low-volume, dev/small-team
         # scale this platform already targets for logging.
-        deploymentMode: SingleBinary
+        deploymentMode: Monolithic
 
         loki:
           # MVP: no multi-tenancy, matching OpenSearch's
@@ -125,7 +126,7 @@ spec:
             # local-path.
             storageClass: ""
 
-        # ===== Components not used in SingleBinary mode =====
+        # ===== Components not used in Monolithic mode =====
         # (SimpleScalable/Distributed-mode-only components; explicitly zeroed
         # so the chart doesn't render them)
         write:
@@ -136,8 +137,6 @@ spec:
           replicas: 0
 
         # ===== Disable extras not needed for MVP =====
-        minio:
-          enabled: false
         gateway:
           enabled: false
         test:
@@ -151,10 +150,6 @@ spec:
 
         monitoring:
           serviceMonitor:
-            enabled: false
-          selfMonitoring:
-            enabled: false
-          lokiCanary:
             enabled: false
 
   destination:
