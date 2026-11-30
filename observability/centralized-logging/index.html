@@ -5851,7 +5851,7 @@ its own resource-attribute-to-label mapping automatically.</p>
 <p>Loki's chart values (schema, retention, storage) are defined in:</p>
 <div class="highlight"><pre><span></span><code>platform/apps/loki/loki-application.yaml
 </code></pre></div>
-<p>Single-binary MVP deployment: <code>deploymentMode: SingleBinary</code>, filesystem
+<p>Single-binary MVP deployment: <code>deploymentMode: Monolithic</code>, filesystem
 chunk storage, <code>retention_period: 720h</code> (30 days). No index-template or
 ILM-policy configuration is needed - Loki derives its index directly from
 stream labels and the schema config in the chart values.</p>
