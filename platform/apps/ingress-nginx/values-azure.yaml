@@ -103,11 +103,9 @@ controller:
     # PROXY protocol support for Azure Load Balancer
     # Note: Enable this if Azure LB is configured with PROXY protocol
     use-proxy-protocol: "false"
-    # Use forwarded headers
-    use-forwarded-headers: "true"
+    # No proxy in front: don't trust a client's X-Forwarded-For
+    use-forwarded-headers: "false"
     compute-full-forwarded-for: "true"
-    # Real IP extraction from Azure Load Balancer
-    enable-real-ip: "true"
     # Performance tuning
     worker-processes: "auto"
     max-worker-connections: "16384"

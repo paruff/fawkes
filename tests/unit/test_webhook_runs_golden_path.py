@@ -1,7 +1,12 @@
 """A signed push to main of the example service starts the real pipeline (#1804)."""
 
+import ipaddress
+import os
+import re
+import subprocess
 from pathlib import Path
 
+import pytest
 import yaml
 
 TEKTON = Path(__file__).resolve().parents[2] / "platform/apps/tekton"
@@ -69,3 +74,96 @@ def test_no_standalone_volume_claim_can_hang_the_sync() -> None:
     # Nothing consumed it, so it stayed Pending and Argo CD never finished syncing.
     manifests = yaml.safe_load_all((TEKTON / "golden-path-pipeline.yaml").read_text())
     assert "PersistentVolumeClaim" not in {d["kind"] for d in manifests if d}
+
+
+def test_listener_cannot_read_secrets() -> None:
+    # The listener is internet-facing; only the core interceptors need the webhook Secret.
+    manifests = yaml.safe_load_all((TEKTON / "eventlistener-github-skeleton.yaml").read_text())
+    rules = [r for d in manifests if d and d["kind"] in ("Role", "ClusterRole") for r in d["rules"]]
+    assert not [r for r in rules if {"secrets", "*"} & set(r["resources"])]
+
+
+def test_webhook_is_rate_limited_and_only_open_to_github() -> None:
+    annotations = docs("eventlistener-github-skeleton.yaml")["Ingress"]["metadata"]["annotations"]
+    prefix = "nginx.ingress.kubernetes.io/"
+    for name in ("limit-rpm", "limit-connections", "proxy-body-size"):
+        assert annotations[prefix + name]
+    ranges = [ipaddress.ip_network(c) for c in annotations[prefix + "whitelist-source-range"].split(",")]
+    assert ranges and all(r.prefixlen >= 20 for r in ranges)
+
+
+def test_ingress_does_not_trust_a_client_supplied_source_address() -> None:
+    # With forwarded headers trusted, any caller can forge X-Forwarded-For past the allowlist.
+    path = TEKTON.parent / "ingress-nginx/ingress-nginx-application.yaml"
+    controller = yaml.safe_load(path.read_text())["spec"]["source"]["helm"]["valuesObject"]["controller"]
+    assert controller["config"]["use-forwarded-headers"] == "false"
+    assert controller["service"]["externalTrafficPolicy"] == "Local"
+    azure = yaml.safe_load((path.parent / "values-azure.yaml").read_text())["controller"]["config"]
+    # enable-real-ip alone also reads X-Forwarded-For.
+    assert azure["use-forwarded-headers"] == "false"
+    assert "enable-real-ip" not in azure
+
+
+def test_listener_account_can_only_start_the_golden_path() -> None:
+    # `create pipelineruns` alone is enough to mount any Secret in the namespace.
+    manifests = docs("eventlistener-github-skeleton.yaml")
+    spec = manifests["ValidatingAdmissionPolicy"]["spec"]
+    assert spec["failurePolicy"] == "Fail"
+    assert "system:serviceaccount:fawkes:tekton-triggers-github-sa" in spec["matchConditions"][0]["expression"]
+    rules = " ".join(v["expression"] for v in spec["validations"])
+    for needle in (
+        "pipelineSpec",
+        "taskRunSpecs",
+        "podTemplate",
+        PIPELINE_NAME,
+        "golden-path-pipeline-sa",
+        "ghcr-push-creds",
+    ):
+        assert needle in rules
+    binding = manifests["ValidatingAdmissionPolicyBinding"]["spec"]
+    assert binding["policyName"] == manifests["ValidatingAdmissionPolicy"]["metadata"]["name"]
+    assert binding["validationActions"] == ["Deny"]
+
+
+def test_listener_has_resource_limits() -> None:
+    resources = docs("eventlistener-github-skeleton.yaml")["EventListener"]["spec"]["resources"]
+    (container,) = resources["kubernetesResource"]["spec"]["template"]["spec"]["containers"]
+    assert {"cpu", "memory"} <= set(container["resources"]["requests"])
+    assert {"cpu", "memory"} <= set(container["resources"]["limits"])
+
+
+TIP = "b" * 40
+
+
+@pytest.mark.parametrize(
+    ("tag", "tip", "exit_code", "promotes"),
+    [
+        (TIP[:7], TIP, 0, True),
+        ("a" * 7, TIP, 0, False),  # replayed or out-of-order push
+        (TIP[:7], "", 1, False),  # tip unknown: fail, don't promote or silently skip
+    ],
+)
+def test_only_the_tip_of_main_is_promoted(tmp_path: Path, tag: str, tip: str, exit_code: int, promotes: bool) -> None:
+    tasks = docs("golden-path-pipeline.yaml")["Pipeline"]["spec"]["tasks"]
+    (task,) = [t for t in tasks if t["name"] == "gitops-promote"]
+    script = re.sub(
+        r"\$\(params\.([a-z-]+)\)", lambda m: tag if m[1] == "new-tag" else m[1], task["taskSpec"]["steps"][0]["script"]
+    )
+    # Stubs: reaching `git checkout -b` means "would promote".
+    script = script.replace("/tmp/gitops", str(tmp_path / "gitops"))
+    ref = f"{tip}\trefs/heads/main" if tip else ""
+    git = f"""case "$1" in
+ls-remote) echo "{ref}" ;;
+clone) mkdir -p "{tmp_path}/gitops" ;;
+config) ;;
+checkout) echo PROMOTING; exit 3 ;;
+esac"""
+    for name, body in {"apk": "exit 0", "git": git}.items():
+        (tmp_path / name).write_text(f"#!/bin/sh\n{body}\n")
+        (tmp_path / name).chmod(0o755)
+    env = {"PATH": f"{tmp_path}{os.pathsep}/usr/bin:/bin", "GH_TOKEN": "x"}
+    result = subprocess.run(
+        ["/bin/sh", "-c", script], check=False, env=env, capture_output=True, text=True, cwd=tmp_path
+    )
+    assert ("PROMOTING" in result.stdout) is promotes
+    assert result.returncode == (3 if promotes else exit_code)

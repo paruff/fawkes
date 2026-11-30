@@ -358,6 +358,8 @@ spec:
     - name: gitops-promote
       runAfter: [scan-image]
       params:
+        - name: repo-url
+          value: $(params.repo-url)
         - name: gitops-repo
           value: $(params.gitops-repo)
         - name: app-repo
@@ -368,6 +370,8 @@ spec:
           value: $(tasks.fetch-source.results.short-sha)
       taskSpec:
         params:
+          - name: repo-url
+            type: string
           - name: gitops-repo
             type: string
           - name: app-repo
@@ -396,6 +400,16 @@ spec:
                 "https://x-access-token:${GH_TOKEN}@github.com/$(params.gitops-repo).git" \
                 "$WORK"
               cd "$WORK"
+
+              # A replayed or out-of-order push must not roll the deployment
+              # back: promote only the current tip of main. To roll back,
+              # revert in the GitOps repo.
+              TIP=$(git ls-remote "$(params.repo-url)" refs/heads/main)
+              [ -n "$TIP" ] || { echo "cannot read the tip of main" >&2; exit 1; }
+              case "$TIP" in
+                "$(params.new-tag)"*) ;;
+                *) echo "$(params.new-tag) is not the tip of main - not promoting"; exit 0 ;;
+              esac
 
               BRANCH="promote/$(params.new-tag)"
               git config user.email "tekton@fawkes.local"
