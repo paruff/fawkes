@@ -5362,6 +5362,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="GitHub webhook on a new cluster">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#image-signing-key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Image signing key
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -5552,7 +5569,8 @@ per provider.</p>
 <li>Create <code>ghcr-push-creds</code> (below), and two token Secrets in <code>fawkes</code>, each under
    the key <code>token</code>: <code>sonarqube-scan-token</code> (SonarCloud) and
    <code>tekton-gitops-github-token</code> (fine-grained PAT: contents and pull requests
-   write on the GitOps repo, deployments write on the app repo).</li>
+   write on the GitOps repo, deployments write on the app repo). Also create
+   <code>cosign-signing-key</code> (see "Image signing key" below).</li>
 <li>Add a webhook on <code>paruff/python-fawkes-path</code>: URL
    <code>http://&lt;ingress IP&gt;/tekton-webhook</code>, content type <code>application/json</code>, push
    events only, secret from:</li>
@@ -5568,6 +5586,25 @@ controller to see the real client address: nothing may proxy in front of it.</p>
 manual run of an older revision, builds and reports success but does not deploy.
 If the tip fails, nothing older deploys in its place. To roll back, revert in the
 GitOps repo.</p>
+<h3 id="image-signing-key">Image signing key</h3>
+<p>The pipeline signs each image and attaches a CycloneDX SBOM with the Secret
+<code>cosign-signing-key</code>. <strong>Without it the run fails and nothing is deployed.</strong> On
+each cluster, with <code>cosign</code> run from its image (the directory must be under
+<code>$HOME</code> so Docker can mount it):</p>
+<div class="highlight"><pre><span></span><code><span class="nv">d</span><span class="o">=</span><span class="k">$(</span>mktemp<span class="w"> </span>-d<span class="w"> </span><span class="s2">"</span><span class="nv">$HOME</span><span class="s2">/cosign.XXXXXX"</span><span class="k">)</span>
+<span class="nv">P</span><span class="o">=</span><span class="k">$(</span>openssl<span class="w"> </span>rand<span class="w"> </span>-hex<span class="w"> </span><span class="m">24</span><span class="k">)</span><span class="w">   </span><span class="c1"># stored in the Secret; nobody needs to type it</span>
+docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--user<span class="w"> </span><span class="m">0</span><span class="w"> </span>-v<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">:/w"</span><span class="w"> </span>-w<span class="w"> </span>/w<span class="w"> </span>-e<span class="w"> </span><span class="nv">COSIGN_PASSWORD</span><span class="o">=</span><span class="s2">"</span><span class="nv">$P</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>ghcr.io/sigstore/cosign/cosign:v3.1.6<span class="w"> </span>generate-key-pair
+kubectl<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>generic<span class="w"> </span>cosign-signing-key<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--from-file<span class="o">=</span>cosign.key<span class="o">=</span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/cosign.key"</span><span class="w"> </span>--from-file<span class="o">=</span>cosign.pub<span class="o">=</span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/cosign.pub"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--from-literal<span class="o">=</span>cosign.password<span class="o">=</span><span class="s2">"</span><span class="nv">$P</span><span class="s2">"</span>
+rm<span class="w"> </span>-rf<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="nb">unset</span><span class="w"> </span>P
+</code></pre></div>
+<p>Signatures are not written to the public transparency log. To verify an image:</p>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span>get<span class="w"> </span>secret<span class="w"> </span>cosign-signing-key<span class="w"> </span>-o<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{.data.cosign\.pub}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>base64<span class="w"> </span>-d<span class="w"> </span>&gt;<span class="w"> </span>cosign.pub
+docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-v<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">:/w"</span><span class="w"> </span>-w<span class="w"> </span>/w<span class="w"> </span>ghcr.io/sigstore/cosign/cosign:v3.1.6<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>verify<span class="w"> </span>--key<span class="w"> </span>cosign.pub<span class="w"> </span>--insecure-ignore-tlog<span class="o">=</span><span class="nb">true</span><span class="w"> </span>ghcr.io/paruff/python-fawkes-path:&lt;tag&gt;
+</code></pre></div>
 <h2 id="how-the-pipeline-consumes-these">How the pipeline consumes these</h2>
 <div class="highlight"><pre><span></span><code><span class="c1"># PipelineRun params</span>
 <span class="nt">params</span><span class="p">:</span>
