@@ -5466,6 +5466,9 @@ message from a crash-looping test pod.</p>
 <p>paruff/fawkes#1808, Argo CD metrics: <code>tests/unit/test_argocd_metrics_scraped.py</code>,
 then on AKS <code>argocd_app_sync_total</code> returns a series and
 <code>dora:deployment_frequency:rate30d</code> has a value.</p>
+<p>paruff/fawkes#1661: <code>tests/unit/test_tekton_app_syncs.py</code>, then on AKS the <code>tekton</code>
+Application reads <code>Synced</code> after a PipelineRun. Runs made before the change
+keep it <code>OutOfSync</code> until they are deleted.</p>
 <h3 id="make-commands">Make commands</h3>
 <p>Per <a href="https://github.com/paruff/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/spec.md#make-verification-commands">the suite's rule for <code>make</code> commands</a>. <code>make validate</code> runs the hooks and needs no cluster; <code>make validate-cluster</code> checks manifests in a running one. <code>make lint</code> is an alias of <code>make validate</code>.</p>
 <table>
