@@ -80,6 +80,10 @@ resource "azurerm_kubernetes_cluster" "aks" {
     vnet_subnet_id       = azurerm_subnet.aks_subnet.id
     type                 = "VirtualMachineScaleSets"
     os_disk_size_gb      = 128
+    max_pods             = var.node_max_pods
+
+    # Lets a new vm_size or max_pods replace this pool instead of the cluster.
+    temporary_name_for_rotation = "sysrot"
 
     node_labels = {
       "nodepool-type" = "system"
@@ -176,6 +180,7 @@ resource "azurerm_kubernetes_cluster_node_pool" "user" {
 
   mode            = "User"
   os_disk_size_gb = 128
+  max_pods        = var.node_max_pods
 
   # Spot instances for cost savings in dev (keep system pool Regular)
   priority        = var.user_node_pool_priority
@@ -192,6 +197,44 @@ resource "azurerm_kubernetes_cluster_node_pool" "user" {
 
   tags = merge(var.tags, {
     nodepool = "user"
+  })
+}
+
+# Optional Spot pool beside the Regular user pool, for work that can be evicted.
+# Only pods that tolerate the Spot taint are scheduled here.
+resource "azurerm_kubernetes_cluster_node_pool" "spot" {
+  count = var.spot_node_pool_max_count > 0 ? 1 : 0
+
+  name                  = "spot"
+  kubernetes_cluster_id = azurerm_kubernetes_cluster.aks.id
+  orchestrator_version  = var.kubernetes_version
+  vm_size               = var.spot_node_pool_vm_size
+  vnet_subnet_id        = azurerm_subnet.aks_subnet.id
+
+  auto_scaling_enabled = true
+  min_count            = 0
+  max_count            = var.spot_node_pool_max_count
+
+  mode            = "User"
+  os_disk_size_gb = 128
+  max_pods        = var.node_max_pods
+
+  priority        = "Spot"
+  eviction_policy = "Delete"
+  spot_max_price  = -1 # capped at the on-demand price
+
+  temporary_name_for_rotation = "spotrot"
+
+  # AKS adds this label and taint to every Spot pool; declared so plans stay clean.
+  node_labels = {
+    "nodepool-type"                         = "spot"
+    "environment"                           = var.environment
+    "kubernetes.azure.com/scalesetpriority" = "spot"
+  }
+  node_taints = ["kubernetes.azure.com/scalesetpriority=spot:NoSchedule"]
+
+  tags = merge(var.tags, {
+    nodepool = "spot"
   })
 }
 
