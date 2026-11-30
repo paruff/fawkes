@@ -114,3 +114,15 @@ patches:
             operator: Equal
             value: spot
             effect: NoSchedule
+  # AKS's Admissions Enforcer adds selectors to webhooks, which Argo CD then
+  # reports as drift. The selector here already excludes system namespaces (#1661).
+  - target:
+      kind: ValidatingWebhookConfiguration
+      name: config.webhook.triggers.tekton.dev
+    patch: |-
+      apiVersion: admissionregistration.k8s.io/v1
+      kind: ValidatingWebhookConfiguration
+      metadata:
+        name: config.webhook.triggers.tekton.dev
+        annotations:
+          admissions.enforcer/disabled: "true"

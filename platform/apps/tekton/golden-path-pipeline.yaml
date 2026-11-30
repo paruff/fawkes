@@ -55,6 +55,10 @@ metadata:
   # `<service>-pipeline`: dora:lead_time_hours:p50_30d_by_app reads the service from it.
   name: python-fawkes-path-pipeline
   namespace: fawkes
+  annotations:
+    # Tekton copies these to every PipelineRun, with Argo CD's tracking id, so
+    # runs would otherwise hold the Application OutOfSync (#1661).
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
   labels:
     app: tekton
     component: cicd
