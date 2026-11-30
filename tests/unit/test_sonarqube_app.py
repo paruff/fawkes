@@ -21,9 +21,10 @@ def test_the_application_is_the_only_values_file() -> None:
     assert not list((APPS / "sonarqube").glob("*.yaml"))
 
 
-def test_no_bundled_or_removed_chart_settings() -> None:
+def test_no_stale_chart_settings() -> None:
     found = values()
     # Chart 2026.5 has no postgresql subchart or podSecurityContext, and renamed jdbcOverwrite.enable.
+    # Its security context defaults are already non-root; the old overrides changed only the group IDs.
     assert not {"postgresql", "podSecurityContext", "securityContext", "containerSecurityContext"} & set(found)
     assert found["jdbcOverwrite"]["enabled"] is True
     assert "enable" not in found["jdbcOverwrite"]

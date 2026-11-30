@@ -36,7 +36,7 @@ Before deploying SonarQube, ensure the following components are running:
 │                           │                                      │
 │  ┌──────────────────────────────────────────────────────────┐  │
 │  │                    PostgreSQL                             │  │
-│  │              (db-shared-dev cluster)                   │  │
+│  │              (db-shared-dev cluster)                      │  │
 │  └──────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -520,10 +520,10 @@ resources:
 **Automated Backups** (configure in production):
 
 ```yaml
-# Edit db-sonarqube-cluster.yaml
+# Edit platform/apps/postgresql/db-shared-dev-cluster.yaml
 backup:
   barmanObjectStore:
-    destinationPath: s3://fawkes-db-backups/sonarqube/
+    destinationPath: s3://fawkes-db-backups/shared-dev/
     s3Credentials:
       accessKeyId:
         name: db-backup-credentials

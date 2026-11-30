@@ -55,7 +55,7 @@ Reference content in Fawkes is designed to:
 
 | Component        | Version | Status                   |
 | ---------------- | ------- | ------------------------ |
-| SonarQube        | 10.3+   | 🚧 Reference coming soon |
+| SonarQube        | 26.9+   | 🚧 Reference coming soon |
 | Trivy            | 0.47+   | 🚧 Reference coming soon |
 | Kyverno          | 1.11+   | 🚧 Reference coming soon |
 | External Secrets | 0.9+    | 🚧 Reference coming soon |

@@ -22,7 +22,7 @@
 # FILE: platform/apps/sonarqube-application.yaml
 # PURPOSE: ArgoCD Application for SonarQube deployment with external PostgreSQL
 #          Provides centralized code quality and security analysis for the platform.
-# PREREQ: PostgreSQL cluster (db-sonarqube-dev) must be deployed first.
+# PREREQ: PostgreSQL cluster (db-shared-dev) must be deployed first.
 # ============================================================================
 apiVersion: argoproj.io/v1alpha1
 kind: Application
