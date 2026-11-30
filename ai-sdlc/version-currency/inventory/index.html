@@ -5881,12 +5881,12 @@ status. Dates are publication dates. "n/r" means not read. State is <strong>curr
 <td>behind #2380</td>
 </tr>
 <tr>
-<td>Grafana images</td>
-<td><code>platform/apps/prometheus/</code>, <code>platform/apps/devlake/</code></td>
-<td>11.5.2 (2025-02-19), 10.2.2 (2023-11-21)</td>
+<td>Grafana image</td>
+<td><code>platform/apps/prometheus/</code></td>
 <td>13.3.2 (2026-11-24)</td>
-<td><strong>11.5 EOL 2025-10-28</strong></td>
-<td>behind #2382</td>
+<td>13.3.2 (2026-11-24)</td>
+<td>n/r</td>
+<td>current (#2382): security fixes (CVE-2026-107561, CVE-2026-88960 in the 13.3.2 release notes), so no wait (ADR-040); overrides the chart default (13.2.1) for them. Upgraded in place from 11.5.2 and installed fresh on k3s v1.37.2 (2026-11-30, <code>helm</code>, not Argo CD; Loki and Tempo queries not tested). Exceptions: (1) Grafana still downloads its preinstalled drill-down apps at their newest version on start: they are not in the image, and turning preinstall off would remove those views; (2) <code>scripts/dev-up.sh</code> sets no tag, so laptop clusters get chart 67.9.0's default 11.4.0 until its chart moves (#1735)</td>
 </tr>
 <tr>
 <td>Weaviate server, transformers-inference</td>
