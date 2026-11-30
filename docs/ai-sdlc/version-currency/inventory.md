@@ -26,12 +26,12 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 | ingress-nginx | `platform/apps/ingress-nginx/`; `platform/networking/ingress-controller/` | 4.15.1 (2026-03-19) | 4.15.1 (2026-03-19) | **upstream archived** | exception: one version, 4.15.1 (running on AKS 2026-11-28), until a replacement is chosen (#2376). Azure variant removed |
 | kube-prometheus-stack | `platform/apps/prometheus/`; `scripts/dev-up.sh` | 89.2.2 (2026-09-04), 67.9.0 | 94.2.0 (2026-11-27) | n/r | behind #1735 |
 | Kyverno | `platform/apps/kyverno/` | 3.9.2 (v1.19.2) | 3.10.0 (2026-11-11) | n/r | exception: not 3.10.0, which stops running the `kyverno.io` policies in `platform/policies`. Fresh install verified on AKS 2026-11-28: admit, deny and mutate work; generate rules fixed and verified the same day (#2372) |
-| Loki | `platform/apps/loki/` | 7.3.0 (2026-08-10) | 7.7.0 (2026-11-19); community 21.6.3 (2026-11-27) | n/r | behind #2383 |
+| Loki | `platform/apps/loki/` | community 21.6.4 (2026-11-28), app 3.7.11 | community 21.6.4 (2026-11-28) | n/r | current (#2383): taken inside the 7-day wait for the 3.7.11 security fix; live check pending |
 | OpenTelemetry Collector | `platform/apps/opentelemetry/` | 0.182.0 (2026-11-22), image 0.165.0 from the chart | 0.183.2 (2026-11-24), inside the 7-day wait | n/r | current under ADR-040 (#2384); live check pending |
 | sealed-secrets | `platform/apps/sealed-secrets/` | chart 2.19.3 (date n/r), image v0.28.0 (2025-01-16) | image v0.41.2 (2026-10-26); chart n/r (OCI) | n/r | behind #2388 |
 | Secrets Store CSI driver | `platform/apps/vault-csi-driver/` | 1.4.4 (2024-06-18) | 1.6.2 (2026-11-19) | n/r | behind #2380 |
 | SonarQube | `platform/apps/sonarqube-application.yaml`; `platform/apps/sonarqube/` | 2026.4.1 (2026-08-07); images 10.7.0, 7.9.1 | 2026.5.1008 (2026-11-25) | n/r | behind #2390 |
-| Tempo | `platform/apps/tempo/` | 1.24.4 (2026-01-30) | 1.24.4 deprecated; community 3.2.1 (2026-10-21) | **chart deprecated** | behind #2383 |
+| Tempo | `platform/apps/tempo/` | community 3.2.1 (2026-10-21), app 3.1.1 | community 3.2.1 (2026-10-21) | n/r | current (#2383); live check pending |
 | Vault chart | `platform/apps/vault/`; `scripts/dev-up.sh` | 0.28.1 (2024-07-12), 0.29.1 | 0.34.1 (2026-08-13) | server 1.17 EOL 2024-10-09 | behind #2380 |
 | podinfo (sample) | `scripts/dev-up.sh` | 6.7.0 (2024-06-23) | 6.17.0 (2026-10-26) | n/r | exception: throwaway demo app for the local cluster |
 | Weaviate | `extensions/ai/` | 16.8.8 (2024-04-08) | 17.9.0 (2026-11-23) | n/r | behind #2392 |

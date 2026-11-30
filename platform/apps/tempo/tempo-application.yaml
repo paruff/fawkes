@@ -46,9 +46,10 @@ spec:
   project: default
 
   source:
-    repoURL: https://grafana.github.io/helm-charts
+    # grafana.github.io deprecated this chart; grafana-community maintains it (#2383).
+    repoURL: https://grafana-community.github.io/helm-charts
     chart: tempo
-    targetRevision: "1.24.4" # #1738: was 1.10.3
+    targetRevision: "3.2.1"
     helm:
       values: |
         # ============================================================
@@ -109,7 +110,14 @@ spec:
           multitenancy_enabled: false
           usage_report:
             reporting_enabled: false
-          compactor:
+          # Tempo 3: the scheduler plans compaction, the worker runs it and
+          # enforces retention (unset, the worker keeps 14 days).
+          backend_scheduler:
+            provider:
+              compaction:
+                compaction:
+                  block_retention: 168h
+          backend_worker:
             compaction:
               block_retention: 168h
           distributor:
@@ -120,10 +128,6 @@ spec:
                     endpoint: 0.0.0.0:4317
                   http:
                     endpoint: 0.0.0.0:4318
-          ingester:
-            trace_idle_period: 10s
-            max_block_bytes: 1000000
-            max_block_duration: 5m
           querier:
             frontend_worker:
               frontend_address: ""
