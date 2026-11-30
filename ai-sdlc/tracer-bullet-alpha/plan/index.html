@@ -5463,6 +5463,9 @@ test files, then on AKS a signed non-main push logs no interceptor error.</p>
 <code>tests/unit/test_alertmanager_chat_webhook.py</code>, then on AKS
 <code>crashloop-notification.feature</code> with the webhook Secret created, and a real chat
 message from a crash-looping test pod.</p>
+<p>paruff/fawkes#1808, Argo CD metrics: <code>tests/unit/test_argocd_metrics_scraped.py</code>,
+then on AKS <code>argocd_app_sync_total</code> returns a series and
+<code>dora:deployment_frequency:rate30d</code> has a value.</p>
 <h3 id="make-commands">Make commands</h3>
 <p>Per <a href="https://github.com/paruff/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/spec.md#make-verification-commands">the suite's rule for <code>make</code> commands</a>. <code>make validate</code> runs the hooks and needs no cluster; <code>make validate-cluster</code> checks manifests in a running one. <code>make lint</code> is an alias of <code>make validate</code>.</p>
 <table>
