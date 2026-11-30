@@ -6,7 +6,8 @@ DEV_UP = Path(__file__).resolve().parents[2] / "scripts/dev-up.sh"
 
 
 def test_crds_are_applied_at_the_pinned_version_before_the_upgrade() -> None:
-    script = DEV_UP.read_text().replace("\\\n", " ")
+    lines = DEV_UP.read_text().replace("\\\n", " ").splitlines()
+    script = "\n".join(line for line in lines if not line.lstrip().startswith("#")) + "\n"
     crds = script.index("helm show crds prometheus-community/kube-prometheus-stack")
     line = script[crds : script.index("\n", crds)]
     assert '--version "${PROMETHEUS_CHART_VERSION}"' in line

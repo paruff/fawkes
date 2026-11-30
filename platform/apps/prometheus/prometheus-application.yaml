@@ -447,7 +447,7 @@ spec:
             userKey: admin-user
             passwordKey: admin-password
 
-          # Ahead of the chart's default for its security fixes (ADR-040).
+          # Keeps the verified image: the chart's default is the -distroless variant.
           image:
             tag: "13.3.2"
 
