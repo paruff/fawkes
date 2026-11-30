@@ -113,3 +113,8 @@ push to the EventListener starts one run and a badly signed one none, and the
 clone, lint, test and build steps pass. After merge, on AKS: the `tekton`
 Application is Synced and Healthy and one golden path run completes, which also
 covers `set-security-context` on Azure disks.
+
+For SonarQube (#2390): `tests/unit/test_sonarqube_app.py`. It is not installed on
+AKS, so install it fresh with Argo CD on a throwaway k3s cluster with PostgreSQL
+18: status is `UP`, health `GREEN`, the extra plugins load and one scan returns a
+quality gate result. Upgrading an existing 10.7 database is not covered.
