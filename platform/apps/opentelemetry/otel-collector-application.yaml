@@ -61,6 +61,19 @@ spec:
         # ============================================================
         mode: daemonset
 
+        # One agent must run on every node. Without a priority, a node that is out of
+        # pods or memory leaves it Pending, and that node reports nothing. This lets the
+        # scheduler evict an ordinary (priority 0) pod to make room (#2384).
+        priorityClassName: fawkes-node-agent
+        extraManifests:
+          - apiVersion: scheduling.k8s.io/v1
+            kind: PriorityClass
+            metadata:
+              name: fawkes-node-agent
+            value: 1000000
+            globalDefault: false
+            description: Per-node platform agents
+
         # The chart only creates a Service automatically when mode !=
         # daemonset - for daemonset mode it must be explicitly enabled.
         # Without this, no Service (and no DNS name) exists for anything
