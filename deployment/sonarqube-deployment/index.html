@@ -5891,40 +5891,26 @@
 │                           │                                      │
 │  ┌──────────────────────────────────────────────────────────┐  │
 │  │                    PostgreSQL                             │  │
-│  │              (db-sonarqube-dev cluster)                   │  │
+│  │              (db-shared-dev cluster)                      │  │
 │  └──────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────┘
 </code></pre></div>
 <h2 id="deployment-steps">Deployment Steps</h2>
 <h3 id="step-1-deploy-postgresql-database">Step 1: Deploy PostgreSQL Database</h3>
-<p>The PostgreSQL database cluster for SonarQube is already defined in the repository.</p>
-<p><strong>Files</strong>:</p>
-<ul>
-<li><code>platform/apps/postgresql/db-sonarqube-cluster.yaml</code> - PostgreSQL cluster definition</li>
-<li><code>platform/apps/postgresql/db-sonarqube-credentials.yaml</code> - Database credentials</li>
-</ul>
+<p>SonarQube uses the <code>sonarqube</code> database on the shared CloudNativePG cluster
+(<code>platform/apps/postgresql/db-shared-dev-cluster.yaml</code>).</p>
 <p><strong>Verify PostgreSQL Deployment</strong>:</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># Check if PostgreSQL operator is running</span>
-kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-n<span class="w"> </span>cloudnativepg-system
-
-<span class="c1"># Check if SonarQube database cluster is deployed</span>
-kubectl<span class="w"> </span>get<span class="w"> </span>cluster<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span>db-sonarqube-dev
-
-<span class="c1"># Verify cluster is ready</span>
-kubectl<span class="w"> </span>get<span class="w"> </span>cluster<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span>db-sonarqube-dev<span class="w"> </span>-o<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{.status.phase}'</span>
-<span class="c1"># Expected output: Cluster in healthy state</span>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>get<span class="w"> </span>cluster<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span>db-shared-dev
+<span class="c1"># STATUS: Cluster in healthy state</span>
 </code></pre></div>
 <p><strong>Database Details</strong>:</p>
 <ul>
-<li><strong>Cluster Name</strong>: <code>db-sonarqube-dev</code></li>
+<li><strong>Cluster Name</strong>: <code>db-shared-dev</code></li>
 <li><strong>Namespace</strong>: <code>fawkes</code></li>
 <li><strong>Database</strong>: <code>sonarqube</code></li>
-<li><strong>User</strong>: <code>sonarqube_user</code></li>
-<li><strong>Instances</strong>: 3 (1 primary + 2 replicas)</li>
-<li><strong>Storage</strong>: 20Gi per instance</li>
-<li><strong>Connection String</strong>: <code>jdbc:postgresql://db-sonarqube-dev-rw.fawkes.svc.cluster.local:5432/sonarqube</code></li>
+<li><strong>User</strong>: <code>sonarqube_user</code> (password in Secret <code>db-sonarqube-credentials</code>)</li>
+<li><strong>Connection String</strong>: <code>jdbc:postgresql://db-shared-dev-rw.fawkes.svc.cluster.local:5432/sonarqube</code></li>
 </ul>
-<p><strong>⚠️ Security Note</strong>: Change the default password in <code>db-sonarqube-credentials.yaml</code> before deploying to production!</p>
 <h3 id="step-2-deploy-sonarqube-via-argocd">Step 2: Deploy SonarQube via ArgoCD</h3>
 <p>The SonarQube application is defined as an ArgoCD Application manifest.</p>
 <p><strong>File</strong>: <code>platform/apps/sonarqube-application.yaml</code></p>
@@ -5945,9 +5931,9 @@ kubectl<span class="w"> </span>get<span class="w"> </span>application<span class
 <li>Application Name: <code>sonarqube</code></li>
 <li>Project: <code>default</code></li>
 <li>Sync Policy: <code>Automatic</code></li>
-<li>Repository URL: <code>https://charts.sonarsource.com</code></li>
+<li>Repository URL: <code>https://sonarsource.github.io/helm-chart-sonarqube</code></li>
 <li>Chart: <code>sonarqube</code></li>
-<li>Target Revision: <code>2025.1.0</code></li>
+<li>Target Revision: <code>targetRevision</code> in <code>sonarqube-application.yaml</code></li>
 <li>Cluster: <code>https://kubernetes.default.svc</code></li>
 <li>Namespace: <code>fawkes</code></li>
 <li>Values: Copy from <code>sonarqube-application.yaml</code></li>
@@ -6156,13 +6142,11 @@ git<span class="w"> </span>push
 <h3 id="plugins">Plugins</h3>
 <p>The following plugins are pre-installed:</p>
 <ul>
-<li>sonar-scm-git-plugin (Git integration)</li>
-<li>sonar-jacoco-plugin (Java code coverage)</li>
 <li>sonar-findbugs-plugin (SpotBugs integration)</li>
 <li>checkstyle-sonar-plugin (Java code style)</li>
 <li>sonar-yaml-plugin (Infrastructure as Code analysis)</li>
 </ul>
-<p>See <code>sonarqube-application.yaml</code> for plugin URLs and versions.</p>
+<p>Git and JaCoCo support are built into SonarQube. See <code>sonarqube-application.yaml</code> for plugin URLs and versions.</p>
 <h2 id="monitoring">Monitoring</h2>
 <h3 id="prometheus-integration">Prometheus Integration</h3>
 <p><strong>ServiceMonitor</strong>:</p>
@@ -6224,13 +6208,13 @@ kubectl<span class="w"> </span>logs<span class="w"> </span>-n<span class="w"> </
 <p><strong>Symptoms</strong>: Logs show "Can't connect to database"</p>
 <p><strong>Solutions</strong>:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Verify PostgreSQL cluster is healthy</span>
-kubectl<span class="w"> </span>get<span class="w"> </span>cluster<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span>db-sonarqube-dev
+kubectl<span class="w"> </span>get<span class="w"> </span>cluster<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span>db-shared-dev
 
 <span class="c1"># Check PostgreSQL logs</span>
-kubectl<span class="w"> </span>logs<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span>db-sonarqube-dev-1
+kubectl<span class="w"> </span>logs<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span>db-shared-dev-1
 
 <span class="c1"># Test database connection</span>
-kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span>db-sonarqube-dev-1<span class="w"> </span>--<span class="w"> </span>psql<span class="w"> </span>-U<span class="w"> </span>sonarqube_user<span class="w"> </span>-d<span class="w"> </span>sonarqube<span class="w"> </span>-c<span class="w"> </span><span class="s2">"SELECT version();"</span>
+kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span>db-shared-dev-1<span class="w"> </span>--<span class="w"> </span>psql<span class="w"> </span>-U<span class="w"> </span>sonarqube_user<span class="w"> </span>-d<span class="w"> </span>sonarqube<span class="w"> </span>-c<span class="w"> </span><span class="s2">"SELECT version();"</span>
 
 <span class="c1"># Verify credentials match</span>
 kubectl<span class="w"> </span>get<span class="w"> </span>secret<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span>db-sonarqube-credentials<span class="w"> </span>-o<span class="w"> </span>yaml
@@ -6285,10 +6269,10 @@ resources:
 <h2 id="backup-and-recovery">Backup and Recovery</h2>
 <h3 id="database-backup">Database Backup</h3>
 <p><strong>Automated Backups</strong> (configure in production):</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># Edit db-sonarqube-cluster.yaml</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># Edit platform/apps/postgresql/db-shared-dev-cluster.yaml</span>
 <span class="nt">backup</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">barmanObjectStore</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">destinationPath</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">s3://fawkes-db-backups/sonarqube/</span>
+<span class="w">    </span><span class="nt">destinationPath</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">s3://fawkes-db-backups/shared-dev/</span>
 <span class="w">    </span><span class="nt">s3Credentials</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">accessKeyId</span><span class="p">:</span>
 <span class="w">        </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">db-backup-credentials</span>
@@ -6302,7 +6286,7 @@ resources:
 </code></pre></div>
 <p><strong>Manual Backup</strong>:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Export database</span>
-kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span>db-sonarqube-dev-1<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
+kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span>db-shared-dev-1<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>pg_dump<span class="w"> </span>-U<span class="w"> </span>sonarqube_user<span class="w"> </span>-d<span class="w"> </span>sonarqube<span class="w"> </span>&gt;<span class="w"> </span>sonarqube-backup.sql
 
 <span class="c1"># Backup quality profiles</span>
@@ -6313,7 +6297,7 @@ curl<span class="w"> </span>-u<span class="w"> </span>admin:<span class="si">${<
 <h3 id="restore">Restore</h3>
 <div class="highlight"><pre><span></span><code><span class="c1"># Restore database</span>
 cat<span class="w"> </span>sonarqube-backup.sql<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-i<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span>db-sonarqube-dev-1<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-i<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span>db-shared-dev-1<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>psql<span class="w"> </span>-U<span class="w"> </span>sonarqube_user<span class="w"> </span>-d<span class="w"> </span>sonarqube
 
 <span class="c1"># Restore quality profiles</span>
@@ -6325,7 +6309,9 @@ curl<span class="w"> </span>-u<span class="w"> </span>admin:<span class="si">${<
 <h2 id="upgrade">Upgrade</h2>
 <h3 id="upgrading-sonarqube">Upgrading SonarQube</h3>
 <div class="highlight"><pre><span></span><code><span class="c1"># Update targetRevision in sonarqube-application.yaml</span>
-<span class="c1"># Example: 2025.1.0 → 2025.2.0</span>
+<span class="c1"># The image follows the chart; do not override it (ADR-040)</span>
+<span class="c1"># A database from SonarQube 10.7 has not been tested with this version: back it up and</span>
+<span class="c1"># check the upgrade path in the SonarQube documentation first</span>
 
 <span class="c1"># Apply changes</span>
 kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>platform/apps/sonarqube-application.yaml
