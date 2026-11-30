@@ -559,7 +559,8 @@ spec:
         # ============================================================
         prometheus-node-exporter:
           # A full node otherwise leaves it Pending and stalls the rollout.
-          # The class comes from the otel-collector Application.
+          # The class comes from the otel-collector Application; without it these
+          # pods are not created.
           priorityClassName: fawkes-node-agent
           resources:
             requests:
