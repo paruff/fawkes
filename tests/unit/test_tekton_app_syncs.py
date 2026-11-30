@@ -38,7 +38,7 @@ def test_vendored_releases_match_their_file_names_and_the_docs() -> None:
     resources = yaml.safe_load((TEKTON / "kustomization.yaml").read_text())["resources"]
     upstream = [TEKTON / entry for entry in resources if entry.startswith("upstream/")]
     assert sorted(upstream) == sorted((TEKTON / "upstream").iterdir())
-    versions = {}
+    versions: dict[str, str] = {}
     for path in upstream:
         name, version = path.stem.rsplit("-", 1)
         tags = set(re.findall(r"ghcr\.io/tektoncd/(?:pipeline|triggers)/[\w-]+:(v[\d.]+)@sha256:", path.read_text()))
