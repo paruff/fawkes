@@ -32,7 +32,7 @@ requests==2.34.2
 kubernetes==37.0.3
 gitpython==3.2.1
 weaviate-client==4.24.1
-boto3==1.43.123
+boto3==1.44.9
 redis==8.1.0
 croniter==7.0.0
 PyYAML==6.0.3
