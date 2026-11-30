@@ -5459,6 +5459,10 @@ push to python-fawkes-path gives one green PipelineRun and a Running pod.</p>
 test files, then on AKS a signed non-main push logs no interceptor error.</p>
 <p>paruff/fawkes#1858, unused volume claim: the same unit test, then on AKS the
 <code>tekton</code> Application finishes its sync.</p>
+<p>paruff/fawkes#1808, crash-loop chat notification:
+<code>tests/unit/test_alertmanager_chat_webhook.py</code>, then on AKS
+<code>crashloop-notification.feature</code> with the webhook Secret created, and a real chat
+message from a crash-looping test pod.</p>
 <h3 id="make-commands">Make commands</h3>
 <p>Per <a href="https://github.com/paruff/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/spec.md#make-verification-commands">the suite's rule for <code>make</code> commands</a>. <code>make validate</code> runs the hooks and needs no cluster; <code>make validate-cluster</code> checks manifests in a running one. <code>make lint</code> is an alias of <code>make validate</code>.</p>
 <table>
