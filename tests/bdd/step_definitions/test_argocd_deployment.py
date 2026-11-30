@@ -107,14 +107,13 @@ def check_argocd_pods(context: dict):
     context["argocd_pods"] = data.get("items", [])
 
 
-@then(parsers.cfparse('the following pods should be running in namespace "{namespace}":\n{table}'))
-def pods_running(namespace: str, table, context: dict):
+@then(parsers.cfparse('the following pods should be running in namespace "{namespace}":'))
+def pods_running(namespace: str, datatable: list[list[str]], context: dict):
     """Verify specified pods are running."""
     pods = context.get("argocd_pods", [])
     pod_names = [pod["metadata"]["name"] for pod in pods]
 
-    for row in table:
-        component = row["component"]
+    for (component,) in datatable[1:]:  # first row is the header
         # Use startswith for more precise matching
         found = any(name.startswith(component) for name in pod_names)
         assert found, f"Pod with component '{component}' not found in namespace {namespace}"
@@ -464,14 +463,13 @@ def check_argocd_crds(context: dict):
     context["all_crds"] = data.get("items", [])
 
 
-@then("the following CRDs should exist:\n{table}")
-def crds_exist(table, context: dict):
+@then("the following CRDs should exist:")
+def crds_exist(datatable: list[list[str]], context: dict):
     """Verify specified CRDs exist."""
     all_crds = context.get("all_crds", [])
     crd_names = [crd["metadata"]["name"] for crd in all_crds]
 
-    for row in table:
-        crd_name = row["crd"]
+    for (crd_name,) in datatable[1:]:  # first row is the header
         assert crd_name in crd_names, f"CRD {crd_name} not found"
 
 
