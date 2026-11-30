@@ -10,12 +10,14 @@ README = ROOT / "platform/apps/prometheus/README.md"
 
 
 def alertmanager() -> dict:
+    """The alertmanager block of the chart's Helm values."""
     spec = yaml.safe_load(PROM_APP.read_text())["spec"]
     source = spec.get("source") or spec["sources"][0]
     return yaml.safe_load(source["helm"]["values"])["alertmanager"]
 
 
 def webhook_files() -> set[str]:
+    """Every webhook file a Slack receiver reads."""
     return {
         slack["api_url_file"]
         for receiver in alertmanager()["config"]["receivers"]
@@ -24,6 +26,7 @@ def webhook_files() -> set[str]:
 
 
 def test_every_webhook_file_is_mounted_from_the_documented_secret() -> None:
+    """Each webhook file comes from an optional mount of the documented Secret."""
     spec = alertmanager()["alertmanagerSpec"]
     secrets = {v["name"]: v["secret"] for v in spec.get("volumes", []) if "secret" in v}
     mounts = {m["mountPath"]: secrets.get(m["name"]) for m in spec.get("volumeMounts", [])}
@@ -36,3 +39,17 @@ def test_every_webhook_file_is_mounted_from_the_documented_secret() -> None:
         # Alertmanager must still start on a cluster that has no webhook yet.
         assert secret["optional"] is True
         assert f"--from-literal={path.name}=" in README.read_text()
+
+
+def test_always_firing_alerts_stay_out_of_chat() -> None:
+    """The first route drops Watchdog and InfoInhibitor."""
+    first = alertmanager()["config"]["route"]["routes"][0]
+    assert first["receiver"] == "null"
+    assert first["matchers"] == ['alertname =~ "Watchdog|InfoInhibitor"']
+
+
+def test_team_message_names_what_is_failing() -> None:
+    """The team message carries each alert's description."""
+    receivers = {r["name"]: r for r in alertmanager()["config"]["receivers"]}
+    # The chart's descriptions carry namespace and pod; Slack's default text is empty.
+    assert ".Annotations.description" in receivers["platform-team"]["slack_configs"][0]["text"]

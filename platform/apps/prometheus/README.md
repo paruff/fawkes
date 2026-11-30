@@ -99,12 +99,16 @@ kubectl create secret generic alertmanager-slack-webhook \
 ```
 
 Alertmanager mounts the Secret and picks it up within a minute or two, with no
-restart. Mattermost and other Slack-compatible incoming webhooks work too.
+restart. Slack-compatible incoming webhooks such as Mattermost's should work if
+the `#platform-alerts` and `#platform-oncall` channels exist (not tested). Teams
+webhooks are not Slack-compatible.
 
 A pod in `CrashLoopBackOff` notifies the chat within about 16 minutes: the chart's
 `KubePodCrashLooping` rule waits 15 minutes, then Alertmanager waits 30 seconds
-(`group_wait`). `tests/bdd/features/crashloop-notification.feature` checks the
-wiring on a running cluster.
+(`group_wait`). If the same group has already notified, it can take 5 more
+minutes (`group_interval`). On a running cluster,
+`tests/bdd/features/crashloop-notification.feature` checks that the rule exists
+and the webhook file is mounted; it does not send a message.
 
 ## Accessing the Services
 
