@@ -35,7 +35,7 @@ metadata:
 
 containers:
   web:
-    image: "harbor.fawkes.local/my-team/my-new-service:latest" # Change this
+    image: "ghcr.io/my-team/my-new-service:latest" # Change this
     resources:
       limits: { memory: "512Mi", cpu: "500m" }
     variables:

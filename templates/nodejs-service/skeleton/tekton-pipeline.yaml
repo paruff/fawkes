@@ -41,7 +41,7 @@
 # ============================================================================
 # FILE: templates/nodejs-service/skeleton/tekton-pipeline.yaml
 # PURPOSE: Tekton Pipeline for Node.js Express services
-#          Replaces the legacy Jenkinsfile. Generated from template.
+#          Generated from template.
 # ============================================================================
 apiVersion: tekton.dev/v1
 kind: Pipeline

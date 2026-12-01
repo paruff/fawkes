@@ -37,7 +37,7 @@ metadata:
 containers:
   # Main application container
   web:
-    image: "harbor.fawkes.local/my-team/my-service:latest" # Replace with your image
+    image: "ghcr.io/my-team/my-service:latest" # Replace with your image
 
     # Command to run (optional, uses image default if not specified)
     # command: ["/app/server"]

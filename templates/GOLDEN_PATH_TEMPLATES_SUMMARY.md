@@ -30,7 +30,7 @@ Each template includes:
 
 ✅ **CI/CD Integration**
 
-- Jenkinsfile configured for Golden Path pipeline
+- Tekton pipeline configured for Golden Path
 - SonarQube integration for SAST
 - Trivy container scanning
 - Automated GitOps deployment
@@ -281,7 +281,7 @@ These are integrated with:
 ✅ Python FastAPI template working
 ✅ Node.js Express template working
 ✅ Each includes Dockerfile
-✅ Each includes Jenkinsfile
+✅ Each includes a Tekton pipeline
 ✅ Each includes K8s manifests (Deployment, Service, Ingress)
 ✅ Templates can scaffold new projects (via Backstage)
 

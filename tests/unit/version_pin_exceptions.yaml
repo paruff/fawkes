@@ -32,7 +32,7 @@
 - component: "image:ghcr.io/paruff/nps"
   versions: ["latest"]
   issue: "#2393"
-- component: "image:harbor.fawkes.local/my-team/my-service"
+- component: "image:ghcr.io/my-team/my-service"
   versions: ["latest"]
   issue: "#2393"
 - component: "image:harbor.fawkes.local/platform-team/sample-java-app"
