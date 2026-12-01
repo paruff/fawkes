@@ -5394,7 +5394,7 @@
 
 <h1 id="hand-python-fawkes-path-from-path-based-applications-to-golden-paths">Hand <code>python-fawkes-path</code> from <code>path-based-applications</code> to <code>golden-paths</code></h1>
 <p>Part of #2300 (goal #2352). Run by the owner: <code>platform/bootstrap/</code> is applied by hand and does not self-heal (KL-14).</p>
-<p><strong>Status: not rehearsed.</strong> The order below follows the ArgoCD ApplicationSet docs and has not been run on k3d or AKS. Rehearse it on a throwaway cluster first and correct this page with what you see. ArgoCD on AKS is v3.6.3.</p>
+<p><strong>Status: run once on AKS (2026-12-01, ArgoCD v3.6.3).</strong> Ownership moved to <code>golden-paths</code> (Synced, Healthy), the project fence refused a sync to another namespace, and the AnalysisTemplate arrived from the -gitops repo. <strong>But the pods were recreated</strong> (age 61s after the cut-over): <code>kubectl delete --cascade=orphan</code> only skips Kubernetes garbage collection, and the Application carried Argo's <code>resources-finalizer.argocd.argoproj.io</code>, so Argo deleted the Rollout and pods itself. Remove the finalizer first (step 4). Observed: the new set does <strong>not</strong> adopt an Application another set owns. It reports <code>UpdateApplicationError: Object argocd/python-fawkes-path is already owned by another ApplicationSet controller path-based-applications</code> and the Application stays with the old set, pods untouched. So step 4 is required, not a fallback.</p>
 <h2 id="why-order-matters">Why order matters</h2>
 <p>Deleting an Application the old set generated deletes its workloads (<code>prune: true</code>, foreground propagation). The new set must take over the same Application name without that happening.</p>
 <h2 id="before">Before</h2>
@@ -5421,18 +5421,19 @@ kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> <
 kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>platform/bootstrap/path-based-applications.yaml
 </code></pre></div>
 <ol>
-<li>Check ownership moved and nothing restarted (open question: whether the controller adopts an Application another set owns, or reports a conflict):</li>
+<li>Check ownership. Expect it <strong>not</strong> to move (see Status); the <code>golden-paths</code> ApplicationSet shows <code>ErrorOccurred</code> until step 4:</li>
 </ol>
 <div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>get<span class="w"> </span>application<span class="w"> </span>python-fawkes-path<span class="w"> </span>-n<span class="w"> </span>argocd<span class="w"> </span>-o<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{.metadata.ownerReferences[*].name}{"\n"}{.spec.project}{"\n"}'</span>
 kubectl<span class="w"> </span>get<span class="w"> </span>application<span class="w"> </span>python-fawkes-path<span class="w"> </span>-n<span class="w"> </span>argocd
 kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span>-o<span class="w"> </span>wide
 </code></pre></div>
-<p>Expected: owner <code>golden-paths</code>, project <code>golden-paths</code>, Synced and Healthy, pod start times older than the cut-over.
-4. If the controller refuses to adopt the Application, delete only the Application object with <code>--cascade=orphan</code>, never the workloads, and let <code>golden-paths</code> recreate it:</p>
-<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>delete<span class="w"> </span>application<span class="w"> </span>python-fawkes-path<span class="w"> </span>-n<span class="w"> </span>argocd<span class="w"> </span>--cascade<span class="o">=</span>orphan
+<p>After step 4 expect: owner <code>golden-paths</code>, project <code>golden-paths</code>, Synced and Healthy, pod start times older than the cut-over.
+4. Drop the Application's finalizer, then delete only the Application object, and let <code>golden-paths</code> recreate it. Without the first command Argo deletes the workloads (observed 2026-12-01):</p>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>patch<span class="w"> </span>application<span class="w"> </span>python-fawkes-path<span class="w"> </span>-n<span class="w"> </span>argocd<span class="w"> </span>--type<span class="w"> </span>merge<span class="w"> </span>-p<span class="w"> </span><span class="s1">'{"metadata":{"finalizers":null}}'</span>
+kubectl<span class="w"> </span>delete<span class="w"> </span>application<span class="w"> </span>python-fawkes-path<span class="w"> </span>-n<span class="w"> </span>argocd
 </code></pre></div>
-<p>Then repeat step 3. Retire <code>python-fawkes-path-analysis-template</code> the same way; the template now ships from the <code>-gitops</code> repo.
-5. Prove the project fences: a sync into any namespace other than <code>fawkes</code> is refused. Paste the refusal in #2300.</p>
+<p>Then repeat step 3. Retire <code>python-fawkes-path-analysis-template</code> the same way (patch the finalizer first); the template now ships from the <code>-gitops</code> repo.
+5. Prove the project fences. Observed: patching the destination namespace to <code>default</code> is accepted by the API, then Argo sets <code>InvalidSpecError: application destination server 'https://kubernetes.default.svc' and namespace 'default' do not match any of the allowed destinations in project 'golden-paths'</code>, and the ApplicationSet restores <code>fawkes</code>.</p>
 <h2 id="rollback">Rollback</h2>
 <p>Re-apply the previous <code>path-based-applications.yaml</code> from <code>main</code> before the merge and delete the new set with <code>kubectl delete applicationset golden-paths -n argocd --cascade=orphan</code>.</p>
 
