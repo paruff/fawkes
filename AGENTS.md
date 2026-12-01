@@ -144,7 +144,7 @@ OpenBao (MPL-2.0) holds the platform's secrets ([ADR-037](docs/adr/ADR-037%20ope
 
 ### Native DORA Metrics (PromQL)
 
-All 5 DORA keys computed natively in Prometheus via recording rules (`platform/apps/prometheus/rules/dora.yml`). DevLake is optional (historical analytics only). No DevLake ETL required for DORA dashboards.
+All 5 DORA keys computed natively in Prometheus via recording rules (`platform/apps/prometheus/rules/dora.yml`). DevLake has been removed ([ADR-038](docs/adr/ADR-038%20native-promql-dora-metrics.md)).
 
 ---
 
