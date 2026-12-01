@@ -17,6 +17,18 @@ for i in "${!args[@]}"; do
   if [[ "${args[$i]}" == "--" ]]; then exec "${args[@]:$((i + 1))}"; fi
 done
 case "$*" in
+  *"get pod openbao-0"*)
+    # Argo CD may not have created the pod yet: absent for the first POD_AFTER asks.
+    n=$(($(cat "$STORE.asks" 2> /dev/null || echo 0) + 1))
+    echo "$n" > "$STORE.asks"
+    [[ $n -gt ${POD_AFTER:-0} ]] || exit 1
+    ;;
+  *"wait --for=condition=Ready pod/openbao-0"*)
+    [[ $(cat "$STORE.asks" 2> /dev/null || echo 0) -gt ${POD_AFTER:-0} ]] || {
+      echo 'Error from server (NotFound): pods "openbao-0" not found' >&2
+      exit 1
+    }
+    ;;
   *"create token"*) printf "jwt-for-test" ;; # like kubectl: no trailing newline
   *"get secret"*)
     if [[ -n "${KUBE_FAIL:-}" ]]; then
@@ -97,5 +109,18 @@ value() { jq -r ".\"$2\"" "$STORE/$1"; }
 @test "an API error reading an existing Secret stops the run: no new password" {
   KUBE_FAIL=1 store
   [ "$status" -ne 0 ]
+  [ -z "$(ls "$STORE")" ]
+}
+
+@test "waits for a pod Argo CD has not created yet (fresh cluster)" {
+  POD_AFTER=2 OPENBAO_POLL=0 store
+  [ "$status" -eq 0 ]
+  [ "$(find "$STORE" -type f | wc -l | tr -d ' ')" -eq 15 ]
+}
+
+@test "gives up, writing nothing, if the pod never appears" {
+  POD_AFTER=999999 OPENBAO_POLL=0 OPENBAO_APPEAR_TRIES=3 store
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"openbao-0 was not created"* ]]
   [ -z "$(ls "$STORE")" ]
 }

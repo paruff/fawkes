@@ -44,4 +44,16 @@ bao_put() {
   { writer_token && printf '%s\n' "$2"; } | in_bao "bao kv put -mount=secret $1 - > /dev/null"
 }
 
-wait_for_openbao() { kubectl -n openbao wait --for=condition=Ready pod/openbao-0 --timeout="${1:-600s}" > /dev/null; }
+# wait_for_openbao [timeout]: `kubectl wait` fails at once on a pod that does not exist,
+# and on a fresh cluster Argo CD has not created it yet, so first wait for it to appear.
+wait_for_openbao() {
+  local tries="${OPENBAO_APPEAR_TRIES:-120}"
+  until kubectl -n openbao get pod openbao-0 > /dev/null 2>&1; do
+    ((tries-- > 1)) || {
+      echo "openbao/openbao-0 was not created: check the openbao Application in Argo CD" >&2
+      exit 1
+    }
+    sleep "${OPENBAO_POLL:-5}"
+  done
+  kubectl -n openbao wait --for=condition=Ready pod/openbao-0 --timeout="${1:-600s}" > /dev/null
+}
