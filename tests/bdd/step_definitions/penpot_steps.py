@@ -19,7 +19,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def _bootstrap_secrets() -> str:
-    return (_REPO_ROOT / "scripts" / "bootstrap-secrets.sh").read_text()
+    return (_REPO_ROOT / "scripts" / "store-secrets.sh").read_text()
 
 
 _PENPOT = _REPO_ROOT / "platform" / "apps-deferred" / "penpot"
@@ -108,7 +108,7 @@ def step_when_check_db():
 def step_then_db_exists(db: str):
     """Verify the Penpot DB credentials reference the database."""
     content = _bootstrap_secrets()
-    assert re.search(rf"ensure_db_secret penpot-db-credentials \S+ {db}$", content, re.MULTILINE), (
+    assert re.search(rf"store fawkes penpot-db-credentials db_login \S+ {db}$", content, re.MULTILINE), (
         f"No {db} database login"
     )
 
@@ -117,7 +117,7 @@ def step_then_db_exists(db: str):
 def step_then_db_user(user: str):
     """Verify the Penpot DB user."""
     content = _bootstrap_secrets()
-    assert f"ensure_db_secret penpot-db-credentials {user} " in content, f"No login for user {user}"
+    assert f"store fawkes penpot-db-credentials db_login {user} " in content, f"No login for user {user}"
 
 
 @then("the Penpot backend should be able to connect to the database")

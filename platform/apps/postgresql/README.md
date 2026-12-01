@@ -125,14 +125,17 @@ To provision a new database instance for your service:
 ### 1. Add the credentials
 
 Credentials are never committed. Add one line to
-[`scripts/bootstrap-secrets.sh`](../../../scripts/bootstrap-secrets.sh), which
+[`scripts/store-secrets.sh`](../../../scripts/store-secrets.sh), which
 generates a random password on each cluster:
 
 ```bash
-ensure_db_secret db-{service}-credentials {service}_user {service}
+store fawkes db-{service}-credentials db_login {service}_user {service}
 ```
 
-Run the script against the cluster before Argo CD syncs the database.
+Also add a matching entry to
+[`platform/apps/openbao-secrets/externalsecrets.yaml`](../openbao-secrets/externalsecrets.yaml)
+(`tests/unit/test_openbao_secrets.py` fails without it), then run the script
+against the cluster.
 
 ### 2. Create Cluster Resource
 

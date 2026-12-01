@@ -8,7 +8,7 @@ plain Kubernetes Secrets that `scripts/bootstrap-secrets.sh` creates, and the
 tokens the owner pastes by hand are lost on every rebuild.
 
 Wanted: OpenBao on every cluster, External Secrets syncing from it, and
-`bootstrap-secrets.sh` writing generated values into it. Vault and its CSI
+a script writing generated values into it. Vault and its CSI
 driver are deleted. No root token or unseal key is ever handed to a person.
 
 Not wanted: high availability on the dev cluster, the CSI driver, the agent

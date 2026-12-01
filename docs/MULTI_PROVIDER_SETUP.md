@@ -13,7 +13,9 @@ per provider.
 
 The credentials in this document are not committed. On each cluster:
 
-1. `./scripts/bootstrap-secrets.sh` (creates `github-webhook-secret`).
+1. `ignite.sh` runs `./scripts/store-secrets.sh`, which stores `github-webhook-secret`
+   in OpenBao; External Secrets creates the Secret. Read the key with
+   `kubectl -n fawkes get secret github-webhook-secret -o jsonpath='{.data.secretToken}' | base64 -d`.
 2. Create `ghcr-push-creds` (below), and two token Secrets in `fawkes`, each under
    the key `token`: `sonarqube-scan-token` (SonarCloud) and
    `tekton-gitops-github-token` (fine-grained PAT: contents and pull requests

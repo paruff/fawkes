@@ -374,7 +374,7 @@ else
 fi
 
 print_test "Penpot database credentials are generated at bootstrap"
-if grep -q "ensure_db_secret penpot-db-credentials " ../scripts/bootstrap-secrets.sh; then
+if grep -q "store fawkes penpot-db-credentials " ../scripts/store-secrets.sh; then
   print_pass
 else
   print_fail "Penpot database credentials not found"

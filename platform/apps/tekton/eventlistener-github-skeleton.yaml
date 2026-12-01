@@ -29,7 +29,7 @@
 #    TriggerTemplate below ever run. Per AGENTS.md §6 and this issue, must
 #    not be merged without maintainer review.
 # ============================================================================
-# Secret github-webhook-secret is created by scripts/bootstrap-secrets.sh.
+# Secret github-webhook-secret is created by scripts/store-secrets.sh.
 ---
 apiVersion: v1
 kind: ServiceAccount

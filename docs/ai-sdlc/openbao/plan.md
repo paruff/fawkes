@@ -11,7 +11,7 @@ Traces to [intent.md](intent.md). Goal issue: #2380. Status is on the board.
   that on AKS.
 - **Initialization.** OpenBao's `initialize` blocks run once, on first start:
   a KV v2 mount at `secret/`, Kubernetes login, a read-only role for External
-  Secrets and a write role for `bootstrap-secrets.sh`. OpenBao revokes the root
+  Secrets and a write role for `store-secrets.sh`. OpenBao revokes the root
   token afterwards, and the static seal creates no recovery keys.
 - **One replica**, file storage on a 2 Gi volume. Storage is lost when a cluster
   is destroyed, like the Kubernetes Secrets today; backups are #2467.
@@ -22,7 +22,7 @@ Traces to [intent.md](intent.md). Goal issue: #2380. Status is on the board.
 | --- | --- |
 | 1 | OpenBao Application, the unseal key, this plan |
 | 2 | Delete Vault and the CSI driver; `dev-up.sh`, the version guard, the inventory |
-| 3 | External Secrets in the default set, a `ClusterSecretStore` for OpenBao, `bootstrap-secrets.sh` writes into OpenBao, an `ExternalSecret` per generated Secret |
+| 3 | External Secrets in the default set, a `ClusterSecretStore` for OpenBao, `store-secrets.sh` writes into OpenBao after Argo CD starts it, an `ExternalSecret` per generated Secret |
 | 4 | The hand-pasted tokens move into OpenBao (runbook); ADR-037 marked implemented, ADR-015 superseded |
 
 ## Risks
