@@ -137,17 +137,17 @@ check_image_matches_git() {
   fi
   record_test "Git Image Tag" "PASS" "$GITOPS_REPO HEAD specifies $git_image"
 
-  live_image=$(kubectl get deployment python-fawkes-path -n "$NAMESPACE" -o jsonpath='{.spec.template.spec.containers[0].image}' 2> /dev/null || echo "")
+  live_image=$(kubectl get rollout.argoproj.io python-fawkes-path -n "$NAMESPACE" -o jsonpath='{.spec.template.spec.containers[0].image}' 2> /dev/null || echo "")
 
   if [ -z "$live_image" ]; then
-    record_test "Live Deployment" "FAIL" "Deployment 'python-fawkes-path' not found or has no image set"
+    record_test "Live Rollout" "FAIL" "Rollout 'python-fawkes-path' not found or has no image set"
     return 1
   fi
 
   if [ "$live_image" = "$git_image" ]; then
-    record_test "Image Match" "PASS" "Live Deployment image ($live_image) matches $GITOPS_REPO HEAD"
+    record_test "Image Match" "PASS" "Live Rollout image ($live_image) matches $GITOPS_REPO HEAD"
   else
-    record_test "Image Match" "FAIL" "Live Deployment image ($live_image) does NOT match $GITOPS_REPO HEAD ($git_image) - ArgoCD hasn't synced the latest commit yet"
+    record_test "Image Match" "FAIL" "Live Rollout image ($live_image) does NOT match $GITOPS_REPO HEAD ($git_image) - ArgoCD hasn't synced the latest commit yet"
   fi
 }
 

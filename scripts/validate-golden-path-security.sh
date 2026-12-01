@@ -81,9 +81,9 @@ check_live_image_signature() {
   fi
 
   local live_image
-  live_image=$(kubectl get deployment python-fawkes-path -n "$NAMESPACE" -o jsonpath='{.spec.template.spec.containers[0].image}' 2> /dev/null || echo "")
+  live_image=$(kubectl get rollout.argoproj.io python-fawkes-path -n "$NAMESPACE" -o jsonpath='{.spec.template.spec.containers[0].image}' 2> /dev/null || echo "")
   if [ -z "$live_image" ]; then
-    record_test "Live Image Signature" "FAIL" "Could not read the live python-fawkes-path Deployment image"
+    record_test "Live Image Signature" "FAIL" "Could not read the live python-fawkes-path Rollout image"
     return
   fi
 
