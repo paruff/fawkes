@@ -5654,10 +5654,11 @@ that any degradation is caught early.</p>
 <p><strong>Recording rule:</strong> <code>dora:change_failure_rate:ratio30d</code>, defined in
 <code>platform/apps/prometheus/rules/dora.yml</code> and deployed through
 <code>prometheus-application.yaml</code>. Shown on the "Fawkes — DORA Metrics" dashboard.</p>
-<div class="highlight"><pre><span></span><code><span class="k">sum</span><span class="o">(</span><span class="kr">increase</span><span class="o">(</span><span class="nv">argocd_app_sync_total</span><span class="p">{</span><span class="nl">phase</span><span class="o">=</span><span class="p">"</span><span class="s">Failed</span><span class="p">"}[</span><span class="s">30d</span><span class="p">]</span><span class="o">))</span>
+<div class="highlight"><pre><span></span><code><span class="o">(</span><span class="k">sum</span><span class="o">(</span><span class="nv">dora</span><span class="err">:</span><span class="nv">argocd_syncs</span><span class="err">:</span><span class="nv">increase30d</span><span class="p">{</span><span class="nl">phase</span><span class="o">=</span><span class="p">"</span><span class="s">Failed</span><span class="p">"}</span><span class="o">)</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sum</span><span class="o">(</span><span class="nv">dora</span><span class="err">:</span><span class="nv">argocd_syncs</span><span class="err">:</span><span class="nv">increase30d</span><span class="o">))</span>
 <span class="o">/</span>
-<span class="k">sum</span><span class="o">(</span><span class="kr">increase</span><span class="o">(</span><span class="nv">argocd_app_sync_total</span><span class="p">[</span><span class="s">30d</span><span class="p">]</span><span class="o">))</span>
+<span class="o">(</span><span class="k">sum</span><span class="o">(</span><span class="nv">dora</span><span class="err">:</span><span class="nv">argocd_syncs</span><span class="err">:</span><span class="nv">increase30d</span><span class="o">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="o">)</span>
 </code></pre></div>
+<p><code>dora:argocd_syncs:increase30d</code> is Argo CD's sync counter over 30 days, per series.</p>
 <p><strong>What it measures:</strong> the share of Argo CD sync operations in the last 30 days that
 ended <code>Failed</code>, across all applications. The unit is a ratio from 0 to 1.</p>
 <p><strong>Known limitations.</strong> Read it as a proxy, not as DORA's change failure rate:</p>
@@ -5668,7 +5669,10 @@ ended <code>Failed</code>, across all applications. The unit is a ratio from 0 t
 <li>Per service, use <code>dora:change_failure_rate:ratio30d_by_app</code> (one value per Argo CD
   application). Per-service lead time is
   <code>dora:lead_time_hours:p50_30d_by_app</code>.</li>
-<li>With no syncs in the window the result is empty or <code>NaN</code>, not zero.</li>
+<li>With no syncs in the window the result is empty, not zero. With syncs and no
+  failure it is zero. A new series' first syncs are counted.</li>
+<li>A series sampled only once adds nothing. After a gap over 5 days, or while
+  Prometheus holds under 35 days of history, every earlier sync counts as new.</li>
 <li>Data maturity: the rules were checked against a development cluster on 2026-09-16
   with only a handful of real runs. There is no production history behind any value.</li>
 </ul>
