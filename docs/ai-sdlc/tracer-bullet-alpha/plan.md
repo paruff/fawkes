@@ -70,6 +70,10 @@ paruff/fawkes#1804, sign and SBOM: `tests/unit/test_pipeline_signs_and_sboms.py`
 then on AKS a run whose image passes `cosign verify` and
 `cosign verify-attestation --type cyclonedx`.
 
+paruff/fawkes#2314, first syncs: the `promtool-test-rules` hook and
+`tests/unit/test_dora_rules_and_dashboards.py`, then on AKS no DORA panel reads
+`No data` or `NaN` for an application that has synced.
+
 ### Make commands
 
 Per [the suite's rule for `make` commands](https://github.com/paruff/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/spec.md#make-verification-commands). `make validate` runs the hooks and needs no cluster; `make validate-cluster` checks manifests in a running one. `make lint` is an alias of `make validate`.
