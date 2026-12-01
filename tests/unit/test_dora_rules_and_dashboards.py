@@ -351,3 +351,10 @@ def test_no_open_outage_is_not_shown_as_a_performance_band() -> None:
         defaults = panel["fieldConfig"]["defaults"]
         assert "green" not in [s["color"] for s in defaults["thresholds"]["steps"]], title
         assert defaults["mappings"][0]["options"]["0"]["text"] == "No open outage", title
+
+
+def test_dora_dashboard_has_no_duplicate_panels_or_wrong_frequency_unit() -> None:
+    for name, dash in _dashboards(ROOT):
+        ids = [p["id"] for p in _panels(dash["panels"])]
+        assert len(ids) == len(set(ids)), f"{name}: duplicate panel ids in {sorted(ids)}"
+        assert "Deployments / 30d" not in json.dumps(dash), f"{name}: the rule is per day"

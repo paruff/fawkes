@@ -155,7 +155,7 @@ data:
               },
               "expr": "dora:deployment_frequency:rate30d",
               "instant": true,
-              "legendFormat": "Deployments / 30d",
+              "legendFormat": "Deployments / day",
               "refId": "A"
             }
           ],
@@ -451,68 +451,6 @@ data:
           "type": "stat"
         },
         {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "description": "Fraction of AI output requiring rework (5th DORA metric, DORA 2026).\nDerived from AI suggestion acceptance rate: rework = 1 - acceptance_rate.\n\n**DORA 2026 Performance Bands:**\n- Elite: < 5%\n- High: < 10%\n- Medium: < 20%\n- Low: >= 20%",
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "thresholds"
-              },
-              "decimals": 1,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "blue",
-                    "value": null
-                  }
-                ]
-              },
-              "unit": "short"
-            },
-            "overrides": []
-          },
-          "gridPos": {
-            "h": 6,
-            "w": 4,
-            "x": 16,
-            "y": 1
-          },
-          "id": 5,
-          "options": {
-            "colorMode": "background",
-            "graphMode": "area",
-            "justifyMode": "center",
-            "orientation": "auto",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "textMode": "value_and_name"
-          },
-          "pluginVersion": "12.3.7",
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "expr": "dora:rework_rate:ratio",
-              "instant": true,
-              "legendFormat": "Rework Rate",
-              "refId": "A"
-            }
-          ],
-          "title": "Rework Rate (extra syncs per app)",
-          "type": "stat"
-        },
-        {
           "collapsed": false,
           "gridPos": {
             "h": 1,
@@ -540,7 +478,7 @@ data:
                 "axisBorderShow": false,
                 "axisCenteredZero": false,
                 "axisColorMode": "text",
-                "axisLabel": "Deployments / 30d",
+                "axisLabel": "Deployments / day",
                 "axisPlacement": "auto",
                 "barAlignment": 0,
                 "drawStyle": "line",
@@ -1437,7 +1375,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "Current status of all DORA recording rules. Value 1 = rule evaluated successfully, 0 = rule absent or failing.",
+          "description": "Current status of all DORA recording rules. Value 1 = rule evaluated successfully, 0 = rule absent or failing. Change Failure Rate also reads 0 after 30 days with no sync.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -1731,6 +1669,7 @@ data:
           },
           "fieldConfig": {
             "defaults": {
+              "noValue": "No open outage",
               "unit": "h"
             },
             "overrides": []
