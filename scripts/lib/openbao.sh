@@ -1,9 +1,26 @@
 #!/usr/bin/env bash
 # Write access to OpenBao for store-secrets.sh and put-secret.sh (ADR-037). They log
 # in as the secrets-writer role with a short-lived token for its service account.
+# Sourced, not run: callers set `set -euo pipefail`.
 
 # kubectl prints the token with no newline; add one so in_bao reads it as a line.
-writer_token() { printf '%s\n' "$(kubectl -n openbao create token openbao-secrets-writer --duration=10m)"; }
+writer_token() {
+  local token
+  token="$(kubectl -n openbao create token openbao-secrets-writer --duration=10m)" || {
+    echo "cannot get a token for openbao/openbao-secrets-writer" >&2
+    exit 1
+  }
+  printf '%s\n' "$token"
+}
+
+# check_path <namespace/name>: the path goes into a shell command in the pod, so
+# allow only Kubernetes names.
+check_path() {
+  [[ "$1" =~ ^[a-z0-9-]+/[a-z0-9.-]+$ ]] || {
+    echo "not a namespace/name: $1" >&2
+    exit 1
+  }
+}
 
 # in_bao <command>: runs <command> in the OpenBao pod, logged in as secrets-writer.
 # stdin: the token on the first line, then the command's own input. The token is
@@ -19,6 +36,7 @@ in_bao() {
 
 # bao_put <path> <json>: stores a JSON object of non-empty strings, or exits.
 bao_put() {
+  check_path "$1"
   if [[ "$(jq -r '[.[]] | length > 0 and all(type == "string" and length > 0)' <<< "$2")" != true ]]; then
     echo "refusing to store an empty value in $1" >&2
     exit 1

@@ -19,8 +19,15 @@ done
 case "$*" in
   *"create token"*) printf "jwt-for-test" ;; # like kubectl: no trailing newline
   *"get secret"*)
+    if [[ -n "${KUBE_FAIL:-}" ]]; then
+      echo "Unable to connect to the server: i/o timeout" >&2
+      exit 1
+    fi
     f="$EXISTING/${2}_${5}"
-    [[ -f "$f" ]] || exit 1
+    [[ -f "$f" ]] || {
+      echo "Error from server (NotFound): secrets \"$5\" not found" >&2
+      exit 1
+    }
     [[ "$*" == *"-o json"* ]] && cat "$f"
     ;;
 esac
@@ -83,6 +90,12 @@ value() { jq -r ".\"$2\"" "$STORE/$1"; }
 
 @test "an openssl failure stores no empty value (#2518)" {
   OPENSSL_FAIL=1 store
+  [ "$status" -ne 0 ]
+  [ -z "$(ls "$STORE")" ]
+}
+
+@test "an API error reading an existing Secret stops the run: no new password" {
+  KUBE_FAIL=1 store
   [ "$status" -ne 0 ]
   [ -z "$(ls "$STORE")" ]
 }

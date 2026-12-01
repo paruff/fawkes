@@ -17,11 +17,23 @@ fi
 path="$1/$2"
 shift 2
 
-json='{}'
+check_path "$path"
+json='{}' read_stdin=false
 for pair in "$@"; do
   key="${pair%%=*}" value="${pair#*=}"
+  if [[ "$pair" != *=* || -z "$key" ]]; then
+    echo "expected <key>=<value>, <key>=@<file> or <key>=-, got: $pair" >&2
+    exit 2
+  fi
   case "$value" in
-    -) value="$(cat)" ;;
+    -)
+      if $read_stdin; then
+        echo "only one value can come from stdin" >&2
+        exit 2
+      fi
+      read_stdin=true
+      value="$(cat)"
+      ;;
     @*) value="$(cat "${value#@}")" ;;
   esac
   json="$(jq -c --arg k "$key" --arg v "$value" '.[$k] = $v' <<< "$json")"

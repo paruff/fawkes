@@ -33,6 +33,11 @@ The credentials in this document are not committed. On each cluster:
 
    Also `ghcr-push-creds` (see "GitHub Container Registry" below) and
    `cosign-signing-key` (see "Image signing key" below).
+
+   **Never delete Secret `openbao/openbao-unseal-key` or the `data-openbao-0`
+   volume.** The key decrypts OpenBao's storage: without it every stored
+   password and token is lost, and nothing else holds a copy (backups: #2467).
+   `bootstrap-secrets.sh` creates the key once and never replaces it.
 3. Add a webhook on `paruff/python-fawkes-path`: URL
    `http://<ingress IP>/tekton-webhook`, content type `application/json`, push
    events only, secret from:

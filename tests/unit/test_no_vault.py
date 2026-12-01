@@ -13,3 +13,9 @@ def test_vault_manifests_are_deleted() -> None:
 def test_nothing_installs_or_updates_vault() -> None:
     assert "VAULT" not in (ROOT / "scripts" / "dev-up.sh").read_text()
     assert "helm.releases.hashicorp.com" not in (ROOT / "renovate.json").read_text()
+
+
+def test_no_vault_agent_injection_is_requested() -> None:
+    # OpenBao runs without an agent injector (ADR-037).
+    hits = [p for p in (ROOT / "platform").rglob("*.yaml") if "vault.hashicorp.com/agent-inject" in p.read_text()]
+    assert hits == [] or all("apps-deferred" in str(p) or "policies" in str(p) for p in hits), hits

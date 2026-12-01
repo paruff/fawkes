@@ -62,6 +62,12 @@ def test_ignite_stores_secrets_after_argo_cd_starts_openbao() -> None:
     assert ignite.index('"seed_applications"') < ignite.index("store-secrets.sh")
 
 
+def test_only_the_platform_namespaces_may_use_the_store() -> None:
+    store = docs(APPS / "openbao-secrets" / "clustersecretstore.yaml")[0]
+    allowed = {ns for c in store["spec"]["conditions"] for ns in c["namespaces"]}
+    assert allowed == {ns for ns, _ in stored()}
+
+
 def test_every_hand_provided_secret_is_documented() -> None:
     setup = (ROOT / "docs" / "MULTI_PROVIDER_SETUP.md").read_text()
     for namespace, name in BY_HAND:

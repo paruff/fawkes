@@ -73,3 +73,19 @@ value() { jq -r ".\"$2\"" "$STORE/$1"; }
   put fawkes demo
   [ "$status" -eq 2 ]
 }
+
+@test "rejects a key with no value, an empty key and two stdin values" {
+  put fawkes demo token
+  [ "$status" -eq 2 ]
+  put fawkes demo =v
+  [ "$status" -eq 2 ]
+  run bash -c "printf x | bash '$ROOT/scripts/put-secret.sh' fawkes demo a=- b=-"
+  [ "$status" -eq 2 ]
+  [ -z "$(ls "$STORE")" ]
+}
+
+@test "rejects a namespace or name that is not a Kubernetes name" {
+  put 'x;id' demo token=v
+  [ "$status" -ne 0 ]
+  [ -z "$(ls "$STORE")" ]
+}
