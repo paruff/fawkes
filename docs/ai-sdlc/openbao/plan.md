@@ -13,7 +13,7 @@ Traces to [intent.md](intent.md). Goal issue: #2380. Status is on the board.
   a KV v2 mount at `secret/`, Kubernetes login, a read-only role for External
   Secrets and a write role for `store-secrets.sh`. OpenBao revokes the root
   token afterwards, and the static seal creates no recovery keys.
-- **One replica**, file storage on a 2 Gi volume. Storage is lost when a cluster
+- **One replica**, the chart's `pebbledb` storage on a 2 Gi volume. Storage is lost when a cluster
   is destroyed, like the Kubernetes Secrets today; backups are #2467.
 
 ## Pull requests

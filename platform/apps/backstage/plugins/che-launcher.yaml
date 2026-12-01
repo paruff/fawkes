@@ -153,11 +153,7 @@ metadata:
     app.kubernetes.io/name: backstage-che-credentials
     app.kubernetes.io/component: credentials
     app.kubernetes.io/part-of: backstage
-  annotations:
-    # This secret should be populated by External Secrets Operator or Vault
-    vault.hashicorp.com/agent-inject: "true"
-    vault.hashicorp.com/role: "backstage"
-    vault.hashicorp.com/agent-inject-secret-che-token: "secret/data/backstage/che"
 type: Opaque
-# Note: Data is injected by Vault Agent - no static values stored in Git
+# No values in Git. When Che is enabled, put the token with scripts/put-secret.sh
+# and add an ExternalSecret in platform/apps/openbao-secrets/ (ADR-037).
 data: {}

@@ -21,7 +21,14 @@ in_bao() {
 }
 
 # kubectl prints the token with no newline; add one so in_bao reads it as a line.
-writer_token() { printf '%s\n' "$(kubectl -n openbao create token openbao-secrets-writer --duration=10m)"; }
+writer_token() {
+  local token
+  token="$(kubectl -n openbao create token openbao-secrets-writer --duration=10m)" || {
+    echo "cannot get a token for openbao/openbao-secrets-writer" >&2
+    exit 1
+  }
+  printf '%s\n' "$token"
+}
 
 # rand <bytes>: hex; exits non-zero rather than print a short value.
 rand() {
@@ -33,8 +40,13 @@ rand() {
 
 # store <namespace> <name> <command that prints the JSON to store when there is none>
 store() {
-  local namespace="$1" name="$2" path="$1/$2" json how rc=0
+  local namespace="$1" name="$2" path="$1/$2" json how rc=0 existing
   shift 2
+  # The path goes into a shell command in the pod; allow only Kubernetes names.
+  [[ "$path" =~ ^[a-z0-9-]+/[a-z0-9.-]+$ ]] || {
+    echo "not a namespace/name: $path" >&2
+    exit 1
+  }
   # kubectl reports the expected "not found" (2) on stderr; real failures are reported below.
   writer_token | in_bao "bao kv get -mount=secret $path > /dev/null 2>&1" 2> /dev/null || rc=$?
   case "$rc" in
@@ -48,12 +60,17 @@ store() {
       exit 1
       ;;
   esac
-  if kubectl -n "$namespace" get secret "$name" > /dev/null 2>&1; then
-    json="$(kubectl -n "$namespace" get secret "$name" -o json | jq -c '.data | map_values(@base64d)')"
+  # Generate only when the Secret is really absent: on any other error a new
+  # password would replace a working one.
+  if existing="$(kubectl -n "$namespace" get secret "$name" -o json 2>&1)"; then
+    json="$(jq -c '.data | map_values(@base64d)' <<< "$existing")"
     how=copied
-  else
+  elif [[ "$existing" == *"(NotFound)"* ]]; then
     json="$("$@")"
     how=created
+  else
+    echo "cannot read Secret $path: $existing" >&2
+    exit 1
   fi
   if [[ "$(jq -r '[.[]] | length > 0 and all(length > 0)' <<< "$json")" != true ]]; then
     echo "refusing to store an empty value in $path" >&2

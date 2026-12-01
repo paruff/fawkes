@@ -73,10 +73,6 @@ starterProjects:
 attributes:
   # Pod overrides for GPU scheduling
   pod-overrides:
-    metadata:
-      annotations:
-        vault.hashicorp.com/agent-inject: "true"
-        vault.hashicorp.com/role: "che-workspace"
     spec:
       # Node selector for GPU-enabled nodes
       nodeSelector:
