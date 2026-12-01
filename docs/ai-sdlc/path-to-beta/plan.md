@@ -302,6 +302,7 @@ footprint claim has a number, and the Beta bar from Phase 0 has evidence.
 | Each service runs inside its monolith             | Monolith test suites green, test-file counts equal                        | `service-python-tests.yml` on each PR                               |
 | The monoliths are deployed from git               | Applications Synced and Healthy                                           | `scripts/render-all-applications.sh`; live check                    |
 | The footprint claim has a number                  | `docs/METRICS.md` entry with before, after and command                    | `kubectl top` on the Beta cluster                                   |
+| A session shows repo, Azure and LAN are healthy   | `session.sh verify` ends with `N passed, 0 failed`; bats tests green      | `bash scripts/session.sh verify`; `bats tests/bats/unit/test_session.bats` |
 | Each phase is done                                | A linked `golden-path-verification` run                                   | `AGENTS.md` §9                                                      |
 
 ### Phase 1, steps 4 to 9 (#2299)
