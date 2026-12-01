@@ -142,7 +142,7 @@ The Jenkins pipeline runs on every commit to `main`:
 │   ├── service.yaml
 │   └── ingress.yaml
 ├── Dockerfile
-├── Jenkinsfile
+├── tekton-pipeline.yaml
 ├── package.json
 ├── jest.config.js
 └── catalog-info.yaml
