@@ -143,10 +143,10 @@ repos:
       - id: ruff
         name: Lint Python with Ruff
         args: ["--fix"]
-        exclude: '^templates/.*/skeleton/.*\.py$'
+        exclude: '^(templates/.*/skeleton|tests/fixtures/python-fawkes-path)/.*\.py$'
       - id: ruff-format
         name: Format Python with Ruff
-        exclude: '^templates/.*/skeleton/.*\.py$'
+        exclude: '^(templates/.*/skeleton|tests/fixtures/python-fawkes-path)/.*\.py$'
 
   # ============================================================================
   # Shell Script Validation & Formatting

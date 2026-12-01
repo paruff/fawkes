@@ -25,6 +25,7 @@ exclude = [
     ".venv",
     "venv",
     "node_modules",
+    "tests/fixtures/python-fawkes-path",
     "templates",
 ]
 
@@ -38,6 +39,7 @@ exclude = [
     ".venv",
     "venv",
     "node_modules",
+    "tests/fixtures/python-fawkes-path",
     "templates",
 ]
 
