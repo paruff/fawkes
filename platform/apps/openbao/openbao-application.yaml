@@ -34,7 +34,9 @@ metadata:
   namespace: argocd
   labels:
     app: openbao
+    version: "2.7.3"
     component: secrets-management
+    managed-by: fawkes
     environment: dev
     team: platform
   annotations:
@@ -167,6 +169,10 @@ spec:
             metadata:
               name: openbao-secrets-writer
               namespace: openbao
+              labels:
+                app: openbao
+                component: secrets-management
+                managed-by: fawkes
 
   destination:
     server: https://kubernetes.default.svc
