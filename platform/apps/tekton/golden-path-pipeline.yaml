@@ -519,8 +519,11 @@ spec:
               git config user.name "fawkes-tekton"
               git checkout -b "$BRANCH"
 
+              # A kustomize layout keeps the Rollout in base/; older repos keep it at the root.
+              MANIFEST=deployment.yaml
+              [ -f base/deployment.yaml ] && MANIFEST=base/deployment.yaml
               sed -i "s|image: $(params.image-name):.*|image: $(params.image-name):$(params.new-tag)|g" \
-                deployment.yaml
+                "$MANIFEST"
 
               if git diff --quiet; then
                 echo "image tag already at $(params.new-tag) - nothing to promote"

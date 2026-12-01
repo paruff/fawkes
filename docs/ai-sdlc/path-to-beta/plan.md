@@ -188,6 +188,8 @@ path.
 
 **Issue:** #2302. Its steps, limits and checks are in the issue.
 
+Layout coupling found on 2026-12-01: the Tekton `gitops-promote` step edits `deployment.yaml` in the -gitops repo, so moving manifests into `base/` (gitops#17) broke it until the step learned to read `base/`. Any later layout change must re-check that step first.
+
 ## Phase 4 — Move services into the monoliths (#2116 step 3)
 
 **Goal:** each mapped service's code runs inside its monolith with its tests
