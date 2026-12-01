@@ -305,6 +305,7 @@ footprint claim has a number, and the Beta bar from Phase 0 has evidence.
 | The monoliths are deployed from git               | Applications Synced and Healthy                                           | `scripts/render-all-applications.sh`; live check                    |
 | The footprint claim has a number                  | `docs/METRICS.md` entry with before, after and command                    | `kubectl top` on the Beta cluster                                   |
 | A session shows repo, Azure and LAN are healthy   | `session.sh verify` ends with `N passed, 0 failed`; bats tests green      | `bash scripts/session.sh verify`; `bats tests/bats/unit/test_session.bats` |
+| Planes wait for port-forwards instead of sleeping  | `bats tests/bats/unit/test_wait_for_http.bats` green; observability plane passes live | `bash scripts/validate-golden-path-observability.sh` |
 | Each phase is done                                | A linked `golden-path-verification` run                                   | `AGENTS.md` §9                                                      |
 
 ### Phase 1, steps 4 to 9 (#2299)
