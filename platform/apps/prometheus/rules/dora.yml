@@ -150,10 +150,10 @@ groups:
   # naming pass-through for dashboard consistency with the dora: prefix
   # used by every other metric in this file.
   - record: dora:fawkes_repo_deployment_frequency:rate30d
-    expr: fawkes_repo_deployment_frequency_per_day{repo="paruff/fawkes"}
+    expr: max by (repo) (fawkes_repo_deployment_frequency_per_day{repo="paruff/fawkes"})
 
   - record: dora:fawkes_repo_lead_time_hours:avg30d
-    expr: fawkes_repo_lead_time_hours{repo="paruff/fawkes"}
+    expr: max by (repo) (fawkes_repo_lead_time_hours{repo="paruff/fawkes"})
 
   # Per service (AC-BETA-05): the same signals split by Argo CD application.
   # Lead time reads the `<service>-pipeline` name every golden-path template

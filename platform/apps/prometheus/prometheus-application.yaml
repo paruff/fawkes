@@ -203,9 +203,9 @@ spec:
                     or vector(0)
                   ) / 3600
               - record: "dora:fawkes_repo_deployment_frequency:rate30d"
-                expr: fawkes_repo_deployment_frequency_per_day{repo="paruff/fawkes"}
+                expr: max by (repo) (fawkes_repo_deployment_frequency_per_day{repo="paruff/fawkes"})
               - record: "dora:fawkes_repo_lead_time_hours:avg30d"
-                expr: fawkes_repo_lead_time_hours{repo="paruff/fawkes"}
+                expr: max by (repo) (fawkes_repo_lead_time_hours{repo="paruff/fawkes"})
               - record: "dora:deployment_frequency:rate30d_by_app"
                 expr: |
                   sum by (name) (dora:argocd_syncs:increase30d{phase="Succeeded"}) / 30
