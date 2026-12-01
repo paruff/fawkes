@@ -1,6 +1,8 @@
 """OpenBao replaces Vault and initializes itself (ADR-037, #2380)."""
 
+import os
 import re
+import subprocess
 from pathlib import Path
 
 import yaml
@@ -52,3 +54,29 @@ def test_self_init_sets_up_kv_and_two_narrow_roles() -> None:
 def test_bootstrap_generates_the_unseal_key_once() -> None:
     script = (ROOT / "scripts" / "bootstrap-secrets.sh").read_text()
     assert "ensure_secret openbao openbao-unseal-key" in script
+
+
+def run_bootstrap(tmp_path: Path, key_exists: bool) -> str:
+    """Run bootstrap-secrets.sh against a stub kubectl; return what it was asked to do."""
+    log = tmp_path / "kubectl.log"
+    stub = tmp_path / "kubectl"
+    stub.write_text(
+        "#!/usr/bin/env bash\n"
+        f'echo "$*" >> "{log}"\n'
+        f'if [[ "$*" == *"get secret"* ]]; then exit {0 if key_exists else 1}; fi\n'
+    )
+    stub.chmod(0o755)
+    env = {**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"}
+    subprocess.run(["bash", str(ROOT / "scripts" / "bootstrap-secrets.sh")], env=env, check=True)
+    return log.read_text()
+
+
+def test_bootstrap_creates_a_missing_unseal_key(tmp_path: Path) -> None:
+    assert "-n openbao create secret generic openbao-unseal-key --from-file=key=" in run_bootstrap(tmp_path, False)
+
+
+def test_bootstrap_never_replaces_the_unseal_key(tmp_path: Path) -> None:
+    # Replacing it would make everything OpenBao stores unreadable.
+    log = run_bootstrap(tmp_path, True)
+    assert "openbao-unseal-key" in log
+    assert "create secret generic openbao-unseal-key" not in log
