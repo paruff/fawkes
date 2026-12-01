@@ -5765,7 +5765,7 @@ AppProject and nothing a user can see changes.</p>
 <li>A sync into a namespace outside the AppProject is refused.</li>
 <li>The Phase 1 guard and <code>scripts/render-all-applications.sh</code> pass.</li>
 </ul>
-<p><strong>Issue:</strong> #2300. Its steps, limits and checks are in the issue.</p>
+<p><strong>Issue:</strong> #2300. Its steps, limits and checks are in the issue. Owner decision 2026-12-01: the canary AnalysisTemplate moves into <code>python-fawkes-path-gitops</code>, so one Application deploys it, rather than keeping its own Application.</p>
 <h2 id="phase-3-one-namespace-per-language-and-environment-2120-step-b">Phase 3 — One namespace per language and environment (#2120 step b)</h2>
 <p><strong>Goal:</strong> <code>fawkes-python-alpha</code>, <code>fawkes-python-beta</code> and <code>fawkes-python-prod</code>
 exist and carry the workload; the shared <code>fawkes</code> namespace holds no golden
