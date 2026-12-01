@@ -128,6 +128,80 @@ data, with no target yet. Targets, chaos drills and SLOs are Goal 2
 exit criterion of #2355. Gremlin and a breakdown by workflow are declined:
 Chaos Mesh is already in `platform/apps/`, and those workflows don't exist.
 
+## Order of work from 2026-12-01
+
+Reviewed at `577c8ab0`. This section sets order and route only; status is on
+the board. It orders by what Beta needs. The
+[version-currency plan](../version-currency/plan.md) still says which upgrades
+are security work.
+
+**Where things stand (day 5 of 42).** G0 is closed. G1 needs one clean #1858
+run. G2 (#2314) waits for owner review; `dora-metrics` was in CrashLoopBackOff
+on AKS on 2026-11-30. G3 to G6 have not started. Five upgrades are merged but
+not yet checked on AKS: #1735, #2383, #2384, #2387, #2389. The review findings
+of 2026-11-30 are #2518 to #2523.
+
+**One AKS rebuild clears the live checks.** The cluster is stopped on the old
+node sizes, and the new ones apply only to a new cluster
+([`infra/azure/README.md`](../../../infra/azure/README.md)). Rebuild it once and
+use that session for the five upgrades above, #2412 (converges with no hand
+step) and the public-UI check in #2437. The owner runs the destroy.
+
+### P0: Beta's critical path
+
+| Issue | Why now | Route |
+| --- | --- | --- |
+| #1858, then #1804 and #1808 | Closes G1; G3's cluster steps wait for it | `claude-code` (Sonnet) |
+| #2314 | G2; its sub-issues follow the review | Owner review, then `claude-code` |
+| #2412 | The rebuild above; G3 to G7 need a cluster | `claude-code` (Opus plans; owner destroys) |
+| #2352 | The longest goal. Its no-cluster steps start now; the adopter's language is due 2026-12-10 | `claude-code` (Sonnet) |
+| #2519 | The adopter's first service from the portal gets no vulnerability scan | `claude-code` |
+
+### P1: the rest of Beta, in parallel
+
+| Issue | Why | Route |
+| --- | --- | --- |
+| #2353, #2126 | G4 | `claude-code` (Opus, then Sonnet) |
+| #2354, #2375 | G5; close #2375 with G5's check | `claude-code` (Sonnet) |
+| #2190, #2437 | G6, security | `claude-code` (Opus) |
+| #2518 | A silent empty secret (AC-BETA-06) | `claude-code` |
+| #2376, #2381 | ingress-nginx is retired; #2437's TLS needs cert-manager | `claude-code` (Sonnet) |
+| #2385 | Kaniko is archived and builds every golden-path image | `claude-code` for the build task; the CI tool pins split off to `opencode,model:nemotron-3-ultra` |
+| #2439 | The nightly verification is green with no cluster | `claude-code` |
+| #2440 | G2's rule tests | `opencode,model:nemotron-3-ultra` |
+| #2522 | Must be true before #2355 closes | `opencode,model:glm-5.3-flash`, after the owner answers the issue |
+
+### P2: beside Beta, mostly opencode
+
+| Issue | Why | Route |
+| --- | --- | --- |
+| #2388 | Argo Rollouts runs Beta's canary; needs a live canary check | `claude-code` (Sonnet) |
+| #2386, #2398 | Renovate; workflow changes need the owner (`AGENTS.md` §6) | `claude-code` |
+| #2520 | Before Kyverno is enabled or #2302 starts | `claude-code` |
+| #2379, #2393 | Base images and Fawkes' own `latest` tags; the version guard checks them | `opencode,model:nemotron-3-ultra` |
+| #2370 | Health checks fail under SQLAlchemy 2 | `opencode,model:nemotron-3-ultra` |
+| #2391, #2392 | DevLake is decommissioned (ADR-038) and the extensions are not deployed: the owner picks delete or upgrade first | `opencode,model:nemotron-3-ultra` |
+| #2394 | Unversioned installs; under `infra/`, so not the free tier | `opencode,model:glm-5.3-flash` |
+| #2521 | With #2376 | `opencode,model:glm-5.3-flash` |
+| #2523 | Before any PostgreSQL 17 cluster syncs | `opencode,model:glm-5.3-flash` |
+| #2227, #2296 | Already "Ready for agent". #2227's directories can be split into `good first issue`s | `opencode,model:nemotron-3-ultra`; the splits `opencode,model:mimo-v2.6-flash` |
+
+### P3: Goal 2 and later
+
+| Area | Issues |
+| --- | --- |
+| Goal 2 spec | #2356 (Opus, after #2355) |
+| EKS and AWS | #2413, #2377, the EKS part of #2378 |
+| Secrets | #2380 (OpenBao, ADR-037; Opus) |
+| Operations | #2124, #1942, #1943 |
+| Scale | #2189, #1737 |
+| Beside Beta | #2116, #2301, #2303, #1715 |
+| Deferred | #2414 |
+
+**Load.** Claude Code has about 17 of these issues and opencode about 12. Owner
+reviews are the limit, not agent time: opencode issues wait in "Ready for
+agent" so that Claude Code time goes to the critical path.
+
 ## Harnesses and models
 
 As in the spec's table. In practice:
