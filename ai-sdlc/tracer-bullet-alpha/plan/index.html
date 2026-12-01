@@ -5479,6 +5479,8 @@ and a clean Trivy scan of the built image, then on AKS the pod is Ready and
 <code>dora:fawkes_repo_deployment_frequency:rate30d</code> has a value.</p>
 <p>paruff/fawkes#2314, <code>dora-metrics</code> image <code>f398001</code>: on AKS the pod is Ready and both
 <code>fawkes-on-fawkes</code> panels show a value.</p>
+<p>paruff/fawkes#2314, one series per repo: the <code>promtool-test-rules</code> hook, then on AKS
+each <code>fawkes-on-fawkes</code> panel shows one value.</p>
 <h3 id="make-commands">Make commands</h3>
 <p>Per <a href="https://github.com/paruff/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/spec.md#make-verification-commands">the suite's rule for <code>make</code> commands</a>. <code>make validate</code> runs the hooks and needs no cluster; <code>make validate-cluster</code> checks manifests in a running one. <code>make lint</code> is an alias of <code>make validate</code>.</p>
 <table>
