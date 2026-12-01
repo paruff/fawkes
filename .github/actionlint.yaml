@@ -5,3 +5,8 @@ paths:
   .github/workflows/**/*.{yml,yaml}:
     ignore:
       - 'shellcheck reported issue in this script: SC\d+:(info|style):'
+
+# The NAS self-hosted runner (docs/runbooks/nas-runner, ADR-041).
+self-hosted-runner:
+  labels:
+    - fawkes-lan

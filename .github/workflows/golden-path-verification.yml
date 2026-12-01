@@ -45,7 +45,7 @@ permissions:
 jobs:
   verify:
     name: Run golden-path verification planes
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, fawkes-lan]
     timeout-minutes: 20
     permissions:
       contents: write
