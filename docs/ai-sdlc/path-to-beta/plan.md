@@ -182,7 +182,7 @@ path.
 - Three Applications, one per environment, Synced and Healthy in their own
   namespaces. `kubectl get rollout -n fawkes` shows no golden path.
 - A forced bad revision is rolled back by analysis in the new namespace.
-- All eight `validate-golden-path-*.sh` scripts pass with the new namespace.
+- All eight `validate-golden-path-*.sh` scripts pass with the new namespace (the gitops and security planes read the Rollout, not a Deployment: the workload is `rollout.argoproj.io`).
 - The three unused per-environment ApplicationSet files and
   `python-fawkes-path-application.yaml` are deleted.
 
