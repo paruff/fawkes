@@ -25,6 +25,9 @@ Traces to [intent.md](intent.md). Goal issue: #2380. Status is on the board.
 | 3 | External Secrets in the default set, a `ClusterSecretStore` for OpenBao, `store-secrets.sh` writes into OpenBao after Argo CD starts it, an `ExternalSecret` per generated Secret |
 | 4 | The hand-pasted tokens move into OpenBao (runbook); ADR-037 marked implemented, ADR-015 superseded |
 
+`scripts/dev-up.sh` (local k3d) applies the same three Applications and runs the
+same two scripts, so local clusters get OpenBao too (owner, 2026-12-01).
+
 ## Risks
 
 | Risk | Mitigation |
@@ -46,6 +49,9 @@ Traces to [intent.md](intent.md). Goal issue: #2380. Status is on the board.
   with `put-secret.sh` reaches `fawkes/cosign-signing-key`. The pipeline signing
   with it is checked on the first golden-path run after the owner puts the
   other tokens.
+- `dev-up.sh`: `tests/unit/test_dev_up_openbao.py`, and its OpenBao step run on
+  a throwaway k3s cluster: OpenBao unsealed, every generated Secret created.
+- The fresh-cluster wait: `tests/bats/unit/test_store_secrets.bats`.
 - On AKS, for each PR: the `openbao` Application is Synced and Healthy;
   `sys/seal-status` reports initialized and unsealed; a token from the
   `external-secrets` role reads `secret/data/*` and is denied writes and `sys/`.

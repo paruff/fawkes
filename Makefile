@@ -36,7 +36,7 @@ check-deps: ## Verify docker, k3d, kubectl, helm are installed
 	@command -v helm    >/dev/null 2>&1 || (echo "❌ helm required — brew install helm" && exit 1)
 	@echo "✅ All prerequisites found"
 
-dev-up: check-deps ## Bring up local Fawkes platform (k3d + ArgoCD + Vault + Backstage + Prometheus/Grafana + podinfo)
+dev-up: check-deps ## Bring up local Fawkes platform (k3d + ArgoCD + OpenBao + Backstage + Prometheus/Grafana + podinfo)
 	@./scripts/dev-up.sh
 
 dev-down: ## Tear down the local Fawkes k3d cluster

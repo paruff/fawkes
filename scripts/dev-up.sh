@@ -2,13 +2,14 @@
 # =============================================================================
 # dev-up.sh — bring up a fully functional Fawkes local environment
 #
-# Starts a k3d cluster and installs exactly 4 components:
+# Starts a k3d cluster and installs exactly 5 components:
 #   1. ArgoCD         (GitOps controller)
-#   2. Backstage      (developer portal)
-#   3. kube-prometheus-stack (Prometheus + Grafana)
-#   4. podinfo sample app deployed via ArgoCD
+#   2. kube-prometheus-stack (Prometheus + Grafana)
+#   3. OpenBao + External Secrets (secrets, from platform/apps via ArgoCD)
+#   4. Backstage      (developer portal)
+#   5. podinfo sample app deployed via ArgoCD
 #
-# Prerequisites: docker, k3d, kubectl, helm
+# Prerequisites: docker, k3d, kubectl, helm, jq, openssl
 # Usage: ./scripts/dev-up.sh  (or: make dev-up)
 # =============================================================================
 set -euo pipefail
@@ -43,7 +44,7 @@ warn() { log "⚠️   $*"; }
 # ---------------------------------------------------------------------------
 step "Checking prerequisites"
 MISSING=()
-for cmd in docker k3d kubectl helm; do
+for cmd in docker k3d kubectl helm jq openssl; do
   if ! command -v "$cmd" &> /dev/null; then
     MISSING+=("$cmd")
   fi
@@ -92,7 +93,6 @@ ok "kubectl context switched to k3d-${CLUSTER_NAME}"
 # ---------------------------------------------------------------------------
 step "Adding Helm repositories"
 helm repo add argo https://argoproj.github.io/argo-helm 2> /dev/null || true
-helm repo add hashicorp https://helm.releases.hashicorp.com 2> /dev/null || true
 helm repo add backstage https://backstage.github.io/charts 2> /dev/null || true
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts 2> /dev/null || true
 helm repo add podinfo https://stefanprodan.github.io/podinfo 2> /dev/null || true
@@ -135,6 +135,18 @@ helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheu
   --set nodeExporter.enabled=true \
   --wait --timeout 8m
 ok "Prometheus + Grafana installed (namespace: ${MONITORING_NS})"
+
+# ---------------------------------------------------------------------------
+# OpenBao and External Secrets, the same Applications every cluster uses
+# (ADR-037). Argo CD syncs them from main, so versions live in one place.
+# ---------------------------------------------------------------------------
+step "Installing OpenBao and External Secrets"
+"${SCRIPT_DIR}/bootstrap-secrets.sh" # the unseal key must exist before OpenBao starts
+for app in openbao/openbao-application external-secrets/external-secrets-operator-application openbao-secrets/openbao-secrets-application; do
+  kubectl apply -f "${SCRIPT_DIR}/../platform/apps/${app}.yaml"
+done
+"${SCRIPT_DIR}/store-secrets.sh" # waits for OpenBao, then stores the generated secrets
+ok "OpenBao installed (namespace: openbao)"
 
 # ---------------------------------------------------------------------------
 # 7. Backstage
