@@ -1,0 +1,36 @@
+"""The NAS runner guardrails from ADR-041 (#2352).
+
+The repository is public, so the self-hosted runner must never run a job that a fork
+can trigger, and the runner container must not be able to reach the NAS's Docker.
+"""
+
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+WORKFLOW = ROOT / ".github" / "workflows" / "golden-path-verification.yml"
+RUNNER = ROOT / "docs" / "runbooks" / "nas-runner"
+
+
+def test_verification_runs_on_the_lan_runner() -> None:
+    job = yaml.safe_load(WORKFLOW.read_text())["jobs"]["verify"]
+    assert job["runs-on"] == ["self-hosted", "fawkes-lan"]
+
+
+def test_self_hosted_workflow_is_not_fork_triggerable() -> None:
+    doc = yaml.safe_load(WORKFLOW.read_text())
+    triggers = set(doc.get("on") or doc[True])  # PyYAML reads the bare key `on` as True
+    assert triggers <= {"schedule", "workflow_dispatch"}, f"fork-triggerable events: {triggers}"
+
+
+def test_runner_container_is_not_privileged_and_has_no_docker_socket() -> None:
+    service = yaml.safe_load((RUNNER / "compose.yml").read_text())["services"]["runner"]
+    assert not service.get("privileged")
+    assert not any("docker.sock" in str(v) for v in service.get("volumes", []))
+    assert "no-new-privileges:true" in service.get("security_opt", [])
+
+
+def test_runner_images_are_pinned() -> None:
+    dockerfile = (RUNNER / "Dockerfile").read_text()
+    assert ":latest" not in dockerfile and "ghcr.io/actions/actions-runner:2." in dockerfile
