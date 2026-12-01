@@ -107,7 +107,7 @@ check_pod_security_context() {
 
   local run_as_non_root priv_esc
   run_as_non_root=$(echo "$dep_json" | jq -r '.spec.template.spec.securityContext.runAsNonRoot // .spec.template.spec.containers[0].securityContext.runAsNonRoot // false')
-  priv_esc=$(echo "$dep_json" | jq -r '.spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation // true')
+  priv_esc=$(echo "$dep_json" | jq -r '(.spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation | if . == null then true else . end)')
 
   if [ "$run_as_non_root" = "true" ]; then
     record_test "SecurityContext runAsNonRoot: $deployment" "PASS" "runAsNonRoot is true"
