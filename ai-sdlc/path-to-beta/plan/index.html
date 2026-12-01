@@ -5807,6 +5807,7 @@ path.</p>
   <code>python-fawkes-path-application.yaml</code> are deleted.</li>
 </ul>
 <p><strong>Issue:</strong> #2302. Its steps, limits and checks are in the issue.</p>
+<p>Layout coupling found on 2026-12-01: the Tekton <code>gitops-promote</code> step edits <code>deployment.yaml</code> in the -gitops repo, so moving manifests into <code>base/</code> (gitops#17) broke it until the step learned to read <code>base/</code>. Any later layout change must re-check that step first.</p>
 <h2 id="phase-4-move-services-into-the-monoliths-2116-step-3">Phase 4 — Move services into the monoliths (#2116 step 3)</h2>
 <p><strong>Goal:</strong> each mapped service's code runs inside its monolith with its tests
 green, one service per pair of small PRs.</p>
