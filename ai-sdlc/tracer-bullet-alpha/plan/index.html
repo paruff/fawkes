@@ -5471,9 +5471,9 @@ Application reads <code>Synced</code> after a PipelineRun.</p>
 <p>paruff/fawkes#1804, sign and SBOM: <code>tests/unit/test_pipeline_signs_and_sboms.py</code>,
 then on AKS a run whose image passes <code>cosign verify</code> and
 <code>cosign verify-attestation --type cyclonedx</code>.</p>
-<p>paruff/fawkes#2314, first syncs: the <code>promtool-test-rules</code> hook and
-<code>tests/unit/test_dora_rules_and_dashboards.py</code>, then on AKS no DORA panel reads
-<code>No data</code> or <code>NaN</code> for an application that has synced.</p>
+<p>paruff/fawkes#2314, dora-metrics publish: <code>scripts/smoke-service-image.sh dora-metrics</code>
+and a clean Trivy scan of the built image, then on AKS the pod is Ready and
+<code>dora:fawkes_repo_deployment_frequency:rate30d</code> has a value.</p>
 <h3 id="make-commands">Make commands</h3>
 <p>Per <a href="https://github.com/paruff/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/spec.md#make-verification-commands">the suite's rule for <code>make</code> commands</a>. <code>make validate</code> runs the hooks and needs no cluster; <code>make validate-cluster</code> checks manifests in a running one. <code>make lint</code> is an alias of <code>make validate</code>.</p>
 <table>
