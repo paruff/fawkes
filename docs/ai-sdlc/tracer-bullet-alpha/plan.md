@@ -70,9 +70,9 @@ paruff/fawkes#1804, sign and SBOM: `tests/unit/test_pipeline_signs_and_sboms.py`
 then on AKS a run whose image passes `cosign verify` and
 `cosign verify-attestation --type cyclonedx`.
 
-paruff/fawkes#2314, first syncs: the `promtool-test-rules` hook and
-`tests/unit/test_dora_rules_and_dashboards.py`, then on AKS no DORA panel reads
-`No data` or `NaN` for an application that has synced.
+paruff/fawkes#2314, dora-metrics publish: `scripts/smoke-service-image.sh dora-metrics`
+and a clean Trivy scan of the built image, then on AKS the pod is Ready and
+`dora:fawkes_repo_deployment_frequency:rate30d` has a value.
 
 ### Make commands
 

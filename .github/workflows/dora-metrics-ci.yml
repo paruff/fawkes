@@ -1,0 +1,31 @@
+name: DORA Metrics CI/CD
+
+# Calls the shared golden path (lint and test, build, scan, SBOM, sign, GitOps
+# PR). service-python-tests.yml excludes this service for that reason.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "services/dora-metrics/**"
+      - ".github/workflows/dora-metrics-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "services/dora-metrics/**"
+      - ".github/workflows/dora-metrics-ci.yml"
+
+jobs:
+  golden-path:
+    uses: ./.github/workflows/reusable-python-service-golden-path.yml
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      security-events: write
+      pull-requests: write # GitOps update PR (main-protection forbids direct push)
+    with:
+      service-name: dora-metrics
+      image-name: fawkes-dora-metrics
+      manifest-dir: platform/apps/dora-metrics
+      platforms: linux/amd64
