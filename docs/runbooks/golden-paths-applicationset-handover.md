@@ -2,7 +2,7 @@
 
 Part of #2300 (goal #2352). Run by the owner: `platform/bootstrap/` is applied by hand and does not self-heal (KL-14).
 
-**Status: steps 1-3 observed on AKS (2026-12-01, ArgoCD v3.6.3); steps 4-5 not yet recorded.** Observed: the new set does **not** adopt an Application another set owns. It reports `UpdateApplicationError: Object argocd/python-fawkes-path is already owned by another ApplicationSet controller path-based-applications` and the Application stays with the old set, pods untouched. So step 4 is required, not a fallback.
+**Status: run once on AKS (2026-12-01, ArgoCD v3.6.3).** Ownership moved to `golden-paths` (Synced, Healthy), the project fence refused a sync to another namespace, and the AnalysisTemplate arrived from the -gitops repo. **But the pods were recreated** (age 61s after the cut-over): `kubectl delete --cascade=orphan` only skips Kubernetes garbage collection, and the Application carried Argo's `resources-finalizer.argocd.argoproj.io`, so Argo deleted the Rollout and pods itself. Remove the finalizer first (step 4). Observed: the new set does **not** adopt an Application another set owns. It reports `UpdateApplicationError: Object argocd/python-fawkes-path is already owned by another ApplicationSet controller path-based-applications` and the Application stays with the old set, pods untouched. So step 4 is required, not a fallback.
 
 ## Why order matters
 
@@ -45,14 +45,15 @@ Deleting an Application the old set generated deletes its workloads (`prune: tru
    ```
 
    After step 4 expect: owner `golden-paths`, project `golden-paths`, Synced and Healthy, pod start times older than the cut-over.
-4. Delete only the Application object with `--cascade=orphan`, never the workloads, and let `golden-paths` recreate it:
+4. Drop the Application's finalizer, then delete only the Application object, and let `golden-paths` recreate it. Without the first command Argo deletes the workloads (observed 2026-12-01):
 
    ```bash
-   kubectl delete application python-fawkes-path -n argocd --cascade=orphan
+   kubectl patch application python-fawkes-path -n argocd --type merge -p '{"metadata":{"finalizers":null}}'
+   kubectl delete application python-fawkes-path -n argocd
    ```
 
-   Then repeat step 3. Retire `python-fawkes-path-analysis-template` the same way; the template now ships from the `-gitops` repo.
-5. Prove the project fences: a sync into any namespace other than `fawkes` is refused. Paste the refusal in #2300.
+   Then repeat step 3. Retire `python-fawkes-path-analysis-template` the same way (patch the finalizer first); the template now ships from the `-gitops` repo.
+5. Prove the project fences. Observed: patching the destination namespace to `default` is accepted by the API, then Argo sets `InvalidSpecError: application destination server 'https://kubernetes.default.svc' and namespace 'default' do not match any of the allowed destinations in project 'golden-paths'`, and the ApplicationSet restores `fawkes`.
 
 ## Rollback
 
