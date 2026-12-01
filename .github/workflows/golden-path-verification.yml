@@ -64,8 +64,8 @@ jobs:
           KUBECONFIG_B64: ${{ secrets.GOLDEN_PATH_KUBECONFIG }}
         run: |
           if [ -z "${KUBECONFIG_B64:-}" ]; then
-            echo "::warning::GOLDEN_PATH_KUBECONFIG secret not set - all planes will report 'no data', not a false pass. See docs/elite-engineering-bridge-plan.md Phase 3."
-            exit 0
+            echo "::error::GOLDEN_PATH_KUBECONFIG secret not set - nothing can be verified, so this run must not be green. See docs/elite-engineering-bridge-plan.md Phase 3."
+            exit 1
           fi
           mkdir -p "$HOME/.kube"
           echo "$KUBECONFIG_B64" | base64 -d > "$HOME/.kube/config"
@@ -73,12 +73,14 @@ jobs:
       - name: Run each verification plane (independently - one failure must not hide the others)
         run: |
           set +e
+          rc=0
           for script in scripts/validate-golden-path-*.sh; do
             echo "::group::$script"
-            bash "$script" || echo "::warning::$script reported failures (see its own report in reports/)"
+            bash "$script" || { echo "::error::$script reported failures (see its own report in reports/)"; rc=1; }
             echo "::endgroup::"
           done
-          exit 0
+          # Reports still publish below; the job fails afterwards so a green run means every plane passed.
+          echo "$rc" > "$RUNNER_TEMP/plane_rc"
 
       - name: Generate docs/PLATFORM_STATUS.md
         run: bash scripts/generate-platform-status.sh
@@ -115,6 +117,9 @@ jobs:
           git commit -m "chore: platform status $(date -u +%Y-%m-%dT%H:%M:%SZ) [skip ci]"
           git branch -M platform-status-tmp platform-status
           git push origin platform-status --force
+
+      - name: Fail if any plane failed
+        run: test "$(cat "$RUNNER_TEMP/plane_rc")" = 0
 
       - name: job-finish
         if: always()
