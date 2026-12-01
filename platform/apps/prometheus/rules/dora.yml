@@ -48,7 +48,8 @@
 # the window adds its starting value
 # (min_over_time). "Born inside" means no sample in the 5 days before the window,
 # so Prometheus retention must be at least 35 days.
-# shortcut: a counter reset inside a new series can lose runs or syncs; a series seen only once adds nothing; old runs count as new after a
+# shortcut: a counter reset inside a new series can lose runs or syncs and shift the
+# median; a series seen only once adds nothing; old runs count as new after a
 # gap over 5 days, or while less than 35 days of history exist. Use created
 # timestamps if Tekton exports them.
 #
@@ -87,18 +88,22 @@ groups:
 - name: dora-metrics
   interval: 30s
   rules:
+  # Syncs per series in 30 days, counting a new series' first value. First in the
+  # group: the sync rules below read it.
+  - record: dora:argocd_syncs:increase30d
+    expr: |
+      increase(argocd_app_sync_total[30d])
+      + (
+        (min_over_time(argocd_app_sync_total[30d])
+          unless last_over_time(argocd_app_sync_total[5d] offset 30d))
+        or 0 * min_over_time(argocd_app_sync_total[30d])
+      )
+
   # Unit: per day (uFawkesObs's rule of this name is a per-week sum).
   # Deployment Frequency: successful ArgoCD syncs per day, 30d window.
   - record: dora:deployment_frequency:rate30d
     expr: |
-      sum(
-        increase(argocd_app_sync_total{phase="Succeeded"}[30d])
-        + (
-          (min_over_time(argocd_app_sync_total{phase="Succeeded"}[30d])
-            unless last_over_time(argocd_app_sync_total{phase="Succeeded"}[5d] offset 30d))
-          or 0 * min_over_time(argocd_app_sync_total{phase="Succeeded"}[30d])
-        )
-      ) / 30
+      sum(dora:argocd_syncs:increase30d{phase="Succeeded"}) / 30
 
   # Unit: hours.
   # Lead Time for Changes: median Tekton PipelineRun duration.
@@ -122,36 +127,9 @@ groups:
   # Change Failure Rate: failed syncs / total syncs, 30d window.
   - record: dora:change_failure_rate:ratio30d
     expr: |
-      (
-        sum(
-          increase(argocd_app_sync_total{phase="Failed"}[30d])
-          + (
-            (min_over_time(argocd_app_sync_total{phase="Failed"}[30d])
-              unless last_over_time(argocd_app_sync_total{phase="Failed"}[5d] offset 30d))
-            or 0 * min_over_time(argocd_app_sync_total{phase="Failed"}[30d])
-          )
-        )
-        or
-        0 * sum(
-          increase(argocd_app_sync_total[30d])
-          + (
-            (min_over_time(argocd_app_sync_total[30d])
-              unless last_over_time(argocd_app_sync_total[5d] offset 30d))
-            or 0 * min_over_time(argocd_app_sync_total[30d])
-          )
-        )
-      )
+      (sum(dora:argocd_syncs:increase30d{phase="Failed"}) or 0 * sum(dora:argocd_syncs:increase30d))
       /
-      (
-        sum(
-          increase(argocd_app_sync_total[30d])
-          + (
-            (min_over_time(argocd_app_sync_total[30d])
-              unless last_over_time(argocd_app_sync_total[5d] offset 30d))
-            or 0 * min_over_time(argocd_app_sync_total[30d])
-          )
-        ) > 0
-      )
+      (sum(dora:argocd_syncs:increase30d) > 0)
 
   # Unit: hours.
   # NOT recovery time (uFawkesObs records that as dora:fdrt_hours:*): the
@@ -183,48 +161,14 @@ groups:
   # Unit: per day.
   - record: dora:deployment_frequency:rate30d_by_app
     expr: |
-      sum by (name) (
-        increase(argocd_app_sync_total{phase="Succeeded"}[30d])
-        + (
-          (min_over_time(argocd_app_sync_total{phase="Succeeded"}[30d])
-            unless last_over_time(argocd_app_sync_total{phase="Succeeded"}[5d] offset 30d))
-          or 0 * min_over_time(argocd_app_sync_total{phase="Succeeded"}[30d])
-        )
-      ) / 30
+      sum by (name) (dora:argocd_syncs:increase30d{phase="Succeeded"}) / 30
 
   # Unit: ratio, 0 to 1.
   - record: dora:change_failure_rate:ratio30d_by_app
     expr: |
-      (
-        sum by (name) (
-          increase(argocd_app_sync_total{phase="Failed"}[30d])
-          + (
-            (min_over_time(argocd_app_sync_total{phase="Failed"}[30d])
-              unless last_over_time(argocd_app_sync_total{phase="Failed"}[5d] offset 30d))
-            or 0 * min_over_time(argocd_app_sync_total{phase="Failed"}[30d])
-          )
-        )
-        or
-        0 * sum by (name) (
-          increase(argocd_app_sync_total[30d])
-          + (
-            (min_over_time(argocd_app_sync_total[30d])
-              unless last_over_time(argocd_app_sync_total[5d] offset 30d))
-            or 0 * min_over_time(argocd_app_sync_total[30d])
-          )
-        )
-      )
+      (sum by (name) (dora:argocd_syncs:increase30d{phase="Failed"}) or 0 * sum by (name) (dora:argocd_syncs:increase30d))
       /
-      (
-        sum by (name) (
-          increase(argocd_app_sync_total[30d])
-          + (
-            (min_over_time(argocd_app_sync_total[30d])
-              unless last_over_time(argocd_app_sync_total[5d] offset 30d))
-            or 0 * min_over_time(argocd_app_sync_total[30d])
-          )
-        ) > 0
-      )
+      (sum by (name) (dora:argocd_syncs:increase30d) > 0)
 
   # Unit: hours. Same proxy as the total: pipeline duration over 30 days.
   - record: dora:lead_time_hours:p50_30d_by_app

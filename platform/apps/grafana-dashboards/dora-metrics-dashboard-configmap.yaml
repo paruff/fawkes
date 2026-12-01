@@ -1437,7 +1437,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "Current status of all DORA recording rules. Value 1 = rule evaluated successfully, 0 = rule absent or failing.",
+          "description": "Current status of all DORA recording rules. Value 1 = rule evaluated successfully, 0 = rule absent or failing. Change Failure Rate also reads 0 after 30 days with no sync.",
           "fieldConfig": {
             "defaults": {
               "color": {

@@ -122,37 +122,12 @@ Every **Monday at 09:00 UTC** (or the first working day of the week).
 `prometheus-application.yaml`. Shown on the "Fawkes — DORA Metrics" dashboard.
 
 ```promql
-(
-  sum(
-    increase(argocd_app_sync_total{phase="Failed"}[30d])
-    + (
-      (min_over_time(argocd_app_sync_total{phase="Failed"}[30d])
-        unless last_over_time(argocd_app_sync_total{phase="Failed"}[5d] offset 30d))
-      or 0 * min_over_time(argocd_app_sync_total{phase="Failed"}[30d])
-    )
-  )
-  or
-  0 * sum(
-    increase(argocd_app_sync_total[30d])
-    + (
-      (min_over_time(argocd_app_sync_total[30d])
-        unless last_over_time(argocd_app_sync_total[5d] offset 30d))
-      or 0 * min_over_time(argocd_app_sync_total[30d])
-    )
-  )
-)
+(sum(dora:argocd_syncs:increase30d{phase="Failed"}) or 0 * sum(dora:argocd_syncs:increase30d))
 /
-(
-  sum(
-    increase(argocd_app_sync_total[30d])
-    + (
-      (min_over_time(argocd_app_sync_total[30d])
-        unless last_over_time(argocd_app_sync_total[5d] offset 30d))
-      or 0 * min_over_time(argocd_app_sync_total[30d])
-    )
-  ) > 0
-)
+(sum(dora:argocd_syncs:increase30d) > 0)
 ```
+
+`dora:argocd_syncs:increase30d` is Argo CD's sync counter over 30 days, per series.
 
 **What it measures:** the share of Argo CD sync operations in the last 30 days that
 ended `Failed`, across all applications. The unit is a ratio from 0 to 1.
@@ -167,6 +142,8 @@ ended `Failed`, across all applications. The unit is a ratio from 0 to 1.
   `dora:lead_time_hours:p50_30d_by_app`.
 - With no syncs in the window the result is empty, not zero. With syncs and no
   failure it is zero. A new series' first syncs are counted.
+- A series sampled only once adds nothing. After a gap over 5 days, or while
+  Prometheus holds under 35 days of history, every earlier sync counts as new.
 - Data maturity: the rules were checked against a development cluster on 2026-09-16
   with only a handful of real runs. There is no production history behind any value.
 
