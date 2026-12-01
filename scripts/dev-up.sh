@@ -2,12 +2,11 @@
 # =============================================================================
 # dev-up.sh — bring up a fully functional Fawkes local environment
 #
-# Starts a k3d cluster and installs exactly 5 components:
+# Starts a k3d cluster and installs exactly 4 components:
 #   1. ArgoCD         (GitOps controller)
-#   2. Vault          (secrets management, dev mode)
-#   3. Backstage      (developer portal)
-#   4. kube-prometheus-stack (Prometheus + Grafana)
-#   5. podinfo sample app deployed via ArgoCD
+#   2. Backstage      (developer portal)
+#   3. kube-prometheus-stack (Prometheus + Grafana)
+#   4. podinfo sample app deployed via ArgoCD
 #
 # Prerequisites: docker, k3d, kubectl, helm
 # Usage: ./scripts/dev-up.sh  (or: make dev-up)
@@ -18,14 +17,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 CLUSTER_NAME="${FAWKES_CLUSTER:-fawkes-dev}"
 ARGOCD_NS="argocd"
-VAULT_NS="vault"
 BACKSTAGE_NS="backstage"
 MONITORING_NS="monitoring"
 SAMPLE_NS="sample-apps"
 
 # Helm chart versions (pinned)
 ARGOCD_CHART_VERSION="10.20.0"
-VAULT_CHART_VERSION="0.29.1"
 BACKSTAGE_CHART_VERSION="2.11.0"
 PROMETHEUS_CHART_VERSION="93.11.1"
 # Dev-only Grafana admin password; override with GRAFANA_ADMIN_PASSWORD. Never reuse in production.
@@ -116,7 +113,7 @@ helm upgrade --install argocd argo/argo-cd \
   --wait --timeout 5m
 ok "ArgoCD installed (namespace: ${ARGOCD_NS})"
 
-log "All other apps (Vault, Prometheus, Backstage, podinfo) will be deployed by ArgoCD via GitOps."
+log "All other apps (Prometheus, Backstage, podinfo) will be deployed by ArgoCD via GitOps."
 
 # ---------------------------------------------------------------------------
 # 6. kube-prometheus-stack (Prometheus + Grafana)

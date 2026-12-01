@@ -23,9 +23,6 @@
 - component: "chart:cert-manager"
   versions: ["v1.15.3", "v1.16.2"]
   issue: "#2381"
-- component: "chart:vault"
-  versions: ["0.28.1", "0.29.1"]
-  issue: "#2380"
 - component: "image:anomaly-detection"
   versions: ["latest"]
   issue: "#2393"

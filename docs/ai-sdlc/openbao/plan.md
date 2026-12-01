@@ -39,6 +39,9 @@ Traces to [intent.md](intent.md). Goal issue: #2380. Status is on the board.
 - Before merge: OpenBao 2.7.3 in Docker with the rendered config: initialized,
   unsealed with the static seal, unsealed again after a restart, and
   initialization ran once.
+- PR 2 changes nothing that is deployed: no ApplicationSet or script
+  installed Vault. `tests/unit/test_no_vault.py`, and the version guard passes
+  without the `chart:vault` exception.
 - On AKS, for each PR: the `openbao` Application is Synced and Healthy;
   `sys/seal-status` reports initialized and unsealed; a token from the
   `external-secrets` role reads `secret/data/*` and is denied writes and `sys/`.

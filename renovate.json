@@ -75,18 +75,6 @@
       "depNameTemplate": "kube-prometheus-stack",
       "registryUrlTemplate": "https://prometheus-community.github.io/helm-charts",
       "datasourceTemplate": "helm"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^scripts/dev-up\\.sh$/"
-      ],
-      "matchStrings": [
-        "VAULT_CHART_VERSION=\"(?<currentValue>[^\"]+)\""
-      ],
-      "depNameTemplate": "vault",
-      "registryUrlTemplate": "https://helm.releases.hashicorp.com",
-      "datasourceTemplate": "helm"
     }
   ],
   "packageRules": [
