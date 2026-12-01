@@ -5477,6 +5477,8 @@ then on AKS a run whose image passes <code>cosign verify</code> and
 <p>paruff/fawkes#2314, dora-metrics publish: <code>scripts/smoke-service-image.sh dora-metrics</code>
 and a clean Trivy scan of the built image, then on AKS the pod is Ready and
 <code>dora:fawkes_repo_deployment_frequency:rate30d</code> has a value.</p>
+<p>paruff/fawkes#2314, <code>dora-metrics</code> image <code>f398001</code>: on AKS the pod is Ready and both
+<code>fawkes-on-fawkes</code> panels show a value.</p>
 <h3 id="make-commands">Make commands</h3>
 <p>Per <a href="https://github.com/paruff/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/spec.md#make-verification-commands">the suite's rule for <code>make</code> commands</a>. <code>make validate</code> runs the hooks and needs no cluster; <code>make validate-cluster</code> checks manifests in a running one. <code>make lint</code> is an alias of <code>make validate</code>.</p>
 <table>
