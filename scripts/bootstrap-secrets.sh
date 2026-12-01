@@ -24,6 +24,17 @@ ensure_secret monitoring grafana-admin \
   --from-literal=admin-user=admin \
   --from-literal=admin-password="$(openssl rand -hex 24)"
 
+# OpenBao's static seal key (ADR-037): 32 random bytes, created once and never replaced,
+# or OpenBao's storage can no longer be decrypted.
+unseal_key="$(mktemp)"
+trap 'rm -f "$unseal_key"' EXIT
+openssl rand -out "$unseal_key" 32
+[[ "$(wc -c < "$unseal_key")" -eq 32 ]] || {
+  echo "openssl did not produce a 32-byte key" >&2
+  exit 1
+}
+ensure_secret openbao openbao-unseal-key --from-file=key="$unseal_key"
+
 # Database logins for the shared CloudNativePG cluster (platform/apps/postgresql).
 # ensure_db_secret <secret name> <user> <database> [uri scheme]
 ensure_db_secret() {

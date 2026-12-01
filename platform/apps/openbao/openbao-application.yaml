@@ -1,0 +1,181 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+# ============================================================================
+# FILE: platform/apps/openbao/openbao-application.yaml
+# PURPOSE: OpenBao, the secrets store (ADR-037). It replaces HashiCorp Vault.
+# UNSEAL: the static seal reads a 32-byte key from Secret openbao/openbao-unseal-key,
+#         created once per cluster by scripts/bootstrap-secrets.sh. Anyone who can
+#         read that Secret can decrypt OpenBao's storage. Moving AKS to the Azure
+#         Key Vault seal is a follow-up.
+# INIT: the `initialize` blocks run once, on first start. OpenBao revokes the root
+#       token afterwards, so no root token or recovery key exists anywhere.
+# ============================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: openbao
+  namespace: argocd
+  labels:
+    app: openbao
+    component: secrets-management
+    environment: dev
+    team: platform
+  annotations:
+    argocd.argoproj.io/docs: "https://openbao.org/docs/"
+    # Before External Secrets and everything that reads a secret.
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  project: default
+
+  source:
+    repoURL: https://openbao.github.io/openbao-helm
+    chart: openbao
+    targetRevision: 0.30.8
+    helm:
+      values: |
+        injector:
+          enabled: false
+        csi:
+          enabled: false
+        ui:
+          enabled: false
+
+        server:
+          # The image is the chart's own (ADR-040).
+          standalone:
+            enabled: true
+            config: |
+              listener "tcp" {
+                tls_disable = 1
+                address = "[::]:8200"
+                cluster_address = "[::]:8201"
+              }
+              storage "pebbledb" {
+                path = "/openbao/data/pebbledb"
+              }
+              seal "static" {
+                current_key_id = "fawkes-1"
+                current_key = "file:///openbao/unseal/key"
+              }
+
+              initialize "secrets" {
+                request "mount-kv" {
+                  operation = "update"
+                  path = "sys/mounts/secret"
+                  data = {
+                    type = "kv"
+                    options = { version = "2" }
+                  }
+                }
+              }
+
+              initialize "kubernetes-auth" {
+                request "enable" {
+                  operation = "update"
+                  path = "sys/auth/kubernetes"
+                  data = { type = "kubernetes" }
+                }
+                request "config" {
+                  operation = "update"
+                  path = "auth/kubernetes/config"
+                  data = { kubernetes_host = "https://kubernetes.default.svc" }
+                }
+              }
+
+              initialize "roles" {
+                request "reader-policy" {
+                  operation = "update"
+                  path = "sys/policies/acl/external-secrets-read"
+                  data = {
+                    policy = "path \"secret/data/*\" { capabilities = [\"read\"] }\npath \"secret/metadata/*\" { capabilities = [\"read\", \"list\"] }"
+                  }
+                }
+                request "writer-policy" {
+                  operation = "update"
+                  path = "sys/policies/acl/secrets-writer"
+                  data = {
+                    policy = "path \"secret/data/*\" { capabilities = [\"create\", \"read\", \"update\"] }\npath \"secret/metadata/*\" { capabilities = [\"read\", \"list\"] }"
+                  }
+                }
+                request "reader-role" {
+                  operation = "update"
+                  path = "auth/kubernetes/role/external-secrets"
+                  data = {
+                    bound_service_account_names = ["external-secrets"]
+                    bound_service_account_namespaces = ["external-secrets"]
+                    token_policies = ["external-secrets-read"]
+                    token_ttl = "1h"
+                  }
+                }
+                # scripts/bootstrap-secrets.sh logs in as this account to store
+                # generated secrets; its token lasts 10 minutes.
+                request "writer-role" {
+                  operation = "update"
+                  path = "auth/kubernetes/role/secrets-writer"
+                  data = {
+                    bound_service_account_names = ["openbao-secrets-writer"]
+                    bound_service_account_namespaces = ["openbao"]
+                    token_policies = ["secrets-writer"]
+                    token_ttl = "10m"
+                  }
+                }
+              }
+
+          volumes:
+            - name: unseal-key
+              secret:
+                secretName: openbao-unseal-key
+                defaultMode: 0400
+          volumeMounts:
+            - name: unseal-key
+              mountPath: /openbao/unseal
+              readOnly: true
+
+          dataStorage:
+            enabled: true
+            size: 2Gi
+
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+
+
+        extraObjects:
+          - apiVersion: v1
+            kind: ServiceAccount
+            metadata:
+              name: openbao-secrets-writer
+              namespace: openbao
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: openbao
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

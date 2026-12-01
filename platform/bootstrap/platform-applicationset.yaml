@@ -107,6 +107,8 @@ spec:
         repoURL: https://github.com/paruff/fawkes.git
         revision: HEAD
         files:
+          # Secrets store (ADR-037); sync wave -3, before what reads secrets.
+          - path: "platform/apps/openbao/openbao-application.yaml"
           - path: "platform/apps/prometheus/prometheus-application.yaml"
           - path: "platform/apps/loki/loki-application.yaml"
           - path: "platform/apps/tempo/tempo-application.yaml"
