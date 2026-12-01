@@ -5426,6 +5426,67 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#order-of-work-from-2026-12-01" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Order of work from 2026-12-01
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Order of work from 2026-12-01">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#p0-betas-critical-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        P0: Beta's critical path
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#p1-the-rest-of-beta-in-parallel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        P1: the rest of Beta, in parallel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#p2-beside-beta-mostly-opencode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        P2: beside Beta, mostly opencode
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#p3-goal-2-and-later" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        P3: Goal 2 and later
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#harnesses-and-models" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5827,6 +5888,219 @@ data, with no target yet. Targets, chaos drills and SLOs are Goal 2
 (#2124, #1942, #1943), and drills run on the LAN cluster. Time to first success is an
 exit criterion of #2355. Gremlin and a breakdown by workflow are declined:
 Chaos Mesh is already in <code>platform/apps/</code>, and those workflows don't exist.</p>
+<h2 id="order-of-work-from-2026-12-01">Order of work from 2026-12-01</h2>
+<p>Reviewed at <code>577c8ab0</code>. This section sets order and route only; status is on
+the board. It orders by what Beta needs. The
+<a href="../../version-currency/plan/">version-currency plan</a> still says which upgrades
+are security work.</p>
+<p><strong>Where things stand (day 5 of 42).</strong> G0 is closed. G1 needs one clean #1858
+run. G2 (#2314) waits for owner review; <code>dora-metrics</code> was in CrashLoopBackOff
+on AKS on 2026-11-30. G3 to G6 have not started. Five upgrades are merged but
+not yet checked on AKS: #1735, #2383, #2384, #2387, #2389. The review findings
+of 2026-11-30 are #2518 to #2523.</p>
+<p><strong>One AKS rebuild clears the live checks.</strong> The cluster is stopped on the old
+node sizes, and the new ones apply only to a new cluster
+(<a href="../../../infra/azure/README.md"><code>infra/azure/README.md</code></a>). Rebuild it once and
+use that session for the five upgrades above, #2412 (converges with no hand
+step) and the public-UI check in #2437. The owner runs the destroy.</p>
+<h3 id="p0-betas-critical-path">P0: Beta's critical path</h3>
+<table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>Why now</th>
+<th>Route</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#1858, then #1804 and #1808</td>
+<td>Closes G1; G3's cluster steps wait for it</td>
+<td><code>claude-code</code> (Sonnet)</td>
+</tr>
+<tr>
+<td>#2314</td>
+<td>G2; its sub-issues follow the review</td>
+<td>Owner review, then <code>claude-code</code></td>
+</tr>
+<tr>
+<td>#2412</td>
+<td>The rebuild above; G3 to G7 need a cluster</td>
+<td><code>claude-code</code> (Opus plans; owner destroys)</td>
+</tr>
+<tr>
+<td>#2352</td>
+<td>The longest goal. Its no-cluster steps start now; the adopter's language is due 2026-12-10</td>
+<td><code>claude-code</code> (Sonnet)</td>
+</tr>
+<tr>
+<td>#2519</td>
+<td>The adopter's first service from the portal gets no vulnerability scan</td>
+<td><code>claude-code</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="p1-the-rest-of-beta-in-parallel">P1: the rest of Beta, in parallel</h3>
+<table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>Why</th>
+<th>Route</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#2353, #2126</td>
+<td>G4</td>
+<td><code>claude-code</code> (Opus, then Sonnet)</td>
+</tr>
+<tr>
+<td>#2354, #2375</td>
+<td>G5; close #2375 with G5's check</td>
+<td><code>claude-code</code> (Sonnet)</td>
+</tr>
+<tr>
+<td>#2190, #2437</td>
+<td>G6, security</td>
+<td><code>claude-code</code> (Opus)</td>
+</tr>
+<tr>
+<td>#2518</td>
+<td>A silent empty secret (AC-BETA-06)</td>
+<td><code>claude-code</code></td>
+</tr>
+<tr>
+<td>#2376, #2381</td>
+<td>ingress-nginx is retired; #2437's TLS needs cert-manager</td>
+<td><code>claude-code</code> (Sonnet)</td>
+</tr>
+<tr>
+<td>#2385</td>
+<td>Kaniko is archived and builds every golden-path image</td>
+<td><code>claude-code</code> for the build task; the CI tool pins split off to <code>opencode,model:nemotron-3-ultra</code></td>
+</tr>
+<tr>
+<td>#2439</td>
+<td>The nightly verification is green with no cluster</td>
+<td><code>claude-code</code></td>
+</tr>
+<tr>
+<td>#2440</td>
+<td>G2's rule tests</td>
+<td><code>opencode,model:nemotron-3-ultra</code></td>
+</tr>
+<tr>
+<td>#2522</td>
+<td>Must be true before #2355 closes</td>
+<td><code>opencode,model:glm-5.3-flash</code>, after the owner answers the issue</td>
+</tr>
+</tbody>
+</table>
+<h3 id="p2-beside-beta-mostly-opencode">P2: beside Beta, mostly opencode</h3>
+<table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>Why</th>
+<th>Route</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#2388</td>
+<td>Argo Rollouts runs Beta's canary; needs a live canary check</td>
+<td><code>claude-code</code> (Sonnet)</td>
+</tr>
+<tr>
+<td>#2386, #2398</td>
+<td>Renovate; workflow changes need the owner (<code>AGENTS.md</code> §6)</td>
+<td><code>claude-code</code></td>
+</tr>
+<tr>
+<td>#2520</td>
+<td>Before Kyverno is enabled or #2302 starts</td>
+<td><code>claude-code</code></td>
+</tr>
+<tr>
+<td>#2379, #2393</td>
+<td>Base images and Fawkes' own <code>latest</code> tags; the version guard checks them</td>
+<td><code>opencode,model:nemotron-3-ultra</code></td>
+</tr>
+<tr>
+<td>#2370</td>
+<td>Health checks fail under SQLAlchemy 2</td>
+<td><code>opencode,model:nemotron-3-ultra</code></td>
+</tr>
+<tr>
+<td>#2391, #2392</td>
+<td>DevLake is decommissioned (ADR-038) and the extensions are not deployed: the owner picks delete or upgrade first</td>
+<td><code>opencode,model:nemotron-3-ultra</code></td>
+</tr>
+<tr>
+<td>#2394</td>
+<td>Unversioned installs; under <code>infra/</code>, so not the free tier</td>
+<td><code>opencode,model:glm-5.3-flash</code></td>
+</tr>
+<tr>
+<td>#2521</td>
+<td>With #2376</td>
+<td><code>opencode,model:glm-5.3-flash</code></td>
+</tr>
+<tr>
+<td>#2523</td>
+<td>Before any PostgreSQL 17 cluster syncs</td>
+<td><code>opencode,model:glm-5.3-flash</code></td>
+</tr>
+<tr>
+<td>#2227, #2296</td>
+<td>Already "Ready for agent". #2227's directories can be split into <code>good first issue</code>s</td>
+<td><code>opencode,model:nemotron-3-ultra</code>; the splits <code>opencode,model:mimo-v2.6-flash</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="p3-goal-2-and-later">P3: Goal 2 and later</h3>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Issues</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Goal 2 spec</td>
+<td>#2356 (Opus, after #2355)</td>
+</tr>
+<tr>
+<td>EKS and AWS</td>
+<td>#2413, #2377, the EKS part of #2378</td>
+</tr>
+<tr>
+<td>Secrets</td>
+<td>#2380 (OpenBao, ADR-037; Opus)</td>
+</tr>
+<tr>
+<td>Operations</td>
+<td>#2124, #1942, #1943</td>
+</tr>
+<tr>
+<td>Scale</td>
+<td>#2189, #1737</td>
+</tr>
+<tr>
+<td>Beside Beta</td>
+<td>#2116, #2301, #2303, #1715</td>
+</tr>
+<tr>
+<td>Deferred</td>
+<td>#2414</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Load.</strong> Claude Code has about 17 of these issues and opencode about 12. Owner
+reviews are the limit, not agent time: opencode issues wait in "Ready for
+agent" so that Claude Code time goes to the critical path.</p>
 <h2 id="harnesses-and-models">Harnesses and models</h2>
 <p>As in the spec's table. In practice:</p>
 <ul>
