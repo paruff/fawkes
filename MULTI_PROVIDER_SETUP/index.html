@@ -5565,16 +5565,31 @@ per provider.</p>
 <h2 id="github-webhook-on-a-new-cluster">GitHub webhook on a new cluster</h2>
 <p>The credentials in this document are not committed. On each cluster:</p>
 <ol>
-<li><code>./scripts/bootstrap-secrets.sh</code> (creates <code>github-webhook-secret</code>).</li>
-<li>Create <code>ghcr-push-creds</code> (below), and two token Secrets in <code>fawkes</code>, each under
-   the key <code>token</code>: <code>sonarqube-scan-token</code> (SonarCloud) and
-   <code>tekton-gitops-github-token</code> (fine-grained PAT: contents and pull requests
-   write on the GitOps repo, deployments write on the app repo). Also create
-   <code>cosign-signing-key</code> (see "Image signing key" below).</li>
-<li>Add a webhook on <code>paruff/python-fawkes-path</code>: URL
-   <code>http://&lt;ingress IP&gt;/tekton-webhook</code>, content type <code>application/json</code>, push
-   events only, secret from:</li>
+<li><code>ignite.sh</code> runs <code>./scripts/store-secrets.sh</code>, which stores <code>github-webhook-secret</code>
+   in OpenBao; External Secrets creates the Secret. Read the key with
+   <code>kubectl -n fawkes get secret github-webhook-secret -o jsonpath='{.data.secretToken}' | base64 -d</code>.</li>
+<li>Put the values only a person can supply into OpenBao with
+   <code>scripts/put-secret.sh</code>; External Secrets creates each Secret within the
+   hour. <code>=-</code> reads the value from stdin, so it stays out of shell history.
+   They live in the cluster's OpenBao, so a rebuilt cluster needs them again.</li>
 </ol>
+<div class="highlight"><pre><span></span><code><span class="c1"># SonarCloud token</span>
+./scripts/put-secret.sh<span class="w"> </span>fawkes<span class="w"> </span>sonarqube-scan-token<span class="w"> </span><span class="nv">token</span><span class="o">=</span>-
+<span class="c1"># Fine-grained PAT: contents and pull requests write on the GitOps repo,</span>
+<span class="c1"># deployments write on the app repo</span>
+./scripts/put-secret.sh<span class="w"> </span>fawkes<span class="w"> </span>tekton-gitops-github-token<span class="w"> </span><span class="nv">token</span><span class="o">=</span>-
+<span class="c1"># GitHub token that dora-metrics reads deployments with</span>
+./scripts/put-secret.sh<span class="w"> </span>fawkes<span class="w"> </span>dora-metrics-github-token<span class="w"> </span><span class="nv">token</span><span class="o">=</span>-
+</code></pre></div>
+<p>Also <code>ghcr-push-creds</code> (see "GitHub Container Registry" below) and
+   <code>cosign-signing-key</code> (see "Image signing key" below).</p>
+<p><strong>Never delete Secret <code>openbao/openbao-unseal-key</code> or the <code>data-openbao-0</code>
+   volume.</strong> The key decrypts OpenBao's storage: without it every stored
+   password and token is lost, and nothing else holds a copy (backups: #2467).
+   <code>bootstrap-secrets.sh</code> creates the key once and never replaces it.
+3. Add a webhook on <code>paruff/python-fawkes-path</code>: URL
+   <code>http://&lt;ingress IP&gt;/tekton-webhook</code>, content type <code>application/json</code>, push
+   events only, secret from:</p>
 <div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span>get<span class="w"> </span>secret<span class="w"> </span>github-webhook-secret<span class="w"> </span>-o<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{.data.secretToken}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>base64<span class="w"> </span>-d
 </code></pre></div>
 <p>The Ingress accepts only GitHub's webhook addresses, so a <code>curl</code> from elsewhere
@@ -5595,9 +5610,8 @@ each cluster, with <code>cosign</code> run from its image (the directory must be
 <span class="nv">P</span><span class="o">=</span><span class="k">$(</span>openssl<span class="w"> </span>rand<span class="w"> </span>-hex<span class="w"> </span><span class="m">24</span><span class="k">)</span><span class="w">   </span><span class="c1"># stored in the Secret; nobody needs to type it</span>
 docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--user<span class="w"> </span><span class="m">0</span><span class="w"> </span>-v<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">:/w"</span><span class="w"> </span>-w<span class="w"> </span>/w<span class="w"> </span>-e<span class="w"> </span><span class="nv">COSIGN_PASSWORD</span><span class="o">=</span><span class="s2">"</span><span class="nv">$P</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>ghcr.io/sigstore/cosign/cosign:v3.1.6<span class="w"> </span>generate-key-pair
-kubectl<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>generic<span class="w"> </span>cosign-signing-key<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--from-file<span class="o">=</span>cosign.key<span class="o">=</span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/cosign.key"</span><span class="w"> </span>--from-file<span class="o">=</span>cosign.pub<span class="o">=</span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/cosign.pub"</span><span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--from-literal<span class="o">=</span>cosign.password<span class="o">=</span><span class="s2">"</span><span class="nv">$P</span><span class="s2">"</span>
+<span class="nb">printf</span><span class="w"> </span><span class="s1">'%s'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$P</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>./scripts/put-secret.sh<span class="w"> </span>fawkes<span class="w"> </span>cosign-signing-key<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>cosign.key<span class="o">=</span>@<span class="s2">"</span><span class="nv">$d</span><span class="s2">/cosign.key"</span><span class="w"> </span>cosign.pub<span class="o">=</span>@<span class="s2">"</span><span class="nv">$d</span><span class="s2">/cosign.pub"</span><span class="w"> </span>cosign.password<span class="o">=</span>-
 rm<span class="w"> </span>-rf<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="nb">unset</span><span class="w"> </span>P
 </code></pre></div>
 <p>Signatures are not written to the public transparency log. To verify an image:</p>
@@ -5701,11 +5715,10 @@ mount it at <code>fetch-source</code>'s <code>$HOME/.ssh</code>, and use an <cod
 <hr />
 <h2 id="container-registries">Container registries</h2>
 <h3 id="github-container-registry-ghcr-reference-implementation-already-wired-up">GitHub Container Registry (GHCR) - reference implementation, already wired up</h3>
-<p><div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>docker-registry<span class="w"> </span>ghcr-push-creds<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--docker-server<span class="o">=</span>ghcr.io<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--docker-username<span class="o">=</span>&lt;github-username&gt;<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--docker-password<span class="o">=</span>&lt;classic<span class="w"> </span>PAT<span class="w"> </span>with<span class="w"> </span>write:packages&gt;<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>-n<span class="w"> </span>fawkes
+<p><div class="highlight"><pre><span></span><code><span class="c1"># Reads the classic PAT (write:packages) from stdin; the username is not secret.</span>
+<span class="nb">read</span><span class="w"> </span>-rs<span class="w"> </span>PAT<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>jq<span class="w"> </span>-n<span class="w"> </span>--arg<span class="w"> </span>u<span class="w"> </span>&lt;github-username&gt;<span class="w"> </span>--arg<span class="w"> </span>p<span class="w"> </span><span class="s2">"</span><span class="nv">$PAT</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s1">'{auths: {"ghcr.io": {username: $u, password: $p, auth: ("\($u):\($p)" | @base64)}}}'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="p">|</span><span class="w"> </span>./scripts/put-secret.sh<span class="w"> </span>fawkes<span class="w"> </span>ghcr-push-creds<span class="w"> </span>.dockerconfigjson<span class="o">=</span>-<span class="p">;</span><span class="w"> </span><span class="nb">unset</span><span class="w"> </span>PAT
 </code></pre></div>
 <code>image-name</code>: <code>ghcr.io/&lt;owner&gt;/&lt;repo&gt;</code></p>
 <h3 id="gitlab-container-registry">GitLab Container Registry</h3>

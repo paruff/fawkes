@@ -5425,7 +5425,7 @@
   that on AKS.</li>
 <li><strong>Initialization.</strong> OpenBao's <code>initialize</code> blocks run once, on first start:
   a KV v2 mount at <code>secret/</code>, Kubernetes login, a read-only role for External
-  Secrets and a write role for <code>bootstrap-secrets.sh</code>. OpenBao revokes the root
+  Secrets and a write role for <code>store-secrets.sh</code>. OpenBao revokes the root
   token afterwards, and the static seal creates no recovery keys.</li>
 <li><strong>One replica</strong>, the chart's <code>pebbledb</code> storage on a 2 Gi volume. Storage is lost when a cluster
   is destroyed, like the Kubernetes Secrets today; backups are #2467.</li>
@@ -5449,7 +5449,7 @@
 </tr>
 <tr>
 <td>3</td>
-<td>External Secrets in the default set, a <code>ClusterSecretStore</code> for OpenBao, <code>bootstrap-secrets.sh</code> writes into OpenBao, an <code>ExternalSecret</code> per generated Secret</td>
+<td>External Secrets in the default set, a <code>ClusterSecretStore</code> for OpenBao, <code>store-secrets.sh</code> writes into OpenBao after Argo CD starts it, an <code>ExternalSecret</code> per generated Secret</td>
 </tr>
 <tr>
 <td>4</td>
@@ -5457,6 +5457,8 @@
 </tr>
 </tbody>
 </table>
+<p><code>scripts/dev-up.sh</code> (local k3d) applies the same three Applications and runs the
+same two scripts, so local clusters get OpenBao too (owner, 2026-12-01).</p>
 <h2 id="risks">Risks</h2>
 <table>
 <thead>
@@ -5486,6 +5488,16 @@
 <li>Before merge: OpenBao 2.7.3 in Docker with the rendered config: initialized,
   unsealed with the static seal, unsealed again after a restart, and
   initialization ran once.</li>
+<li>PR 2 changes nothing that is deployed: no ApplicationSet or script
+  installed Vault. <code>tests/unit/test_no_vault.py</code>, and the version guard passes
+  without the <code>chart:vault</code> exception.</li>
+<li>PR 4: <code>tests/bats/unit/test_put_secret.bats</code>; on AKS, a cosign key pair put
+  with <code>put-secret.sh</code> reaches <code>fawkes/cosign-signing-key</code>. The pipeline signing
+  with it is checked on the first golden-path run after the owner puts the
+  other tokens.</li>
+<li><code>dev-up.sh</code>: <code>tests/unit/test_dev_up_openbao.py</code>, and its OpenBao step run on
+  a throwaway k3s cluster: OpenBao unsealed, every generated Secret created.</li>
+<li>The fresh-cluster wait: <code>tests/bats/unit/test_store_secrets.bats</code>.</li>
 <li>On AKS, for each PR: the <code>openbao</code> Application is Synced and Healthy;
   <code>sys/seal-status</code> reports initialized and unsealed; a token from the
   <code>external-secrets</code> role reads <code>secret/data/*</code> and is denied writes and <code>sys/</code>.

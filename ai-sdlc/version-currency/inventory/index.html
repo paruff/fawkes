@@ -5586,14 +5586,6 @@ status. Dates are publication dates. "n/r" means not read. State is <strong>curr
 <td>behind #2388</td>
 </tr>
 <tr>
-<td>Secrets Store CSI driver</td>
-<td><code>platform/apps/vault-csi-driver/</code></td>
-<td>1.4.4 (2024-06-18)</td>
-<td>1.6.2 (2026-11-19)</td>
-<td>n/r</td>
-<td>behind #2380</td>
-</tr>
-<tr>
 <td>SonarQube</td>
 <td><code>platform/apps/sonarqube-application.yaml</code></td>
 <td>2026.5.1007 (2026-11-20); Community Build 26.9.0.129388 from the chart</td>
@@ -5610,12 +5602,12 @@ status. Dates are publication dates. "n/r" means not read. State is <strong>curr
 <td>current (#2383); live check pending</td>
 </tr>
 <tr>
-<td>Vault chart</td>
-<td><code>platform/apps/vault/</code>; <code>scripts/dev-up.sh</code></td>
-<td>0.28.1 (2024-07-12), 0.29.1</td>
-<td>0.34.1 (2026-08-13)</td>
-<td>server 1.17 EOL 2024-10-09</td>
-<td>behind #2380</td>
+<td>OpenBao (replaces Vault)</td>
+<td><code>platform/apps/openbao/</code></td>
+<td>0.30.8 (2026-11-19), app 2.7.3</td>
+<td>0.30.8 (2026-11-19)</td>
+<td>n/r</td>
+<td>current (#2380). Vault and its CSI driver were never deployed and are deleted (ADR-037). Verified on AKS v1.37.1 2026-12-01: static seal, self-init, reader and writer roles; 15 generated Secrets moved under External Secrets with every value unchanged; a cosign key put with <code>put-secret.sh</code> synced; the store refuses other namespaces</td>
 </tr>
 <tr>
 <td>podinfo (sample)</td>
@@ -5871,14 +5863,6 @@ status. Dates are publication dates. "n/r" means not read. State is <strong>curr
 <td>n/r</td>
 <td>n/r</td>
 <td>exception: Fawkes' sibling image, released by us</td>
-</tr>
-<tr>
-<td>Vault server and CSI provider images</td>
-<td><code>platform/apps/vault/</code></td>
-<td>1.17.3 (2024-08-07), 1.4.3 (2024-07-03)</td>
-<td>v2.2.2 (2026-11-12), v1.8.0 (2026-11-26)</td>
-<td><strong>server 1.17 EOL</strong></td>
-<td>behind #2380</td>
 </tr>
 <tr>
 <td>Grafana image</td>
