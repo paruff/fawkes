@@ -26,7 +26,7 @@ ARGOCD_NAMESPACE="${ARGOCD_NAMESPACE:-argocd}"
 # #1813/#1804 (paruff/python-fawkes-path-gitops) - there is no local file to read
 # git HEAD from any more. Fetched live via `gh api` instead.
 GITOPS_REPO="${GITOPS_REPO:-paruff/python-fawkes-path-gitops}"
-GITOPS_MANIFEST_PATH="deployment.yaml"
+GITOPS_MANIFEST_PATH="${GITOPS_MANIFEST_PATH:-base/deployment.yaml}"
 REPORT_FILE="reports/golden-path-gitops-validation-$(date +%Y%m%d-%H%M%S).json"
 REPORT_DIR="reports"
 
