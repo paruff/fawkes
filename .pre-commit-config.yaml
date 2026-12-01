@@ -138,7 +138,7 @@ repos:
   # Python Code Quality (ruff format + lint replaces black + flake8)
   # ============================================================================
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.2
+    rev: v0.17.6
     hooks:
       - id: ruff
         name: Lint Python with Ruff
