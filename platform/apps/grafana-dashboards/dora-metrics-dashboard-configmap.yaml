@@ -1731,6 +1731,7 @@ data:
           },
           "fieldConfig": {
             "defaults": {
+              "noValue": "No open outage",
               "unit": "h"
             },
             "overrides": []

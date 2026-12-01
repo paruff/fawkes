@@ -168,7 +168,14 @@ spec:
               rules:
               - record: "dora:deployment_frequency:rate30d"
                 expr: |
-                  sum(increase(argocd_app_sync_total{phase="Succeeded"}[30d])) / 30
+                  sum(
+                    increase(argocd_app_sync_total{phase="Succeeded"}[30d])
+                    + (
+                      (min_over_time(argocd_app_sync_total{phase="Succeeded"}[30d])
+                        unless last_over_time(argocd_app_sync_total{phase="Succeeded"}[5d] offset 30d))
+                      or 0 * min_over_time(argocd_app_sync_total{phase="Succeeded"}[30d])
+                    )
+                  ) / 30
               - record: "dora:lead_time_hours:p50_30d"
                 expr: |
                   histogram_quantile(0.5,
@@ -183,9 +190,36 @@ spec:
                   ) / 3600
               - record: "dora:change_failure_rate:ratio30d"
                 expr: |
-                  sum(increase(argocd_app_sync_total{phase="Failed"}[30d]))
+                  (
+                    sum(
+                      increase(argocd_app_sync_total{phase="Failed"}[30d])
+                      + (
+                        (min_over_time(argocd_app_sync_total{phase="Failed"}[30d])
+                          unless last_over_time(argocd_app_sync_total{phase="Failed"}[5d] offset 30d))
+                        or 0 * min_over_time(argocd_app_sync_total{phase="Failed"}[30d])
+                      )
+                    )
+                    or
+                    0 * sum(
+                      increase(argocd_app_sync_total[30d])
+                      + (
+                        (min_over_time(argocd_app_sync_total[30d])
+                          unless last_over_time(argocd_app_sync_total[5d] offset 30d))
+                        or 0 * min_over_time(argocd_app_sync_total[30d])
+                      )
+                    )
+                  )
                   /
-                  sum(increase(argocd_app_sync_total[30d]))
+                  (
+                    sum(
+                      increase(argocd_app_sync_total[30d])
+                      + (
+                        (min_over_time(argocd_app_sync_total[30d])
+                          unless last_over_time(argocd_app_sync_total[5d] offset 30d))
+                        or 0 * min_over_time(argocd_app_sync_total[30d])
+                      )
+                    ) > 0
+                  )
               - record: "dora:outage_age_hours:current"
                 expr: |
                   (
@@ -198,16 +232,46 @@ spec:
                 expr: fawkes_repo_lead_time_hours{repo="paruff/fawkes"}
               - record: "dora:deployment_frequency:rate30d_by_app"
                 expr: |
-                  sum by (name) (increase(argocd_app_sync_total{phase="Succeeded"}[30d])) / 30
+                  sum by (name) (
+                    increase(argocd_app_sync_total{phase="Succeeded"}[30d])
+                    + (
+                      (min_over_time(argocd_app_sync_total{phase="Succeeded"}[30d])
+                        unless last_over_time(argocd_app_sync_total{phase="Succeeded"}[5d] offset 30d))
+                      or 0 * min_over_time(argocd_app_sync_total{phase="Succeeded"}[30d])
+                    )
+                  ) / 30
               - record: "dora:change_failure_rate:ratio30d_by_app"
                 expr: |
                   (
-                    sum by (name) (increase(argocd_app_sync_total{phase="Failed"}[30d]))
+                    sum by (name) (
+                      increase(argocd_app_sync_total{phase="Failed"}[30d])
+                      + (
+                        (min_over_time(argocd_app_sync_total{phase="Failed"}[30d])
+                          unless last_over_time(argocd_app_sync_total{phase="Failed"}[5d] offset 30d))
+                        or 0 * min_over_time(argocd_app_sync_total{phase="Failed"}[30d])
+                      )
+                    )
                     or
-                    0 * sum by (name) (increase(argocd_app_sync_total[30d]))
+                    0 * sum by (name) (
+                      increase(argocd_app_sync_total[30d])
+                      + (
+                        (min_over_time(argocd_app_sync_total[30d])
+                          unless last_over_time(argocd_app_sync_total[5d] offset 30d))
+                        or 0 * min_over_time(argocd_app_sync_total[30d])
+                      )
+                    )
                   )
                   /
-                  sum by (name) (increase(argocd_app_sync_total[30d]))
+                  (
+                    sum by (name) (
+                      increase(argocd_app_sync_total[30d])
+                      + (
+                        (min_over_time(argocd_app_sync_total[30d])
+                          unless last_over_time(argocd_app_sync_total[5d] offset 30d))
+                        or 0 * min_over_time(argocd_app_sync_total[30d])
+                      )
+                    ) > 0
+                  )
               - record: "dora:outage_age_hours:current_by_app"
                 expr: |
                   avg by (name) (time() - ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded"}) / 3600

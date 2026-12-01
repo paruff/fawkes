@@ -84,3 +84,76 @@ tests:
         exp_samples:
           - labels: '{}'
             value: 0.08
+
+  # Nothing has ever failed, and app "one" synced once: Argo CD creates the counter already at 1 or more.
+  - name: first syncs count, and no failure ever is a rate of zero
+    interval: 1h
+    input_series:
+      - series: 'argocd_app_sync_total{name="one",phase="Succeeded"}'
+        values: '_ 2x5'
+      - series: 'argocd_app_sync_total{name="two",phase="Succeeded"}'
+        values: '_ 1x5'
+    promql_expr_test:
+      - expr: dora:deployment_frequency:rate30d
+        eval_time: 4h
+        exp_samples:
+          - labels: 'dora:deployment_frequency:rate30d'
+            value: 0.1
+      - expr: dora:deployment_frequency:rate30d_by_app
+        eval_time: 4h
+        exp_samples:
+          - labels: 'dora:deployment_frequency:rate30d_by_app{name="one"}'
+            value: 0.06666666666666667
+          - labels: 'dora:deployment_frequency:rate30d_by_app{name="two"}'
+            value: 0.03333333333333333
+      - expr: dora:change_failure_rate:ratio30d
+        eval_time: 4h
+        exp_samples:
+          - labels: 'dora:change_failure_rate:ratio30d'
+            value: 0
+      - expr: dora:change_failure_rate:ratio30d_by_app
+        eval_time: 4h
+        exp_samples:
+          - labels: 'dora:change_failure_rate:ratio30d_by_app{name="one"}'
+            value: 0
+          - labels: 'dora:change_failure_rate:ratio30d_by_app{name="two"}'
+            value: 0
+
+  # A first-ever failed sync counts too.
+  - name: change failure rate includes the first failed sync
+    interval: 1h
+    input_series:
+      - series: 'argocd_app_sync_total{name="one",phase="Succeeded"}'
+        values: '_ 3x5'
+      - series: 'argocd_app_sync_total{name="one",phase="Failed"}'
+        values: '_ 1x5'
+    promql_expr_test:
+      - expr: dora:change_failure_rate:ratio30d
+        eval_time: 4h
+        exp_samples:
+          - labels: 'dora:change_failure_rate:ratio30d'
+            value: 0.25
+      - expr: dora:change_failure_rate:ratio30d_by_app
+        eval_time: 4h
+        exp_samples:
+          - labels: 'dora:change_failure_rate:ratio30d_by_app{name="one"}'
+            value: 0.25
+
+  # No sync in the window: no rate at all, not NaN.
+  - name: an app with no sync in 30 days has no change failure rate
+    interval: 1h
+    input_series:
+      - series: 'argocd_app_sync_total{name="idle",phase="Succeeded"}'
+        values: '5x1000'
+    promql_expr_test:
+      - expr: dora:change_failure_rate:ratio30d
+        eval_time: 40d
+        exp_samples: []
+      - expr: dora:change_failure_rate:ratio30d_by_app
+        eval_time: 40d
+        exp_samples: []
+      - expr: dora:deployment_frequency:rate30d
+        eval_time: 40d
+        exp_samples:
+          - labels: 'dora:deployment_frequency:rate30d'
+            value: 0
