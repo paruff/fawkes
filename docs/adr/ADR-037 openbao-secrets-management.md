@@ -2,11 +2,17 @@
 
 ## Status
 
-Accepted, not yet implemented - 2026-09-16
+Accepted 2026-09-16; implemented 2026-12-01 (#2380).
 
-`platform/apps/` still deploys `vault`/`vault-csi-driver` as of this date. This ADR
-records the decision to migrate; the migration itself is future work, tracked separately
-(no issue number assigned as of this writing — file one before starting the cutover).
+How it was built differs from the Decision below, which assumed a running Vault:
+
+- Vault was never deployed, so nothing was migrated; its manifests were deleted.
+- One OpenBao replica per cluster, not HA. It unseals with the built-in static
+  seal (a key in Secret `openbao/openbao-unseal-key`) and initializes itself, so
+  no root token or recovery key exists. Moving AKS to the Azure Key Vault seal is
+  a follow-up.
+- No agent injector or CSI driver: External Secrets is the only consumer.
+- Plan and verification: [`docs/ai-sdlc/openbao/plan.md`](../ai-sdlc/openbao/plan.md).
 
 ## Context
 

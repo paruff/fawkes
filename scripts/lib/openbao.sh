@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Write access to OpenBao for store-secrets.sh and put-secret.sh (ADR-037). They log
+# in as the secrets-writer role with a short-lived token for its service account.
+# Sourced, not run: callers set `set -euo pipefail`.
+
+# kubectl prints the token with no newline; add one so in_bao reads it as a line.
+writer_token() {
+  local token
+  token="$(kubectl -n openbao create token openbao-secrets-writer --duration=10m)" || {
+    echo "cannot get a token for openbao/openbao-secrets-writer" >&2
+    exit 1
+  }
+  printf '%s\n' "$token"
+}
+
+# check_path <namespace/name>: the path goes into a shell command in the pod, so
+# allow only Kubernetes names.
+check_path() {
+  [[ "$1" =~ ^[a-z0-9-]+/[a-z0-9.-]+$ ]] || {
+    echo "not a namespace/name: $1" >&2
+    exit 1
+  }
+}
+
+# in_bao <command>: runs <command> in the OpenBao pod, logged in as secrets-writer.
+# stdin: the token on the first line, then the command's own input. The token is
+# passed only on stdin and never leaves the pod.
+in_bao() {
+  kubectl -n openbao exec -i openbao-0 -- sh -c '
+    export BAO_ADDR=http://127.0.0.1:8200
+    read -r jwt
+    BAO_TOKEN="$(echo "$jwt" | bao write -field=token auth/kubernetes/login role=secrets-writer jwt=-)" || exit 3
+    export BAO_TOKEN
+    '"$1"
+}
+
+# bao_put <path> <json>: stores a JSON object of non-empty strings, or exits.
+bao_put() {
+  check_path "$1"
+  if [[ "$(jq -r '[.[]] | length > 0 and all(type == "string" and length > 0)' <<< "$2")" != true ]]; then
+    echo "refusing to store an empty value in $1" >&2
+    exit 1
+  fi
+  { writer_token && printf '%s\n' "$2"; } | in_bao "bao kv put -mount=secret $1 - > /dev/null"
+}
+
+wait_for_openbao() { kubectl -n openbao wait --for=condition=Ready pod/openbao-0 --timeout="${1:-600s}" > /dev/null; }
