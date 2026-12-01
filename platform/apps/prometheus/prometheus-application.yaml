@@ -441,7 +441,7 @@ spec:
             type: Recreate
             rollingUpdate: null
 
-          # Created by scripts/bootstrap-secrets.sh, never committed.
+          # Created by scripts/store-secrets.sh, never committed.
           admin:
             existingSecret: grafana-admin
             userKey: admin-user

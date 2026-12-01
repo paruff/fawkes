@@ -43,7 +43,7 @@ paruff/fawkes#1804, monitoring UIs off the public load balancer:
 404 on the public IP.
 
 paruff/fawkes#1797: `tests/unit/test_no_committed_credentials.py`, then on AKS
-`scripts/bootstrap-secrets.sh` and the CloudNativePG roles reconcile.
+`scripts/store-secrets.sh` and the CloudNativePG roles reconcile.
 
 paruff/fawkes#1858: `tests/unit/test_webhook_runs_golden_path.py`, then a real
 push to python-fawkes-path gives one green PipelineRun and a Running pod.

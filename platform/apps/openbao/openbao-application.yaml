@@ -126,7 +126,7 @@ spec:
                     token_ttl = "1h"
                   }
                 }
-                # scripts/bootstrap-secrets.sh logs in as this account to store
+                # scripts/store-secrets.sh logs in as this account to store
                 # generated secrets; its token lasts 10 minutes.
                 request "writer-role" {
                   operation = "update"

@@ -40,7 +40,7 @@ The app-of-apps pattern is an ArgoCD best practice where a single "root" Applica
                         │ • backstage              │
                         │ • jenkins                │
                         │ • prometheus             │
-                        │ • vault                  │
+                        │ • openbao                │
                         │ • ... (auto-discovered)  │
                         └──────────────────────────┘
 ```
@@ -110,8 +110,8 @@ Applications deploy in phases using sync waves:
 | `-10` | Infrastructure       | ingress-nginx, storage, cert-manager |
 | `-5`  | Core Services        | postgresql-operator                  |
 | `-4`  | Security             | kyverno                              |
-| `-3`  | Secrets & Monitoring | vault, prometheus, cert-manager      |
-| `-2`  | Platform Services    | vault-csi-driver, ingress, tempo     |
+| `-3`  | Secrets & Monitoring | openbao, prometheus, cert-manager    |
+| `-2`  | Platform Services    | ingress, tempo                       |
 | `0`   | Default              | Most platform apps                   |
 | `5`   | Developer Tools      | backstage, eclipse-che               |
 | `10`  | Applications         | User applications                    |
@@ -279,7 +279,7 @@ Choose the appropriate sync wave for your application:
 
 - **Wave -10**: Infrastructure dependencies (storage, networking)
 - **Wave -5**: Operators and CRD providers
-- **Wave -3**: Core platform services (vault, monitoring)
+- **Wave -3**: Core platform services (openbao, monitoring)
 - **Wave 0**: Standard platform services (default)
 - **Wave 5**: Developer-facing tools
 - **Wave 10+**: User applications

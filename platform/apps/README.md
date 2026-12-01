@@ -33,8 +33,6 @@ platform/apps/
 ├── storage/                          # Storage classes
 ├── tempo/                            # Distributed tracing
 ├── trivy/                            # Security scanning
-├── vault/                            # Secrets management
-├── vault-csi-driver/                 # Vault CSI integration
 └── weaviate/                         # Vector database
 ```
 
@@ -81,8 +79,7 @@ platform/apps/
 
 | Component                             | Purpose               | Namespace          |
 | ------------------------------------- | --------------------- | ------------------ |
-| [Vault](vault/)                       | Secrets management    | `vault`            |
-| [Vault CSI Driver](vault-csi-driver/) | Vault CSI integration | `kube-system`      |
+| [OpenBao](openbao/)                   | Secrets management    | `openbao`          |
 | [External Secrets](external-secrets/) | Cloud secrets sync    | `external-secrets` |
 | [Kyverno](kyverno/)                   | Policy enforcement    | `kyverno`          |
 

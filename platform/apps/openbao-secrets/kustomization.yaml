@@ -17,17 +17,8 @@
 # DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
 # OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
 # OR OTHER DEALINGS IN THE SOFTWARE.
-
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-
-namespace: fawkes
-
 resources:
-  - secretproviderclass.yaml
-
-labels:
-  - pairs:
-      app.kubernetes.io/part-of: fawkes
-      app.kubernetes.io/component: secrets-csi
-    includeSelectors: false
+  - clustersecretstore.yaml
+  - externalsecrets.yaml

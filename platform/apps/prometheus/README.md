@@ -120,7 +120,7 @@ kubectl -n monitoring port-forward svc/prometheus-stack-grafana 3000:80     # ht
 kubectl -n monitoring port-forward svc/prometheus-alertmanager 9093:9093    # http://localhost:9093
 ```
 
-Grafana's user is `admin`. `scripts/bootstrap-secrets.sh` generates the password on each cluster; read it with:
+Grafana's user is `admin`. `scripts/store-secrets.sh` generates the password on each cluster; read it with:
 
 ```bash
 kubectl -n monitoring get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d

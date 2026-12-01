@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Store the platform's generated secrets in OpenBao (ADR-037). External Secrets turns
+# each into the Kubernetes Secret of the same name (platform/apps/openbao-secrets/).
+# Safe to re-run: a value already in OpenBao is never replaced. A Kubernetes Secret
+# that predates OpenBao is copied in unchanged, so no password changes.
+# Runs after Argo CD has started OpenBao; uses the current kubectl context.
+set -euo pipefail
+
+source "$(dirname "${BASH_SOURCE[0]}")/lib/openbao.sh"
+wait_for_openbao
+
+# rand <bytes>: hex; exits non-zero rather than print a short value.
+rand() {
+  local value
+  value="$(openssl rand -hex "$1")"
+  [[ ${#value} -eq $(($1 * 2)) ]] || exit 1
+  echo "$value"
+}
+
+# store <namespace> <name> <command that prints the JSON to store when there is none>
+store() {
+  local namespace="$1" name="$2" path="$1/$2" json how rc=0 existing
+  shift 2
+  check_path "$path"
+  # kubectl reports the expected "not found" (2) on stderr; real failures are reported below.
+  writer_token | in_bao "bao kv get -mount=secret $path > /dev/null 2>&1" 2> /dev/null || rc=$?
+  case "$rc" in
+    0)
+      echo "keep    $path"
+      return
+      ;;
+    2) ;; # not found
+    *)
+      echo "cannot read $path from OpenBao (exit $rc); nothing changed" >&2
+      exit 1
+      ;;
+  esac
+  # Generate only when the Secret is really absent: on any other error a new
+  # password would replace a working one.
+  if existing="$(kubectl -n "$namespace" get secret "$name" -o json 2>&1)"; then
+    json="$(jq -c '.data | map_values(@base64d)' <<< "$existing")"
+    how=copied
+  elif [[ "$existing" == *"(NotFound)"* ]]; then
+    json="$("$@")"
+    how=created
+  else
+    echo "cannot read Secret $path: $existing" >&2
+    exit 1
+  fi
+  bao_put "$path" "$json"
+  printf '%-7s %s\n' "$how" "$path"
+}
+
+grafana_admin() { jq -n --arg p "$(rand 24)" '{"admin-user": "admin", "admin-password": $p}'; }
+
+webhook_key() { jq -n --arg t "$(rand 20)" '{secretToken: $t}'; }
+
+# db_login <user> <database> [uri scheme]: a login for the shared CloudNativePG cluster.
+db_login() {
+  jq -n --arg u "$1" --arg d "$2" --arg s "${3:-postgresql}" --arg p "$(rand 24)" \
+    --arg h db-shared-dev-rw.fawkes.svc.cluster.local '{
+      username: $u, password: $p, database: $d, dbname: $d, host: $h, port: "5432",
+      uri: "\($s)://\($u):\($p)@\($h):5432/\($d)",
+      pgpass: "\($h):5432:\($d):\($u):\($p)"
+    }'
+}
+
+store monitoring grafana-admin grafana_admin
+# HMAC key for the GitHub webhook; paste the same value into the webhook's "Secret" field.
+store fawkes github-webhook-secret webhook_key
+store fawkes db-shared-dev-credentials db_login app app
+store fawkes db-backstage-credentials db_login backstage_user backstage_db
+store fawkes db-datahub-credentials db_login datahub_user datahub
+store fawkes db-discovery-credentials db_login discovery_user discovery_metrics
+store fawkes db-experiment-credentials db_login experiment_user experiment
+store fawkes db-focalboard-credentials db_login focalboard_user focalboard
+store fawkes db-harbor-credentials db_login harbor_user harbor
+store fawkes db-plausible-credentials db_login plausible_user plausible_db
+store fawkes db-sonarqube-credentials db_login sonarqube_user sonarqube
+store fawkes db-space-metrics-credentials db_login space_metrics_user space_metrics postgresql+asyncpg
+store fawkes db-unleash-credentials db_login unleash_user unleash
+store fawkes db-vsm-credentials db_login vsm_user vsm_db
+store fawkes penpot-db-credentials db_login penpot penpot

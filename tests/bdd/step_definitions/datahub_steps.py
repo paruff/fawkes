@@ -18,7 +18,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def _bootstrap_secrets() -> str:
-    return (_REPO_ROOT / "scripts" / "bootstrap-secrets.sh").read_text()
+    return (_REPO_ROOT / "scripts" / "store-secrets.sh").read_text()
 
 
 _DATAHUB = _REPO_ROOT / "extensions" / "data-platform" / "datahub"
@@ -146,7 +146,7 @@ def step_when_metadata_ingested():
 @then("the metadata must be stored in the PostgreSQL database")
 def step_then_metadata_postgres():
     """Verify PostgreSQL is the metadata store."""
-    assert "ensure_db_secret db-datahub-credentials datahub_user datahub" in _bootstrap_secrets()
+    assert "store fawkes db-datahub-credentials db_login datahub_user datahub" in _bootstrap_secrets()
 
 
 @then("the metadata must be retrievable via the API")

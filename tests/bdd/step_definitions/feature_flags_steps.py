@@ -17,7 +17,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def _bootstrap_secrets() -> str:
-    return (_REPO_ROOT / "scripts" / "bootstrap-secrets.sh").read_text()
+    return (_REPO_ROOT / "scripts" / "store-secrets.sh").read_text()
 
 
 def _read(relative_path: str) -> str:

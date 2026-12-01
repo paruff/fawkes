@@ -24,7 +24,7 @@
 #          (Satisfaction, Performance, Activity, Communication, Efficiency -
 #          see https://space-framework.com/) - deploys via Kustomize.
 # PREREQ: db-shared-dev PostgreSQL cluster (platform/apps/postgresql) must be
-#         Healthy first; scripts/bootstrap-secrets.sh creates its login.
+#         Healthy first; scripts/store-secrets.sh creates its login.
 # ============================================================================
 apiVersion: argoproj.io/v1alpha1
 kind: Application

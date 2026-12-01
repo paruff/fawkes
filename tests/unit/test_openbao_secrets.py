@@ -1,0 +1,74 @@
+"""Generated secrets live in OpenBao and reach the cluster through External Secrets (#2380)."""
+
+import re
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+APPS = ROOT / "platform" / "apps"
+
+
+# Values only a person can supply; docs/MULTI_PROVIDER_SETUP.md says how to put each one.
+BY_HAND = {
+    ("fawkes", "ghcr-push-creds"),
+    ("fawkes", "sonarqube-scan-token"),
+    ("fawkes", "tekton-gitops-github-token"),
+    ("fawkes", "cosign-signing-key"),
+    ("fawkes", "dora-metrics-github-token"),
+}
+
+
+def stored() -> set[tuple[str, str]]:
+    script = (ROOT / "scripts" / "store-secrets.sh").read_text()
+    return set(re.findall(r"^store (\S+) (\S+) ", script, re.MULTILINE))
+
+
+def docs(path: Path) -> list[dict]:
+    return [d for d in yaml.safe_load_all(path.read_text()) if d]
+
+
+def test_every_stored_secret_has_an_external_secret() -> None:
+    found = {
+        (d["metadata"]["namespace"], d["metadata"]["name"]): d["spec"]
+        for d in docs(APPS / "openbao-secrets" / "externalsecrets.yaml")
+    }
+    assert set(found) == stored() | BY_HAND
+    for (namespace, name), spec in found.items():
+        assert spec["target"]["name"] == name
+        assert spec["dataFrom"] == [{"extract": {"key": f"{namespace}/{name}"}}]
+
+
+def test_external_secrets_logs_in_as_the_account_openbao_trusts() -> None:
+    bao = (APPS / "openbao" / "openbao-application.yaml").read_text()
+    assert 'bound_service_account_names = ["external-secrets"]' in bao
+    assert 'bound_service_account_namespaces = ["external-secrets"]' in bao
+    eso = docs(APPS / "external-secrets" / "external-secrets-operator-application.yaml")[0]
+    assert eso["spec"]["destination"]["namespace"] == "external-secrets"
+    assert yaml.safe_load(eso["spec"]["source"]["helm"]["values"])["serviceAccount"]["name"] == "external-secrets"
+    auth = docs(APPS / "openbao-secrets" / "clustersecretstore.yaml")[0]["spec"]["provider"]["vault"]["auth"]
+    assert auth["kubernetes"]["role"] == "external-secrets"
+    assert auth["kubernetes"]["serviceAccountRef"] == {"name": "external-secrets", "namespace": "external-secrets"}
+
+
+def test_both_apps_are_deployed() -> None:
+    bootstrap = ROOT / "platform" / "bootstrap"
+    assert "external-secrets-operator-application.yaml" in (bootstrap / "platform-applicationset.yaml").read_text()
+    assert "openbao-secrets-application.yaml" in (bootstrap / "path-based-applications.yaml").read_text()
+
+
+def test_ignite_stores_secrets_after_argo_cd_starts_openbao() -> None:
+    ignite = (ROOT / "scripts" / "ignite.sh").read_text()
+    assert ignite.index('"seed_applications"') < ignite.index("store-secrets.sh")
+
+
+def test_only_the_platform_namespaces_may_use_the_store() -> None:
+    store = docs(APPS / "openbao-secrets" / "clustersecretstore.yaml")[0]
+    allowed = {ns for c in store["spec"]["conditions"] for ns in c["namespaces"]}
+    assert allowed == {ns for ns, _ in stored()}
+
+
+def test_every_hand_provided_secret_is_documented() -> None:
+    setup = (ROOT / "docs" / "MULTI_PROVIDER_SETUP.md").read_text()
+    for namespace, name in BY_HAND:
+        assert f"put-secret.sh {namespace} {name} " in setup, name

@@ -160,6 +160,8 @@ main() {
     run_step "ensure_argocd_workloads" ensure_argocd_workloads
     run_step "wait_for_argocd_endpoints" wait_for_argocd_endpoints
     run_step "seed_applications" seed_applications
+    # OpenBao is running now; External Secrets turns what this stores into Secrets.
+    run_step "store_secrets" "${ROOT_DIR}/scripts/store-secrets.sh"
   else
     echo "[DRY-RUN] Skipping workload waits and application seeding"
   fi
