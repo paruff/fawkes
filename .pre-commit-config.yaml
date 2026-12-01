@@ -212,7 +212,7 @@ repos:
         name: Validate Kubernetes manifests (kubeconform)
         entry: |
           scripts/shift-left.sh require-tool kubeconform -- bash -c '
-            EXCLUDE_PATTERN="values.*\.yaml|kustomization\.yaml|devfiles/|recording-rules\.yaml|scrape-configs\.yaml|aliases\.yaml|dora\.yml"
+            EXCLUDE_PATTERN="values.*\.yaml|kustomization\.yaml|devfiles/|recording-rules\.yaml|scrape-configs\.yaml|aliases\.yaml|dora\.yml|golden-paths/[^/]*/config\.yaml"
             find infra/kubernetes platform -name "*.yaml" -o -name "*.yml" | grep -vE "$EXCLUDE_PATTERN" | xargs -I {} kubeconform -strict -ignore-missing-schemas {}
           '
         language: script
