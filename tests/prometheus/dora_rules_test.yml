@@ -157,3 +157,27 @@ tests:
         exp_samples:
           - labels: 'dora:deployment_frequency:rate30d'
             value: 0
+
+  # Prometheus scrapes dora-metrics by ServiceMonitor and by the OTel collector: still one value.
+  - name: fawkes-on-fawkes shows one series per repo
+    interval: 1h
+    input_series:
+      - series: 'fawkes_repo_deployment_frequency_per_day{repo="paruff/fawkes",job="dora-metrics"}'
+        values: '0.5x2'
+      - series: 'fawkes_repo_deployment_frequency_per_day{repo="paruff/fawkes",job="kubernetes-pods"}'
+        values: '0.5x2'
+      - series: 'fawkes_repo_lead_time_hours{repo="paruff/fawkes",job="dora-metrics"}'
+        values: '2x2'
+      - series: 'fawkes_repo_lead_time_hours{repo="paruff/fawkes",job="kubernetes-pods"}'
+        values: '2x2'
+    promql_expr_test:
+      - expr: dora:fawkes_repo_deployment_frequency:rate30d
+        eval_time: 1h
+        exp_samples:
+          - labels: 'dora:fawkes_repo_deployment_frequency:rate30d{repo="paruff/fawkes"}'
+            value: 0.5
+      - expr: dora:fawkes_repo_lead_time_hours:avg30d
+        eval_time: 1h
+        exp_samples:
+          - labels: 'dora:fawkes_repo_lead_time_hours:avg30d{repo="paruff/fawkes"}'
+            value: 2
