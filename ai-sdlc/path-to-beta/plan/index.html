@@ -5802,7 +5802,7 @@ path.</p>
 <li>Three Applications, one per environment, Synced and Healthy in their own
   namespaces. <code>kubectl get rollout -n fawkes</code> shows no golden path.</li>
 <li>A forced bad revision is rolled back by analysis in the new namespace.</li>
-<li>All eight <code>validate-golden-path-*.sh</code> scripts pass with the new namespace (the gitops and security planes read the Rollout, not a Deployment: the workload is <code>rollout.argoproj.io</code>).</li>
+<li>All eight <code>validate-golden-path-*.sh</code> scripts pass with the new namespace (the gitops and security planes read the Rollout, not a Deployment: the workload is <code>rollout.argoproj.io</code>; the gitops plane reads <code>base/deployment.yaml</code> from the -gitops repo).</li>
 <li>The three unused per-environment ApplicationSet files and
   <code>python-fawkes-path-application.yaml</code> are deleted.</li>
 </ul>
