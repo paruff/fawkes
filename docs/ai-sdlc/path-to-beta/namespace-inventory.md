@@ -28,7 +28,7 @@ Tekton lives in `fawkes` and #2302 says not to move platform infrastructure, so 
 
 ## Scripts
 
-All eight `scripts/validate-golden-path-*.sh` already read `NAMESPACE="${NAMESPACE:-fawkes}"` (devex, gitops, progressive-delivery, resources, security, pipeline, observability, and the plane one): step 3 may already be done. Re-check with `grep -n 'NAMESPACE=' scripts/validate-golden-path-*.sh`.
+Seven of the eight `scripts/validate-golden-path-*.sh` already read `NAMESPACE="${NAMESPACE:-fawkes}"` (devex, gitops, observability, pipeline, progressive-delivery, resources, security). The eighth, `dora`, uses `NAMESPACE="${NAMESPACE:-monitoring}"` for where Prometheus runs, which is platform infrastructure and should stay. So step 3 looks done; confirm each script's checks use `$NAMESPACE` everywhere with `grep -n 'fawkes' scripts/validate-golden-path-*.sh`.
 
 Two checks still assume a Deployment and will fail on a Rollout: `validate-golden-path-gitops.sh:140` and `validate-golden-path-security.sh:84` run `kubectl get deployment python-fawkes-path`, but on AKS the workload is `rollout.argoproj.io/python-fawkes-path` and `deployments.apps "python-fawkes-path" not found`. This matters for #1909 (the weekly run).
 
