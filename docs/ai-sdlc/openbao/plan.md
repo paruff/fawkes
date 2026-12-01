@@ -1,0 +1,46 @@
+# Plan: move secrets to OpenBao
+
+Traces to [intent.md](intent.md). Goal issue: #2380. Status is on the board.
+
+## Approach
+
+- **Unseal.** OpenBao's built-in static seal reads a 32-byte key from Secret
+  `openbao/openbao-unseal-key`. `bootstrap-secrets.sh` creates it once per
+  cluster, before Argo CD starts OpenBao. Anyone who can read that Secret can
+  decrypt OpenBao's storage; the Azure Key Vault seal (a follow-up issue) removes
+  that on AKS.
+- **Initialization.** OpenBao's `initialize` blocks run once, on first start:
+  a KV v2 mount at `secret/`, Kubernetes login, a read-only role for External
+  Secrets and a write role for `bootstrap-secrets.sh`. OpenBao revokes the root
+  token afterwards, and the static seal creates no recovery keys.
+- **One replica**, the chart's `pebbledb` storage on a 2 Gi volume. Storage is lost when a cluster
+  is destroyed, like the Kubernetes Secrets today; backups are #2467.
+
+## Pull requests
+
+| PR | Change |
+| --- | --- |
+| 1 | OpenBao Application, the unseal key, this plan |
+| 2 | Delete Vault and the CSI driver; `dev-up.sh`, the version guard, the inventory |
+| 3 | External Secrets in the default set, a `ClusterSecretStore` for OpenBao, `bootstrap-secrets.sh` writes into OpenBao, an `ExternalSecret` per generated Secret |
+| 4 | The hand-pasted tokens move into OpenBao (runbook); ADR-037 marked implemented, ADR-015 superseded |
+
+## Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| A failed `initialize` request stops the server, and initialization never runs again on the same storage | Each request was run against OpenBao 2.7.3 before merge. Recovery: delete the PVC (nothing is stored yet) |
+| Deleting the unseal key makes the data unreadable | `ensure_secret` never replaces it. It is listed beside the database credentials in the runbook (PR 4) |
+| An existing cluster whose Secrets predate OpenBao | PR 3 copies existing values into OpenBao before an `ExternalSecret` takes the Secret over, so no password changes |
+
+## Verification Strategy
+
+- `tests/unit/test_openbao_app.py`; the version guard.
+- Before merge: OpenBao 2.7.3 in Docker with the rendered config: initialized,
+  unsealed with the static seal, unsealed again after a restart, and
+  initialization ran once.
+- On AKS, for each PR: the `openbao` Application is Synced and Healthy;
+  `sys/seal-status` reports initialized and unsealed; a token from the
+  `external-secrets` role reads `secret/data/*` and is denied writes and `sys/`.
+  From PR 3: every generated Secret is created by External Secrets with its old
+  value, and the platform converges as before.
