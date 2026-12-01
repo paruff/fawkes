@@ -153,7 +153,7 @@ The design covers more than infrastructure. Components below are at varying matu
 - **Policy Enforcement** - Kyverno for Kubernetes policies + OPA/Rego for CI/CD
 - **SBOM Generation** - Syft-based Software Bill of Materials
 - **Image Signing** - Cosign for cryptographic signatures
-- **Secrets Management** - External Secrets Operator + Vault (OpenBao planned, ADR-037)
+- **Secrets Management** - OpenBao, synced by External Secrets Operator (ADR-037)
 - **Zero Trust Architecture** - Security-first architecture
 
 **[Learn more about the Security Plane →](.security-plane/README.md)**

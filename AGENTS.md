@@ -140,7 +140,7 @@ All CI pipelines run as Tekton PipelineRuns in-cluster (no Jenkins). Pipeline de
 
 ### Secrets Management (OpenBao)
 
-Target: Vault replaced with OpenBao (MPL-2.0), all secrets via External Secrets Operator syncing from OpenBao. **Not yet deployed** — `platform/apps/` still only has `vault`/`vault-csi-driver`, no `openbao` app exists yet (tracked as part of the P1 secrets work). No hardcoded credentials in Git or CI regardless of which backend is live.
+OpenBao (MPL-2.0) holds the platform's secrets ([ADR-037](docs/adr/ADR-037%20openbao-secrets-management.md)); HashiCorp Vault is gone. External Secrets Operator creates the Kubernetes Secrets from it (`platform/apps/openbao-secrets/`). `scripts/store-secrets.sh` stores generated values; `scripts/put-secret.sh` puts the ones only a person can supply. Never delete Secret `openbao/openbao-unseal-key` or OpenBao's volume: nothing else holds the stored values. No hardcoded credentials in Git or CI.
 
 ### Native DORA Metrics (PromQL)
 
