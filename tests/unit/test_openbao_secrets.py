@@ -9,6 +9,16 @@ ROOT = Path(__file__).resolve().parents[2]
 APPS = ROOT / "platform" / "apps"
 
 
+# Values only a person can supply; docs/MULTI_PROVIDER_SETUP.md says how to put each one.
+BY_HAND = {
+    ("fawkes", "ghcr-push-creds"),
+    ("fawkes", "sonarqube-scan-token"),
+    ("fawkes", "tekton-gitops-github-token"),
+    ("fawkes", "cosign-signing-key"),
+    ("fawkes", "dora-metrics-github-token"),
+}
+
+
 def stored() -> set[tuple[str, str]]:
     script = (ROOT / "scripts" / "store-secrets.sh").read_text()
     return set(re.findall(r"^store (\S+) (\S+) ", script, re.MULTILINE))
@@ -23,7 +33,7 @@ def test_every_stored_secret_has_an_external_secret() -> None:
         (d["metadata"]["namespace"], d["metadata"]["name"]): d["spec"]
         for d in docs(APPS / "openbao-secrets" / "externalsecrets.yaml")
     }
-    assert set(found) == stored()
+    assert set(found) == stored() | BY_HAND
     for (namespace, name), spec in found.items():
         assert spec["target"]["name"] == name
         assert spec["dataFrom"] == [{"extract": {"key": f"{namespace}/{name}"}}]
@@ -50,3 +60,9 @@ def test_both_apps_are_deployed() -> None:
 def test_ignite_stores_secrets_after_argo_cd_starts_openbao() -> None:
     ignite = (ROOT / "scripts" / "ignite.sh").read_text()
     assert ignite.index('"seed_applications"') < ignite.index("store-secrets.sh")
+
+
+def test_every_hand_provided_secret_is_documented() -> None:
+    setup = (ROOT / "docs" / "MULTI_PROVIDER_SETUP.md").read_text()
+    for namespace, name in BY_HAND:
+        assert f"put-secret.sh {namespace} {name} " in setup, name

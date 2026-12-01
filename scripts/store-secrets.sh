@@ -6,22 +6,8 @@
 # Runs after Argo CD has started OpenBao; uses the current kubectl context.
 set -euo pipefail
 
-kubectl -n openbao wait --for=condition=Ready pod/openbao-0 --timeout=600s > /dev/null
-
-# in_bao <command>: runs <command> in the OpenBao pod, logged in as the secrets-writer
-# role. stdin: the account's token on the first line, then the command's own input.
-# The token is passed only on stdin and never leaves the pod.
-in_bao() {
-  kubectl -n openbao exec -i openbao-0 -- sh -c '
-    export BAO_ADDR=http://127.0.0.1:8200
-    read -r jwt
-    BAO_TOKEN="$(echo "$jwt" | bao write -field=token auth/kubernetes/login role=secrets-writer jwt=-)" || exit 3
-    export BAO_TOKEN
-    '"$1"
-}
-
-# kubectl prints the token with no newline; add one so in_bao reads it as a line.
-writer_token() { printf '%s\n' "$(kubectl -n openbao create token openbao-secrets-writer --duration=10m)"; }
+source "$(dirname "${BASH_SOURCE[0]}")/lib/openbao.sh"
+wait_for_openbao
 
 # rand <bytes>: hex; exits non-zero rather than print a short value.
 rand() {
@@ -55,11 +41,7 @@ store() {
     json="$("$@")"
     how=created
   fi
-  if [[ "$(jq -r '[.[]] | length > 0 and all(length > 0)' <<< "$json")" != true ]]; then
-    echo "refusing to store an empty value in $path" >&2
-    exit 1
-  fi
-  { writer_token && echo "$json"; } | in_bao "bao kv put -mount=secret $path - > /dev/null"
+  bao_put "$path" "$json"
   printf '%-7s %s\n' "$how" "$path"
 }
 

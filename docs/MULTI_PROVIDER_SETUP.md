@@ -16,10 +16,22 @@ The credentials in this document are not committed. On each cluster:
 1. `ignite.sh` runs `./scripts/store-secrets.sh`, which stores `github-webhook-secret`
    in OpenBao; External Secrets creates the Secret. Read the key with
    `kubectl -n fawkes get secret github-webhook-secret -o jsonpath='{.data.secretToken}' | base64 -d`.
-2. Create `ghcr-push-creds` (below), and two token Secrets in `fawkes`, each under
-   the key `token`: `sonarqube-scan-token` (SonarCloud) and
-   `tekton-gitops-github-token` (fine-grained PAT: contents and pull requests
-   write on the GitOps repo, deployments write on the app repo). Also create
+2. Put the values only a person can supply into OpenBao with
+   `scripts/put-secret.sh`; External Secrets creates each Secret within the
+   hour. `=-` reads the value from stdin, so it stays out of shell history.
+   They live in the cluster's OpenBao, so a rebuilt cluster needs them again.
+
+   ```bash
+   # SonarCloud token
+   ./scripts/put-secret.sh fawkes sonarqube-scan-token token=-
+   # Fine-grained PAT: contents and pull requests write on the GitOps repo,
+   # deployments write on the app repo
+   ./scripts/put-secret.sh fawkes tekton-gitops-github-token token=-
+   # GitHub token that dora-metrics reads deployments with
+   ./scripts/put-secret.sh fawkes dora-metrics-github-token token=-
+   ```
+
+   Also `ghcr-push-creds` (see "GitHub Container Registry" below) and
    `cosign-signing-key` (see "Image signing key" below).
 3. Add a webhook on `paruff/python-fawkes-path`: URL
    `http://<ingress IP>/tekton-webhook`, content type `application/json`, push
@@ -52,9 +64,8 @@ d=$(mktemp -d "$HOME/cosign.XXXXXX")
 P=$(openssl rand -hex 24)   # stored in the Secret; nobody needs to type it
 docker run --rm --user 0 -v "$d:/w" -w /w -e COSIGN_PASSWORD="$P" \
   ghcr.io/sigstore/cosign/cosign:v3.1.6 generate-key-pair
-kubectl -n fawkes create secret generic cosign-signing-key \
-  --from-file=cosign.key="$d/cosign.key" --from-file=cosign.pub="$d/cosign.pub" \
-  --from-literal=cosign.password="$P"
+printf '%s' "$P" | ./scripts/put-secret.sh fawkes cosign-signing-key \
+  cosign.key=@"$d/cosign.key" cosign.pub=@"$d/cosign.pub" cosign.password=-
 rm -rf "$d"; unset P
 ```
 
@@ -141,11 +152,10 @@ kubectl create secret generic git-ssh-creds \
 ### GitHub Container Registry (GHCR) - reference implementation, already wired up
 
 ```bash
-kubectl create secret docker-registry ghcr-push-creds \
-  --docker-server=ghcr.io \
-  --docker-username=<github-username> \
-  --docker-password=<classic PAT with write:packages> \
-  -n fawkes
+# Reads the classic PAT (write:packages) from stdin; the username is not secret.
+read -rs PAT && jq -n --arg u <github-username> --arg p "$PAT" \
+  '{auths: {"ghcr.io": {username: $u, password: $p, auth: ("\($u):\($p)" | @base64)}}}' \
+  | ./scripts/put-secret.sh fawkes ghcr-push-creds .dockerconfigjson=-; unset PAT
 ```
 `image-name`: `ghcr.io/<owner>/<repo>`
 

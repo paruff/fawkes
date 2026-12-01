@@ -42,6 +42,9 @@ Traces to [intent.md](intent.md). Goal issue: #2380. Status is on the board.
 - PR 2 changes nothing that is deployed: no ApplicationSet or script
   installed Vault. `tests/unit/test_no_vault.py`, and the version guard passes
   without the `chart:vault` exception.
+- PR 4: `tests/bats/unit/test_put_secret.bats`; on AKS, a cosign key pair put
+  with `put-secret.sh` reaches `fawkes/cosign-signing-key` and the pipeline signs
+  with it.
 - On AKS, for each PR: the `openbao` Application is Synced and Healthy;
   `sys/seal-status` reports initialized and unsealed; a token from the
   `external-secrets` role reads `secret/data/*` and is denied writes and `sys/`.
