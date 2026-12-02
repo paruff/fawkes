@@ -1,4 +1,4 @@
-package com.fawkes.${{ values.name | replace("-", "") }}.controller;
+package com.fawkes.app.controller;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
