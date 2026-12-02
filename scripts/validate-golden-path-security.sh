@@ -87,6 +87,18 @@ check_live_image_signature() {
     return
   fi
 
+  # The pipeline signs with a key and --tlog-upload=false (golden-path-pipeline.yaml), so
+  # verify against that public key and skip the transparency log. Keyless is the fallback.
+  local pubkey="${COSIGN_PUBLIC_KEY:-$(dirname "${BASH_SOURCE[0]}")/../platform/apps/tekton/cosign.pub}"
+  if [ -f "$pubkey" ]; then
+    if cosign verify --key "$pubkey" --insecure-ignore-tlog=true "$live_image" &> /dev/null; then
+      record_test "Live Image Signature" "PASS" "cosign verified the signature against the pipeline's public key ($live_image)"
+    else
+      record_test "Live Image Signature" "FAIL" "cosign could not verify a signature against $pubkey for the live image ($live_image)"
+    fi
+    return
+  fi
+
   if cosign verify "$live_image" \
     --certificate-identity-regexp "https://github.com/${REPO}/.github/workflows/${WORKFLOW}.*" \
     --certificate-oidc-issuer "https://token.actions.githubusercontent.com" &> /dev/null; then
