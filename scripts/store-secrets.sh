@@ -55,6 +55,11 @@ grafana_admin() { jq -n --arg p "$(rand 24)" '{"admin-user": "admin", "admin-pas
 
 webhook_key() { jq -n --arg t "$(rand 20)" '{secretToken: $t}'; }
 
+# smart-alerting: a generated API token; the channel credentials are optional and filled in by hand.
+smart_alerting_secrets() {
+  jq -n --arg t "$(rand 32)" '{"alerting-api-token": $t, "mattermost-webhook-url": "", "slack-webhook-url": "", "pagerduty-api-key": ""}'
+}
+
 # db_login <user> <database> [uri scheme]: a login for the shared CloudNativePG cluster.
 db_login() {
   jq -n --arg u "$1" --arg d "$2" --arg s "${3:-postgresql}" --arg p "$(rand 24)" \
@@ -68,6 +73,7 @@ db_login() {
 store monitoring grafana-admin grafana_admin
 # HMAC key for the GitHub webhook; paste the same value into the webhook's "Secret" field.
 store fawkes github-webhook-secret webhook_key
+store fawkes smart-alerting-secrets smart_alerting_secrets
 store fawkes db-shared-dev-credentials db_login app app
 store fawkes db-backstage-credentials db_login backstage_user backstage_db
 store fawkes db-datahub-credentials db_login datahub_user datahub

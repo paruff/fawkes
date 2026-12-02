@@ -63,6 +63,7 @@ spec:
           - path: "platform/apps/postgresql-application.yaml"
           - path: "platform/apps/space-metrics/space-metrics-application.yaml"
           - path: "platform/apps/dora-metrics/dora-metrics-application.yaml"
+          - path: "platform/apps/smart-alerting/smart-alerting-application.yaml"
   template:
     metadata:
       name: '{{ .metadata.name }}'
