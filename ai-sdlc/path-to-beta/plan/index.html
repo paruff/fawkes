@@ -6062,6 +6062,11 @@ footprint claim has a number, and the Beta bar from Phase 0 has evidence.</p>
 <td><code>bash scripts/validate-golden-path-devex.sh</code></td>
 </tr>
 <tr>
+<td>The signature check matches how images are signed</td>
+<td><code>tests/unit/test_security_plane_cosign_key.py</code> green; the live image verifies against <code>cosign.pub</code></td>
+<td><code>bash scripts/validate-golden-path-security.sh</code></td>
+</tr>
+<tr>
 <td>Each phase is done</td>
 <td>A linked <code>golden-path-verification</code> run</td>
 <td><code>AGENTS.md</code> §9</td>
