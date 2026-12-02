@@ -12,6 +12,9 @@
 
 set -euo pipefail
 
+# shellcheck source=lib/wait-for-http.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/wait-for-http.sh"
+
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -99,10 +102,15 @@ check_component_registered() {
   log_info "Checking python-fawkes-path is registered in the Backstage catalog..."
   kubectl port-forward -n "$NAMESPACE" svc/backstage 17007:7007 &> /tmp/backstage-pf.log &
   PF_PID=$!
-  sleep 3
+  wait_for_http "http://localhost:17007/api/catalog/entities" 20 > /dev/null || true
 
-  local resp status_code
+  # Backstage answers 401 without a credential: send the plane's catalog-read token.
+  local status_code token="${BACKSTAGE_PLANE_TOKEN:-}"
+  if [ -z "$token" ]; then
+    token=$(kubectl get secret backstage-plane-token -n "$NAMESPACE" -o jsonpath='{.data.token}' 2> /dev/null | base64 -d 2> /dev/null || true)
+  fi
   status_code=$(curl -s -o /tmp/backstage-catalog-resp.json -w "%{http_code}" --connect-timeout 5 \
+    -H "Authorization: Bearer ${token}" \
     "http://localhost:17007/api/catalog/entities/by-name/component/default/${SERVICE_NAME}" 2> /dev/null || true)
   status_code="${status_code:-000}"
   kill "$PF_PID" &> /dev/null || true
