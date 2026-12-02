@@ -67,6 +67,10 @@ spec:
     Phase 1 Alpha golden path: clone, lint, test, build, scan, and promote a
     service image via a GitOps pull request.
   params:
+    - name: language
+      type: string
+      default: python
+      description: Selects the test and scan steps (python or java). Later languages add a task.
     - name: repo-url
       type: string
       description: Git URL of the application repo to build
@@ -176,6 +180,10 @@ spec:
     # ------------------------------------------------------------------
     - name: lint-and-test
       runAfter: [fetch-source]
+      when:
+        - input: $(params.language)
+          operator: in
+          values: ["python"]
       workspaces:
         - name: source
           workspace: source
@@ -204,6 +212,28 @@ spec:
               # without it SonarQube reports 0% regardless of real coverage.
               pytest tests/unit -q --cov=app --cov-report=xml:coverage.xml
 
+    - name: lint-and-test-java
+      runAfter: [fetch-source]
+      when:
+        - input: $(params.language)
+          operator: in
+          values: ["java"]
+      workspaces:
+        - name: source
+          workspace: source
+      taskSpec:
+        workspaces:
+          - name: source
+        steps:
+          - name: verify
+            image: docker.io/library/maven:3.9.16-eclipse-temurin-21
+            workingDir: $(workspaces.source.path)
+            script: |
+              #!/bin/sh
+              set -eu
+              # compile, unit tests and BDD; target/ feeds sonar-scan below
+              mvn -B -ntp verify
+
     # ------------------------------------------------------------------
     # 2b. SonarQube: code quality, potential bugs, coverage. Needs a
     #     SONAR_TOKEN in a Secret named `sonarqube-scan-token` (key: token)
@@ -212,7 +242,7 @@ spec:
     #     skipping the quality gate.
     # ------------------------------------------------------------------
     - name: sonar-scan
-      runAfter: [lint-and-test]
+      runAfter: [lint-and-test, lint-and-test-java]
       workspaces:
         - name: source
           workspace: source
@@ -223,6 +253,8 @@ spec:
           value: $(params.sonar-organization)
         - name: sonar-project-key
           value: $(params.repo-url)
+        - name: language
+          value: $(params.language)
       taskSpec:
         params:
           - name: sonar-host-url
@@ -230,6 +262,8 @@ spec:
           - name: sonar-organization
             type: string
           - name: sonar-project-key
+            type: string
+          - name: language
             type: string
         workspaces:
           - name: source
@@ -265,14 +299,31 @@ spec:
               # below. Blocking on the gate now enforces Phase 2's first
               # acceptance criterion: a failing quality gate blocks
               # promotion to staging automatically.
+              case "$(params.language)" in
+                python)
+                  SOURCES=app
+                  TESTS=tests
+                  LANG_ARGS="-Dsonar.python.coverage.reportPaths=coverage.xml"
+                  ;;
+                java)
+                  SOURCES=src/main/java
+                  TESTS=src/test/java
+                  LANG_ARGS="-Dsonar.java.binaries=target/classes -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml"
+                  ;;
+                *)
+                  echo "unsupported language: $(params.language)" >&2
+                  exit 1
+                  ;;
+              esac
+              # shellcheck disable=SC2086
               sonar-scanner \
                 -Dsonar.host.url="$(params.sonar-host-url)" \
                 -Dsonar.organization="$(params.sonar-organization)" \
                 -Dsonar.token="${SONAR_TOKEN}" \
                 -Dsonar.projectKey="${PROJECT_KEY}" \
-                -Dsonar.sources=app \
-                -Dsonar.tests=tests \
-                -Dsonar.python.coverage.reportPaths=coverage.xml \
+                -Dsonar.sources="${SOURCES}" \
+                -Dsonar.tests="${TESTS}" \
+                ${LANG_ARGS} \
                 -Dsonar.branch.name=main \
                 -Dsonar.qualitygate.wait=true
 
@@ -281,7 +332,7 @@ spec:
     #    (kaniko: no docker daemon / privileged container needed)
     # ------------------------------------------------------------------
     - name: build-and-push
-      runAfter: [lint-and-test, sonar-scan]
+      runAfter: [lint-and-test, lint-and-test-java, sonar-scan]
       workspaces:
         - name: source
           workspace: source
