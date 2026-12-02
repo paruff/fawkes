@@ -6092,6 +6092,11 @@ footprint claim has a number, and the Beta bar from Phase 0 has evidence.</p>
 <td><code>kubectl -n fawkes get pods</code>, #2352</td>
 </tr>
 <tr>
+<td>Each language is verified on its own pipeline runs</td>
+<td><code>tests/unit/test_planes_run_in_the_workflow.py</code>: the pipeline plane ignores another service's newer run</td>
+<td><code>bash scripts/validate-golden-path-pipeline.sh</code>, #2352</td>
+</tr>
+<tr>
 <td>Each phase is done</td>
 <td>A linked <code>golden-path-verification</code> run</td>
 <td><code>AGENTS.md</code> §9</td>
