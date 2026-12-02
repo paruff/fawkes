@@ -57,3 +57,43 @@ def test_observability_generates_traffic_through_a_pod_not_a_deployment() -> Non
     text = (SCRIPTS / "validate-golden-path-observability.sh").read_text()
     assert 'exec -n "$NAMESPACE" deploy/' not in text
     assert "tempo-pf.log" in text.split("Tempo Reachable", 1)[1].split("return 1", 1)[0]
+
+
+def test_pipeline_plane_judges_the_run_of_its_own_service(tmp_path: Path) -> None:
+    # Both languages share one Pipeline; the newest run of any language must not decide this service's plane.
+    def run(name: str, created: str, reason: str) -> dict:
+        return {
+            "metadata": {"name": name, "creationTimestamp": created},
+            "status": {
+                "conditions": [{"type": "Succeeded", "status": "True", "reason": reason}],
+                "childReferences": [],
+            },
+        }
+
+    runs = {
+        "items": [
+            run("python-fawkes-path-aaaaa", "2026-12-02T01:00:00Z", "Succeeded"),
+            run("java-fawkes-path-bbbbb", "2026-12-02T02:00:00Z", "Failed"),
+        ]
+    }
+    kubectl = tmp_path / "kubectl"
+    kubectl.write_text(
+        f"#!/usr/bin/env bash\n[[ \"$*\" == *'get pipelinerun'* ]] && echo '{json.dumps(runs)}'\nexit 0\n"
+    )
+    gh = tmp_path / "gh"
+    gh.write_text("#!/usr/bin/env bash\nexit 0\n")
+    for stub in (kubectl, gh):
+        stub.chmod(0o755)
+    env = {**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"}
+    done = subprocess.run(
+        ["bash", str(SCRIPTS / "validate-golden-path-pipeline.sh")],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+        cwd=tmp_path,
+        timeout=60,
+    )
+    out = done.stdout + done.stderr
+    assert "python-fawkes-path-aaaaa' completed successfully" in out, out
+    assert "java-fawkes-path-bbbbb" not in out, out

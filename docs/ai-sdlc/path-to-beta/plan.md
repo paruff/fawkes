@@ -312,6 +312,7 @@ footprint claim has a number, and the Beta bar from Phase 0 has evidence.
 | The Java template matches its reference repo           | `tests/unit/test_java_template_matches_reference.py` renders the skeleton and compares it to a pinned snapshot | `paruff/java-fawkes-path`, #2352                                    |
 | Progressive delivery and observability planes pass    | `tests/unit/test_planes_run_in_the_workflow.py`; both planes green in a `golden-path-verification` run | the run linked on #2352                                             |
 | Backstage starts with the plane token configured      | `tests/unit/test_backstage_plane_token.py`; the new pod becomes Ready | `kubectl -n fawkes get pods`, #2352                                 |
+| Each language is verified on its own pipeline runs     | `tests/unit/test_planes_run_in_the_workflow.py`: the pipeline plane ignores another service's newer run | `bash scripts/validate-golden-path-pipeline.sh`, #2352              |
 | Each phase is done                                | A linked `golden-path-verification` run                                   | `AGENTS.md` §9                                                      |
 
 ### Phase 1, steps 4 to 9 (#2299)
