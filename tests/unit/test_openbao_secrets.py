@@ -16,6 +16,7 @@ BY_HAND = {
     ("fawkes", "tekton-gitops-github-token"),
     ("fawkes", "cosign-signing-key"),
     ("fawkes", "dora-metrics-github-token"),
+    ("fawkes", "backstage-plane-token"),
 }
 
 
