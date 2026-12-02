@@ -77,7 +77,8 @@ trap cleanup EXIT
 
 generate_traffic() {
   log_info "Generating a request to python-fawkes-path so it emits a fresh trace..."
-  kubectl exec -n "$NAMESPACE" deploy/python-fawkes-path -- \
+  # A Rollout has no Deployment to exec into, so pick one of its pods.
+  kubectl exec -n "$NAMESPACE" "$(kubectl get pod -n "$NAMESPACE" -l app=python-fawkes-path -o name | head -1)" -- \
     python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/')" &> /dev/null \
     || log_warning "Could not exec into python-fawkes-path to generate traffic (continuing - may already have recent traces)"
   sleep 5
@@ -99,7 +100,7 @@ check_tempo_traces() {
   PF_PID=""
 
   if [ -z "$resp" ]; then
-    record_test "Tempo Reachable" "FAIL" "Could not reach Tempo query API via port-forward"
+    record_test "Tempo Reachable" "FAIL" "Could not reach Tempo query API via port-forward: $(tail -n 3 /tmp/tempo-pf.log 2> /dev/null | tr '\n' ' ')"
     return 1
   fi
   record_test "Tempo Reachable" "PASS" "Tempo query API responded"
