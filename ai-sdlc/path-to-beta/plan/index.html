@@ -6077,9 +6077,9 @@ footprint claim has a number, and the Beta bar from Phase 0 has evidence.</p>
 <td><code>pytest tests/unit/test_pipeline_language_param.py</code></td>
 </tr>
 <tr>
-<td>The planes pass on the NAS runner as they do locally</td>
-<td><code>tests/unit/test_planes_run_in_the_workflow.py</code>; a <code>golden-path-verification</code> run on the runner</td>
-<td>the run linked on #2352</td>
+<td>The devex plane can read the Backstage catalog</td>
+<td><code>tests/unit/test_backstage_plane_token.py</code>; <code>helm template</code> shows the ConfigMap, <code>--config</code> and env var</td>
+<td><code>bash scripts/validate-golden-path-devex.sh</code>, #2352</td>
 </tr>
 <tr>
 <td>Each phase is done</td>
