@@ -71,6 +71,9 @@ jobs:
           echo "$KUBECONFIG_B64" | base64 -d > "$HOME/.kube/config"
 
       - name: Run each verification plane (independently - one failure must not hide the others)
+        env:
+          # The runner has gh but no login; devex, gitops and pipeline read the example repos with it.
+          GH_TOKEN: ${{ github.token }}
         run: |
           set +e
           rc=0
