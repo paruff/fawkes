@@ -88,7 +88,7 @@ check_canary_strategy() {
   fi
 
   local canary_steps
-  canary_steps=$(echo "$rollout_json" | jq '.spec.strategy.canary // {} | steps | length // 0')
+  canary_steps=$(echo "$rollout_json" | jq '.spec.strategy.canary // {} | .steps // [] | length')
   if [ "${canary_steps:-0}" -gt 0 ] 2> /dev/null; then
     record_test "Canary Steps" "PASS" "Canary strategy has $canary_steps step(s)"
   else
@@ -122,14 +122,15 @@ check_analysis_template() {
   fi
 
   local analysis_in_steps
+  # Inline step analysis, or background analysis (canary.analysis) that runs for the whole canary.
   analysis_in_steps=$(echo "$rollout_json" | jq '
-    (.spec.strategy.canary.steps // []) |
-    map(select(.analysis != null)) | length
+    ((.spec.strategy.canary.steps // []) | map(select(.analysis != null)) | length) +
+    (if .spec.strategy.canary.analysis != null then 1 else 0 end)
   ' 2> /dev/null || echo "0")
   if [ "${analysis_in_steps:-0}" -gt 0 ] 2> /dev/null; then
     record_test "Analysis in Canary Steps" "PASS" "Analysis is configured in $analysis_in_steps canary step(s)"
   else
-    record_test "Analysis in Canary Steps" "FAIL" "No analysis found in canary steps"
+    record_test "Analysis in Canary Steps" "FAIL" "No inline or background analysis found in the canary strategy"
   fi
 }
 
