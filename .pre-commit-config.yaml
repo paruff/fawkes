@@ -61,7 +61,7 @@ repos:
   # Markdown Linting (Documentation)
   # ============================================================================
   - repo: https://github.com/igorshubovych/markdownlint-cli
-    rev: v0.50.0
+    rev: v0.50.1
     hooks:
       - id: markdownlint
         name: Lint Markdown files
@@ -75,7 +75,7 @@ repos:
   # Terraform Formatting & Validation
   # ============================================================================
   - repo: https://github.com/antonbabenko/pre-commit-terraform
-    rev: v1.109.3
+    rev: v1.109.5
     hooks:
       - id: terraform_fmt
         name: Terraform format
@@ -342,7 +342,7 @@ repos:
         name: Lint GitHub Actions workflows (actionlint)
 
   - repo: https://github.com/python-jsonschema/check-jsonschema
-    rev: 0.38.2
+    rev: 0.39.0
     hooks:
       - id: check-github-workflows
         name: Validate workflow schemas
