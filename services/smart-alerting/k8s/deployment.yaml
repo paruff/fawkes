@@ -109,7 +109,6 @@ spec:
                 secretKeyRef:
                   name: smart-alerting-secrets
                   key: alerting-api-token
-                  optional: true
           resources:
             requests:
               cpu: 200m

@@ -313,6 +313,7 @@ footprint claim has a number, and the Beta bar from Phase 0 has evidence.
 | Progressive delivery and observability planes pass    | `tests/unit/test_planes_run_in_the_workflow.py`; both planes green in a `golden-path-verification` run | the run linked on #2352                                             |
 | Backstage starts with the plane token configured      | `tests/unit/test_backstage_plane_token.py`; the new pod becomes Ready | `kubectl -n fawkes get pods`, #2352                                 |
 | The reference services are in the Backstage catalog   | `tests/unit/test_backstage_plane_token.py`; the devex plane finds `python-fawkes-path` | `bash scripts/validate-golden-path-devex.sh`, #2352                 |
+| smart-alerting runs with its Redis and an OpenBao token | `tests/unit/test_smart_alerting_deploy.py`; the resources and security planes find it | `bash scripts/validate-golden-path-security.sh`, #2352              |
 | Each phase is done                                | A linked `golden-path-verification` run                                   | `AGENTS.md` §9                                                      |
 
 ### Phase 1, steps 4 to 9 (#2299)
