@@ -1,4 +1,4 @@
-package com.fawkes.${{ values.name | replace("-", "") }}.controller;
+package com.fawkes.app.controller;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
