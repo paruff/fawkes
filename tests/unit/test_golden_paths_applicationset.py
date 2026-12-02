@@ -22,3 +22,14 @@ def test_path_based_applications_lists_no_golden_path() -> None:
     text = (BOOTSTRAP / "path-based-applications.yaml").read_text()
     listed = [ln for ln in text.splitlines() if "path:" in ln and "fawkes-path" in ln]
     assert not listed, f"golden paths belong in golden-paths: {listed}"
+
+
+def test_every_golden_path_config_points_at_its_own_gitops_repo() -> None:
+    configs = sorted((ROOT / "platform/apps/golden-paths").glob("*/config.yaml"))
+    names = {c.parent.name for c in configs}
+    assert {"python-fawkes-path", "java-fawkes-path"} <= names
+    for config in configs:
+        doc = yaml.safe_load(config.read_text())
+        assert doc["name"] == config.parent.name
+        assert doc["repoURL"] == f"https://github.com/paruff/{config.parent.name}-gitops.git"
+        assert doc["targetRevision"] == "main"
