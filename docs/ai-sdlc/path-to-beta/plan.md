@@ -307,6 +307,7 @@ footprint claim has a number, and the Beta bar from Phase 0 has evidence.
 | A session shows repo, Azure and LAN are healthy   | `session.sh verify` ends with `N passed, 0 failed`; bats tests green      | `bash scripts/session.sh verify`; `bats tests/bats/unit/test_session.bats` |
 | The devex plane finds the service's catalog entry  | `tests/unit/test_devex_plane_catalog_path.py` green; the plane's catalog check passes live | `bash scripts/validate-golden-path-devex.sh` |
 | The signature check matches how images are signed | `tests/unit/test_security_plane_cosign_key.py` green; the live image verifies against `cosign.pub` | `bash scripts/validate-golden-path-security.sh` |
+| Java is a golden path in the ApplicationSet            | `tests/unit/test_golden_paths_applicationset.py`: every `config.yaml` names its own `-gitops` repo | `paruff/java-fawkes-path-gitops`, #2352                             |
 | Each phase is done                                | A linked `golden-path-verification` run                                   | `AGENTS.md` §9                                                      |
 
 ### Phase 1, steps 4 to 9 (#2299)
