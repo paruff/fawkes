@@ -94,6 +94,8 @@ check_latest_run() {
     -l "tekton.dev/pipeline=$PIPELINE_NAME" \
     --sort-by=.metadata.creationTimestamp \
     -o json 2> /dev/null)
+  # Every language shares this Pipeline; only runs named for this service count (python-fawkes-path-xxxxx).
+  run_json=$(echo "$run_json" | jq --arg prefix "${IMAGE_REPO##*/}-" '.items |= map(select(.metadata.name | startswith($prefix)))')
 
   local run_count
   run_count=$(echo "$run_json" | jq '.items | length')
