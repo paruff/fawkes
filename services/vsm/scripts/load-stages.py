@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Dict
 
 import yaml
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
 # Add parent directory to path to import app modules
@@ -219,7 +219,7 @@ def main():
         session = SessionLocal()
 
         # Test connection
-        session.execute("SELECT 1")
+        session.execute(text("SELECT 1"))
         logger.info("✅ Database connection successful")
 
         # Load stages
