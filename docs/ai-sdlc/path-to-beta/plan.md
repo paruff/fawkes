@@ -309,7 +309,7 @@ footprint claim has a number, and the Beta bar from Phase 0 has evidence.
 | The signature check matches how images are signed | `tests/unit/test_security_plane_cosign_key.py` green; the live image verifies against `cosign.pub` | `bash scripts/validate-golden-path-security.sh` |
 | Java is a golden path in the ApplicationSet            | `tests/unit/test_golden_paths_applicationset.py`: every `config.yaml` names its own `-gitops` repo | `paruff/java-fawkes-path-gitops`, #2352                             |
 | One pipeline serves Python and Java               | `tests/unit/test_pipeline_language_param.py` green; Tekton accepts it on a server dry run; a Python push still succeeds | `pytest tests/unit/test_pipeline_language_param.py` |
-| The devex plane can read the Backstage catalog        | `tests/unit/test_backstage_plane_token.py`; `helm template` shows the ConfigMap, `--config` and env var | `bash scripts/validate-golden-path-devex.sh`, #2352                 |
+| The Java template matches its reference repo           | `tests/unit/test_java_template_matches_reference.py` renders the skeleton and compares it to a pinned snapshot | `paruff/java-fawkes-path`, #2352                                    |
 | Each phase is done                                | A linked `golden-path-verification` run                                   | `AGENTS.md` §9                                                      |
 
 ### Phase 1, steps 4 to 9 (#2299)

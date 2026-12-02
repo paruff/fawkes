@@ -20,7 +20,9 @@ ALL_DOCKERFILES = sorted(
 @pytest.mark.parametrize("dockerfile", ALL_DOCKERFILES, ids=lambda p: str(p.relative_to(ROOT).parent))
 def test_no_dockerfile_recreates_the_existing_nogroup(dockerfile: Path) -> None:
     # Base images already have uid/gid 65534, so creating it fails and the image does not build.
-    assert not re.search(r"(addgroup|groupadd)[^&\n]*(-g|--gid)[ =]+65534", dockerfile.read_text())
+    # Comments may quote the command to explain why it is absent; only instructions count.
+    instructions = "\n".join(ln for ln in dockerfile.read_text().splitlines() if not ln.lstrip().startswith("#"))
+    assert not re.search(r"(addgroup|groupadd)[^&\n]*(-g|--gid)[ =]+65534", instructions)
 
 
 @pytest.mark.parametrize("ini", sorted(SERVICES.glob("*/alembic.ini")), ids=lambda p: p.parent.name)
