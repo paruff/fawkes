@@ -29,6 +29,8 @@ The credentials in this document are not committed. On each cluster:
    ./scripts/put-secret.sh fawkes tekton-gitops-github-token token=-
    # GitHub token that dora-metrics reads deployments with
    ./scripts/put-secret.sh fawkes dora-metrics-github-token token=-
+   # Catalog-read token the devex verification plane sends to Backstage; any random value:
+   #   openssl rand -hex 32 | ./scripts/put-secret.sh fawkes backstage-plane-token token=-
    ```
 
    Also `ghcr-push-creds` (see "GitHub Container Registry" below) and

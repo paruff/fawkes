@@ -62,6 +62,27 @@ spec:
         backstage:
           image:
             tag: "1.55.2"
+          # The chart renders appConfig into its own ConfigMap and reads
+          # backstage.extraEnvVars; the top-level keys below are ignored by it (#2352).
+          appConfig:
+            backend:
+              auth:
+                externalAccess:
+                  # The golden-path verification plane reads the catalog with this token.
+                  # It can read catalog entities and nothing else.
+                  - type: static
+                    options:
+                      token: ${BACKSTAGE_PLANE_TOKEN}
+                      subject: golden-path-plane
+                    accessRestrictions:
+                      - plugin: catalog
+                        permission: [catalog.entity.read]
+          extraEnvVars:
+            - name: BACKSTAGE_PLANE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: backstage-plane-token
+                  key: token
 
         # Service configuration
         service:
