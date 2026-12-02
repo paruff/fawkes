@@ -6057,6 +6057,11 @@ footprint claim has a number, and the Beta bar from Phase 0 has evidence.</p>
 <td><code>bash scripts/session.sh verify</code>; <code>bats tests/bats/unit/test_session.bats</code></td>
 </tr>
 <tr>
+<td>Planes wait for port-forwards instead of sleeping</td>
+<td><code>bats tests/bats/unit/test_wait_for_http.bats</code> green; observability plane passes live</td>
+<td><code>bash scripts/validate-golden-path-observability.sh</code></td>
+</tr>
+<tr>
 <td>Each phase is done</td>
 <td>A linked <code>golden-path-verification</code> run</td>
 <td><code>AGENTS.md</code> §9</td>
