@@ -267,3 +267,5 @@ tfplan*
 
 # Local kubeconfig (contains cluster client keys) - never commit (#684)
 .kube.local.yaml
+.agents/INSTRUCTIONS.md
+.agents/workspace.yml
