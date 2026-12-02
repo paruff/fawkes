@@ -23,7 +23,8 @@
 # It is NOT synced by Argo CD: review it, then apply by hand with
 #   kubectl --context fawkes-dev-aks apply -f docs/runbooks/golden-path-verifier/portforward-rbac.yaml
 # Revoke with `kubectl delete -f` on the same file. The ClusterRole golden-path-verifier
-# (read-only get/list) is unchanged. #2352
+# (read-only get/list) is unchanged. The last Role lets it read one Secret, by name: the
+# catalog-read token the devex plane sends to Backstage. #2352
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
@@ -92,6 +93,31 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: golden-path-verifier-portforward
+subjects:
+  - kind: ServiceAccount
+    name: golden-path-verifier
+    namespace: fawkes
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: golden-path-verifier-plane-token
+  namespace: fawkes
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["backstage-plane-token"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: golden-path-verifier-plane-token
+  namespace: fawkes
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: golden-path-verifier-plane-token
 subjects:
   - kind: ServiceAccount
     name: golden-path-verifier
