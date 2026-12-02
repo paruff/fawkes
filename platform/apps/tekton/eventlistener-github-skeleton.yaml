@@ -156,10 +156,16 @@ spec:
         !has(object.spec.taskRunTemplate.podTemplate) &&
         has(object.spec.taskRunTemplate.serviceAccountName) &&
         object.spec.taskRunTemplate.serviceAccountName == "golden-path-pipeline-sa"
-    - message: the only param is revision, a full commit SHA
+    - message: params are revision (a full commit SHA) or the fixed Java values
       expression: >-
-        has(object.spec.params) && object.spec.params.all(p, p.name == "revision" &&
-        type(p.value) == string && p.value.matches("^[0-9a-f]{40}$"))
+        has(object.spec.params) && object.spec.params.all(p, (p.name == "revision" &&
+        type(p.value) == string && p.value.matches("^[0-9a-f]{40}$")) ||
+        [{"name": "language", "value": "java"},
+        {"name": "repo-url", "value": "https://github.com/paruff/java-fawkes-path.git"},
+        {"name": "image-name", "value": "ghcr.io/paruff/java-fawkes-path"},
+        {"name": "gitops-repo", "value": "paruff/java-fawkes-path-gitops"},
+        {"name": "app-repo", "value": "paruff/java-fawkes-path"}]
+        .exists(a, a.name == p.name && a.value == p.value))
     - message: workspaces are a fresh volume and ghcr-push-creds only
       expression: >-
         !has(object.spec.workspaces) || object.spec.workspaces.all(w,
@@ -243,6 +249,67 @@ spec:
                   path: config.json
 ---
 apiVersion: triggers.tekton.dev/v1beta1
+kind: TriggerTemplate
+metadata:
+  name: github-push-java-template
+  namespace: fawkes
+  labels:
+    app: tekton
+    component: cicd
+spec:
+  params:
+    - name: repo-full-name
+      description: Full name of the repository that received the push (owner/repo)
+    - name: git-revision
+      description: Commit SHA the push landed on
+  resourcetemplates:
+    - apiVersion: tekton.dev/v1
+      kind: PipelineRun
+      metadata:
+        generateName: java-fawkes-path-
+        namespace: fawkes
+        labels:
+          app: tekton
+          component: cicd
+          version: v1
+          managed-by: fawkes
+      spec:
+        params:
+          - name: revision
+            value: $(tt.params.git-revision)
+          # The pipeline defaults to Python; these select the Java app and its GitOps repo.
+          - name: language
+            value: java
+          - name: repo-url
+            value: https://github.com/paruff/java-fawkes-path.git
+          - name: image-name
+            value: ghcr.io/paruff/java-fawkes-path
+          - name: gitops-repo
+            value: paruff/java-fawkes-path-gitops
+          - name: app-repo
+            value: paruff/java-fawkes-path
+        pipelineRef:
+          name: python-fawkes-path-pipeline
+        taskRunTemplate:
+          serviceAccountName: golden-path-pipeline-sa
+        workspaces:
+          # One volume per run, so two pushes close together can't share a checkout.
+          - name: source
+            volumeClaimTemplate:
+              spec:
+                accessModes: ["ReadWriteOnce"]
+                resources:
+                  requests:
+                    storage: 2Gi
+          # Created by hand on each cluster: docs/MULTI_PROVIDER_SETUP.md
+          - name: dockerconfig
+            secret:
+              secretName: ghcr-push-creds
+              items:
+                - key: .dockerconfigjson
+                  path: config.json
+---
+apiVersion: triggers.tekton.dev/v1beta1
 kind: EventListener
 metadata:
   name: github-push-listener
@@ -288,6 +355,28 @@ spec:
         - ref: github-push-binding
       template:
         ref: github-push-template
+    - name: github-push-java-trigger
+      interceptors:
+        - ref:
+            kind: ClusterInterceptor
+            name: "github"
+          params:
+            - name: secretRef
+              value:
+                secretName: github-webhook-secret
+                secretKey: secretToken
+            - name: eventTypes
+              value: ["push"]
+        - ref:
+            kind: ClusterInterceptor
+            name: "cel"
+          params:
+            - name: filter
+              value: "body.ref == 'refs/heads/main' && body.repository.full_name == 'paruff/java-fawkes-path'"
+      bindings:
+        - ref: github-push-binding
+      template:
+        ref: github-push-java-template
 ---
 # Ingress for GitHub to reach the EventListener, at
 # http://<load balancer IP>/tekton-webhook. No host: the AKS IP changes on every
