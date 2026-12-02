@@ -6077,6 +6077,11 @@ footprint claim has a number, and the Beta bar from Phase 0 has evidence.</p>
 <td><code>pytest tests/unit/test_pipeline_language_param.py</code></td>
 </tr>
 <tr>
+<td>A Java push starts the shared pipeline</td>
+<td><code>tests/unit/test_eventlistener_languages.py</code>; server dry run accepts the CEL policy</td>
+<td><code>kubectl apply --dry-run=server</code>, #2352</td>
+</tr>
+<tr>
 <td>Each phase is done</td>
 <td>A linked <code>golden-path-verification</code> run</td>
 <td><code>AGENTS.md</code> §9</td>
