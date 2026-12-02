@@ -251,9 +251,17 @@ ci-fix-report.md
 !.serena/.gitignore
 !.serena/project.yml
 .opencode/*
-!.agents/skills/
-!.opencode/opencode.json
-.agents/
+.opencode/plugins/
+# .agents/skills/ and .agents/commands/ are project source (skills, commands)
+# Do NOT ignore .agents/ — ignore specific subdirs instead
+.agents/cache/
+.agents/memory/
+.agents/.serena/
+.agents/*/node_modules/
+.agents/*/__pycache__/
+.agents/*/.pytest_cache/
+.agents/*/.mypy_cache/
+.agents/*/.ruff_cache/
 *.tfvars.bak
 tfplan*
 
