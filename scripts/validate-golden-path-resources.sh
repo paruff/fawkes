@@ -74,8 +74,8 @@ check_resource_requests_limits() {
   local deployment="$1"
   log_info "Checking CPU/memory requests and limits for '$deployment'..."
   local dep_json
-  if ! dep_json=$(kubectl get deployment "$deployment" -n "$NAMESPACE" -o json 2> /dev/null); then
-    record_test "Resource Limits: $deployment" "FAIL" "Deployment '$deployment' not found in namespace '$NAMESPACE'"
+  if ! dep_json=$(kubectl get rollout.argoproj.io "$deployment" -n "$NAMESPACE" -o json 2> /dev/null || kubectl get deployment "$deployment" -n "$NAMESPACE" -o json 2> /dev/null); then
+    record_test "Resource Limits: $deployment" "FAIL" "Rollout or Deployment '$deployment' not found in namespace '$NAMESPACE'"
     return
   fi
 
