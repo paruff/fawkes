@@ -6057,6 +6057,21 @@ footprint claim has a number, and the Beta bar from Phase 0 has evidence.</p>
 <td><code>bash scripts/session.sh verify</code>; <code>bats tests/bats/unit/test_session.bats</code></td>
 </tr>
 <tr>
+<td>The devex plane finds the service's catalog entry</td>
+<td><code>tests/unit/test_devex_plane_catalog_path.py</code> green; the plane's catalog check passes live</td>
+<td><code>bash scripts/validate-golden-path-devex.sh</code></td>
+</tr>
+<tr>
+<td>The signature check matches how images are signed</td>
+<td><code>tests/unit/test_security_plane_cosign_key.py</code> green; the live image verifies against <code>cosign.pub</code></td>
+<td><code>bash scripts/validate-golden-path-security.sh</code></td>
+</tr>
+<tr>
+<td>Java is a golden path in the ApplicationSet</td>
+<td><code>tests/unit/test_golden_paths_applicationset.py</code>: every <code>config.yaml</code> names its own <code>-gitops</code> repo</td>
+<td><code>paruff/java-fawkes-path-gitops</code>, #2352</td>
+</tr>
+<tr>
 <td>One pipeline serves Python and Java</td>
 <td><code>tests/unit/test_pipeline_language_param.py</code> green; Tekton accepts it on a server dry run; a Python push still succeeds</td>
 <td><code>pytest tests/unit/test_pipeline_language_param.py</code></td>
