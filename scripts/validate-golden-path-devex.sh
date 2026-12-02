@@ -20,7 +20,8 @@ NC='\033[0m'
 
 NAMESPACE="${NAMESPACE:-fawkes}"
 SERVICE_NAME="python-fawkes-path"
-CATALOG_INFO_PATH="services/${SERVICE_NAME}/catalog-info.yaml"
+REFERENCE_REPO="${REFERENCE_REPO:-paruff/${SERVICE_NAME}}"
+CATALOG_INFO_PATH="catalog-info.yaml"
 REPORT_FILE="reports/golden-path-devex-validation-$(date +%Y%m%d-%H%M%S).json"
 REPORT_DIR="reports"
 PF_PID=""
@@ -69,11 +70,11 @@ cleanup() {
 trap cleanup EXIT
 
 check_catalog_info_exists() {
-  log_info "Checking $CATALOG_INFO_PATH exists in git..."
-  if [ -f "$CATALOG_INFO_PATH" ]; then
-    record_test "catalog-info.yaml Present" "PASS" "$CATALOG_INFO_PATH exists"
+  log_info "Checking $CATALOG_INFO_PATH exists in $REFERENCE_REPO..."
+  if gh api "repos/${REFERENCE_REPO}/contents/${CATALOG_INFO_PATH}" --jq .path &> /dev/null; then
+    record_test "catalog-info.yaml Present" "PASS" "$REFERENCE_REPO/$CATALOG_INFO_PATH exists"
   else
-    record_test "catalog-info.yaml Present" "FAIL" "$CATALOG_INFO_PATH not found"
+    record_test "catalog-info.yaml Present" "FAIL" "$REFERENCE_REPO/$CATALOG_INFO_PATH not found (check gh auth / repo access)"
   fi
 }
 
