@@ -65,6 +65,15 @@ spec:
           # The chart renders appConfig into its own ConfigMap and reads
           # backstage.extraEnvVars; the top-level keys below are ignored by it (#2352).
           appConfig:
+            # The reference services the golden path builds; the devex plane looks the component up here.
+            catalog:
+              rules:
+                - allow: [Component, API]
+              locations:
+                - type: url
+                  target: https://github.com/paruff/python-fawkes-path/blob/main/catalog-info.yaml
+                - type: url
+                  target: https://github.com/paruff/java-fawkes-path/blob/main/catalog-info.yaml
             backend:
               auth:
                 externalAccess:

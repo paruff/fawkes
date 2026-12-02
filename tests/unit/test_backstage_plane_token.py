@@ -53,3 +53,14 @@ def test_the_image_default_config_is_still_loaded():
     # An explicit --config (the chart adds one for appConfig) replaces the image's own
     # app-config.yaml; without it the backend stops with "Missing required config value at 'backend.baseUrl'".
     assert _backstage_values()["args"] == ["--config", "/app/app-config.yaml"]
+
+
+def test_the_reference_services_are_registered_in_the_catalog():
+    # The devex plane looks up component python-fawkes-path; with no locations the catalog was empty (404).
+    catalog = _backstage_values()["appConfig"]["catalog"]
+    targets = {loc["target"] for loc in catalog["locations"] if loc["type"] == "url"}
+    assert targets == {
+        "https://github.com/paruff/python-fawkes-path/blob/main/catalog-info.yaml",
+        "https://github.com/paruff/java-fawkes-path/blob/main/catalog-info.yaml",
+    }
+    assert "Component" in {kind for rule in catalog["rules"] for kind in rule["allow"]}
