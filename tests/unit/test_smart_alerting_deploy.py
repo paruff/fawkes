@@ -68,3 +68,23 @@ def test_the_pod_fails_closed_without_the_api_token() -> None:
     ref = env["ALERTING_API_TOKEN"]["valueFrom"]["secretKeyRef"]
     assert (ref["name"], ref["key"]) == ("smart-alerting-secrets", "alerting-api-token")
     assert not ref.get("optional", False)
+
+
+def test_the_generated_secret_has_no_empty_value() -> None:
+    # store-secrets.sh refuses to store an empty value; the channel keys are optional in the Deployment.
+    import json
+    import re
+    import subprocess
+
+    script = (ROOT / "scripts/store-secrets.sh").read_text()
+    func = re.search(r"^smart_alerting_secrets\(\) \{.*?^\}", script, re.MULTILINE | re.DOTALL)
+    assert func, "smart_alerting_secrets is missing"
+    out = subprocess.run(
+        ["bash", "-c", 'rand() { printf "%0*d" "$((2 * $1))" 7; }\n' + func.group(0) + "\nsmart_alerting_secrets"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    data = json.loads(out)
+    assert data["alerting-api-token"]
+    assert all(data.values()), data

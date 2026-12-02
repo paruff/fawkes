@@ -55,10 +55,9 @@ grafana_admin() { jq -n --arg p "$(rand 24)" '{"admin-user": "admin", "admin-pas
 
 webhook_key() { jq -n --arg t "$(rand 20)" '{secretToken: $t}'; }
 
-# smart-alerting: a generated API token; the channel credentials are optional and filled in by hand.
-smart_alerting_secrets() {
-  jq -n --arg t "$(rand 32)" '{"alerting-api-token": $t, "mattermost-webhook-url": "", "slack-webhook-url": "", "pagerduty-api-key": ""}'
-}
+# smart-alerting: a generated API token. The channel credentials (mattermost-webhook-url,
+# slack-webhook-url, pagerduty-api-key) are optional in the Deployment: add them with put-secret.sh.
+smart_alerting_secrets() { jq -n --arg t "$(rand 32)" '{"alerting-api-token": $t}'; }
 
 # db_login <user> <database> [uri scheme]: a login for the shared CloudNativePG cluster.
 db_login() {
