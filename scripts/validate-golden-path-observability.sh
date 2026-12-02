@@ -12,6 +12,9 @@
 
 set -euo pipefail
 
+# shellcheck source=lib/wait-for-http.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/wait-for-http.sh"
+
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -177,10 +180,9 @@ check_loki_health() {
   log_info "Checking Loki readiness..."
   kubectl port-forward -n "$LOGGING_NAMESPACE" "svc/$LOKI_SERVICE" 3100:3100 &> /tmp/loki-pf.log &
   PF_PID=$!
-  sleep 3
 
   local http_status
-  http_status=$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 "http://localhost:3100/ready" 2> /dev/null || echo "")
+  http_status=$(wait_for_http "http://localhost:3100/ready" 20 || true)
   kill "$PF_PID" &> /dev/null || true
   PF_PID=""
 
