@@ -74,7 +74,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt -r requirements-dev.txt
           # requirements-dev.txt doesn't pin a linter.
-          pip install ruff
+          pip install ruff==0.17.6
 
       - name: Lint
         working-directory: services/${{ inputs.service-name }}
