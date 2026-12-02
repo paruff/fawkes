@@ -44,7 +44,9 @@ def test_only_signed_pushes_to_main_of_one_repo_are_accepted() -> None:
         interceptors = {i["ref"]["name"]: {p["name"]: p["value"] for p in i["params"]} for i in trigger["interceptors"]}
         assert interceptors["github"]["secretRef"]["secretName"] == "github-webhook-secret"
         assert "refs/heads/main" in interceptors["cel"]["filter"]
-        repos.append(re.search(r"full_name == '([^']+)'", interceptors["cel"]["filter"])[1])
+        match = re.search(r"full_name == '([^']+)'", interceptors["cel"]["filter"])
+        assert match, "the filter must name one repository"
+        repos.append(match[1])
     assert repos == ["paruff/python-fawkes-path", "paruff/java-fawkes-path"]
 
 
