@@ -47,3 +47,9 @@ def test_the_plane_sends_the_token_and_waits_for_the_port_forward():
     assert "Authorization: Bearer" in text
     assert "BACKSTAGE_PLANE_TOKEN" in text
     assert "wait_for_http" in text
+
+
+def test_the_image_default_config_is_still_loaded():
+    # An explicit --config (the chart adds one for appConfig) replaces the image's own
+    # app-config.yaml; without it the backend stops with "Missing required config value at 'backend.baseUrl'".
+    assert _backstage_values()["args"] == ["--config", "/app/app-config.yaml"]

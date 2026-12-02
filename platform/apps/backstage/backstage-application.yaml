@@ -77,6 +77,11 @@ spec:
                     accessRestrictions:
                       - plugin: catalog
                         permission: [catalog.entity.read]
+          # The chart adds `--config app-config-from-configmap.yaml`, which turns off the image's
+          # default app-config.yaml; load it explicitly or startup fails on backend.baseUrl.
+          args:
+            - --config
+            - /app/app-config.yaml
           extraEnvVars:
             - name: BACKSTAGE_PLANE_TOKEN
               valueFrom:
