@@ -91,7 +91,7 @@ check_tempo_traces() {
   # the pod on 3200 instead (see tempo-application.yaml's `config:` override).
   kubectl port-forward -n "$MONITORING_NAMESPACE" pod/tempo-0 3200:3200 &> /tmp/tempo-pf.log &
   PF_PID=$!
-  sleep 3
+  wait_for_http "http://localhost:3200/ready" 20 > /dev/null || true
 
   local resp
   resp=$(curl -s --connect-timeout 5 "http://localhost:3200/api/search?tags=service.name%3D${SERVICE_NAME}&limit=5" 2> /dev/null || echo "")

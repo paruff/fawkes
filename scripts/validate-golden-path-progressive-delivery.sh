@@ -63,13 +63,14 @@ record_test() {
 }
 
 check_rollout_exists() {
-  log_info "Checking Rollout '$ROLLOUT_NAME' exists in namespace '$NAMESPACE'..."
+  # stdout carries the Rollout JSON to the caller, so every log line goes to stderr.
+  log_info "Checking Rollout '$ROLLOUT_NAME' exists in namespace '$NAMESPACE'..." >&2
   local rollout_json
   if ! rollout_json=$(kubectl get rollout "$ROLLOUT_NAME" -n "$NAMESPACE" -o json 2> /dev/null); then
-    record_test "Rollout Exists" "FAIL" "Rollout '$ROLLOUT_NAME' not found in namespace '$NAMESPACE'"
+    record_test "Rollout Exists" "FAIL" "Rollout '$ROLLOUT_NAME' not found in namespace '$NAMESPACE'" >&2
     return 1
   fi
-  record_test "Rollout Exists" "PASS" "Rollout '$ROLLOUT_NAME' found"
+  record_test "Rollout Exists" "PASS" "Rollout '$ROLLOUT_NAME' found" >&2
   echo "$rollout_json"
 }
 

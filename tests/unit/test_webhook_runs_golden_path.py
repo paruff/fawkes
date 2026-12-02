@@ -17,20 +17,37 @@ def docs(name: str) -> dict[str, dict]:
     return {d["kind"]: d for d in yaml.safe_load_all((TEKTON / name).read_text()) if d}
 
 
+def listener_docs(kind: str) -> list[dict]:
+    """Every document of a kind (docs() keeps only the last of each kind)."""
+    return [
+        d
+        for d in yaml.safe_load_all((TEKTON / "eventlistener-github-skeleton.yaml").read_text())
+        if d and d["kind"] == kind
+    ]
+
+
 def test_trigger_starts_the_golden_path_pipeline() -> None:
     assert docs("golden-path-pipeline.yaml")["Pipeline"]["metadata"]["name"] == PIPELINE_NAME
-    (run,) = docs("eventlistener-github-skeleton.yaml")["TriggerTemplate"]["spec"]["resourcetemplates"]
-    assert run["kind"] == "PipelineRun"
-    assert run["spec"]["pipelineRef"]["name"] == PIPELINE_NAME
-    assert {w["name"] for w in run["spec"]["workspaces"]} == {"source", "dockerconfig"}
+    templates = listener_docs("TriggerTemplate")
+    assert len(templates) == 2  # Python and Java
+    for template in templates:
+        (run,) = template["spec"]["resourcetemplates"]
+        assert run["kind"] == "PipelineRun"
+        assert run["spec"]["pipelineRef"]["name"] == PIPELINE_NAME
+        assert {w["name"] for w in run["spec"]["workspaces"]} == {"source", "dockerconfig"}
 
 
 def test_only_signed_pushes_to_main_of_one_repo_are_accepted() -> None:
-    (trigger,) = docs("eventlistener-github-skeleton.yaml")["EventListener"]["spec"]["triggers"]
-    interceptors = {i["ref"]["name"]: {p["name"]: p["value"] for p in i["params"]} for i in trigger["interceptors"]}
-    assert interceptors["github"]["secretRef"]["secretName"] == "github-webhook-secret"
-    assert "refs/heads/main" in interceptors["cel"]["filter"]
-    assert "paruff/python-fawkes-path'" in interceptors["cel"]["filter"]
+    triggers = docs("eventlistener-github-skeleton.yaml")["EventListener"]["spec"]["triggers"]
+    repos = []
+    for trigger in triggers:
+        interceptors = {i["ref"]["name"]: {p["name"]: p["value"] for p in i["params"]} for i in trigger["interceptors"]}
+        assert interceptors["github"]["secretRef"]["secretName"] == "github-webhook-secret"
+        assert "refs/heads/main" in interceptors["cel"]["filter"]
+        match = re.search(r"full_name == '([^']+)'", interceptors["cel"]["filter"])
+        assert match, "the filter must name one repository"
+        repos.append(match[1])
+    assert repos == ["paruff/python-fawkes-path", "paruff/java-fawkes-path"]
 
 
 def test_build_targets_one_platform() -> None:
@@ -47,9 +64,9 @@ def test_webhook_ingress_does_not_depend_on_a_hostname() -> None:
 
 
 def test_the_pushed_commit_is_what_gets_built() -> None:
-    template = docs("eventlistener-github-skeleton.yaml")["TriggerTemplate"]["spec"]
-    (run,) = template["resourcetemplates"]
-    assert {"name": "revision", "value": "$(tt.params.git-revision)"} in run["spec"]["params"]
+    for template in listener_docs("TriggerTemplate"):
+        (run,) = template["spec"]["resourcetemplates"]
+        assert {"name": "revision", "value": "$(tt.params.git-revision)"} in run["spec"]["params"]
     # `git clone --branch` rejects a commit SHA; fetch accepts a branch or a SHA.
     clone = docs("golden-path-pipeline.yaml")["Pipeline"]["spec"]["tasks"][0]["taskSpec"]["steps"][0]["script"]
     assert "--branch" not in clone
@@ -58,8 +75,8 @@ def test_the_pushed_commit_is_what_gets_built() -> None:
 
 def test_interceptor_refs_name_their_kind() -> None:
     # Without `kind` the listener resolves an empty URL: `Post "": unsupported protocol scheme`.
-    (trigger,) = docs("eventlistener-github-skeleton.yaml")["EventListener"]["spec"]["triggers"]
-    assert [i["ref"].get("kind") for i in trigger["interceptors"]] == ["ClusterInterceptor"] * 2
+    for trigger in docs("eventlistener-github-skeleton.yaml")["EventListener"]["spec"]["triggers"]:
+        assert [i["ref"].get("kind") for i in trigger["interceptors"]] == ["ClusterInterceptor"] * 2
 
 
 def test_cluster_interceptors_point_at_the_install_namespace() -> None:
