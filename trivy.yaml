@@ -29,3 +29,6 @@ scan:
     # Same cause: its Spring Boot parent (#2248 skipped the template; this sample failed
     # the same way once the template was out of the way).
     - services/samples/sample-java-app
+    # Test fixture for the Java golden path; uses Spring Boot parent which triggers
+    # Maven Central rate limiting (429) during Trivy dependency scanning.
+    - tests/fixtures/java-fawkes-path
