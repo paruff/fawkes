@@ -421,6 +421,12 @@ repos:
         language: docker_image
         pass_filenames: false
         files: ^(platform/apps/prometheus/rules/|tests/prometheus/)
+      - id: promtool-test-alerts
+        name: Test Prometheus alert rules (promtool)
+        entry: --entrypoint promtool prom/prometheus@sha256:a75c5a35bc21d7afe69551eefa3cb1e1fb1775fe759408007a66b54ec3de1f29 test rules tests/prometheus/dora_alerts_test.yml
+        language: docker_image
+        pass_filenames: false
+        files: ^(platform/apps/prometheus/rules/|tests/prometheus/)
 
   # ============================================================================
   # Shared shift-left hooks from uFawkesPipe (keep last: the stamps record that

@@ -18,10 +18,11 @@
 # OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
 # OR OTHER DEALINGS IN THE SOFTWARE.
 
-# Values of the DORA recording rules (the rest of the rules: #2440). Run from the repo root:
+# Values of the DORA recording rules. Alert rule tests are in dora_alerts_test.yml.
+# Run from the repo root (both test files):
 #   docker run --rm -v "$PWD:/w" -w /w/tests/prometheus --entrypoint promtool \
 #     prom/prometheus@sha256:a75c5a35bc21d7afe69551eefa3cb1e1fb1775fe759408007a66b54ec3de1f29 \
-#     test rules dora_rules_test.yml
+#     test rules dora_rules_test.yml dora_alerts_test.yml
 rule_files:
   - ../../platform/apps/prometheus/rules/dora.yml
 evaluation_interval: 1h

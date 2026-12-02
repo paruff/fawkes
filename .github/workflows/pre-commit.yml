@@ -394,6 +394,7 @@ jobs:
           pre-commit run check-k8s-secrets --from-ref "$BASE" --to-ref HEAD
           pre-commit run mkdocs-validate --from-ref "$BASE" --to-ref HEAD
           pre-commit run promtool-test-rules --from-ref "$BASE" --to-ref HEAD
+          pre-commit run promtool-test-alerts --from-ref "$BASE" --to-ref HEAD
 
       # The hook step above already failed the job; this says which stage.
       - name: Check status

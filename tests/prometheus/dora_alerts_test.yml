@@ -1,0 +1,172 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# Tests for DORA alert rules (ArgoCDAppDegraded) and recording rules that depend on ALERTS_FOR_STATE.
+# Run from the repo root (both test files):
+#   docker run --rm -v "$PWD:/w" -w /w/tests/prometheus --entrypoint promtool \
+#     prom/prometheus@sha256:a75c5a35bc21d7afe69551eefa3cb1e1fb1775fe759408007a66b54ec3de1f29 \
+#     test rules dora_rules_test.yml dora_alerts_test.yml
+rule_files:
+  - ../../platform/apps/prometheus/rules/dora.yml
+evaluation_interval: 1m
+fuzzy_compare: true
+
+tests:
+  # ArgoCDAppDegraded alert fires when an app is Degraded or Missing for 1+ minute.
+  - name: ArgoCDAppDegraded alert fires after 1 minute of Degraded health
+    interval: 1m
+    input_series:
+      - series: 'argocd_app_info{name="my-app",namespace="default",health_status="Degraded"}'
+        values: '1x6'
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: ArgoCDAppDegraded
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: ArgoCDAppDegraded
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              source: dora-mttr
+              name: my-app
+              namespace: default
+              health_status: Degraded
+            exp_annotations:
+              summary: "ArgoCD app my-app is Degraded"
+      - eval_time: 2m
+        alertname: ArgoCDAppDegraded
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              source: dora-mttr
+              name: my-app
+              namespace: default
+              health_status: Degraded
+            exp_annotations:
+              summary: "ArgoCD app my-app is Degraded"
+
+  # ArgoCDAppDegraded alert also fires for Missing health status.
+  - name: ArgoCDAppDegraded alert fires for Missing health status
+    interval: 1m
+    input_series:
+      - series: 'argocd_app_info{name="missing-app",namespace="default",health_status="Missing"}'
+        values: '1x6'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: ArgoCDAppDegraded
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              source: dora-mttr
+              name: missing-app
+              namespace: default
+              health_status: Missing
+            exp_annotations:
+              summary: "ArgoCD app missing-app is Missing"
+      - eval_time: 2m
+        alertname: ArgoCDAppDegraded
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              source: dora-mttr
+              name: missing-app
+              namespace: default
+              health_status: Missing
+            exp_annotations:
+              summary: "ArgoCD app missing-app is Missing"
+
+  # ArgoCDAppDegraded alert does NOT fire for Healthy or Progressing.
+  - name: ArgoCDAppDegraded alert does not fire for Healthy status
+    interval: 1m
+    input_series:
+      - series: 'argocd_app_info{name="healthy-app",namespace="default",health_status="Healthy"}'
+        values: '1x6'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ArgoCDAppDegraded
+        exp_alerts: []
+
+  # dora:outage_age_hours:current reads ALERTS_FOR_STATE for ArgoCDAppDegraded.
+  # ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded"} = timestamp when alert started firing.
+  # The rule computes avg(time() - ALERTS_FOR_STATE{...}) / 3600.
+  - name: outage age current is zero when no alert is firing
+    interval: 1h
+    input_series:
+      - series: 'argocd_app_info{name="healthy-app",namespace="default",health_status="Healthy"}'
+        values: '1x6'
+    promql_expr_test:
+      - expr: dora:outage_age_hours:current
+        eval_time: 4h
+        exp_samples:
+          - labels: 'dora:outage_age_hours:current'
+            value: 0
+
+  # When alert fires, ALERTS_FOR_STATE has the alert start timestamp.
+  # Simulate: alert started 2 hours ago (7200 seconds), time() = 14400 (4h).
+  # age = (14400 - 7200) / 3600 = 2 hours.
+  - name: outage age current reflects firing alert duration
+    interval: 1h
+    input_series:
+      # Alert firing for 2 hours: ALERTS_FOR_STATE = 7200 (start timestamp)
+      - series: 'ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded",name="app1",namespace="default"}'
+        values: '7200x4'
+      - series: 'ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded",name="app2",namespace="prod"}'
+        values: '7200x4'
+    promql_expr_test:
+      - expr: dora:outage_age_hours:current
+        eval_time: 4h
+        exp_samples:
+          - labels: 'dora:outage_age_hours:current'
+            value: 2
+      - expr: dora:outage_age_hours:current_by_app
+        eval_time: 4h
+        exp_samples:
+          - labels: 'dora:outage_age_hours:current_by_app{name="app1"}'
+            value: 2
+          - labels: 'dora:outage_age_hours:current_by_app{name="app2"}'
+            value: 2
+
+  # dora:rework_rate:ratio = (sum(syncs) - count(apps)) / count(apps)
+  # 3 apps: app1 has 5 syncs, app2 has 3 syncs, app3 has 1 sync
+  # sum = 9, count = 3, rework = (9 - 3) / 3 = 2
+  - name: rework rate calculates extra syncs per app
+    interval: 1h
+    input_series:
+      - series: 'argocd_app_sync_total{name="app1",phase="Succeeded"}'
+        values: '5x5'
+      - series: 'argocd_app_sync_total{name="app2",phase="Succeeded"}'
+        values: '3x5'
+      - series: 'argocd_app_sync_total{name="app3",phase="Succeeded"}'
+        values: '1x5'
+    promql_expr_test:
+      - expr: dora:rework_rate:ratio
+        eval_time: 4h
+        exp_samples:
+          - labels: 'dora:rework_rate:ratio'
+            value: 2
+
+  # Rework rate with zero apps (no syncs at all): denominator is 0, result is NaN -> no sample.
+  - name: rework rate produces no sample when no apps have syncs
+    interval: 1h
+    input_series: []
+    promql_expr_test:
+      - expr: dora:rework_rate:ratio
+        eval_time: 4h
+        exp_samples: []
