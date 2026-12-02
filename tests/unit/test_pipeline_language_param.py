@@ -9,7 +9,7 @@ from pathlib import Path
 import yaml
 
 PIPELINE = Path(__file__).resolve().parents[2] / "platform" / "apps" / "tekton" / "golden-path-pipeline.yaml"
-MAVEN_IMAGE = "docker.io/library/maven:3.9.11-eclipse-temurin-21"
+MAVEN_IMAGE = "docker.io/library/maven:3.9.16-eclipse-temurin-21"
 
 
 def load() -> dict:
