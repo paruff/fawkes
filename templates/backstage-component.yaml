@@ -1,0 +1,87 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OF OR OTHER DEALINGS IN THE SOFTWARE.
+#
+# yamllint disable-file: template contains handlebars syntax
+# This is a template file - handlebars syntax is not valid YAML until rendered
+
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: {{SERVICE_NAME}}
+  description: {{DISPLAY_NAME}}
+  annotations:
+    github.com/project-slug: {{REPO_URL}}
+    backstage.io/techdocs-ref: dir:.
+    argocd/app-name: {{SERVICE_NAME}}-dev
+  tags:
+    - {{LANG}}
+    - {{FRAMEWORK}}
+    - fawkes
+  links:
+    - url: https://github.com/{{REPO_URL}}
+      title: GitHub Repo
+      icon: github
+    - url: https://argocd.example.com/applications/{{SERVICE_NAME}}-dev
+      title: ArgoCD Dev
+      icon: dashboard
+spec:
+  type: service
+  lifecycle: production
+  owner: {{OWNER}}
+  system: fawkes
+  providesApis:
+    - {{SERVICE_NAME}}-api
+  dependsOn:
+{{#each DEPS}}
+    - component:{{.}}
+{{/each}}
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: {{SERVICE_NAME}}-api
+  description: API for {{DISPLAY_NAME}}
+spec:
+  type: openapi
+  lifecycle: production
+  owner: {{OWNER}}
+  system: fawkes
+  definition:
+    $text: ./docs/openapi.yaml

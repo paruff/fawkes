@@ -56,6 +56,7 @@ repos:
         name: Lint YAML files
         args: ["-c", ".yamllint"]
         types: [yaml]
+        exclude: '^templates/'
 
   # ============================================================================
   # Markdown Linting (Documentation)
@@ -123,7 +124,7 @@ repos:
           - LICENSE
           - --comment-style
           - "#"
-        exclude: '^(\.github/|\.pre-commit-config\.yaml|\.shift-left\.yml|\.yamllint|platform/apps/.*/upstream/)'
+        exclude: '^(\.github/|\.pre-commit-config\.yaml|\.shift-left\.yml|\.yamllint|platform/apps/.*/upstream/|templates/)'
 
   # ============================================================================
   # Secret Scanning (single comprehensive check - gitleaks)

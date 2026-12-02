@@ -5,69 +5,56 @@
   },
   "mcp": {
     "servers": {
-      "playwright": {
+      "kubernetes": {
         "type": "local",
-        "command": [
-          "npx",
-          "-y",
-          "@playwright/mcp@0.0.83"
-        ]
-      },
-      "context7": {
-        "type": "remote",
-        "url": "https://mcp.context7.com/mcp",
-        "headers": {
-          "Authorization": "Bearer {env:CONTEXT7_API_KEY}"
-        },
-        "timeout": {
-          "startup": 30000,
-          "catalog": 30000,
-          "execution": 60000
+        "command": ["npx", "-y", "mcp-server-kubernetes@latest"],
+        "env": {
+          "KUBECONFIG": "~/.kube/config"
         }
       },
-      "github": {
-        "type": "remote",
-        "url": "https://api.githubcopilot.com/mcp/",
-        "headers": {
-          "Authorization": "Bearer {env:GITHUB_TOKEN}"
-        },
-        "timeout": {
-          "startup": 30000,
-          "catalog": 30000,
-          "execution": 60000
-        }
-      },
-      "sentry": {
-        "type": "remote",
-        "url": "https://mcp.sentry.dev/mcp",
-        "headers": {
-          "Authorization": "Bearer {env:SENTRY_API_KEY}"
-        },
-        "timeout": {
-          "startup": 30000,
-          "catalog": 30000,
-          "execution": 60000
-        }
-      },
-      "serena": {
+      "argocd": {
         "type": "local",
-        "command": [
-          "uvx",
-          "--from",
-          "serena-agent==1.7.0",
-          "serena",
-          "start-mcp-server",
-          "--project-from-cwd",
-          "--context",
-          "agent",
-          "--open-web-dashboard",
-          "False"
-        ],
-        "protocol": "legacy",
-        "timeout": {
-          "startup": 60000,
-          "catalog": 60000,
-          "execution": 60000
+        "command": ["npx", "-y", "argocd-mcp@latest", "stdio"],
+        "env": {
+          "ARGOCD_BASE_URL": "https://argocd.example.com",
+          "ARGOCD_API_TOKEN": "${env:ARGOCD_API_TOKEN}"
+        }
+      },
+      "helm": {
+        "type": "local",
+        "command": ["npx", "-y", "mcp-server-kubernetes@latest"],
+        "env": {
+          "KUBECONFIG": "~/.kube/config"
+        }
+      },
+      "prometheus": {
+        "type": "local",
+        "command": ["npx", "-y", "prometheus-mcp-server@latest"],
+        "env": {
+          "PROMETHEUS_URL": "http://prometheus:9090"
+        }
+      },
+      "grafana": {
+        "type": "local",
+        "command": ["npx", "-y", "@leval/mcp-grafana@latest"],
+        "env": {
+          "GRAFANA_URL": "http://grafana:3000",
+          "GRAFANA_SERVICE_ACCOUNT_TOKEN": "${env:GRAFANA_SERVICE_ACCOUNT_TOKEN}"
+        }
+      },
+      "tekton": {
+        "type": "local",
+        "command": ["/usr/local/bin/tekton-mcp-server", "-transport=stdio"],
+        "env": {
+          "KUBECONFIG": "~/.kube/config"
+        }
+      },
+      "sonarqube": {
+        "type": "local",
+        "command": ["npx", "-y", "sonarqube-mcp-server@latest"],
+        "env": {
+          "SONARQUBE_URL": "https://sonarqube.example.com",
+          "SONARQUBE_TOKEN": "${env:SONARQUBE_TOKEN}"
         }
       }
     }
