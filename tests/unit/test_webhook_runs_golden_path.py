@@ -29,7 +29,7 @@ def listener_docs(kind: str) -> list[dict]:
 def test_trigger_starts_the_golden_path_pipeline() -> None:
     assert docs("golden-path-pipeline.yaml")["Pipeline"]["metadata"]["name"] == PIPELINE_NAME
     templates = listener_docs("TriggerTemplate")
-    assert len(templates) == 2  # Python and Java
+    assert len(templates) == 3  # Python, Java and scaffolded services
     for template in templates:
         (run,) = template["spec"]["resourcetemplates"]
         assert run["kind"] == "PipelineRun"
@@ -45,8 +45,10 @@ def test_only_signed_pushes_to_main_of_one_repo_are_accepted() -> None:
         assert interceptors["github"]["secretRef"]["secretName"] == "github-webhook-secret"
         assert "refs/heads/main" in interceptors["cel"]["filter"]
         match = re.search(r"full_name == '([^']+)'", interceptors["cel"]["filter"])
-        assert match, "the filter must name one repository"
-        repos.append(match[1])
+        if match:
+            repos.append(match[1])
+        else:  # the scaffolded-service rule: one owner, one name suffix (#2354)
+            assert "^paruff/" in interceptors["cel"]["filter"] and "-fawkes-path$" in interceptors["cel"]["filter"]
     assert repos == ["paruff/python-fawkes-path", "paruff/java-fawkes-path"]
 
 
