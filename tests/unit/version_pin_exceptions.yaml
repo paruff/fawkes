@@ -41,9 +41,7 @@
 - component: "image:harbor.fawkes.local/platform-team/sample-python-app"
   versions: ["latest"]
   issue: "#2393"
-- component: "image:maven-eclipse-temurin-21"
-  versions: ["3.9.16", "3.9.9"]
-  issue: "#2379"
+
 - component: "image:nps-service"
   versions: ["latest"]
   issue: "#2393"

@@ -58,11 +58,11 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 | Component | Set in | Pinned (date) | Latest stable (date) | Support / EOL | State |
 |---|---|---|---|---|---|
 | Python | Dockerfiles, Tekton tasks, data-quality extension | 3.13.14 (2026-06-10), 3.13.15 (2026-08-05), 3.13.18 (2026-10-25), 3.11 | 3.13.18; 3.15.2 newest GA (2026-10-25) | 3.13 EOL 2029-10-31 | behind #2379; 3.13 line held (no wheels, see `dependabot.yml`) |
-| Node.js | Dockerfiles, templates, CI; Tekton | 24.19.0 (2026-08-03); 22.14.0 (2025-02-11) | 24.22.3 (2026-11-11); 26 newest | 24 EOL 2028-04-30 | behind #2379 |
-| Eclipse Temurin | Java Dockerfiles | 21.0.11 (date n/r) | 21.0.13 (2026-11-18); 25 LTS newer | 21 EOL 2029-12-31 | behind #2379 |
-| Maven | Dockerfiles; Tekton template | 3.9.16, 3.9.9 (dates n/r) | n/r | n/r | behind #2379 |
-| nginx | `design-system/` | 1.28.3 (2026-03-24) | 1.30.8 (2026-11-23) | **1.28 EOL 2026-04-14** | behind #2379 |
-| distroless Python | `.security-plane/templates/` | debian11 | debian13 base | **debian11 EOL 2026-08-31** | behind #2379 |
+| Node.js | Dockerfiles, templates, CI; Tekton | 24.22.3 (2026-11-11); 22.14.0 (2025-02-11) | 24.22.3 (2026-11-11); 26 newest | 24 EOL 2028-04-30 | current (#2379). Verified live on kind v1.31.6: image builds, pod runs, logs `Node.js version: v24.22.3` |
+| Eclipse Temurin | Java Dockerfiles | 21.0.13 (2026-11-18) | 21.0.13 (2026-11-18); 25 LTS newer | 21 EOL 2029-12-31 | current (#2379). Verified live on kind v1.31.6: image builds, pod runs, logs `Java version: 21.0.13` |
+| Maven | Dockerfiles; Tekton template | 3.9.16 (2026-09-26) | 3.9.16 (2026-09-26) | n/r | current (#2379). Verified: `mvn --version` prints `Apache Maven 3.9.16` on kind v1.31.6 |
+| nginx | `design-system/` | 1.30.8 (2026-11-23) | 1.30.8 (2026-11-23) | 1.28 EOL 2026-04-14 | current (#2379). Verified live on kind v1.31.6: image builds, pod starts, nginx/1.30.8 worker processes serve on port 6006, `wget 127.0.0.1:6006/` returns `remote file exists` |
+| distroless Python | `.security-plane/templates/` | debian13 | debian13 base | debian13 LTS 2028-06-30 | current (#2379). Verified live on kind v1.31.6: image pulls, `python3` runs, pod log `distroless python3-debian13 works` |
 | Kaniko | Tekton pipelines | v1.23.2 (2024-07-10) | v1.24.0 (2025-05-23) | **repo archived** | behind #2385 |
 | Trivy | Tekton pipelines; `security-and-terraform.yml` | 0.74.0 (2026-08-14), v0.73.0 | v0.76.2 (2026-11-05) | n/r | behind #2385 |
 | alpine/git, bitnami/kubectl, sonar-scanner-cli, busybox | Tekton | v2.45.2, 1.31.2 (2024-10-23), 11.2, 1.36 | n/r (kubectl follows Kubernetes 1.37) | kubectl 1.31 past EOL | behind #2385 |

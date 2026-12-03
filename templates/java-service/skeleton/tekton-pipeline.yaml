@@ -144,14 +144,14 @@ spec:
           - name: source
         steps:
           - name: lint
-            image: docker.io/library/maven:3.9.9-eclipse-temurin-21
+            image: docker.io/library/maven:3.9.16-eclipse-temurin-21
             workingDir: $(workspaces.source.path)
             script: |
               #!/bin/sh
               set -eu
               mvn spotless:check -q
           - name: test
-            image: docker.io/library/maven:3.9.9-eclipse-temurin-21
+            image: docker.io/library/maven:3.9.16-eclipse-temurin-21
             workingDir: $(workspaces.source.path)
             script: |
               #!/bin/sh
