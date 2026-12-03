@@ -2,6 +2,7 @@
 # Validate a Backstage template run (#2354, #1950): it produced a GitHub repo,
 # a catalog entry and a first PipelineRun. Read-only.
 # Usage: validate-golden-path-devportal.sh --repo OWNER/NAME [--namespace NS] [--backstage-url URL]
+# Backstage rejects anonymous calls (401): export BACKSTAGE_TOKEN for the catalog check.
 # Exit: 0=all checks pass, 1=a check failed, 2=bad usage
 set -euo pipefail
 
@@ -58,7 +59,7 @@ pipelinerun_exists() {
 check "GitHub repo $REPO exists" gh api "repos/${REPO}" --jq .full_name
 check "catalog-info.yaml in $REPO" gh api "repos/${REPO}/contents/catalog-info.yaml" --jq .path
 check "Backstage catalog has component $SERVICE" \
-  curl -fsS --max-time 10 "${BACKSTAGE_URL}/api/catalog/entities/by-name/component/default/${SERVICE}"
+  curl -fsS --max-time 10 -H "Authorization: Bearer ${BACKSTAGE_TOKEN:-}" "${BACKSTAGE_URL}/api/catalog/entities/by-name/component/default/${SERVICE}"
 check "PipelineRun for $SERVICE in $NAMESPACE" pipelinerun_exists
 
 exit "$failed"
