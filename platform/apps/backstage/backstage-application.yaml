@@ -90,13 +90,15 @@ spec:
                       - plugin: catalog
                         permission: [catalog.entity.read]
                   # Lets the verifier run one template (#2354) until sign-in lands (#2190).
-                  # Scaffolder plugin only; it reads nothing else.
+                  # Scaffolder, plus the catalog read it needs to resolve the template it runs (a 403 without it).
                   - type: static
                     options:
                       token: ${BACKSTAGE_SCAFFOLDER_TOKEN}
                       subject: golden-path-scaffolder
                     accessRestrictions:
                       - plugin: scaffolder
+                      - plugin: catalog
+                        permission: [catalog.entity.read]
           # The chart adds `--config app-config-from-configmap.yaml`, which turns off the image's
           # default app-config.yaml; load it explicitly or startup fails on backend.baseUrl.
           args:
