@@ -121,3 +121,21 @@ params:
 /tekton-pipeline-debug --latest-failed --namespace fawkes
 /tekton-pipeline-debug --pipeline my-app-pipeline --namespace fawkes
 ```
+
+## Scaffolded-service failures (#2354)
+
+A service scaffolded from Backstage (`*-fawkes-path` repo) fails in a fixed order. Find the first red
+task with `scripts/watch-pipelinerun.sh <run> --context <ctx>`, then match it here.
+
+| First failing step | Log line | Cause | Fix |
+| --- | --- | --- | --- |
+| No PipelineRun at all | listener returns 202 | repo name does not match the trigger (`paruff/<name>-fawkes-path`) or push was not to `main` | rename; check the CEL filter in `eventlistener-github-skeleton.yaml` |
+| `fetch-source` | `could not read Username for 'https://github.com'` | repo is private; the clone is anonymous | make the repo public (template sets `repoVisibility: public`) |
+| `lint-and-test` | `ruff check` / `ruff format --check` | skeleton not clean under the pipeline's ruff (0.17.6, no config) | fix the skeleton; `tests/unit/test_python_skeleton_lint.py` catches it |
+| `build-and-push` | `EXPOSE requires at least one argument` | `port` empty: API scaffolds skip form defaults | template uses `parameters.port \| default(8000)` |
+| `scan-image` | `UNAUTHORIZED` from `ghcr.io/token` | new ghcr package is private; the image label does not link it | set the package public in the GitHub UI (no API) |
+| `gitops-promote` | `Write access to repository not granted` (403) | the PAT in `tekton-gitops-github-token` cannot see `<repo>-gitops` | add the repo to the token's repository access |
+| ArgoCD never syncs | no Application | no `platform/apps/golden-paths/<name>/config.yaml` | PR the config; see `docs/runbooks/scaffold-a-service-by-hand.md` |
+
+Tests that only read YAML pass while all of these fail live. Reproduce the real environment: render the
+skeleton and run the pipeline's own commands on a copy outside the repo.

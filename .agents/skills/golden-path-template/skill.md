@@ -174,3 +174,20 @@ payment-service/
 /golden-path-template --file new-service.yaml
 /golden-path-template --name payment-service --owner team-platform --lang python --framework fastapi
 ```
+
+## Preflight before a golden-path change (#2354)
+
+List what the whole path needs before editing anything, and ask for the human steps up front:
+
+- **Credentials:** the GitHub token Backstage publishes with (`backstage-github-credentials`: repo create, Contents, Workflows, Webhooks write) and the pipeline's `tekton-gitops-github-token` (access to every `*-gitops` repo).
+- **Visibility:** scaffolded repos and their ghcr packages are public (the pipeline clones and scans anonymously).
+- **Naming:** `paruff/<name>-fawkes-path`; the gitops repo is `<name>-fawkes-path-gitops` and never triggers a build.
+- **Onboarding:** a `platform/apps/golden-paths/<name>/config.yaml` PR (human review).
+
+Template rules learned the hard way:
+
+- Pass `repoUrl: ${{ parameters.repoUrl }}` in the `fetch:template` values; the skeleton needs it.
+- Do not set `allowedHosts` on `publish:github` (rejected); it belongs on the `RepoUrlPicker`.
+- API scaffolds skip form defaults: every defaulted parameter used in a step needs `| default(...)`.
+- `catalog:register` fails inside a task with the restricted static token until sign-in (#2190); register the entry through the catalog API.
+- The skeleton is excluded from the repo's ruff hooks (placeholders do not parse), so its tests must render it first.
