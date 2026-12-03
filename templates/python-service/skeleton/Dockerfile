@@ -37,6 +37,9 @@ RUN chown -R appuser:appuser /app
 
 USER appuser
 
+# Links the ghcr package to this repo, so it is public with it (the pipeline scans and staging pulls it).
+LABEL org.opencontainers.image.source="https://github.com/${{ (values.repoUrl | parseRepoUrl).owner }}/${{ (values.repoUrl | parseRepoUrl).repo }}"
+
 EXPOSE ${{ values.port }}
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
