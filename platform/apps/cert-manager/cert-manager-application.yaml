@@ -41,7 +41,7 @@ spec:
   source:
     repoURL: https://charts.jetstack.io
     chart: cert-manager
-    targetRevision: v1.15.3
+    targetRevision: v1.21.3
     helm:
       valuesObject:
         # Install CRDs with the chart
@@ -99,13 +99,9 @@ spec:
           servicemonitor:
             enabled: true
             namespace: cert-manager
-            prometheusInstance: default
-            targetPort: 9402
-            path: /metrics
+            prometheusInstance: kube-prometheus
             interval: 60s
             scrapeTimeout: 30s
-            labels:
-              prometheus: kube-prometheus
 
         # Security context
         securityContext:

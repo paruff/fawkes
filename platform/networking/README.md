@@ -14,7 +14,11 @@ High-availability Layer 7 Ingress Controller with:
 - Prometheus metrics
 - Default backend for 404 responses
 
-### 2. cert-manager (`cert-manager/`)
+### 2. cert-manager (`platform/apps/cert-manager/`)
+
+Cert-manager is installed by the `cert-manager` Argo CD Application in
+`platform/apps/cert-manager/`, which is the single place its version is set
+(ADR-040). It is not duplicated in this directory.
 
 Automatic TLS certificate provisioning with:
 
