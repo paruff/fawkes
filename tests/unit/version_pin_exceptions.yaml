@@ -20,9 +20,6 @@
 
 # Known version-pin violations (ADR-040). Remove an entry when its issue fixes it;
 # the guard fails on a stale entry as well as on a new violation.
-- component: "chart:cert-manager"
-  versions: ["v1.15.3", "v1.16.2"]
-  issue: "#2381"
 - component: "image:anomaly-detection"
   versions: ["latest"]
   issue: "#2393"
