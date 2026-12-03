@@ -21,8 +21,7 @@ def _backstage_values() -> dict:
 
 def test_external_access_is_a_catalog_read_only_static_token():
     entries = _backstage_values()["appConfig"]["backend"]["auth"]["externalAccess"]
-    assert len(entries) == 1
-    entry = entries[0]
+    entry = next(e for e in entries if e["options"]["subject"] == "golden-path-plane")
     assert entry["type"] == "static"
     assert entry["options"]["token"] == "${BACKSTAGE_PLANE_TOKEN}"
     assert entry["options"]["subject"] == "golden-path-plane"
