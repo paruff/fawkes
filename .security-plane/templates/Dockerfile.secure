@@ -3,7 +3,7 @@
 
 # Use specific version tags, not 'latest'
 # Prefer distroless or minimal base images
-FROM gcr.io/distroless/python3-debian11:nonroot
+FROM gcr.io/distroless/python3-debian13:nonroot
 
 # Alternative secure base images:
 # FROM alpine:3.19
