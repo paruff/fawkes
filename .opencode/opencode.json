@@ -25,48 +25,30 @@
           "execution": 60000
         }
       },
-      "github": {
-        "type": "remote",
-        "url": "https://api.githubcopilot.com/mcp/",
-        "headers": {
-          "Authorization": "Bearer {env:GITHUB_TOKEN}"
-        },
-        "timeout": {
-          "startup": 30000,
-          "catalog": 30000,
-          "execution": 60000
-        }
-      },
-      "sentry": {
-        "type": "remote",
-        "url": "https://mcp.sentry.dev/mcp",
-        "headers": {
-          "Authorization": "Bearer {env:SENTRY_API_KEY}"
-        },
-        "timeout": {
-          "startup": 30000,
-          "catalog": 30000,
-          "execution": 60000
-        }
-      },
-      "serena": {
+      "opsmate-kubernetes": {
         "type": "local",
         "command": [
-          "uvx",
-          "--from",
-          "serena-agent==1.7.0",
-          "serena",
-          "start-mcp-server",
-          "--project-from-cwd",
-          "--context",
-          "agent",
-          "--open-web-dashboard",
-          "False"
+          "opsmate",
+          "mcp",
+          "kubernetes",
+          "--readonly"
         ],
-        "protocol": "legacy",
         "timeout": {
-          "startup": 60000,
-          "catalog": 60000,
+          "startup": 30000,
+          "catalog": 30000,
+          "execution": 60000
+        }
+      },
+      "opsmate-files": {
+        "type": "local",
+        "command": [
+          "opsmate",
+          "mcp",
+          "files"
+        ],
+        "timeout": {
+          "startup": 30000,
+          "catalog": 30000,
           "execution": 60000
         }
       }
