@@ -28,8 +28,10 @@ are Ready at v1.21.3, the pre-upgrade Certificate stays Ready, a Certificate
 created after the upgrade is Ready, the ServiceMonitor scrapes `http-metrics` on
 `/metrics`, and `platform/apps/cert-manager/validate.sh` passes. The dead
 `platform/networking/cert-manager/` copy is removed, so one manifest sets the
-version. After merge, on AKS: the Application is Synced and Healthy at v1.21.3
-and the existing Certificates stay Ready.
+version. After merge, on AKS: controllers and CRDs report v1.21.3, the
+ClusterIssuers stay Ready and a server-side dry-run Certificate is accepted.
+The Application stays OutOfSync on the pre-existing AKS-injected webhook
+`namespaceSelector` drift, which `ignoreDifferences` does not cover.
 
 For removing the Azure ingress-nginx variant (#2376): nothing applied it, so there
 is no cluster change; the version guard passes and no live document points at it.
