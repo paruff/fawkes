@@ -5582,6 +5582,8 @@ per provider.</p>
 ./scripts/put-secret.sh<span class="w"> </span>fawkes<span class="w"> </span>dora-metrics-github-token<span class="w"> </span><span class="nv">token</span><span class="o">=</span>-
 <span class="c1"># Catalog-read token the devex verification plane sends to Backstage; any random value:</span>
 <span class="c1">#   openssl rand -hex 32 | ./scripts/put-secret.sh fawkes backstage-plane-token token=-</span>
+<span class="c1"># Scaffolder-only token the verifier runs a template with (#2354); any random value:</span>
+<span class="c1">#   openssl rand -hex 32 | ./scripts/put-secret.sh fawkes backstage-scaffolder-token token=-</span>
 </code></pre></div>
 <p>Also <code>ghcr-push-creds</code> (see "GitHub Container Registry" below) and
    <code>cosign-signing-key</code> (see "Image signing key" below).</p>
