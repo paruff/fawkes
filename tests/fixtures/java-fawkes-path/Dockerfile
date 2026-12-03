@@ -12,7 +12,7 @@ COPY src ./src
 RUN mvn clean package -DskipTests
 
 # Stage 2: Runtime
-FROM eclipse-temurin:21.0.11_10-jre-alpine
+FROM eclipse-temurin:21.0.13_9-jre-alpine
 WORKDIR /app
 
 # Update packages and install netcat for healthcheck
