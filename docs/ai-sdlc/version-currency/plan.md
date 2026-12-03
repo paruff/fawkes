@@ -73,6 +73,8 @@ run a pod; log prints `Node.js version: v24.22.3`.
 For Eclipse Temurin (#2379): on kind v1.31.6, build test image from
 `eclipse-temurin:21.0.13_9-jre-alpine`; log prints `Java version: 21.0.13`.
 
+For Maven (#2379): on kind v1.31.6, `docker run maven:3.9.16-eclipse-temurin-21 mvn --version` prints `Apache Maven 3.9.16`.
+
 For the Argo CD controller memory limit (#2371): on a cluster running the whole
 platform, sync every Application and check that the controller is not restarted
 and that its memory stays below the limit.

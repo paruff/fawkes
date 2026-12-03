@@ -60,7 +60,7 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 | Python | Dockerfiles, Tekton tasks, data-quality extension | 3.13.14 (2026-06-10), 3.13.15 (2026-08-05), 3.13.18 (2026-10-25), 3.11 | 3.13.18; 3.15.2 newest GA (2026-10-25) | 3.13 EOL 2029-10-31 | behind #2379; 3.13 line held (no wheels, see `dependabot.yml`) |
 | Node.js | Dockerfiles, templates, CI; Tekton | 24.22.3 (2026-11-11); 22.14.0 (2025-02-11) | 24.22.3 (2026-11-11); 26 newest | 24 EOL 2028-04-30 | current (#2379). Verified live on kind v1.31.6: image builds, pod runs, logs `Node.js version: v24.22.3` |
 | Eclipse Temurin | Java Dockerfiles | 21.0.13 (2026-11-18) | 21.0.13 (2026-11-18); 25 LTS newer | 21 EOL 2029-12-31 | current (#2379). Verified live on kind v1.31.6: image builds, pod runs, logs `Java version: 21.0.13` |
-| Maven | Dockerfiles; Tekton template | 3.9.16, 3.9.9 (dates n/r) | n/r | n/r | behind #2379 |
+| Maven | Dockerfiles; Tekton template | 3.9.16 (2026-09-26) | 3.9.16 (2026-09-26) | n/r | current (#2379). Verified: `mvn --version` prints `Apache Maven 3.9.16` on kind v1.31.6 |
 | nginx | `design-system/` | 1.30.8 (2026-11-23) | 1.30.8 (2026-11-23) | 1.28 EOL 2026-04-14 | current (#2379). Verified live on kind v1.31.6: image builds, pod starts, nginx/1.30.8 worker processes serve on port 6006, `wget 127.0.0.1:6006/` returns `remote file exists` |
 | distroless Python | `.security-plane/templates/` | debian13 | debian13 base | debian13 LTS 2028-06-30 | current (#2379). Verified live on kind v1.31.6: image pulls, `python3` runs, pod log `distroless python3-debian13 works` |
 | Kaniko | Tekton pipelines | v1.23.2 (2024-07-10) | v1.24.0 (2025-05-23) | **repo archived** | behind #2385 |
