@@ -90,7 +90,9 @@ spec:
                       - plugin: catalog
                         permission: [catalog.entity.read]
                   # Lets the verifier run one template (#2354) until sign-in lands (#2190).
-                  # Scaffolder, plus the catalog read it needs to resolve the template it runs (a 403 without it).
+                  # Scaffolder plus catalog, plugin-wide: the scaffolder forwards this token to the catalog to
+                  # resolve its template, and Backstage forwards a restricted token only when the target
+                  # plugin has no permission list. So this token can write the catalog; remove it with #2190.
                   - type: static
                     options:
                       token: ${BACKSTAGE_SCAFFOLDER_TOKEN}
@@ -98,7 +100,6 @@ spec:
                     accessRestrictions:
                       - plugin: scaffolder
                       - plugin: catalog
-                        permission: [catalog.entity.read]
           # The chart adds `--config app-config-from-configmap.yaml`, which turns off the image's
           # default app-config.yaml; load it explicitly or startup fails on backend.baseUrl.
           args:

@@ -22,11 +22,10 @@ def test_external_access_has_a_scaffolder_only_static_token():
     entry = next(e for e in entries if e["options"]["subject"] == "golden-path-scaffolder")
     assert entry["type"] == "static"
     assert entry["options"]["token"] == "${BACKSTAGE_SCAFFOLDER_TOKEN}"
-    # Creating a task makes the scaffolder resolve the template from the catalog with this token (403 otherwise).
-    assert entry["accessRestrictions"] == [
-        {"plugin": "scaffolder"},
-        {"plugin": "catalog", "permission": ["catalog.entity.read"]},
-    ]
+    # Creating a task makes the scaffolder resolve the template from the catalog with this token. Backstage
+    # forwards a restricted token only to a plugin whose restriction has no permission list
+    # (DefaultAuthService: "restricted and cannot be delegated"), so catalog is plugin-wide, not read-only.
+    assert entry["accessRestrictions"] == [{"plugin": "scaffolder"}, {"plugin": "catalog"}]
 
 
 def test_the_token_comes_from_the_secret_and_not_from_git():
