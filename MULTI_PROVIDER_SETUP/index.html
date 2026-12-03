@@ -5584,6 +5584,9 @@ per provider.</p>
 <span class="c1">#   openssl rand -hex 32 | ./scripts/put-secret.sh fawkes backstage-plane-token token=-</span>
 <span class="c1"># Scaffolder-only token the verifier runs a template with (#2354); any random value:</span>
 <span class="c1">#   openssl rand -hex 32 | ./scripts/put-secret.sh fawkes backstage-scaffolder-token token=-</span>
+<span class="c1"># GitHub token Backstage creates repos with (#2354): a fine-grained PAT for the owner, with</span>
+<span class="c1"># Administration and Contents write (and Metadata read) on the repositories it may create:</span>
+<span class="c1">#   ./scripts/put-secret.sh fawkes backstage-github-credentials token=-</span>
 </code></pre></div>
 <p>Also <code>ghcr-push-creds</code> (see "GitHub Container Registry" below) and
    <code>cosign-signing-key</code> (see "Image signing key" below).</p>
