@@ -41,6 +41,18 @@
       "headers": {
         "Authorization": "Bearer ${SENTRY_API_KEY}"
       }
+    },
+    "opsmate": {
+      "type": "stdio",
+      "command": "opsmate",
+      "args": [
+        "mcp"
+      ],
+      "env": {}
+    },
+    "observability": {
+      "type": "http",
+      "url": "http://localhost:3000/mcp"
     }
   }
 }
