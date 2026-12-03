@@ -25,6 +25,27 @@
           "execution": 60000
         }
       },
+      "serena": {
+        "type": "local",
+        "command": [
+          "uvx",
+          "--from",
+          "serena-agent==1.7.0",
+          "serena",
+          "start-mcp-server",
+          "--project-from-cwd",
+          "--context",
+          "agent",
+          "--open-web-dashboard",
+          "False"
+        ],
+        "protocol": "legacy",
+        "timeout": {
+          "startup": 60000,
+          "catalog": 60000,
+          "execution": 60000
+        }
+      },
       "opsmate-kubernetes": {
         "type": "local",
         "command": [
@@ -32,6 +53,21 @@
           "mcp",
           "kubernetes",
           "--readonly"
+        ],
+        "timeout": {
+          "startup": 30000,
+          "catalog": 30000,
+          "execution": 60000
+        }
+      },
+      "opsmate-prometheus": {
+        "type": "local",
+        "command": [
+          "opsmate",
+          "mcp",
+          "prometheus",
+          "--url",
+          "http://localhost:9090"
         ],
         "timeout": {
           "startup": 30000,
@@ -50,6 +86,23 @@
           "startup": 30000,
           "catalog": 30000,
           "execution": 60000
+        }
+      },
+      "observability": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "@thotischner/observability-mcp@3.9.22",
+          "--stdio"
+        ],
+        "environment": {
+          "CONFIG_PATH": ".opencode/observability-mcp.sources.yaml"
+        },
+        "timeout": {
+          "startup": 60000,
+          "catalog": 60000,
+          "execution": 120000
         }
       }
     }

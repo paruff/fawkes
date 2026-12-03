@@ -1,0 +1,49 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# Backends for the `observability` MCP server (@thotischner/observability-mcp).
+# Referenced by .opencode/opencode.json via CONFIG_PATH; run with --stdio so
+# OpenCode owns the process lifecycle.
+#
+# Prometheus and Loki are reached through local port-forwards:
+#   kubectl -n monitoring port-forward svc/prometheus-prometheus 9090:9090
+#   kubectl -n logging    port-forward svc/loki               3100:3100
+#
+# Topology (get_topology / get_blast_radius) comes from the kubernetes
+# connector, which reads the current kube context from ~/.kube/config.
+sources:
+  - name: prometheus
+    type: prometheus
+    url: "${PROMETHEUS_URL:-http://localhost:9090}"
+    enabled: true
+
+  - name: loki
+    type: loki
+    url: "${LOKI_URL:-http://localhost:3100}"
+    enabled: true
+
+  - name: kubernetes
+    type: kubernetes
+    url: ""
+    enabled: true
+
+settings:
+  checkIntervalMs: 30000
+  defaultSensitivity: medium
