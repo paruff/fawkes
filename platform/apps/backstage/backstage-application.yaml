@@ -68,8 +68,11 @@ spec:
             # The reference services the golden path builds; the devex plane looks the component up here.
             catalog:
               rules:
-                - allow: [Component, API]
+                - allow: [Component, API, Template, Location]
               locations:
+                # The golden-path templates (#2354); the location file lists each language's template.
+                - type: url
+                  target: https://github.com/paruff/fawkes/blob/main/templates/location.yaml
                 - type: url
                   target: https://github.com/paruff/python-fawkes-path/blob/main/catalog-info.yaml
                 - type: url
