@@ -72,6 +72,7 @@ spec:
           name: ${{ parameters.name }}
           description: ${{ parameters.description }}
           owner: ${{ parameters.owner }}
+          repoUrl: ${{ parameters.repoUrl }}
 
     - id: publish
       name: Publish to GitHub
