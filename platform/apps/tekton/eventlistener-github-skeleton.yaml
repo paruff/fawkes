@@ -165,7 +165,14 @@ spec:
         {"name": "image-name", "value": "ghcr.io/paruff/java-fawkes-path"},
         {"name": "gitops-repo", "value": "paruff/java-fawkes-path-gitops"},
         {"name": "app-repo", "value": "paruff/java-fawkes-path"}]
-        .exists(a, a.name == p.name && a.value == p.value))
+        .exists(a, a.name == p.name && a.value == p.value) ||
+        (p.name in ["repo-url", "image-name", "gitops-repo", "app-repo"] &&
+        object.spec.params.exists(q, q.name == "app-repo" &&
+        q.value.matches("^paruff/[a-z0-9]+(-[a-z0-9]+)*-fawkes-path$") &&
+        (p.name == "app-repo" ||
+        (p.name == "repo-url" && p.value == "https://github.com/" + q.value + ".git") ||
+        (p.name == "image-name" && p.value == "ghcr.io/" + q.value) ||
+        (p.name == "gitops-repo" && p.value == q.value + "-gitops")))))
     - message: workspaces are a fresh volume and ghcr-push-creds only
       expression: >-
         !has(object.spec.workspaces) || object.spec.workspaces.all(w,
@@ -377,6 +384,40 @@ spec:
         - ref: github-push-binding
       template:
         ref: github-push-java-template
+    - name: github-push-scaffolded-trigger
+      # Any paruff/<name>-fawkes-path repo (a service scaffolded from Backstage, #2354).
+      # The fixed python and java repos have their own triggers above, so they are
+      # excluded here; <name>-fawkes-path-gitops ends in -gitops and never matches.
+      interceptors:
+        - ref:
+            kind: ClusterInterceptor
+            name: "github"
+          params:
+            - name: secretRef
+              value:
+                secretName: github-webhook-secret
+                secretKey: secretToken
+            - name: eventTypes
+              value: ["push"]
+        - ref:
+            kind: ClusterInterceptor
+            name: "cel"
+          params:
+            - name: filter
+              value: >-
+                body.ref == 'refs/heads/main' &&
+                body.repository.full_name.matches('^paruff/[a-z0-9]+(-[a-z0-9]+)*-fawkes-path$') &&
+                !(body.repository.full_name in ['paruff/python-fawkes-path', 'paruff/java-fawkes-path'])
+            - name: overlays
+              value:
+                - key: image_name
+                  expression: "'ghcr.io/' + body.repository.full_name"
+                - key: gitops_repo
+                  expression: "body.repository.full_name + '-gitops'"
+      bindings:
+        - ref: github-push-scaffolded-binding
+      template:
+        ref: github-push-scaffolded-template
 ---
 # Ingress for GitHub to reach the EventListener, at
 # http://<load balancer IP>/tekton-webhook. No host: the AKS IP changes on every
@@ -413,3 +454,86 @@ spec:
                 name: el-github-push-listener
                 port:
                   number: 8080
+---
+apiVersion: triggers.tekton.dev/v1beta1
+kind: TriggerBinding
+metadata:
+  name: github-push-scaffolded-binding
+  namespace: fawkes
+  labels:
+    app: tekton
+    component: cicd
+spec:
+  params:
+    - name: git-revision
+      value: $(body.after)
+    - name: repo-url
+      value: $(body.repository.clone_url)
+    - name: app-repo
+      value: $(body.repository.full_name)
+    - name: image-name
+      value: $(extensions.image_name)
+    - name: gitops-repo
+      value: $(extensions.gitops_repo)
+---
+apiVersion: triggers.tekton.dev/v1beta1
+kind: TriggerTemplate
+metadata:
+  name: github-push-scaffolded-template
+  namespace: fawkes
+  labels:
+    app: tekton
+    component: cicd
+spec:
+  params:
+    - name: git-revision
+      description: Commit SHA the push landed on
+    - name: repo-url
+      description: Clone URL of the pushed repo
+    - name: app-repo
+      description: owner/repo of the pushed repo
+    - name: image-name
+      description: ghcr.io/<owner>/<repo>
+    - name: gitops-repo
+      description: owner/<repo>-gitops
+  resourcetemplates:
+    - apiVersion: tekton.dev/v1
+      kind: PipelineRun
+      metadata:
+        generateName: scaffolded-fawkes-path-
+        namespace: fawkes
+        labels:
+          app: tekton
+          component: cicd
+          version: v1
+          managed-by: fawkes
+      spec:
+        params:
+          - name: revision
+            value: $(tt.params.git-revision)
+          - name: repo-url
+            value: $(tt.params.repo-url)
+          - name: image-name
+            value: $(tt.params.image-name)
+          - name: gitops-repo
+            value: $(tt.params.gitops-repo)
+          - name: app-repo
+            value: $(tt.params.app-repo)
+        pipelineRef:
+          name: python-fawkes-path-pipeline
+        taskRunTemplate:
+          serviceAccountName: golden-path-pipeline-sa
+        workspaces:
+          - name: source
+            volumeClaimTemplate:
+              spec:
+                accessModes: ["ReadWriteOnce"]
+                resources:
+                  requests:
+                    storage: 2Gi
+          - name: dockerconfig
+            secret:
+              secretName: ghcr-push-creds
+              items:
+                - key: .dockerconfigjson
+                  path: config.json
