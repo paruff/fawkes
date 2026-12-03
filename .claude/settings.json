@@ -16,6 +16,10 @@
           {
             "type": "command",
             "command": "bash -c 'cmd=$(python3 -c \"import json,sys; d=json.load(sys.stdin); print(d.get(\\\"tool_input\\\",{}).get(\\\"command\\\",\\\"\\\"))\" 2>/dev/null); case \"$cmd\" in *git*commit*) bash scripts/hooks/pre-commit-secret-scan.sh 2>/dev/null || echo \"{\\\"hookSpecificOutput\\\":{\\\"hookEventName\\\":\\\"PreToolUse\\\",\\\"permissionDecision\\\":\\\"deny\\\",\\\"permissionDecisionReason\\\":\\\"Secret scan failed\\\"}}\";; esac' || true"
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/hooks/deny-hook-bypass.sh\""
           }
         ]
       }
