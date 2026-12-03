@@ -21,6 +21,16 @@ guard exception and updates its inventory row.
 For the Kyverno generate rules (#2372): on a fresh install, load the four generate
 policies and create a namespace; all four objects must appear.
 
+For cert-manager (#2381): on a throwaway kind cluster at v1.31.6, install
+v1.15.3 with the old Application values and create a self-signed Certificate,
+then upgrade in place to v1.21.3 with the rendered values. The three controllers
+are Ready at v1.21.3, the pre-upgrade Certificate stays Ready, a Certificate
+created after the upgrade is Ready, the ServiceMonitor scrapes `http-metrics` on
+`/metrics`, and `platform/apps/cert-manager/validate.sh` passes. The dead
+`platform/networking/cert-manager/` copy is removed, so one manifest sets the
+version. After merge, on AKS: the Application is Synced and Healthy at v1.21.3
+and the existing Certificates stay Ready.
+
 For removing the Azure ingress-nginx variant (#2376): nothing applied it, so there
 is no cluster change; the version guard passes and no live document points at it.
 For PostgreSQL 17 to 18: before merge, restore a `pg_dumpall` backup into a
