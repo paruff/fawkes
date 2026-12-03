@@ -64,6 +64,8 @@ spec:
       action: publish:github
       input:
         description: ${{ parameters.description }}
+        # The pipeline's fetch-source clones anonymously, so the repo must be public.
+        repoVisibility: public
         repoUrl: ${{ parameters.repoUrl }}
 
     - id: webhook
