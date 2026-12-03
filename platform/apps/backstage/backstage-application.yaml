@@ -82,6 +82,14 @@ spec:
               github:
                 - host: github.com
                   token: ${GITHUB_TOKEN}
+            # Values every template run can read as environment.parameters / environment.secrets (#2354).
+            # The webhook secret is the one the Tekton listener checks; it is injected, never typed or committed.
+            scaffolder:
+              defaultEnvironment:
+                parameters:
+                  webhookUrl: http://4.245.53.197/tekton-webhook
+                secrets:
+                  webhookSecret: ${GITHUB_WEBHOOK_SECRET}
             backend:
               auth:
                 externalAccess:
@@ -121,6 +129,13 @@ spec:
                 secretKeyRef:
                   name: backstage-scaffolder-token
                   key: token
+            # The shared secret the Tekton listener verifies webhooks with; optional like the token below.
+            - name: GITHUB_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: github-webhook-secret
+                  key: secretToken
+                  optional: true
             # optional: a missing Secret must not stop the portal starting.
             - name: GITHUB_TOKEN
               valueFrom:
