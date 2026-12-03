@@ -144,3 +144,12 @@ For SonarQube (#2390): `tests/unit/test_sonarqube_app.py`. It is not installed o
 AKS, so install it fresh with Argo CD on a throwaway k3s cluster with PostgreSQL
 18: status is `UP`, health `GREEN`, the extra plugins load and one scan returns a
 quality gate result. Upgrading an existing 10.7 database is not covered.
+
+For external-dns (#2391): upgrade chart from 1.15.0 to 1.24.0. On a throwaway
+cluster, install the old Application, sync, then upgrade in place: verify the
+Application is Synced and Healthy, the Deployment rolls to the v0.24.0 image,
+TXT records are created for test Ingresses, and the ServiceMonitor (if enabled)
+scrapes metrics. On AKS: repeat the sync check; verify the external-dns pod
+runs v0.24.0 and DNS records for fawkes.idp resolve. DevLake removal is
+validated by `tests/unit/test_devlake_removed.py` (no DevLake files remain,
+Alertmanager has no DevLake receiver).
