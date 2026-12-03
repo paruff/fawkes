@@ -86,6 +86,14 @@ spec:
                     accessRestrictions:
                       - plugin: catalog
                         permission: [catalog.entity.read]
+                  # Lets the verifier run one template (#2354) until sign-in lands (#2190).
+                  # Scaffolder plugin only; it reads nothing else.
+                  - type: static
+                    options:
+                      token: ${BACKSTAGE_SCAFFOLDER_TOKEN}
+                      subject: golden-path-scaffolder
+                    accessRestrictions:
+                      - plugin: scaffolder
           # The chart adds `--config app-config-from-configmap.yaml`, which turns off the image's
           # default app-config.yaml; load it explicitly or startup fails on backend.baseUrl.
           args:
@@ -96,6 +104,11 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: backstage-plane-token
+                  key: token
+            - name: BACKSTAGE_SCAFFOLDER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: backstage-scaffolder-token
                   key: token
 
         # Service configuration
