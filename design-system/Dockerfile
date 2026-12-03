@@ -16,7 +16,7 @@ COPY . .
 RUN npm run build-storybook
 
 # Stage 2: Serve
-FROM nginx:1.28.3-alpine
+FROM nginx:1.30.8-alpine
 
 # Create non-root user for running nginx
 RUN addgroup -g 1000 nginx-user && \

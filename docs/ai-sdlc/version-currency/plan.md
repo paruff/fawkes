@@ -59,6 +59,10 @@ dashboard, upgrade in place and check that the dashboard survives, that a PromQL
 query works through Grafana and that the log has no plugin errors. Repeat the
 checks on a fresh install.
 
+For nginx (#2379): on kind v1.31.6, build the new image (1.30.8-alpine) and
+run a pod; `nginx -v` logs show 1.30.8, workers start, and `wget 127.0.0.1:6006/`
+succeeds.
+
 For the Argo CD controller memory limit (#2371): on a cluster running the whole
 platform, sync every Application and check that the controller is not restarted
 and that its memory stays below the limit.
