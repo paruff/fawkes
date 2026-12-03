@@ -5513,11 +5513,11 @@ status. Dates are publication dates. "n/r" means not read. State is <strong>curr
 </tr>
 <tr>
 <td>cert-manager</td>
-<td><code>platform/apps/cert-manager/</code>; <code>platform/networking/cert-manager/</code></td>
-<td>v1.15.3 (2024-08-16), v1.16.2</td>
+<td><code>platform/apps/cert-manager/</code></td>
+<td>v1.21.3 (2026-10-23)</td>
 <td>v1.21.3 (2026-10-23)</td>
 <td>1.21 supported</td>
-<td>behind #2381</td>
+<td>current (#2381). One version: the dead <code>platform/networking/cert-manager/</code> Application was removed. v1.21.3's values schema rejects the old <code>servicemonitor.path</code>/<code>targetPort</code>; the chart now uses its own <code>http-metrics</code>/<code>/metrics</code> defaults, and the label is set with <code>prometheusInstance: kube-prometheus</code>. Upgrade verified live on kind v1.31.6: v1.15.3 → v1.21.3 in place, 3/3 controllers Ready at v1.21.3, Certificates created before and after the upgrade Ready, ServiceMonitor scrapes, <code>validate.sh</code> passes. AKS still runs v1.15.3 until Argo CD syncs the merged manifest</td>
 </tr>
 <tr>
 <td>Chaos Mesh</td>
