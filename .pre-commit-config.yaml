@@ -14,6 +14,9 @@
 # (SHIFT_LEFT_ALLOW_MISSING=<tool> skips it knowingly). Every hook here runs in
 # CI (.github/workflows/pre-commit.yml) or .shift-left.yml says why not.
 default_install_hook_types: [pre-commit, commit-msg, pre-push, post-checkout, post-merge]
+# A hook with no `stages` would otherwise run on every installed git hook type: the whole suite on
+# each checkout, merge and push. Hooks that belong elsewhere say so (commit-msg, unit-tests, shift-left-*).
+default_stages: [pre-commit]
 
 repos:
   # ============================================================================
@@ -140,12 +143,13 @@ repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.6
     hooks:
+      # Commit-stage hooks alert; they do not rewrite files. Run scripts/fix.sh to apply the fixes.
       - id: ruff
         name: Lint Python with Ruff
-        args: ["--fix"]
         exclude: '^(templates/.*/skeleton|tests/fixtures/python-fawkes-path)/.*\.py$'
       - id: ruff-format
         name: Format Python with Ruff
+        args: ["--check", "--diff"]
         exclude: '^(templates/.*/skeleton|tests/fixtures/python-fawkes-path)/.*\.py$'
 
   # ============================================================================
@@ -163,7 +167,7 @@ repos:
     hooks:
       - id: shfmt
         name: Format shell scripts with shfmt
-        args: ["-i", "2", "-ci", "-bn", "-sr", "-w"]
+        args: ["-i", "2", "-ci", "-bn", "-sr", "-d"]
         exclude: '^scripts/buildplatform\.sh$'
 
   # ============================================================================
