@@ -19,8 +19,7 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 | cert-manager | `platform/apps/cert-manager/` | v1.21.3 (2026-10-23) | v1.21.3 (2026-10-23) | 1.21 supported | current (#2381). One version: the dead `platform/networking/cert-manager/` Application was removed. v1.21.3's values schema rejects the old `servicemonitor.path`/`targetPort`; the chart now uses its own `http-metrics`/`/metrics` defaults, and the label is set with `prometheusInstance: kube-prometheus`. Upgrade verified live on kind v1.31.6: v1.15.3 → v1.21.3 in place, 3/3 controllers Ready at v1.21.3, Certificates created before and after the upgrade Ready, ServiceMonitor scrapes, `validate.sh` passes. AKS still runs v1.15.3 until Argo CD syncs the merged manifest |
 | Chaos Mesh | `platform/apps/chaos-mesh/` | 2.8.4 (2026-08-18) | 2.8.8 (2026-11-06) | n/r | behind #2388 |
 | CloudNativePG | `platform/apps/postgresql/` | 0.29.2 (2026-11-17); PostgreSQL 18.7 | 0.29.2 (2026-11-17); PostgreSQL 19.0 | 17 supported | current (#2374, verified on AKS v1.36.5 2026-11-28, upgraded in place). PostgreSQL: see its row |
-| DevLake | `platform/apps/devlake/` | 1.0.3-beta15 (2026-07-19), pre-release | v1.0.2 GA (2025-07-02); beta19 (2026-11-02) | n/r | behind #2391 |
-| external-dns | `platform/networking/external-dns/` | 1.15.0 (2024-09-11) | 1.24.0 (2026-11-19) | n/r | behind #2391 |
+| external-dns | `platform/networking/external-dns/` | 1.24.0 (2026-11-19) | 1.24.0 (2026-11-19) | n/r | current (#2391) |
 | External Secrets | `platform/apps/external-secrets/` | 2.15.0 (2026-11-10) | 2.15.0 (2026-11-10) | n/r | current (#2373, verified on AKS v1.36.5 2026-11-28, fresh install; no upgrade from 0.9 tested) |
 | Grafana chart | none: Grafana comes from `kube-prometheus-stack` | removed (#2382): unapplied `helm-release.yml` with `latest` | n/a | n/a | current |
 | ingress-nginx | `platform/apps/ingress-nginx/`; `platform/networking/ingress-controller/` | 4.15.1 (2026-03-19) | 4.15.1 (2026-03-19) | **upstream archived** | exception: one version, 4.15.1 (running on AKS 2026-11-28), until a replacement is chosen (#2376). Azure variant removed |
@@ -51,7 +50,6 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 | Kubernetes, local | `scripts/dev-up.sh` (k3s image) | v1.37.2-k3s1 | k3s v1.37.2 (2026-11-03) | n/r | pinned (#2378); not yet verified. CI's kind cluster still takes the kind-action default |
 | Kubernetes, GKE | `infra/terraform/modules/gcp/` | 1.37 (minor only) | 1.37.3 (2026-11-25) | n/r | pinned (#2378); never applied or verified (no GCP project) |
 | Database engines in Terraform | modules and examples | PostgreSQL 15 / 15.4, MySQL 8.0.21 | PostgreSQL 19.0, MySQL 9.7 LTS | **MySQL 8.0 EOL 2026-04-30** | behind #2374 |
-| MySQL (DevLake) | `platform/apps/devlake/values.yaml` | 8.0 | 9.7 LTS (2026-04-21) | **EOL 2026-04-30** | behind #2391 |
 
 ## Container images
 
