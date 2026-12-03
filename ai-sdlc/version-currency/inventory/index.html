@@ -5785,42 +5785,42 @@ status. Dates are publication dates. "n/r" means not read. State is <strong>curr
 <tr>
 <td>Node.js</td>
 <td>Dockerfiles, templates, CI; Tekton</td>
-<td>24.19.0 (2026-08-03); 22.14.0 (2025-02-11)</td>
+<td>24.22.3 (2026-11-11); 22.14.0 (2025-02-11)</td>
 <td>24.22.3 (2026-11-11); 26 newest</td>
 <td>24 EOL 2028-04-30</td>
-<td>behind #2379</td>
+<td>current (#2379). Verified live on kind v1.31.6: image builds, pod runs, logs <code>Node.js version: v24.22.3</code></td>
 </tr>
 <tr>
 <td>Eclipse Temurin</td>
 <td>Java Dockerfiles</td>
-<td>21.0.11 (date n/r)</td>
+<td>21.0.13 (2026-11-18)</td>
 <td>21.0.13 (2026-11-18); 25 LTS newer</td>
 <td>21 EOL 2029-12-31</td>
-<td>behind #2379</td>
+<td>current (#2379). Verified live on kind v1.31.6: image builds, pod runs, logs <code>Java version: 21.0.13</code></td>
 </tr>
 <tr>
 <td>Maven</td>
 <td>Dockerfiles; Tekton template</td>
-<td>3.9.16, 3.9.9 (dates n/r)</td>
+<td>3.9.16 (2026-09-26)</td>
+<td>3.9.16 (2026-09-26)</td>
 <td>n/r</td>
-<td>n/r</td>
-<td>behind #2379</td>
+<td>current (#2379). Verified: <code>mvn --version</code> prints <code>Apache Maven 3.9.16</code> on kind v1.31.6</td>
 </tr>
 <tr>
 <td>nginx</td>
 <td><code>design-system/</code></td>
-<td>1.28.3 (2026-03-24)</td>
 <td>1.30.8 (2026-11-23)</td>
-<td><strong>1.28 EOL 2026-04-14</strong></td>
-<td>behind #2379</td>
+<td>1.30.8 (2026-11-23)</td>
+<td>1.28 EOL 2026-04-14</td>
+<td>current (#2379). Verified live on kind v1.31.6: image builds, pod starts, nginx/1.30.8 worker processes serve on port 6006, <code>wget 127.0.0.1:6006/</code> returns <code>remote file exists</code></td>
 </tr>
 <tr>
 <td>distroless Python</td>
 <td><code>.security-plane/templates/</code></td>
-<td>debian11</td>
+<td>debian13</td>
 <td>debian13 base</td>
-<td><strong>debian11 EOL 2026-08-31</strong></td>
-<td>behind #2379</td>
+<td>debian13 LTS 2028-06-30</td>
+<td>current (#2379). Verified live on kind v1.31.6: image pulls, <code>python3</code> runs, pod log <code>distroless python3-debian13 works</code></td>
 </tr>
 <tr>
 <td>Kaniko</td>

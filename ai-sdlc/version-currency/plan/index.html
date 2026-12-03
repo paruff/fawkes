@@ -5474,6 +5474,17 @@ that the Loki data source assertions read the live Grafana configuration.</p>
 dashboard, upgrade in place and check that the dashboard survives, that a PromQL
 query works through Grafana and that the log has no plugin errors. Repeat the
 checks on a fresh install.</p>
+<p>For nginx (#2379): on kind v1.31.6, build the new image (1.30.8-alpine) and
+run a pod; <code>nginx -v</code> logs show 1.30.8, workers start, and <code>wget 127.0.0.1:6006/</code>
+succeeds.</p>
+<p>For distroless Python (#2379): on kind v1.31.6, build a test image from
+<code>gcr.io/distroless/python3-debian13:nonroot</code>, run a pod; log shows Python 3.13
+runs and prints the expected string.</p>
+<p>For Node.js (#2379): on kind v1.31.6, build test image from <code>node:24.22.3-alpine</code>,
+run a pod; log prints <code>Node.js version: v24.22.3</code>.</p>
+<p>For Eclipse Temurin (#2379): on kind v1.31.6, build test image from
+<code>eclipse-temurin:21.0.13_9-jre-alpine</code>; log prints <code>Java version: 21.0.13</code>.</p>
+<p>For Maven (#2379): on kind v1.31.6, <code>docker run maven:3.9.16-eclipse-temurin-21 mvn --version</code> prints <code>Apache Maven 3.9.16</code>.</p>
 <p>For the Argo CD controller memory limit (#2371): on a cluster running the whole
 platform, sync every Application and check that the controller is not restarted
 and that its memory stays below the limit.</p>
