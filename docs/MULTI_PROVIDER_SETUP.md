@@ -33,6 +33,9 @@ The credentials in this document are not committed. On each cluster:
    #   openssl rand -hex 32 | ./scripts/put-secret.sh fawkes backstage-plane-token token=-
    # Scaffolder-only token the verifier runs a template with (#2354); any random value:
    #   openssl rand -hex 32 | ./scripts/put-secret.sh fawkes backstage-scaffolder-token token=-
+   # GitHub token Backstage creates repos with (#2354): a fine-grained PAT for the owner, with
+   # Administration and Contents write (and Metadata read) on the repositories it may create:
+   #   ./scripts/put-secret.sh fawkes backstage-github-credentials token=-
    ```
 
    Also `ghcr-push-creds` (see "GitHub Container Registry" below) and

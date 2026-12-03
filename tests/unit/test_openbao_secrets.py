@@ -18,6 +18,7 @@ BY_HAND = {
     ("fawkes", "dora-metrics-github-token"),
     ("fawkes", "backstage-plane-token"),
     ("fawkes", "backstage-scaffolder-token"),
+    ("fawkes", "backstage-github-credentials"),
 }
 
 

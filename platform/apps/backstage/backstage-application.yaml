@@ -77,6 +77,11 @@ spec:
                   target: https://github.com/paruff/python-fawkes-path/blob/main/catalog-info.yaml
                 - type: url
                   target: https://github.com/paruff/java-fawkes-path/blob/main/catalog-info.yaml
+            # What publish:github creates repos with (#2354); the token is supplied by hand.
+            integrations:
+              github:
+                - host: github.com
+                  token: ${GITHUB_TOKEN}
             backend:
               auth:
                 externalAccess:
@@ -116,6 +121,13 @@ spec:
                 secretKeyRef:
                   name: backstage-scaffolder-token
                   key: token
+            # optional: a missing Secret must not stop the portal starting.
+            - name: GITHUB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: backstage-github-credentials
+                  key: token
+                  optional: true
 
         # Service configuration
         service:
