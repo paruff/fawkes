@@ -18,6 +18,26 @@
 # OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
 # OR OTHER DEALINGS IN THE SOFTWARE.
 
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OF OR OTHER DEALINGS IN THE SOFTWARE.
+
 # ============================================================================
 # FILE: extensions/ai/weaviate-application.yaml
 # PURPOSE: ArgoCD Application for Weaviate vector database deployment
@@ -45,21 +65,22 @@ spec:
   source:
     repoURL: https://weaviate.github.io/weaviate-helm
     chart: weaviate
-    targetRevision: "16.8.8"
+    targetRevision: "17.9.0"
     helm:
       values: |
         # ============================================================
-        # Weaviate Helm Chart Configuration
+        # Weaviate Helm Chart Configuration (v17.9.0, App v1.41.0)
         # ============================================================
+
+        # Weaviate image configuration
+        image:
+          registry: cr.weaviate.io
+          repo: semitechnologies/weaviate
+          tag: 1.41.0
+          pullPolicy: IfNotPresent
 
         # Replicas (start with 1 for MVP)
         replicas: 1
-
-        # Image configuration
-        image:
-          registry: docker.io
-          repo: semitechnologies/weaviate
-          tag: 1.24.1
 
         # Resource configuration
         resources:
@@ -72,8 +93,28 @@ spec:
 
         # Persistent storage configuration
         storage:
+          name: "weaviate-data"
           size: 10Gi
           storageClassName: standard
+
+        # Service configuration
+        service:
+          name: weaviate
+          ports:
+            - name: http
+              protocol: TCP
+              port: 80
+          type: ClusterIP
+
+        # GraphQL/GRPC configuration
+        grpcService:
+          enabled: true
+          name: weaviate-grpc
+          ports:
+            - name: grpc
+              protocol: TCP
+              port: 50051
+          type: ClusterIP
 
         # Environment variables for Weaviate configuration
         env:
@@ -106,9 +147,10 @@ spec:
             enabled: true
             replicas: 1
             image:
-              registry: docker.io
+              registry: cr.weaviate.io
               repo: semitechnologies/transformers-inference
-              tag: sentence-transformers-all-MiniLM-L6-v2
+              tag: sentence-transformers-all-MiniLM-L6-v2-1.13.3
+              pullPolicy: IfNotPresent
             resources:
               requests:
                 cpu: 500m
@@ -116,20 +158,12 @@ spec:
               limits:
                 cpu: 1
                 memory: 2Gi
+            service:
+              name: t2v-transformers
+              type: ClusterIP
+              port: 8080
             envconfig:
               enable_cuda: "0"
-
-        # Service configuration
-        service:
-          type: ClusterIP
-          port: 80
-          grpcPort: 50051
-
-        # GraphQL configuration
-        grpcService:
-          enabled: true
-          type: ClusterIP
-          port: 50051
 
         # Ingress configuration
         ingress:
