@@ -21,8 +21,7 @@ def _backstage_values() -> dict:
 
 def test_external_access_is_a_catalog_read_only_static_token():
     entries = _backstage_values()["appConfig"]["backend"]["auth"]["externalAccess"]
-    assert len(entries) == 1
-    entry = entries[0]
+    entry = next(e for e in entries if e["options"]["subject"] == "golden-path-plane")
     assert entry["type"] == "static"
     assert entry["options"]["token"] == "${BACKSTAGE_PLANE_TOKEN}"
     assert entry["options"]["subject"] == "golden-path-plane"
@@ -59,8 +58,8 @@ def test_the_reference_services_are_registered_in_the_catalog():
     # The devex plane looks up component python-fawkes-path; with no locations the catalog was empty (404).
     catalog = _backstage_values()["appConfig"]["catalog"]
     targets = {loc["target"] for loc in catalog["locations"] if loc["type"] == "url"}
-    assert targets == {
+    assert {
         "https://github.com/paruff/python-fawkes-path/blob/main/catalog-info.yaml",
         "https://github.com/paruff/java-fawkes-path/blob/main/catalog-info.yaml",
-    }
+    } <= targets  # the templates location is registered too (#2354)
     assert "Component" in {kind for rule in catalog["rules"] for kind in rule["allow"]}

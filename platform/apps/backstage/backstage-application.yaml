@@ -68,12 +68,28 @@ spec:
             # The reference services the golden path builds; the devex plane looks the component up here.
             catalog:
               rules:
-                - allow: [Component, API]
+                - allow: [Component, API, Template, Location]
               locations:
+                # The golden-path templates (#2354); the location file lists each language's template.
+                - type: url
+                  target: https://github.com/paruff/fawkes/blob/main/templates/location.yaml
                 - type: url
                   target: https://github.com/paruff/python-fawkes-path/blob/main/catalog-info.yaml
                 - type: url
                   target: https://github.com/paruff/java-fawkes-path/blob/main/catalog-info.yaml
+            # What publish:github creates repos with (#2354); the token is supplied by hand.
+            integrations:
+              github:
+                - host: github.com
+                  token: ${GITHUB_TOKEN}
+            # Values every template run can read as environment.parameters / environment.secrets (#2354).
+            # The webhook secret is the one the Tekton listener checks; it is injected, never typed or committed.
+            scaffolder:
+              defaultEnvironment:
+                parameters:
+                  webhookUrl: http://4.245.53.197/tekton-webhook
+                secrets:
+                  webhookSecret: ${GITHUB_WEBHOOK_SECRET}
             backend:
               auth:
                 externalAccess:
@@ -86,6 +102,17 @@ spec:
                     accessRestrictions:
                       - plugin: catalog
                         permission: [catalog.entity.read]
+                  # Lets the verifier run one template (#2354) until sign-in lands (#2190).
+                  # Scaffolder plus catalog, plugin-wide: the scaffolder forwards this token to the catalog to
+                  # resolve its template, and Backstage forwards a restricted token only when the target
+                  # plugin has no permission list. So this token can write the catalog; remove it with #2190.
+                  - type: static
+                    options:
+                      token: ${BACKSTAGE_SCAFFOLDER_TOKEN}
+                      subject: golden-path-scaffolder
+                    accessRestrictions:
+                      - plugin: scaffolder
+                      - plugin: catalog
           # The chart adds `--config app-config-from-configmap.yaml`, which turns off the image's
           # default app-config.yaml; load it explicitly or startup fails on backend.baseUrl.
           args:
@@ -97,6 +124,25 @@ spec:
                 secretKeyRef:
                   name: backstage-plane-token
                   key: token
+            - name: BACKSTAGE_SCAFFOLDER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: backstage-scaffolder-token
+                  key: token
+            # The shared secret the Tekton listener verifies webhooks with; optional like the token below.
+            - name: GITHUB_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: github-webhook-secret
+                  key: secretToken
+                  optional: true
+            # optional: a missing Secret must not stop the portal starting.
+            - name: GITHUB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: backstage-github-credentials
+                  key: token
+                  optional: true
 
         # Service configuration
         service:

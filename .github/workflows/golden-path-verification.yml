@@ -78,12 +78,32 @@ jobs:
           set +e
           rc=0
           for script in scripts/validate-golden-path-*.sh; do
+            case "$script" in *validate-golden-path-devportal.sh) continue ;; esac # needs --repo; own step below
             echo "::group::$script"
             bash "$script" || { echo "::error::$script reported failures (see its own report in reports/)"; rc=1; }
             echo "::endgroup::"
           done
           # Reports still publish below; the job fails afterwards so a green run means every plane passed.
           echo "$rc" > "$RUNNER_TEMP/plane_rc"
+
+      - name: Devportal plane (a Backstage template run produced a repo, catalog entry and PipelineRun)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCAFFOLD_REPO: ${{ vars.DEVPORTAL_SCAFFOLD_REPO }}
+        run: |
+          set +e
+          if [ -z "${SCAFFOLD_REPO:-}" ]; then
+            echo "::error::vars.DEVPORTAL_SCAFFOLD_REPO not set - no scaffolded service to verify, so this plane must not be green (#2354)."
+            rc=1
+          else
+            kubectl -n fawkes port-forward svc/backstage 7007:7007 > /dev/null 2>&1 &
+            pf=$!
+            sleep 5
+            bash scripts/validate-golden-path-devportal.sh --repo "$SCAFFOLD_REPO" --backstage-url http://127.0.0.1:7007
+            rc=$?
+            kill "$pf" 2> /dev/null
+          fi
+          if [ "$rc" != 0 ]; then echo 1 > "$RUNNER_TEMP/plane_rc"; fi
 
       - name: Generate docs/PLATFORM_STATUS.md
         run: bash scripts/generate-platform-status.sh

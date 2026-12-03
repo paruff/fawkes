@@ -56,16 +56,26 @@ spec:
           name: ${{ parameters.name }}
           description: ${{ parameters.description }}
           owner: ${{ parameters.owner }}
+          repoUrl: ${{ parameters.repoUrl }}
           port: ${{ parameters.port }}
 
     - id: publish
       name: Publish to GitHub
       action: publish:github
       input:
-        allowedHosts:
-          - github.com
         description: ${{ parameters.description }}
         repoUrl: ${{ parameters.repoUrl }}
+
+    - id: webhook
+      name: Create the push webhook that starts the pipeline
+      action: github:webhook
+      input:
+        repoUrl: ${{ parameters.repoUrl }}
+        webhookUrl: ${{ environment.parameters.webhookUrl }}
+        webhookSecret: ${{ environment.secrets.webhookSecret }}
+        events:
+          - push
+        contentType: json
 
     - id: register
       name: Register with Backstage Catalog
