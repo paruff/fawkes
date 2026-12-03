@@ -252,6 +252,8 @@ ci-fix-report.md
 !.serena/project.yml
 .opencode/*
 .opencode/plugins/
+# Committed: unified observability MCP backend list (no secrets, env-overridable)
+!.opencode/observability-mcp.sources.yaml
 # .agents/skills/ and .agents/commands/ are project source (skills, commands)
 # Do NOT ignore .agents/ — ignore specific subdirs instead
 .agents/cache/
