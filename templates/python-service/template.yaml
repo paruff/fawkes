@@ -57,7 +57,7 @@ spec:
           description: ${{ parameters.description }}
           owner: ${{ parameters.owner }}
           repoUrl: ${{ parameters.repoUrl }}
-          port: ${{ parameters.port }}
+          port: ${{ parameters.port | default(8000) }}
 
     - id: publish
       name: Publish to GitHub
