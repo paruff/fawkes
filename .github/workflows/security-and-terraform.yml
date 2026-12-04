@@ -27,6 +27,8 @@ jobs:
 
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          fetch-depth: 0  # gitleaks needs main's history, not just the tip
 
       # 2️⃣ Secret scanning (install and run Gitleaks directly to avoid action input quirks)
       - name: Setup Gitleaks
@@ -42,7 +44,10 @@ jobs:
           # Keep gitleaks' exit status: write the SARIF either way (the upload
           # step runs `if: always()`), then fail the step if it found secrets.
           status=0
+          # --log-opts=HEAD scans only commits reachable from the checked-out
+          # commit, so generated refs (gh-pages) and stale branches are skipped.
           gitleaks detect \
+            --log-opts="HEAD" \
             --redact \
             --report-format sarif \
             --report-path gitleaks-results.sarif \

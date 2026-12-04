@@ -50,8 +50,18 @@ jobs:
           git config --local user.name "github-actions[bot]"
 
       - name: Build and deploy MkDocs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdocs gh-deploy --force
+          # Publish as a single orphan commit so gh-pages never accumulates
+          # history (each build carries a ~6 MB search index).
+          mkdocs build
+          touch site/.nojekyll
+          cd site
+          git init -q -b gh-pages
+          git add -A
+          git commit -q -m "Deploy ${GITHUB_SHA}"
+          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
 
       - name: job-finish
         if: always()
