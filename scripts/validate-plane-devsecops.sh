@@ -187,167 +187,75 @@ validate_namespace() {
   fi
 }
 
-validate_sonarqube_deployment() {
-  log_info "Checking SonarQube deployment..."
+# The golden path runs its security gates inside the Tekton pipeline: SonarCloud
+# (quality gate), Trivy (CRITICAL/HIGH fails the build), SBOM and cosign signing.
+# Self-hosted SonarQube, Trivy-in-Harbor and Jenkins are not part of the dev cluster.
+PIPELINE="${PIPELINE:-python-fawkes-path-pipeline}"
 
-  # Check SonarQube pods
-  if kubectl get pods -n "$NAMESPACE" -l app=sonarqube -o json 2> /dev/null | grep -q "Running"; then
-    local pod_count=$(kubectl get pods -n "$NAMESPACE" -l app=sonarqube -o json 2> /dev/null | jq '.items | length' || echo "0")
-    local running=$(kubectl get pods -n "$NAMESPACE" -l app=sonarqube -o json 2> /dev/null | jq '[.items[] | select(.status.phase=="Running")] | length' || echo "0")
+pipeline_json() { kubectl get pipeline "$PIPELINE" -n "$NAMESPACE" -o json 2> /dev/null; }
 
-    if [ "$running" -gt 0 ]; then
-      record_test "SonarQube Deployment" "PASS" "SonarQube pod(s) running ($running/$pod_count)"
-    else
-      record_test "SonarQube Deployment" "FAIL" "SonarQube pods not running"
-      return 1
-    fi
-  else
-    record_test "SonarQube Deployment" "FAIL" "SonarQube pods not found"
+validate_pipeline_gate() {
+  # $1 name, $2 jq task selector, $3 jq/grep-able evidence expression on the pipeline JSON, $4 evidence text
+  local name="$1" task="$2" evidence="$3" text="$4" pj
+  pj=$(pipeline_json) || true
+  if [ -z "$pj" ]; then
+    record_test "$name" "FAIL" "Pipeline $PIPELINE not found in $NAMESPACE"
     return 1
   fi
-
-  # Check SonarQube service
-  if kubectl get service -n "$NAMESPACE" -l app=sonarqube &> /dev/null; then
-    record_test "SonarQube Service" "PASS" "SonarQube service exists"
+  if ! echo "$pj" | jq -e --arg t "$task" '.spec.tasks[] | select(.name == $t)' > /dev/null; then
+    record_test "$name" "FAIL" "Pipeline task '$task' missing"
+    return 1
+  fi
+  if echo "$pj" | grep -qF -- "$evidence"; then
+    record_test "$name" "PASS" "$text"
   else
-    record_test "SonarQube Service" "FAIL" "SonarQube service not found"
+    record_test "$name" "FAIL" "Task '$task' present but '$evidence' not found"
+    return 1
   fi
 }
 
-validate_sonarqube_database() {
-  log_info "Checking SonarQube PostgreSQL database..."
-
-  # Check for CloudNativePG cluster
-  if kubectl get cluster db-sonarqube-dev -n "$NAMESPACE" &> /dev/null 2>&1; then
-    local instances=$(kubectl get cluster db-sonarqube-dev -n "$NAMESPACE" -o jsonpath='{.spec.instances}' 2> /dev/null || echo "0")
-    record_test "SonarQube Database Cluster" "PASS" "SonarQube PostgreSQL cluster exists with $instances instances"
-  else
-    record_test "SonarQube Database" "WARN" "SonarQube database configuration not found (may use embedded DB)"
-  fi
-
-  # Check for database credentials secret
-  if kubectl get secret db-sonarqube-credentials -n "$NAMESPACE" &> /dev/null 2>&1 \
-    || kubectl get secret sonarqube-postgresql -n "$NAMESPACE" &> /dev/null 2>&1; then
-    record_test "Database Credentials" "PASS" "SonarQube database credentials secret exists"
-  else
-    record_test "Database Credentials" "WARN" "SonarQube database credentials secret not found"
-  fi
+validate_security_gates() {
+  log_info "Validating pipeline security gates ($PIPELINE)..."
+  validate_pipeline_gate "SAST Quality Gate (SonarCloud)" sonar-scan "sonar.qualitygate.wait=true" "sonar-scan waits for the quality gate" || true
+  validate_pipeline_gate "Container Scan Gate (Trivy)" scan-image "--exit-code 1" "scan-image fails the build on findings" || true
+  validate_pipeline_gate "Container Scan Severity (Trivy)" scan-image "CRITICAL,HIGH" "scan-image gates on CRITICAL,HIGH" || true
+  validate_pipeline_gate "SBOM Generation" sign-and-sbom "sbom" "sign-and-sbom produces an SBOM" || true
+  validate_pipeline_gate "Image Signing (cosign)" sign-and-sbom "cosign" "sign-and-sbom signs the image with cosign" || true
 }
 
-validate_sonarqube_accessibility() {
-  log_info "Checking SonarQube accessibility..."
-
-  # Check ingress
-  if kubectl get ingress -n "$NAMESPACE" -o json 2> /dev/null | jq -e '.items[] | select(.metadata.name | contains("sonarqube"))' &> /dev/null; then
-    local host=$(kubectl get ingress -n "$NAMESPACE" -o json 2> /dev/null | jq -r '.items[] | select(.metadata.name | contains("sonarqube")) | .spec.rules[0].host' | head -1)
-    record_test "SonarQube Ingress" "PASS" "SonarQube ingress configured (host: $host)"
-  else
-    record_test "SonarQube Ingress" "WARN" "SonarQube ingress not found"
-  fi
-
-  # Try to access SonarQube API (may fail if ingress not reachable from test environment)
-  if command -v curl &> /dev/null; then
-    if curl -f -s --connect-timeout 5 "$SONARQUBE_URL/api/system/health" &> /dev/null; then
-      record_test "SonarQube API" "PASS" "SonarQube API accessible at $SONARQUBE_URL"
+validate_security_secrets() {
+  log_info "Validating security credentials..."
+  local s
+  for s in sonarqube-scan-token cosign-signing-key; do
+    if kubectl get secret "$s" -n "$NAMESPACE" &> /dev/null; then
+      record_test "Secret $s" "PASS" "Secret $s exists"
     else
-      record_test "SonarQube API" "WARN" "SonarQube API not accessible at $SONARQUBE_URL (may require port-forward)"
+      record_test "Secret $s" "FAIL" "Secret $s not found in $NAMESPACE"
     fi
-  fi
+  done
 }
 
-validate_trivy_integration() {
-  log_info "Checking Trivy integration..."
-
-  # Check if Trivy is available in Harbor
-  if kubectl get pods -n "$NAMESPACE" -l component=trivy -o json 2> /dev/null | jq -e '.items[] | select(.status.phase=="Running")' &> /dev/null; then
-    record_test "Trivy Scanner (Harbor)" "PASS" "Trivy scanner pod running in Harbor"
-  elif kubectl get pods -n "$NAMESPACE" -l app.kubernetes.io/component=trivy -o json 2> /dev/null | jq -e '.items[] | select(.status.phase=="Running")' &> /dev/null; then
-    record_test "Trivy Scanner (Harbor)" "PASS" "Trivy scanner pod running in Harbor"
+validate_pipeline_succeeds() {
+  log_info "Validating the gates pass end to end..."
+  local n
+  n=$(kubectl get pipelinerun -n "$NAMESPACE" -l "tekton.dev/pipeline=$PIPELINE" \
+    -o jsonpath='{range .items[*]}{.status.conditions[0].reason}{"\n"}{end}' 2> /dev/null | grep -c '^Succeeded$' || true)
+  if [ "${n:-0}" -ge 1 ]; then
+    record_test "Pipeline Run" "PASS" "$n successful PipelineRun(s) passed every gate"
   else
-    record_test "Trivy Scanner (Harbor)" "WARN" "Trivy scanner pod not found in Harbor (may be in different namespace)"
-  fi
-
-  # Check Trivy integration in Jenkins shared library
-  if [ -f "jenkins-shared-library/vars/securityScan.groovy" ] \
-    && grep -q "trivy image" jenkins-shared-library/vars/securityScan.groovy; then
-    record_test "Trivy Integration (Jenkins)" "PASS" "Trivy integrated in Jenkins shared library"
-  else
-    record_test "Trivy Integration (Jenkins)" "FAIL" "Trivy not integrated in Jenkins shared library"
+    record_test "Pipeline Run" "FAIL" "No successful PipelineRun of $PIPELINE"
   fi
 }
 
 validate_secrets_scanning() {
-  log_info "Checking secrets scanning integration..."
-
-  # Check for Gitleaks integration
-  if [ -f "jenkins-shared-library/vars/securityScan.groovy" ] \
-    && grep -q "gitleaks detect" jenkins-shared-library/vars/securityScan.groovy; then
-    record_test "Secrets Scanning (Gitleaks)" "PASS" "Gitleaks integrated in Jenkins shared library"
-  elif [ -f ".gitleaks.toml" ] || [ -f ".pre-commit-config.yaml" ]; then
-    record_test "Secrets Scanning (Gitleaks)" "PASS" "Gitleaks configuration found"
+  log_info "Validating secrets scanning..."
+  # Secrets scanning is a repository gate (pre-commit and CI), not a pipeline task.
+  local repo
+  repo="$(cd "$(dirname "$0")/.." && pwd)"
+  if grep -q "gitleaks" "$repo/.pre-commit-config.yaml" && grep -rqi "gitleaks" "$repo/.github/workflows"; then
+    record_test "Secrets Scanning" "PASS" "gitleaks runs in pre-commit and CI"
   else
-    record_test "Secrets Scanning (Gitleaks)" "WARN" "Gitleaks configuration not found"
-  fi
-
-  # Check for git-secrets or TruffleHog
-  if [ -f "jenkins-shared-library/vars/goldenPathPipeline.groovy" ] \
-    && grep -qi "gitleaks\|trufflehog\|git-secrets" jenkins-shared-library/vars/goldenPathPipeline.groovy; then
-    record_test "Secrets Scanning (Pipeline)" "PASS" "Secrets scanning integrated in pipeline"
-  else
-    record_test "Secrets Scanning (Pipeline)" "WARN" "Secrets scanning not found in pipeline"
-  fi
-}
-
-validate_quality_gates() {
-  log_info "Checking security quality gates configuration..."
-
-  # Check SonarQube quality gate in shared library
-  if [ -f "jenkins-shared-library/vars/securityScan.groovy" ] \
-    && grep -q "waitForQualityGate" jenkins-shared-library/vars/securityScan.groovy; then
-    record_test "SonarQube Quality Gate" "PASS" "SonarQube quality gate check implemented"
-  else
-    record_test "SonarQube Quality Gate" "WARN" "SonarQube quality gate check not found"
-  fi
-
-  # Check Trivy severity threshold
-  if [ -f "jenkins-shared-library/vars/goldenPathPipeline.groovy" ] \
-    && grep -q "trivySeverity.*HIGH,CRITICAL" jenkins-shared-library/vars/goldenPathPipeline.groovy; then
-    record_test "Trivy Quality Gate" "PASS" "Trivy quality gate set to HIGH,CRITICAL"
-  else
-    record_test "Trivy Quality Gate" "WARN" "Trivy quality gate configuration not found"
-  fi
-
-  # Check quality gate enforcement
-  if [ -f "jenkins-shared-library/vars/goldenPathPipeline.groovy" ] \
-    && grep -q "failOnVulnerabilities\|trivyExitCode" jenkins-shared-library/vars/goldenPathPipeline.groovy; then
-    record_test "Quality Gate Enforcement" "PASS" "Quality gates configured to fail on vulnerabilities"
-  else
-    record_test "Quality Gate Enforcement" "WARN" "Quality gate enforcement configuration not clear"
-  fi
-}
-
-validate_jenkins_integration() {
-  log_info "Checking Jenkins security scanning integration..."
-
-  # Check Jenkins is deployed
-  if kubectl get pods -n "$NAMESPACE" -l app.kubernetes.io/name=jenkins -o json 2> /dev/null | grep -q "Running"; then
-    record_test "Jenkins Deployment" "PASS" "Jenkins pod(s) running"
-  else
-    record_test "Jenkins Deployment" "WARN" "Jenkins pods not found or not running"
-  fi
-
-  # Check shared library exists
-  if [ -d "jenkins-shared-library/vars" ]; then
-    record_test "Jenkins Shared Library" "PASS" "Jenkins shared library directory exists"
-  else
-    record_test "Jenkins Shared Library" "FAIL" "Jenkins shared library not found"
-  fi
-
-  # Check security scan function
-  if [ -f "jenkins-shared-library/vars/securityScan.groovy" ]; then
-    record_test "Security Scan Function" "PASS" "securityScan.groovy exists"
-  else
-    record_test "Security Scan Function" "FAIL" "securityScan.groovy not found"
+    record_test "Secrets Scanning" "FAIL" "gitleaks missing from pre-commit or CI workflows"
   fi
 }
 
@@ -373,20 +281,6 @@ validate_security_documentation() {
     record_test "SonarQube Documentation" "PASS" "SonarQube documentation exists"
   else
     record_test "SonarQube Documentation" "WARN" "SonarQube documentation not found"
-  fi
-}
-
-validate_sbom_capability() {
-  log_info "Checking SBOM generation capability..."
-
-  # Check for Syft or similar SBOM tool integration
-  if [ -f "jenkins-shared-library/vars/securityScan.groovy" ] \
-    && grep -qi "syft\|sbom\|cyclonedx" jenkins-shared-library/vars/securityScan.groovy; then
-    record_test "SBOM Generation" "PASS" "SBOM generation integrated in pipeline"
-  elif grep -qi "trivy.*sbom\|trivy.*spdx\|trivy.*cyclonedx" jenkins-shared-library/vars/securityScan.groovy 2> /dev/null; then
-    record_test "SBOM Generation" "PASS" "SBOM generation via Trivy available"
-  else
-    record_test "SBOM Generation" "WARN" "SBOM generation capability not found (can use Trivy)"
   fi
 }
 
@@ -475,22 +369,16 @@ main() {
   log_info "AT-E1-005: DevSecOps Security Scanning Validation"
   log_info "=============================================="
   log_info "Namespace: $NAMESPACE"
-  log_info "SonarQube URL: $SONARQUBE_URL"
-  log_info "Jenkins URL: $JENKINS_URL"
   echo ""
 
   # Run all validations
   validate_prerequisites || true
   validate_namespace || true
-  validate_sonarqube_deployment || true
-  validate_sonarqube_database || true
-  validate_sonarqube_accessibility || true
-  validate_trivy_integration || true
+  validate_security_gates
+  validate_security_secrets
+  validate_pipeline_succeeds
   validate_secrets_scanning || true
-  validate_quality_gates || true
-  validate_jenkins_integration || true
   validate_security_documentation || true
-  validate_sbom_capability || true
   validate_security_policy || true
   validate_bdd_tests || true
 
