@@ -63,7 +63,7 @@ Per-issue validation scripts that verify specific acceptance criteria (AC). Nami
 | Pattern | Examples | Scope |
 |---------|----------|-------|
 | `e0-` | `validate-at-e0-001.sh`, `validate-at-e0-002.sh` | Epic 0: Foundation/Code Quality |
-| `e1-` | `validate-at-e1-001.sh` through `validate-at-e1-012.sh` | Epic 1: Cluster & Infrastructure |
+| `e1-` | `validate-plane-cluster.sh` through `validate-plane-platform-e2e.sh` | Epic 1: Cluster & Infrastructure |
 | `e2-` | `validate-at-e2-001.sh` through `validate-at-e2-010.sh` | Epic 2: Platform Services |
 | `e3-` | `validate-at-e3-001.sh` through `validate-at-e3-012.sh` | Epic 3: Product & Discovery |
 
@@ -139,13 +139,13 @@ Scripts for managing the physical/virtual homelab cluster:
 
 ```bash
 # Validate a specific acceptance test
-./scripts/validate-at-e1-001.sh --namespace fawkes --verbose
+./scripts/validate-plane-cluster.sh --namespace fawkes --verbose
 
 # Generate JSON report
 ./scripts/validate-at-e0-001.sh --report reports/at-e0-001.json
 
 # Run with environment overrides
-AZURE_RESOURCE_GROUP=my-rg ./scripts/validate-at-e1-001.sh
+AZURE_RESOURCE_GROUP=my-rg ./scripts/validate-plane-cluster.sh
 ```
 
 ### Running Epic Validation

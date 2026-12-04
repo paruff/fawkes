@@ -1,8 +1,8 @@
 #!/bin/bash
 # =============================================================================
-# Script: validate-at-e1-003.sh
+# Script: validate-plane-portal.sh
 # Purpose: Validate AT-E1-003 acceptance criteria for Backstage Developer Portal
-# Usage: ./scripts/validate-at-e1-003.sh [--namespace NAMESPACE]
+# Usage: ./scripts/validate-plane-portal.sh [--namespace NAMESPACE]
 # Exit Codes: 0=success, 1=validation failed
 # =============================================================================
 

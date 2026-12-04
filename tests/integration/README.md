@@ -69,23 +69,23 @@ pytest tests/integration/test_at_e1_006_validation.py -v --validation-timeout 30
 
 ```bash
 # Run AT-E1-006 validation
-make validate-at-e1-006
+make validate-plane-observability
 
 # With custom namespace
-make validate-at-e1-006 NAMESPACE=monitoring ARGO_NAMESPACE=fawkes
+make validate-plane-observability NAMESPACE=monitoring ARGO_NAMESPACE=fawkes
 ```
 
 #### Method 3: Run validation script directly
 
 ```bash
 # Run validation script
-./scripts/validate-at-e1-006.sh --namespace monitoring --argocd-namespace fawkes
+./scripts/validate-plane-observability.sh --namespace monitoring --argocd-namespace fawkes
 
 # Verbose output
-./scripts/validate-at-e1-006.sh --verbose
+./scripts/validate-plane-observability.sh --verbose
 
 # Custom report location
-./scripts/validate-at-e1-006.sh --report custom-report.json
+./scripts/validate-plane-observability.sh --report custom-report.json
 ```
 
 ### Test Output
@@ -140,10 +140,10 @@ The test suite validates all AT-E1-006 acceptance criteria:
 kubectl cluster-info
 
 # Check if script is executable
-chmod +x scripts/validate-at-e1-006.sh
+chmod +x scripts/validate-plane-observability.sh
 
 # Run script directly to see errors
-./scripts/validate-at-e1-006.sh --verbose
+./scripts/validate-plane-observability.sh --verbose
 ```
 
 #### Test fails: "Namespace does not exist"
@@ -194,7 +194,7 @@ Example GitHub Actions workflow:
 ```yaml
 - name: Validate Observability Stack
   run: |
-    make validate-at-e1-006
+    make validate-plane-observability
   env:
     NAMESPACE: monitoring
     ARGO_NAMESPACE: fawkes

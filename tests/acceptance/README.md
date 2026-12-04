@@ -69,25 +69,25 @@ This directory contains acceptance test runners for Fawkes platform validation.
 make validate-at-e0-001
 
 # Run AT-E1-001 validation
-make validate-at-e1-001
+make validate-plane-cluster
 
 # Run AT-E1-002 validation
-make validate-at-e1-002
+make validate-plane-gitops
 
 # Run AT-E1-003 validation
-make validate-at-e1-003
+make validate-plane-portal
 
 # Run AT-E1-004 validation
 make validate-at-e1-004
 
 # Run AT-E1-005 validation
-make validate-at-e1-005
+make validate-plane-devsecops
 
 # Run AT-E1-009 validation
-make validate-at-e1-009
+make validate-plane-registry
 
 # Run AT-E1-012 validation
-make validate-at-e1-012
+make validate-plane-platform-e2e
 ```
 
 ## AT-E0-001: Code Quality Standards
@@ -215,7 +215,7 @@ pre-commit --version
 
 ### Test Components
 
-1. **Comprehensive Validation** (`scripts/validate-at-e1-003.sh`)
+1. **Comprehensive Validation** (`scripts/validate-plane-portal.sh`)
 
    - Checks prerequisites (kubectl, cluster access)
    - Validates namespace exists
@@ -286,7 +286,7 @@ curl -f http://backstage.local/api/catalog/entities | \
 
 ### Test Components
 
-1. **Comprehensive Validation** (`scripts/validate-at-e1-002.sh`)
+1. **Comprehensive Validation** (`scripts/validate-plane-gitops.sh`)
 
    - Checks prerequisites (kubectl, argocd CLI)
    - Validates cluster access
@@ -413,7 +413,7 @@ jenkins-cli build golden-path-java -s -v
 
 ### Test Components
 
-1. **Comprehensive Validation** (`scripts/validate-at-e1-009.sh`)
+1. **Comprehensive Validation** (`scripts/validate-plane-registry.sh`)
 
    - Checks prerequisites (kubectl, cluster access)
    - Validates namespace exists
@@ -490,7 +490,7 @@ docker push harbor.127.0.0.1.nip.io/library/hello-world:test
    - Confirms platform readiness for Epic 2
    - Generates JSON test report
 
-2. **Validation Script** (`scripts/validate-at-e1-012.sh`)
+2. **Validation Script** (`scripts/validate-plane-platform-e2e.sh`)
    - Wrapper script for AT-E1-012 validation
    - Checks prerequisites (kubectl, cluster access)
    - Calls full-platform-test.sh with appropriate options
@@ -521,7 +521,7 @@ Run the full platform validation:
 ./tests/acceptance/run-test.sh AT-E1-012
 
 # Run via Makefile
-make validate-at-e1-012
+make validate-plane-platform-e2e
 
 # Run directly with options
 ./tests/e2e/full-platform-test.sh \
@@ -668,7 +668,7 @@ as separate test executions.
 
 ### Test Components
 
-1. **Comprehensive Validation** (`scripts/validate-at-e1-005.sh`)
+1. **Comprehensive Validation** (`scripts/validate-plane-devsecops.sh`)
 
    - Checks prerequisites (kubectl, cluster access)
    - Validates SonarQube deployment and database
@@ -743,10 +743,10 @@ trivy image --severity HIGH,CRITICAL \
 ./tests/acceptance/run-test.sh AT-E1-005
 
 # Run via Makefile
-make validate-at-e1-005
+make validate-plane-devsecops
 
 # Run individual components
-./scripts/validate-at-e1-005.sh
+./scripts/validate-plane-devsecops.sh
 ./tests/integration/sonarqube-check.sh
 ./tests/security/scan-all-images.sh fawkes
 ```

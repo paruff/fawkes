@@ -1,8 +1,8 @@
 #!/bin/bash
 # =============================================================================
-# Script: validate-at-e1-005.sh
+# Script: validate-plane-devsecops.sh
 # Purpose: Validate AT-E1-005 acceptance criteria for DevSecOps security scanning
-# Usage: ./scripts/validate-at-e1-005.sh [--namespace NAMESPACE]
+# Usage: ./scripts/validate-plane-devsecops.sh [--namespace NAMESPACE]
 # Exit Codes: 0=success, 1=validation failed
 # =============================================================================
 

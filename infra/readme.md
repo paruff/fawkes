@@ -125,10 +125,10 @@ Run the AT-E1-001 validation test suite for Azure AKS:
 
 ```sh
 # Using the validation script
-../scripts/validate-at-e1-001.sh --resource-group fawkes-rg --cluster-name fawkes-aks
+../scripts/validate-plane-cluster.sh --resource-group fawkes-rg --cluster-name fawkes-aks
 
 # Using Make
-make validate-at-e1-001 AZURE_RESOURCE_GROUP=fawkes-rg AZURE_CLUSTER_NAME=fawkes-aks
+make validate-plane-cluster AZURE_RESOURCE_GROUP=fawkes-rg AZURE_CLUSTER_NAME=fawkes-aks
 
 # Using pytest
 pytest tests/integration/test_at_e1_001_validation.py -v

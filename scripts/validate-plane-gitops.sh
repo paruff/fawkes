@@ -1,8 +1,8 @@
 #!/bin/bash
 # =============================================================================
-# Script: validate-at-e1-002.sh
+# Script: validate-plane-gitops.sh
 # Purpose: Validate AT-E1-002 acceptance criteria for GitOps with ArgoCD
-# Usage: ./scripts/validate-at-e1-002.sh [--namespace NAMESPACE]
+# Usage: ./scripts/validate-plane-gitops.sh [--namespace NAMESPACE]
 # Exit Codes: 0=success, 1=validation failed
 # =============================================================================
 

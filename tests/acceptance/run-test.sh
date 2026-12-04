@@ -82,8 +82,8 @@ EOF
 run_at_e1_001() {
   log_info "Running AT-E1-001: Infrastructure validation"
 
-  if [ -f "$ROOT_DIR/scripts/validate-at-e1-001.sh" ]; then
-    "$ROOT_DIR/scripts/validate-at-e1-001.sh"
+  if [ -f "$ROOT_DIR/scripts/validate-plane-cluster.sh" ]; then
+    "$ROOT_DIR/scripts/validate-plane-cluster.sh"
   else
     log_error "AT-E1-001 validation script not found"
     return 1
@@ -96,13 +96,13 @@ run_at_e1_002() {
 
   # Run the comprehensive validation script
   log_info "Step 1: Running comprehensive validation..."
-  if [ -f "$ROOT_DIR/scripts/validate-at-e1-002.sh" ]; then
-    if ! "$ROOT_DIR/scripts/validate-at-e1-002.sh"; then
+  if [ -f "$ROOT_DIR/scripts/validate-plane-gitops.sh" ]; then
+    if ! "$ROOT_DIR/scripts/validate-plane-gitops.sh"; then
       log_error "Comprehensive validation failed"
       return 1
     fi
   else
-    log_error "AT-E1-002 validation script not found at $ROOT_DIR/scripts/validate-at-e1-002.sh"
+    log_error "AT-E1-002 validation script not found at $ROOT_DIR/scripts/validate-plane-gitops.sh"
     return 1
   fi
 
@@ -147,13 +147,13 @@ run_at_e1_003() {
 
   # Run the comprehensive validation script
   log_info "Step 1: Running comprehensive validation..."
-  if [ -f "$ROOT_DIR/scripts/validate-at-e1-003.sh" ]; then
-    if ! "$ROOT_DIR/scripts/validate-at-e1-003.sh"; then
+  if [ -f "$ROOT_DIR/scripts/validate-plane-portal.sh" ]; then
+    if ! "$ROOT_DIR/scripts/validate-plane-portal.sh"; then
       log_error "Comprehensive validation failed"
       return 1
     fi
   else
-    log_error "AT-E1-003 validation script not found at $ROOT_DIR/scripts/validate-at-e1-003.sh"
+    log_error "AT-E1-003 validation script not found at $ROOT_DIR/scripts/validate-plane-portal.sh"
     return 1
   fi
 
@@ -229,13 +229,13 @@ run_at_e1_005() {
 
   # Run the comprehensive validation script
   log_info "Step 1: Running comprehensive validation..."
-  if [ -f "$ROOT_DIR/scripts/validate-at-e1-005.sh" ]; then
-    if ! "$ROOT_DIR/scripts/validate-at-e1-005.sh"; then
+  if [ -f "$ROOT_DIR/scripts/validate-plane-devsecops.sh" ]; then
+    if ! "$ROOT_DIR/scripts/validate-plane-devsecops.sh"; then
       log_error "Comprehensive validation failed"
       return 1
     fi
   else
-    log_error "AT-E1-005 validation script not found at $ROOT_DIR/scripts/validate-at-e1-005.sh"
+    log_error "AT-E1-005 validation script not found at $ROOT_DIR/scripts/validate-plane-devsecops.sh"
     return 1
   fi
 
@@ -280,13 +280,13 @@ run_at_e1_009() {
 
   # Run the comprehensive validation script
   log_info "Step 1: Running comprehensive validation..."
-  if [ -f "$ROOT_DIR/scripts/validate-at-e1-009.sh" ]; then
-    if ! "$ROOT_DIR/scripts/validate-at-e1-009.sh"; then
+  if [ -f "$ROOT_DIR/scripts/validate-plane-registry.sh" ]; then
+    if ! "$ROOT_DIR/scripts/validate-plane-registry.sh"; then
       log_error "Comprehensive validation failed"
       return 1
     fi
   else
-    log_error "AT-E1-009 validation script not found at $ROOT_DIR/scripts/validate-at-e1-009.sh"
+    log_error "AT-E1-009 validation script not found at $ROOT_DIR/scripts/validate-plane-registry.sh"
     return 1
   fi
 
@@ -321,13 +321,13 @@ run_at_e1_012() {
 
   # Run the comprehensive validation script
   log_info "Running comprehensive Epic 1 final validation..."
-  if [ -f "$ROOT_DIR/scripts/validate-at-e1-012.sh" ]; then
-    if ! "$ROOT_DIR/scripts/validate-at-e1-012.sh" "$@"; then
+  if [ -f "$ROOT_DIR/scripts/validate-plane-platform-e2e.sh" ]; then
+    if ! "$ROOT_DIR/scripts/validate-plane-platform-e2e.sh" "$@"; then
       log_error "AT-E1-012 validation failed"
       return 1
     fi
   else
-    log_error "AT-E1-012 validation script not found at $ROOT_DIR/scripts/validate-at-e1-012.sh"
+    log_error "AT-E1-012 validation script not found at $ROOT_DIR/scripts/validate-plane-platform-e2e.sh"
     return 1
   fi
 

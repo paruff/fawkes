@@ -1,8 +1,8 @@
 #!/bin/bash
 # =============================================================================
-# Script: validate-at-e1-001.sh
+# Script: validate-plane-cluster.sh
 # Purpose: Validate AT-E1-001 acceptance criteria for AKS cluster
-# Usage: ./scripts/validate-at-e1-001.sh [--resource-group RG] [--cluster-name NAME]
+# Usage: ./scripts/validate-plane-cluster.sh [--resource-group RG] [--cluster-name NAME]
 # Exit Codes: 0=success, 1=validation failed
 # =============================================================================
 

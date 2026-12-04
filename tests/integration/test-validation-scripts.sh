@@ -104,10 +104,10 @@ main() {
 
   # Test AT-E1-009 script
   log_info "Testing AT-E1-009 validation script..."
-  test_script_exists "$ROOT_DIR/scripts/validate-at-e1-009.sh" "AT-E1-009 script" || failed=$((failed + 1))
-  test_script_executable "$ROOT_DIR/scripts/validate-at-e1-009.sh" "AT-E1-009 script" || failed=$((failed + 1))
-  test_script_syntax "$ROOT_DIR/scripts/validate-at-e1-009.sh" "AT-E1-009 script" || failed=$((failed + 1))
-  test_script_help "$ROOT_DIR/scripts/validate-at-e1-009.sh" "AT-E1-009 script" || failed=$((failed + 1))
+  test_script_exists "$ROOT_DIR/scripts/validate-plane-registry.sh" "AT-E1-009 script" || failed=$((failed + 1))
+  test_script_executable "$ROOT_DIR/scripts/validate-plane-registry.sh" "AT-E1-009 script" || failed=$((failed + 1))
+  test_script_syntax "$ROOT_DIR/scripts/validate-plane-registry.sh" "AT-E1-009 script" || failed=$((failed + 1))
+  test_script_help "$ROOT_DIR/scripts/validate-plane-registry.sh" "AT-E1-009 script" || failed=$((failed + 1))
   echo ""
 
   # Test run-test.sh script
@@ -127,10 +127,10 @@ main() {
     failed=$((failed + 1))
   fi
 
-  if grep -q "validate-at-e1-009:" "$ROOT_DIR/Makefile"; then
-    log_success "Makefile has validate-at-e1-009 target"
+  if grep -q "validate-plane-registry:" "$ROOT_DIR/Makefile"; then
+    log_success "Makefile has validate-plane-registry target"
   else
-    log_error "Makefile missing validate-at-e1-009 target"
+    log_error "Makefile missing validate-plane-registry target"
     failed=$((failed + 1))
   fi
   echo ""

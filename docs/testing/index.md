@@ -62,9 +62,9 @@ make test-bdd          # BDD/acceptance tests
 make test-e2e-all      # All E2E tests
 
 # Run specific validation tests
-make validate-at-e1-001  # AKS cluster
-make validate-at-e1-002  # GitOps/ArgoCD
-make validate-at-e1-003  # Backstage
+make validate-plane-cluster  # AKS cluster
+make validate-plane-gitops  # GitOps/ArgoCD
+make validate-plane-portal  # Backstage
 ```
 
 ## Related Documentation
