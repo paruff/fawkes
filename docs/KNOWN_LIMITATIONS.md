@@ -84,7 +84,7 @@ The two have diverged in variable naming, output schemas, and resource organizat
 
 ---
 
-## KL-05 — 45 BDD Features Have No Step Definitions
+## KL-05 — BDD Features Without Step Definitions (STALE, superseded by KL-19)
 
 **Description:** There are approximately 45 Gherkin feature files under `tests/bdd/features/`
 whose scenarios have no corresponding step-definition implementations. Running
@@ -98,8 +98,9 @@ whose scenarios have no corresponding step-definition implementations. Running
 - The BDD suite gives a false sense of coverage completeness.
 - New engineers may assume these features are tested when they are not.
 
-**Tracking:** Tracked implicitly by the Sprint 2 BDD implementation backlog. No single
-consolidated issue exists.
+**Update:** Most features now have pytest-bdd step definitions and three
+(security plane, secrets scanning, quality gates) gate PRs in `code-quality.yml`.
+The remaining gap is tracked by KL-19, which retires the suite in phases.
 
 ---
 
@@ -385,17 +386,17 @@ Pattern analysis first ruled out a node-wide network problem: only `argocd-repo-
 
 ---
 
-## KL-19 — BDD/Gherkin Tests Deprecated (IN PROGRESS)
+## KL-19 — BDD/Gherkin Suite Being Retired in Phases (IN PROGRESS)
 
-**Description:** The `tests/bdd/` directory contained ~45 Gherkin feature files with no step definitions (KL-05). The BDD approach (`behave`/`pytest-bdd`) has been deprecated in favor of native pytest (Python), bats (Bash), and terratest (Go) test suites.
+**Description:** `tests/bdd/` holds ~57 Gherkin features and ~21k lines of `pytest-bdd` step definitions, much of it checking repo files with shell/kubectl calls that plain pytest, bats, terratest or policy tools do better. The suite is retired slice by slice so CI coverage never drops.
 
-**Impact:**
-- Removes unmaintained test debt
-- Faster test execution (no Gherkin parsing overhead)
-- Better integration with CI/CD pipelines
-- Aligns with TDD workflow (write failing test first)
+**Plan:**
+1. Move non-Gherkin tests out (`tests/smoke/`). Done.
+2. Port the three CI-gated scenarios (security plane, secrets scanning, quality gates) to plain pytest in `tests/unit/` or `tests/integration/`.
+3. Port or drop the remaining features, then delete `tests/bdd/`, `pytest-bdd`/`behave` from `requirements-dev.txt`, and `make test-bdd`.
+4. Optionally keep a few stakeholder-readable features for the `validate-plane-*` acceptance tests.
 
-**Tracking:** Remove `tests/bdd/` directory. Migrate any valid scenarios to pytest integration tests in `tests/integration/`.
+**Tracking:** Each slice is its own PR; remove this entry when step 3 lands.
 
 ---
 
