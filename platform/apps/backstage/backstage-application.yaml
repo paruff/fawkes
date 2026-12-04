@@ -95,6 +95,9 @@ spec:
               # the image's in-memory SQLite, which empties on every restart.
               database:
                 client: pg
+                # One schema per plugin inside backstage_db. The default, one database per plugin,
+                # needs CREATEDB, which backstage_user does not have (it owns only backstage_db).
+                pluginDivisionMode: schema
                 connection:
                   host: ${POSTGRES_HOST}
                   port: ${POSTGRES_PORT}
