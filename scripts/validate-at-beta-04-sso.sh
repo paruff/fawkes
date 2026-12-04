@@ -53,7 +53,7 @@ log_warning() {
 }
 
 usage() {
-  cat <<EOF
+  cat << EOF
 Usage: $0 [OPTIONS]
 
 Validate AT-BETA-04 acceptance criteria for Single Sign-On.
@@ -120,7 +120,7 @@ auto_detect_urls() {
   # ArgoCD URL
   if [[ -z "$ARGOCD_URL" ]]; then
     local argocd_ingress
-    argocd_ingress=$(kubectl get ingress -n "$ARGOCD_NAMESPACE" -o jsonpath='{.items[0].spec.rules[0].host}' 2>/dev/null || true)
+    argocd_ingress=$(kubectl get ingress -n "$ARGOCD_NAMESPACE" -o jsonpath='{.items[0].spec.rules[0].host}' 2> /dev/null || true)
     if [[ -n "$argocd_ingress" ]]; then
       ARGOCD_URL="https://$argocd_ingress"
       log_info "Detected ArgoCD URL: $ARGOCD_URL"
@@ -130,7 +130,7 @@ auto_detect_urls() {
   # Grafana URL
   if [[ -z "$GRAFANA_URL" ]]; then
     local grafana_ingress
-    grafana_ingress=$(kubectl get ingress -n "$GRAFANA_NAMESPACE" -o jsonpath='{.items[0].spec.rules[0].host}' 2>/dev/null || true)
+    grafana_ingress=$(kubectl get ingress -n "$GRAFANA_NAMESPACE" -o jsonpath='{.items[0].spec.rules[0].host}' 2> /dev/null || true)
     if [[ -n "$grafana_ingress" ]]; then
       GRAFANA_URL="https://$grafana_ingress"
       log_info "Detected Grafana URL: $GRAFANA_URL"
@@ -140,7 +140,7 @@ auto_detect_urls() {
   # Backstage URL
   if [[ -z "$BACKSTAGE_URL" ]]; then
     local backstage_ingress
-    backstage_ingress=$(kubectl get ingress -n "$BACKSTAGE_NAMESPACE" -o jsonpath='{.items[0].spec.rules[0].host}' 2>/dev/null || true)
+    backstage_ingress=$(kubectl get ingress -n "$BACKSTAGE_NAMESPACE" -o jsonpath='{.items[0].spec.rules[0].host}' 2> /dev/null || true)
     if [[ -n "$backstage_ingress" ]]; then
       BACKSTAGE_URL="https://$backstage_ingress"
       log_info "Detected Backstage URL: $BACKSTAGE_URL"
@@ -151,26 +151,26 @@ auto_detect_urls() {
 check_prerequisites() {
   log_info "Checking prerequisites..."
 
-  if ! command -v kubectl &>/dev/null; then
+  if ! command -v kubectl &> /dev/null; then
     log_error "kubectl not found"
     exit 1
   fi
   log_success "kubectl available"
 
-  if ! command -v curl &>/dev/null; then
+  if ! command -v curl &> /dev/null; then
     log_error "curl not found"
     exit 1
   fi
   log_success "curl available"
 
-  if ! command -v jq &>/dev/null; then
+  if ! command -v jq &> /dev/null; then
     log_error "jq not found"
     exit 1
   fi
   log_success "jq available"
 
   # Check cluster access
-  if ! kubectl cluster-info &>/dev/null; then
+  if ! kubectl cluster-info &> /dev/null; then
     log_error "Cannot access Kubernetes cluster"
     exit 1
   fi
@@ -185,7 +185,7 @@ test_argocd_sso_config() {
   log_info "Testing ArgoCD SSO configuration..."
 
   # Check if Dex is deployed (ArgoCD's bundled OIDC provider)
-  if kubectl get deployment -n "$ARGOCD_NAMESPACE" argocd-dex-server &>/dev/null; then
+  if kubectl get deployment -n "$ARGOCD_NAMESPACE" argocd-dex-server &> /dev/null; then
     record_test "ArgoCD Dex Deployed" "PASS" "argocd-dex-server deployment exists"
   else
     record_test "ArgoCD Dex Deployed" "FAIL" "argocd-dex-server deployment not found"
@@ -194,7 +194,7 @@ test_argocd_sso_config() {
 
   # Check Dex config for GitHub connector
   local dex_config
-  dex_config=$(kubectl get configmap -n "$ARGOCD_NAMESPACE" argocd-dex-config -o jsonpath='{.data.config\.yaml}' 2>/dev/null || true)
+  dex_config=$(kubectl get configmap -n "$ARGOCD_NAMESPACE" argocd-dex-config -o jsonpath='{.data.config\.yaml}' 2> /dev/null || true)
   if [[ -n "$dex_config" ]] && echo "$dex_config" | grep -q "github"; then
     record_test "ArgoCD GitHub Connector" "PASS" "Dex config contains GitHub connector"
   else
@@ -203,7 +203,7 @@ test_argocd_sso_config() {
 
   # Check ArgoCD RBAC config for roles
   local rbac_config
-  rbac_config=$(kubectl get configmap -n "$ARGOCD_NAMESPACE" argocd-rbac-cm -o jsonpath='{.data.policy\.csv}' 2>/dev/null || true)
+  rbac_config=$(kubectl get configmap -n "$ARGOCD_NAMESPACE" argocd-rbac-cm -o jsonpath='{.data.policy\.csv}' 2> /dev/null || true)
   if [[ -n "$rbac_config" ]]; then
     if echo "$rbac_config" | grep -q "role:argocd-admin"; then
       record_test "ArgoCD Admin Role" "PASS" "argocd-admin role defined"
@@ -230,7 +230,7 @@ test_argocd_login_endpoint() {
 
   local login_url="${ARGOCD_URL}/auth/login"
   local response
-  response=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$login_url" 2>/dev/null || echo "000")
+  response=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$login_url" 2> /dev/null || echo "000")
 
   if [[ "$response" == "200" ]]; then
     record_test "ArgoCD Login Endpoint" "PASS" "Login page accessible at $login_url (HTTP $response)"
@@ -251,7 +251,7 @@ test_argocd_dex_callback() {
 
   local callback_url="${ARGOCD_URL}/api/dex/callback"
   local response
-  response=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$callback_url" 2>/dev/null || echo "000")
+  response=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$callback_url" 2> /dev/null || echo "000")
 
   if [[ "$response" == "405" ]] || [[ "$response" == "200" ]]; then
     record_test "ArgoCD Dex Callback" "PASS" "Dex callback endpoint exists (HTTP $response)"
@@ -269,11 +269,11 @@ test_grafana_sso_config() {
 
   # Check Grafana config for GitHub OAuth
   local grafana_config
-  grafana_config=$(kubectl get secret -n "$GRAFANA_NAMESPACE" -l app.kubernetes.io/name=grafana -o jsonpath='{.items[0].data.grafana\.ini}' 2>/dev/null | base64 -d 2>/dev/null || true)
+  grafana_config=$(kubectl get secret -n "$GRAFANA_NAMESPACE" -l app.kubernetes.io/name=grafana -o jsonpath='{.items[0].data.grafana\.ini}' 2> /dev/null | base64 -d 2> /dev/null || true)
 
   if [[ -z "$grafana_config" ]]; then
     # Try ConfigMap
-    grafana_config=$(kubectl get configmap -n "$GRAFANA_NAMESPACE" -l app.kubernetes.io/name=grafana -o jsonpath='{.items[0].data.grafana\.ini}' 2>/dev/null || true)
+    grafana_config=$(kubectl get configmap -n "$GRAFANA_NAMESPACE" -l app.kubernetes.io/name=grafana -o jsonpath='{.items[0].data.grafana\.ini}' 2> /dev/null || true)
   fi
 
   if [[ -n "$grafana_config" ]]; then
@@ -303,7 +303,7 @@ test_grafana_login_endpoint() {
 
   local login_url="${GRAFANA_URL}/login"
   local response
-  response=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$login_url" 2>/dev/null || echo "000")
+  response=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$login_url" 2> /dev/null || echo "000")
 
   if [[ "$response" == "200" ]]; then
     record_test "Grafana Login Endpoint" "PASS" "Login page accessible at $login_url (HTTP $response)"
@@ -323,11 +323,11 @@ test_backstage_sso_config() {
 
   # Check Backstage app-config for auth providers
   local backstage_config
-  backstage_config=$(kubectl get configmap -n "$BACKSTAGE_NAMESPACE" -l app.kubernetes.io/name=backstage -o jsonpath='{.items[0].data.app-config\.yaml}' 2>/dev/null || true)
+  backstage_config=$(kubectl get configmap -n "$BACKSTAGE_NAMESPACE" -l app.kubernetes.io/name=backstage -o jsonpath='{.items[0].data.app-config\.yaml}' 2> /dev/null || true)
 
   if [[ -z "$backstage_config" ]]; then
     # Try secret
-    backstage_config=$(kubectl get secret -n "$BACKSTAGE_NAMESPACE" -l app.kubernetes.io/name=backstage -o jsonpath='{.items[0].data.app-config\.yaml}' 2>/dev/null | base64 -d 2>/dev/null || true)
+    backstage_config=$(kubectl get secret -n "$BACKSTAGE_NAMESPACE" -l app.kubernetes.io/name=backstage -o jsonpath='{.items[0].data.app-config\.yaml}' 2> /dev/null | base64 -d 2> /dev/null || true)
   fi
 
   if [[ -n "$backstage_config" ]]; then
@@ -363,7 +363,7 @@ test_backstage_login_endpoint() {
 
   local login_url="${BACKSTAGE_URL}/api/auth/github/start"
   local response
-  response=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$login_url" 2>/dev/null || echo "000")
+  response=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$login_url" 2> /dev/null || echo "000")
 
   if [[ "$response" == "302" ]]; then
     record_test "Backstage GitHub Auth Start" "PASS" "GitHub auth redirect works (HTTP $response)"
@@ -375,7 +375,7 @@ test_backstage_login_endpoint() {
 
   # Test callback
   local callback_url="${BACKSTAGE_URL}/api/auth/github/handler/frame"
-  response=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$callback_url" 2>/dev/null || echo "000")
+  response=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$callback_url" 2> /dev/null || echo "000")
   if [[ "$response" == "200" ]] || [[ "$response" == "302" ]]; then
     record_test "Backstage GitHub Callback" "PASS" "Callback endpoint exists (HTTP $response)"
   else
@@ -393,7 +393,7 @@ test_backstage_catalog_access() {
 
   local catalog_url="${BACKSTAGE_URL}/api/catalog/entities"
   local response
-  response=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$catalog_url" 2>/dev/null || echo "000")
+  response=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$catalog_url" 2> /dev/null || echo "000")
 
   # 401/403 means auth required (good), 200 means open (bad for production), 000/404/500 = broken
   if [[ "$response" == "401" ]] || [[ "$response" == "403" ]]; then
@@ -413,7 +413,7 @@ test_argocd_rbac_staging_promotion() {
   log_info "Testing ArgoCD RBAC: staging promotion for developers..."
 
   local rbac_config
-  rbac_config=$(kubectl get configmap -n "$ARGOCD_NAMESPACE" argocd-rbac-cm -o jsonpath='{.data.policy\.csv}' 2>/dev/null || true)
+  rbac_config=$(kubectl get configmap -n "$ARGOCD_NAMESPACE" argocd-rbac-cm -o jsonpath='{.data.policy\.csv}' 2> /dev/null || true)
 
   if [[ -n "$rbac_config" ]]; then
     # Check for staging promotion permission for developers
@@ -433,7 +433,7 @@ test_argocd_rbac_prod_gate() {
   log_info "Testing ArgoCD RBAC: production promotion requires approver..."
 
   local rbac_config
-  rbac_config=$(kubectl get configmap -n "$ARGOCD_NAMESPACE" argocd-rbac-cm -o jsonpath='{.data.policy\.csv}' 2>/dev/null || true)
+  rbac_config=$(kubectl get configmap -n "$ARGOCD_NAMESPACE" argocd-rbac-cm -o jsonpath='{.data.policy\.csv}' 2> /dev/null || true)
 
   if [[ -n "$rbac_config" ]]; then
     # Check for approver role and production sync permission
@@ -469,45 +469,45 @@ test_argocd_rbac_prod_gate() {
 # Parse command line arguments
 while [[ $# -gt 0 ]]; do
   case $1 in
-  -a | --argocd-namespace)
-    ARGOCD_NAMESPACE="$2"
-    shift 2
-    ;;
-  -g | --grafana-namespace)
-    GRAFANA_NAMESPACE="$2"
-    shift 2
-    ;;
-  -b | --backstage-namespace)
-    BACKSTAGE_NAMESPACE="$2"
-    shift 2
-    ;;
-  --argocd-url)
-    ARGOCD_URL="$2"
-    shift 2
-    ;;
-  --grafana-url)
-    GRAFANA_URL="$2"
-    shift 2
-    ;;
-  --backstage-url)
-    BACKSTAGE_URL="$2"
-    shift 2
-    ;;
-  -v | --verbose)
-    VERBOSE=true
-    shift
-    ;;
-  -r | --report)
-    REPORT_FILE="$2"
-    shift 2
-    ;;
-  -h | --help)
-    usage
-    ;;
-  *)
-    log_error "Unknown option: $1"
-    usage
-    ;;
+    -a | --argocd-namespace)
+      ARGOCD_NAMESPACE="$2"
+      shift 2
+      ;;
+    -g | --grafana-namespace)
+      GRAFANA_NAMESPACE="$2"
+      shift 2
+      ;;
+    -b | --backstage-namespace)
+      BACKSTAGE_NAMESPACE="$2"
+      shift 2
+      ;;
+    --argocd-url)
+      ARGOCD_URL="$2"
+      shift 2
+      ;;
+    --grafana-url)
+      GRAFANA_URL="$2"
+      shift 2
+      ;;
+    --backstage-url)
+      BACKSTAGE_URL="$2"
+      shift 2
+      ;;
+    -v | --verbose)
+      VERBOSE=true
+      shift
+      ;;
+    -r | --report)
+      REPORT_FILE="$2"
+      shift 2
+      ;;
+    -h | --help)
+      usage
+      ;;
+    *)
+      log_error "Unknown option: $1"
+      usage
+      ;;
   esac
 done
 
@@ -569,7 +569,7 @@ for i in "${!TEST_RESULTS[@]}"; do
 done
 RESULTS_JSON="${RESULTS_JSON}]"
 
-cat >"$REPORT_FILE" <<EOF
+cat > "$REPORT_FILE" << EOF
 {
   "test_id": "AT-BETA-04-01",
   "test_name": "Single Sign-On Validation",

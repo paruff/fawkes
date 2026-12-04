@@ -118,33 +118,70 @@ jobs:
       - name: Run TFLint
         run: tflint --recursive
 
-      # Generate plans for each changed directory (no backend - local planning)
+      # Planning needs a real backend and cloud credentials. Without the TF_STATE_*
+      # variables a PR plan cannot succeed (init -backend=false then plan fails on any
+      # root with a backend block), so fmt/validate/tflint above are the PR gate until
+      # they are configured.
+      - name: Configure AWS credentials (OIDC)
+        if: ${{ github.event_name == 'pull_request' && vars.TF_STATE_BUCKET != '' }}
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/GitHubActionsTerraform
+          role-session-name: GitHubActionsTerraform-${{ github.run_id }}
+          aws-region: ${{ vars.TF_STATE_REGION || 'us-east-1' }}
+
+      - name: Configure Azure credentials (OIDC)
+        if: ${{ github.event_name == 'pull_request' && vars.TF_STATE_STORAGE_ACCOUNT != '' }}
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # Plans only root modules (those declaring a backend); child modules need
+      # variables from their caller and are covered by validate above.
       - name: Generate Terraform plans
         if: github.event_name == 'pull_request'
         shell: bash
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          TF_STATE_KEY_PREFIX: ${{ vars.TF_STATE_KEY_PREFIX }}
+          TF_STATE_REGION: ${{ vars.TF_STATE_REGION }}
+          TF_STATE_LOCK_TABLE: ${{ vars.TF_STATE_LOCK_TABLE }}
+          TF_STATE_RESOURCE_GROUP: ${{ vars.TF_STATE_RESOURCE_GROUP }}
+          TF_STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
+          TF_STATE_CONTAINER: ${{ vars.TF_STATE_CONTAINER }}
         run: |
           set -euo pipefail
-          IFS=',' read -ra DIRS <<< "${{ steps.find-dirs.outputs.dirs }}"
-          if [[ ${#DIRS[@]} -eq 0 ]]; then
-            echo "No Terraform directories to plan"
+          if [[ -z "${TF_STATE_BUCKET}${TF_STATE_STORAGE_ACCOUNT}" ]]; then
+            echo "::notice::Terraform plan skipped: set TF_STATE_BUCKET (AWS) or TF_STATE_STORAGE_ACCOUNT (Azure) in the repository variables to enable it"
             exit 0
           fi
+          IFS=',' read -ra DIRS <<< "${{ steps.find-dirs.outputs.dirs }}"
           mkdir -p tfplans
           for d in "${DIRS[@]}"; do
-            echo "\n=== Planning Terraform in $d ==="
+            grep -qE '^\s*backend "' "$d"/*.tf 2>/dev/null || continue
+            echo "=== Planning Terraform in $d ==="
+            key="${d//\//-}"
+            if [[ "$d" == infra/azure* ]]; then
+              printf 'resource_group_name  = "%s"\nstorage_account_name = "%s"\ncontainer_name       = "%s"\nkey                  = "%s/%s.tfstate"\nuse_azuread_auth     = true\n' \
+                "$TF_STATE_RESOURCE_GROUP" "$TF_STATE_STORAGE_ACCOUNT" "${TF_STATE_CONTAINER:-tfstate}" "${TF_STATE_KEY_PREFIX:-azure}" "$key" > "$d/backend.hcl"
+            else
+              printf 'bucket         = "%s"\nkey            = "%s/%s.tfstate"\nregion         = "%s"\ndynamodb_table = "%s"\nencrypt        = true\n' \
+                "$TF_STATE_BUCKET" "${TF_STATE_KEY_PREFIX:-aws}" "$key" "${TF_STATE_REGION:-us-east-1}" "$TF_STATE_LOCK_TABLE" > "$d/backend.hcl"
+            fi
             pushd "$d" >/dev/null
-            terraform init -backend=false -input=false -no-color -upgrade
-            PLAN_FILE="../tfplans/$(echo "$d" | tr '/' '-').tfplan"
-            terraform plan -input=false -no-color -out="$PLAN_FILE" \
-              -detailed-exitcode || PLAN_EXIT=$?
+            terraform init -input=false -no-color -backend-config=backend.hcl
+            plan_exit=0
+            terraform plan -input=false -no-color -detailed-exitcode \
+              -out="$GITHUB_WORKSPACE/tfplans/${key}.tfplan" || plan_exit=$?
+            rm -f backend.hcl
             popd >/dev/null
-            if [[ ${PLAN_EXIT:-0} -eq 1 ]]; then
+            if [[ $plan_exit -eq 1 ]]; then
               echo "::error::Terraform plan failed in $d"
               exit 1
-            elif [[ ${PLAN_EXIT:-0} -eq 2 ]]; then
+            elif [[ $plan_exit -eq 2 ]]; then
               echo "::notice::Terraform plan has changes in $d"
-            else
-              echo "No changes in $d"
             fi
           done
 
