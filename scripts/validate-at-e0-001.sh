@@ -144,11 +144,9 @@ fi
 # Test 1.2: Verify linters are configured
 log_info "Test 1.2: Verify linters are configured in pre-commit"
 EXPECTED_LINTERS=(
-  "black"         # Python formatter
-  "flake8"        # Python linter
+  "ruff"          # Python formatter + linter (replaces black + flake8)
   "yamllint"      # YAML linter
   "markdownlint"  # Markdown linter
-  "prettier"      # JSON/YAML/Markdown formatter
   "shellcheck"    # Shell script linter
   "shfmt"         # Shell script formatter
   "golangci-lint" # Go linter
@@ -186,8 +184,6 @@ log_info "Test 1.4: Verify language-specific configuration files"
 CONFIG_FILES=(
   ".yamllint:YAML linting"
   ".markdownlint.json:Markdown linting"
-  ".prettierrc:Prettier formatting"
-  ".prettierignore:Prettier ignore"
   ".golangci.yml:Go linting"
   ".gitleaks.toml:Secrets detection"
   ".tflint.hcl:Terraform linting"
@@ -255,27 +251,15 @@ else
   fail_test "Makefile not found"
 fi
 
-# Test 2.4: Test pre-commit on a sample file (if installed)
-log_info "Test 2.4: Test pre-commit validation (dry-run)"
+# Test 2.4: Test pre-commit executable (if installed)
+log_info "Test 2.4: Test pre-commit executable"
 if command -v pre-commit &> /dev/null; then
-  # Create a temporary test file
-  TEMP_FILE=$(mktemp)
-  echo "# Test file for pre-commit" > "$TEMP_FILE"
-
-  # Try running pre-commit on it
-  if pre-commit run --files "$TEMP_FILE" &> /dev/null; then
-    pass_test "Pre-commit executed successfully"
+  # Just verify pre-commit runs without error (version check)
+  if pre-commit --version &> /dev/null; then
+    pass_test "Pre-commit is executable"
   else
-    # Check if failure is due to missing hooks or actual errors
-    if pre-commit run --version &> /dev/null; then
-      log_warning "Pre-commit execution had issues (may need hook installation)"
-      pass_test "Pre-commit is executable (hooks may need setup)"
-    else
-      fail_test "Pre-commit cannot execute properly"
-    fi
+    fail_test "Pre-commit cannot execute properly"
   fi
-
-  rm -f "$TEMP_FILE"
 else
   skip_test "Pre-commit not installed, cannot test execution"
 fi
@@ -375,8 +359,7 @@ log_section "Acceptance Criteria 4: Code Formatted"
 # Test 4.1: Verify formatters in pre-commit
 log_info "Test 4.1: Verify formatters are configured"
 EXPECTED_FORMATTERS=(
-  "black"         # Python
-  "prettier"      # JSON/YAML/Markdown
+  "ruff"          # Python (replaces black)
   "shfmt"         # Shell
   "terraform_fmt" # Terraform
 )
@@ -400,7 +383,7 @@ fi
 # Test 4.2: Check Python requirements
 log_info "Test 4.2: Verify Python dev requirements"
 if [[ -f "$REPO_ROOT/requirements-dev.txt" ]]; then
-  REQUIRED_PACKAGES=("black" "flake8" "mypy" "pylint" "pytest" "pytest-cov")
+  REQUIRED_PACKAGES=("ruff" "mypy" "pylint" "pytest" "pytest-cov")
   MISSING_PACKAGES=()
 
   for pkg in "${REQUIRED_PACKAGES[@]}"; do

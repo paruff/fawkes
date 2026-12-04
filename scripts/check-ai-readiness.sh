@@ -177,14 +177,16 @@ for service_dir in "${SERVICES_DIR}"/*/; do
   doc_pct="$(printf '%s' "${metrics}" | awk '{print $5}')"
 
   # --- Unit test coverage ---
-  unit_count="$(find "${TESTS_UNIT_DIR}" -maxdepth 1 -name "test_*${name}*.py" 2> /dev/null | wc -l | awk '{print $1}')"
+  unit_count="$(find "${TESTS_UNIT_DIR}" -maxdepth 1 -name "test_*${name}*.py" 2> /dev/null || true | wc -l | awk '{print $1}')"
+  unit_count="${unit_count:-0}"
   unit_flag=0
-  [[ "${unit_count}" -gt 0 ]] && unit_flag=1
+  if [[ "${unit_count}" -gt 0 ]]; then unit_flag=1; fi
 
   # --- BDD coverage ---
-  bdd_count="$(find "${TESTS_BDD_DIR}" -maxdepth 1 -name "*${name}*.feature" 2> /dev/null | wc -l | awk '{print $1}')"
+  bdd_count="$(find "${TESTS_BDD_DIR}" -maxdepth 1 -name "*${name}*.feature" 2> /dev/null || true | wc -l | awk '{print $1}')"
+  bdd_count="${bdd_count:-0}"
   bdd_flag=0
-  [[ "${bdd_count}" -gt 0 ]] && bdd_flag=1
+  if [[ "${bdd_count}" -gt 0 ]]; then bdd_flag=1; fi
 
   # --- Traffic-light colours for type hints ---
   if [[ "${type_pct}" -ge 80 ]]; then
