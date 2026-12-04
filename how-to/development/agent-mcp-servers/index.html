@@ -5602,17 +5602,25 @@ why some fail, and what to do when one is missing.</p>
 <td>env var <code>SENTRY_API_KEY</code></td>
 </tr>
 <tr>
-<td><code>opsmate</code></td>
-<td>stdio, <code>opsmate mcp</code></td>
-<td>the <code>opsmate</code> binary on <code>PATH</code></td>
+<td><code>opsmate-kubernetes</code></td>
+<td>stdio, <code>opsmate mcp kubernetes --readonly</code></td>
+<td>the <code>opsmate</code> binary on <code>PATH</code>; kube context <code>fawkes-dev-aks</code></td>
+</tr>
+<tr>
+<td><code>opsmate-prometheus</code></td>
+<td>stdio, <code>opsmate mcp prometheus</code></td>
+<td><code>opsmate</code>, and Prometheus on <code>localhost:9090</code> (port-forward below)</td>
 </tr>
 <tr>
 <td><code>observability</code></td>
-<td>http, <code>http://localhost:3000/mcp</code></td>
-<td>the observability MCP server running locally</td>
+<td>stdio, <code>@thotischner/observability-mcp</code> via <code>npx</code></td>
+<td>Prometheus on <code>localhost:9090</code>; sources in <code>.opencode/observability-mcp.sources.yaml</code></td>
 </tr>
 </tbody>
 </table>
+<p>Prometheus is reached through a local port-forward, which you start yourself:
+<code>kubectl -n monitoring port-forward svc/prometheus-prometheus 9090:9090</code>. <code>opsmate mcp</code> alone only prints help and
+exits (the old <code>opsmate</code> entry showed "Connection closed"); it needs a subcommand.</p>
 <h2 id="why-a-server-shows-failed-to-connect">Why a server shows "failed to connect"</h2>
 <p>The three http servers send <code>Authorization: Bearer ${VAR}</code>. If the variable is not set in the environment
 Claude Code was started from, the header is an empty <code>Bearer</code>: GitHub answers <code>400 badly formatted</code>,
@@ -5620,8 +5628,8 @@ Sentry <code>401 invalid_token</code>, context7 "invalid API key". Fix the envir
 The VS Code extension does not always inherit your shell, so set the variables where the extension reads them
 (for example launch VS Code from a shell that has them, or the <code>env</code> block of your user settings), and never
 put a token in <code>.mcp.json</code>.</p>
-<p>For <code>opsmate</code> and <code>observability</code>, check the binary and the port first (<code>command -v opsmate</code>,
-<code>curl -s localhost:3000/mcp</code>). When they were checked on 2026-12-03 neither was available yet.</p>
+<p>For the opsmate and observability servers, check the binary (<code>command -v opsmate</code>) and the port-forward
+(<code>curl -s localhost:9090/-/ready</code>) first.</p>
 <h2 id="disabling-a-server-for-yourself">Disabling a server for yourself</h2>
 <p>Use <code>/mcp</code> in an interactive session to disable a server per project. That is local to you and keeps the
 shared <code>.mcp.json</code> unchanged.</p>
