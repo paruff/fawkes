@@ -25,6 +25,7 @@ metadata:
   description: SPACE framework metrics collection measuring Satisfaction, Performance, Activity, Communication, and Efficiency
   annotations:
     github.com/project-slug: paruff/fawkes
+    fawkes.io/golden-path: "fawkes-space-metrics"
   tags:
     - python
     - fastapi

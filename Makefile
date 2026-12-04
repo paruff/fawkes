@@ -48,8 +48,9 @@ dev-status: ## Print service URLs and credentials for the local environment
 deploy-local: ## Deploy component to local K8s (COMPONENT=backstage|argocd|all)
 	@./infra/local-dev/deploy-local.sh $(NAMESPACE) $(COMPONENT)
 
-test-bdd: ## Run BDD acceptance tests
-	@pytest -c tests/bdd/pytest.ini tests/bdd/step_definitions/
+test-bdd: ## Run BDD acceptance tests (DEPRECATED - tests/bdd/ removed, see KL-19)
+	@echo "BDD tests deprecated - use pytest tests/integration instead"
+	@exit 1
 
 validate: ## The local gate: every pre-commit hook on all files; needs no cluster
 	@pre-commit run --all-files
@@ -194,7 +195,7 @@ test-bats-coverage: ## Run BATS tests with coverage reporting
 test-integration: ## Run integration tests
 	@pytest tests/integration -v
 
-test-all: test-unit test-bats test-bdd test-integration ## Run all tests
+test-all: test-unit test-bats test-integration ## Run all tests (BDD deprecated, see KL-19)
 
 test-e2e-argocd: ## Run ArgoCD E2E sync tests
 	@./tests/e2e/argocd-sync-test.sh --namespace $(ARGO_NAMESPACE)
@@ -209,6 +210,13 @@ test-e2e-integration-dry-run: ## Show what E2E test would do without executing
 	@./tests/e2e/run-e2e-integration-test.sh --dry-run
 
 test-e2e-all: test-e2e-argocd test-e2e-integration ## Run all E2E tests
+
+# Meta-targets for validation groups
+validate-e0: validate-at-e0-001 validate-at-e0-002 ## Run all Epic 0 validations
+validate-e1: validate-at-e1-001 validate-at-e1-002 validate-at-e1-003 validate-at-e1-005 validate-at-e1-006 validate-at-e1-009 validate-at-e1-012 ## Run all Epic 1 validations (E1-004 Jenkins retired)
+validate-e2: validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 ## Run all Epic 2 validations
+validate-e3: validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 ## Run all Epic 3 validations
+validate-all: validate-e0 validate-e1 validate-e2 validate-e3 validate-epic-3-final validate-discovery-metrics ## Run all acceptance validations
 
 validate-at-e0-001: ## Run AT-E0-001 acceptance test validation for Code Quality Standards
 	@./scripts/validate-at-e0-001.sh

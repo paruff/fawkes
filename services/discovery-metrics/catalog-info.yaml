@@ -22,16 +22,15 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: discovery-metrics
-  description: Tracks discovery-phase metrics including interviews, insights, experiments, and feature validation
+  description: Discovery metrics for continuous product discovery
   annotations:
     github.com/project-slug: paruff/fawkes
-    argocd/app-name: discovery-metrics
+
   tags:
     - python
     - fastapi
     - discovery
-    - sqlalchemy
-    - analytics
+    - metrics
 spec:
   type: service
   lifecycle: production

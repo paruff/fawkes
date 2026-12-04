@@ -22,16 +22,16 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: devex-survey-automation
-  description: Pulse survey and NASA-TLX assessment automation with campaign management, recipient tracking, and aggregate scoring
+  description: DevEx survey automation with NASA-TLX integration
   annotations:
     github.com/project-slug: paruff/fawkes
-    argocd/app-name: devex-survey-automation
+
   tags:
     - python
     - fastapi
-    - surveys
+    - survey
+    - nasa-tlx
     - devex
-    - sqlalchemy
 spec:
   type: service
   lifecycle: production

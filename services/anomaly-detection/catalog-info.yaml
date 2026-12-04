@@ -22,18 +22,17 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: anomaly-detection
-  description: AI-powered anomaly detection monitoring Prometheus metrics/logs with ML models for real-time detection and root cause analysis
+  description: Anomaly detection service for platform metrics
   annotations:
     github.com/project-slug: paruff/fawkes
-    argocd/app-name: anomaly-detection
+
   tags:
     - python
     - fastapi
-    - ai
+    - anomaly-detection
     - ml
-    - prometheus
 spec:
   type: service
   lifecycle: production
   owner: platform-team
-  system: observability
+  system: devex

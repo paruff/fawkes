@@ -206,21 +206,23 @@ reference bug) the first time it ran.
 
 ### Platform Services (`services/`)
 
-Following the consolidation directive (17 microservices → 2 domain monoliths), Fawkes now runs two unified platform services:
+**Current State (pre-alpha)**: Fawkes runs 17 separate Python FastAPI microservices. A consolidation to 2 domain monoliths is planned (see [KL-17](../KNOWN_LIMITATIONS.md#kl-17---17-microservices--2-domain-monoliths-not-started--2026-09-16-correction)) but **not yet started**.
 
 | Service             | Directory                              | Database             | Purpose                                                                                    |
 | ------------------- | -------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------ |
-| **Telemetry Engine** | `services/fawkes-telemetry-engine/`    | `telemetry_db`       | Unified telemetry: DORA metrics (native PromQL), SPACE metrics, anomaly detection, analytics dashboard, insights, discovery metrics, data API |
-| **DevEx Service**   | `services/fawkes-devex-service/`       | `devex_db`           | Developer experience: feedback collection, friction tracking, VSM, NPS, **SPACE surveys (quarterly NPS, weekly pulse, friction widget)**, AI code review, MCP K8s server |
+| **Telemetry Engine** (planned) | `services/fawkes-telemetry-engine/`    | `telemetry_db`       | Unified telemetry: DORA metrics (native PromQL), SPACE metrics, anomaly detection, analytics dashboard, insights, discovery metrics, data API |
+| **DevEx Service** (planned)   | `services/fawkes-devex-service/`       | `devex_db`           | Developer experience: feedback collection, friction tracking, VSM, NPS, **SPACE surveys (quarterly NPS, weekly pulse, friction widget)**, AI code review, MCP K8s server |
 
-> **Shared PostgreSQL Instance**: Both monoliths connect to a single PostgreSQL instance (managed via CloudNativePG / Patroni on Kubernetes, or managed RDS/CloudSQL) but use **separate databases** (`telemetry_db`, `devex_db`) with dedicated users and connection pools. This provides operational simplicity (one instance to manage) while preserving logical isolation and independent schema evolution.
+> **Shared PostgreSQL Instance (planned)**: Both monoliths will connect to a single PostgreSQL instance but use **separate databases** (`telemetry_db`, `devex_db`) with dedicated users and connection pools.
 >
-> **Migration Note**: The following 17 microservices have been consolidated:
+> **Planned Migration**: The following 17 microservices will be consolidated:
 > - `vsm`, `analytics-dashboard`, `anomaly-detection`, `smart-alerting`, `feedback`, `feedback-bot`, `friction-cli`, `friction-bot`, `discovery-metrics`, `space-metrics`, `ai-code-review`, `nps`, `devx-survey-automation`, `insights`, `data-api`, `mcp-k8s-server`
 >
-> Their functionality is preserved as internal modules within the two monoliths. Inter-service HTTP calls have been replaced with direct Go/Python imports. Shared libraries live in `services/common/`.
+> Their functionality will be preserved as internal modules within the two monoliths. Inter-service HTTP calls will be replaced with direct imports. Shared libraries will live in `services/common/`.
 >
 > **Extensions**: The RAG service (Weaviate + semantic search) and DataHub (data catalog) remain optional extensions. See [`extensions/`](../extensions/README.md).
+>
+> **Current Services (17)**: `vsm`, `analytics-dashboard`, `anomaly-detection`, `smart-alerting`, `feedback`, `feedback-bot`, `friction-cli`, `friction-bot`, `discovery-metrics`, `space-metrics`, `ai-code-review`, `nps`, `devx-survey-automation`, `insights`, `data-api`, `mcp-k8s-server`, `tracer-bullet`
 
 ---
 

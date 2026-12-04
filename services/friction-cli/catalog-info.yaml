@@ -22,16 +22,17 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: friction-cli
-  description: CLI tool for logging developer friction points to the Fawkes platform from the terminal
+  description: CLI tool for friction logging
   annotations:
     github.com/project-slug: paruff/fawkes
+
   tags:
     - python
     - cli
     - friction
-    - click
+    - devex
 spec:
-  type: tool
+  type: service
   lifecycle: production
   owner: platform-team
   system: devex

@@ -22,15 +22,17 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: data-api
-  description: Data access layer schemas and RBAC configuration for Fawkes platform databases
+  description: Unified GraphQL data API
   annotations:
     github.com/project-slug: paruff/fawkes
+
   tags:
-    - schema
-    - rbac
-    - data
+    - python
+    - fastapi
+    - graphql
+    - api
 spec:
-  type: library
-  lifecycle: development
+  type: service
+  lifecycle: production
   owner: platform-team
-  system: data-platform
+  system: devex
