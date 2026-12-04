@@ -48,7 +48,7 @@ apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: weaviate
-  namespace: fawkes
+  namespace: argocd
   labels:
     app: weaviate
     component: vector-database
@@ -95,7 +95,7 @@ spec:
         storage:
           name: "weaviate-data"
           size: 10Gi
-          storageClassName: standard
+          storageClassName: default
 
         # Service configuration
         service:
@@ -116,32 +116,7 @@ spec:
               port: 50051
           type: ClusterIP
 
-        # Environment variables for Weaviate configuration
-        env:
-          # Enable text2vec-transformers module
-          ENABLE_MODULES: "text2vec-transformers"
-
-          # Transformers inference API
-          TRANSFORMERS_INFERENCE_API: "http://weaviate-t2v-transformers:8080"
-
-          # Default vectorizer
-          DEFAULT_VECTORIZER_MODULE: "text2vec-transformers"
-
-          # Persistence
-          PERSISTENCE_DATA_PATH: "/var/lib/weaviate"
-
-          # Query settings
-          QUERY_DEFAULTS_LIMIT: "25"
-
-          # Authentication (anonymous for MVP)
-          AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: "true"
-
-          # Cluster settings
-          CLUSTER_HOSTNAME: "weaviate"
-          CLUSTER_GOSSIP_BIND_PORT: "7100"
-          CLUSTER_DATA_BIND_PORT: "7101"
-
-        # text2vec-transformers module configuration
+        # text2vec-transformers module configuration (chart handles env vars)
         modules:
           text2vec-transformers:
             enabled: true
@@ -165,6 +140,45 @@ spec:
             envconfig:
               enable_cuda: false # bool: string "0" is truthy -> ENABLE_CUDA=1 on GPU-less nodes
 
+        # Default vectorizer module (chart sets ENABLE_MODULES, DEFAULT_VECTORIZER_MODULE, TRANSFORMERS_INFERENCE_API)
+        defaultVectorizerModule: "text2vec-transformers"
+
+        # Authentication (anonymous for MVP)
+        authentication:
+          anonymous_access:
+            enabled: true
+
+        # Query settings
+        query_defaults:
+          limit: 25
+
+        # Persistence path
+        persistence:
+          dataPath: "/var/lib/weaviate"
+
+        # Enable file ownership fix init container (chart built-in)
+        initContainers:
+          ensureFileOwnershipContainer:
+            enabled: true
+
+        # Security context - ensure pod runs as user 1000 with fsGroup 1000
+        podSecurityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          fsGroup: 1000
+
+        containerSecurityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+          runAsNonRoot: true
+          runAsUser: 1000
+          capabilities:
+            drop:
+              - ALL
+          seccompProfile:
+            type: RuntimeDefault
+
         # Ingress configuration
         ingress:
           enabled: true
@@ -186,24 +200,6 @@ spec:
         serviceAccount:
           create: true
           name: weaviate
-
-        # Security context
-        podSecurityContext:
-          runAsNonRoot: true
-          runAsUser: 1000
-          runAsGroup: 1000
-          fsGroup: 1000
-
-        containerSecurityContext:
-          allowPrivilegeEscalation: false
-          readOnlyRootFilesystem: false
-          runAsNonRoot: true
-          runAsUser: 1000
-          capabilities:
-            drop:
-              - ALL
-          seccompProfile:
-            type: RuntimeDefault
 
         # Health probes
         livenessProbe:
