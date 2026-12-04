@@ -14,6 +14,12 @@
    (`infra/terraform/argocd/values.yaml`), so a failed CI run does not
    degrade the app. Needs a human `terraform apply` of the argocd release.
 
+5. Follow-up: the weaviate and datahub manifests declared `metadata.namespace:
+   fawkes`, but ArgoCD watches Applications in `argocd`, so `kubectl apply` made
+   inert duplicates. Set `argocd`, and rebase the weaviate values on the live
+   AKS-tuned copy (`storageClassName: default`; the volume claim is immutable)
+   plus the two fixes above.
+
 ## Verification Strategy
 
 | Criterion                                   | Evidence                                                        | How                                                         |
@@ -23,4 +29,5 @@
 | cert-manager webhook matches live           | Rendered webhook has the three `namespaceSelector` expressions  | Render the chart with the Application values                |
 | Manifests are valid                         | kubeconform and ArgoCD render check pass                        | pre-commit hooks                                            |
 | All four apps are Synced + Healthy          | `kubectl -n argocd get applications` shows Synced and Healthy for each | After merge and `terraform apply`, on `fawkes-dev-aks` |
+| `kubectl apply` updates the live Applications | `kubectl diff` shows only the two weaviate fixes; server dry-run says `configured` | Run against `fawkes-dev-aks` |
 | The artifact chain is intact                | This PR carries this plan with this section                     | The `Artifact Chain` check                                  |

@@ -48,7 +48,7 @@ apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: datahub
-  namespace: fawkes
+  namespace: argocd
   labels:
     app: datahub
     component: data-catalog
