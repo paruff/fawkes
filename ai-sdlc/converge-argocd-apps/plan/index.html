@@ -5444,6 +5444,10 @@
    AKS-tuned copy (<code>storageClassName: default</code>; the volume claim is immutable)
    plus the two fixes above.</p>
 </li>
+<li>Follow-up: datahub's recreated system-update Job was rejected by the API
+   server (empty <code>secretKeyRef</code> from <code>elasticsearch.auth</code>, and the frontend
+   Ingress <code>paths</code> as a map). Drop the empty auth block; use a string <code>paths</code>
+   list with a top-level <code>pathType</code>.</li>
 </ol>
 <h2 id="verification-strategy">Verification Strategy</h2>
 <table>
@@ -5484,6 +5488,11 @@
 <td><code>kubectl apply</code> updates the live Applications</td>
 <td><code>kubectl diff</code> shows only the two weaviate fixes; server dry-run says <code>configured</code></td>
 <td>Run against <code>fawkes-dev-aks</code></td>
+</tr>
+<tr>
+<td>datahub renders resources the API server accepts</td>
+<td><code>kubectl apply --dry-run=server</code> of the rendered chart reports no <code>Invalid</code></td>
+<td>Render with the Application values, validate against <code>fawkes-dev-aks</code></td>
 </tr>
 <tr>
 <td>The artifact chain is intact</td>
