@@ -19,6 +19,10 @@
    inert duplicates. Set `argocd`, and rebase the weaviate values on the live
    AKS-tuned copy (`storageClassName: default`; the volume claim is immutable)
    plus the two fixes above.
+6. Follow-up: datahub's recreated system-update Job was rejected by the API
+   server (empty `secretKeyRef` from `elasticsearch.auth`, and the frontend
+   Ingress `paths` as a map). Drop the empty auth block; use a string `paths`
+   list with a top-level `pathType`.
 
 ## Verification Strategy
 
@@ -30,4 +34,5 @@
 | Manifests are valid                         | kubeconform and ArgoCD render check pass                        | pre-commit hooks                                            |
 | All four apps are Synced + Healthy          | `kubectl -n argocd get applications` shows Synced and Healthy for each | After merge and `terraform apply`, on `fawkes-dev-aks` |
 | `kubectl apply` updates the live Applications | `kubectl diff` shows only the two weaviate fixes; server dry-run says `configured` | Run against `fawkes-dev-aks` |
+| datahub renders resources the API server accepts | `kubectl apply --dry-run=server` of the rendered chart reports no `Invalid` | Render with the Application values, validate against `fawkes-dev-aks` |
 | The artifact chain is intact                | This PR carries this plan with this section                     | The `Artifact Chain` check                                  |
