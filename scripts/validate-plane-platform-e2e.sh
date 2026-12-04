@@ -1,9 +1,9 @@
 #!/bin/bash
 # =============================================================================
-# Script: validate-at-e1-012.sh
+# Script: validate-plane-platform-e2e.sh
 # Purpose: AT-E1-012 validation runner - calls full platform test
 # Description: Wrapper script for comprehensive Epic 1 validation
-# Usage: ./scripts/validate-at-e1-012.sh [OPTIONS]
+# Usage: ./scripts/validate-plane-platform-e2e.sh [OPTIONS]
 # =============================================================================
 
 set -euo pipefail

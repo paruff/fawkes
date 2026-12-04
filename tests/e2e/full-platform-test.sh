@@ -32,7 +32,8 @@ TESTS_TOTAL=0
 TESTS_PASSED=0
 TESTS_FAILED=0
 # AT-E1-004 (Jenkins) is retired in favour of Tekton; see Makefile validate-e1.
-EPIC_TESTS=("AT-E1-001" "AT-E1-002" "AT-E1-003" "AT-E1-005" "AT-E1-006" "AT-E1-009")
+# AT id:plane; the plane names the make target validate-plane-<plane>.
+EPIC_TESTS=("AT-E1-001:cluster" "AT-E1-002:gitops" "AT-E1-003:portal" "AT-E1-005:devsecops" "AT-E1-006:observability" "AT-E1-009:registry")
 
 # Report file
 REPORT_FILE="${ROOT_DIR}/reports/at-e1-012-validation-$(date +%Y%m%d-%H%M%S).json"
@@ -138,10 +139,11 @@ validate_epic_deliverables() {
   local failed_tests=()
   local passed_tests=()
 
-  for test_id in "${EPIC_TESTS[@]}"; do
+  for entry in "${EPIC_TESTS[@]}"; do
+    local test_id="${entry%%:*}" plane="${entry##*:}"
     log_section "Validating $test_id"
 
-    local make_target="validate-$(printf %s "$test_id" | tr "[:upper:]" "[:lower:]")"
+    local make_target="validate-plane-${plane}"
     local validation_script="${ROOT_DIR}/scripts/${make_target}.sh"
 
     if [ ! -f "$validation_script" ]; then
@@ -617,9 +619,9 @@ generate_final_report() {
     "no_component_errors": "checked"
   },
   "epic_deliverables_validated": [
-$(for test_id in "${EPIC_TESTS[@]}"; do
-    echo "    \"$test_id\""
-    [ "$test_id" != "${EPIC_TESTS[-1]}" ] && echo ","
+$(for entry in "${EPIC_TESTS[@]}"; do
+    echo "    \"${entry%%:*}\""
+    [ "$entry" != "${EPIC_TESTS[$((${#EPIC_TESTS[@]} - 1))]}" ] && echo ","
   done)
   ],
   "status": "$([ $TESTS_FAILED -eq 0 ] && [ $duration -le $MAX_TIME ] && echo "PASSED" || echo "FAILED")"

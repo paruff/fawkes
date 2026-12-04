@@ -55,13 +55,13 @@ Based on `Makefile` and documentation:
 |---------|--------|-------------------------------|
 | **AT-E0-001** | `validate-at-e0-001.sh` | Code quality standards, linters, pre-commit, CI/CD gates, formatting, docs → **AC-BETA-07** (docs), **AC-BETA-06** (security scanning config) |
 | **AT-E0-002** | `validate-at-e0-002.sh` | Script refactoring standards → **AC-BETA-07** (code quality) |
-| **AT-E1-001** | `validate-at-e1-001.sh` | AKS cluster: 4+ nodes healthy, metrics, StorageClass, ingress, resource limits → **AC-BETA-01** (cluster prerequisite), **AC-BETA-03** (infra) |
-| **AT-E1-002** | `validate-at-e1-002.sh` | ArgoCD: deployed, app-of-apps, auto-sync, rollback, UI accessible → **AC-BETA-01** (GitOps), **AC-BETA-02** (golden paths sync) |
-| **AT-E1-003** | `validate-at-e1-003.sh` | Backstage: deployed, catalog, scaffolder, templates → **AC-BETA-01** (portal), **AC-BETA-02** (templates), **AC-BETA-04** (SSO prerequisite) |
+| **AT-E1-001** | `validate-plane-cluster.sh` | AKS cluster: 4+ nodes healthy, metrics, StorageClass, ingress, resource limits → **AC-BETA-01** (cluster prerequisite), **AC-BETA-03** (infra) |
+| **AT-E1-002** | `validate-plane-gitops.sh` | ArgoCD: deployed, app-of-apps, auto-sync, rollback, UI accessible → **AC-BETA-01** (GitOps), **AC-BETA-02** (golden paths sync) |
+| **AT-E1-003** | `validate-plane-portal.sh` | Backstage: deployed, catalog, scaffolder, templates → **AC-BETA-01** (portal), **AC-BETA-02** (templates), **AC-BETA-04** (SSO prerequisite) |
 | **AT-E1-004** | `validate-at-e1-004.sh` | Jenkins CI/CD (retired, see KL-20) → N/A |
-| **AT-E1-005** | `validate-at-e1-005.sh` | DevSecOps: Trivy, Grype, SBOM, signed images, Sealed Secrets → **AC-BETA-01** (scan/sign/SBOM), **AC-BETA-06** (secrets) |
-| **AT-E1-006** | `validate-at-e1-006.sh` | Observability: kube-prometheus-stack, Prometheus scraping, Grafana dashboards → **AC-BETA-05** (metrics source), **AC-BETA-01** (observability) |
-| **AT-E1-009** | `validate-at-e1-009.sh` | Harbor container registry → **AC-BETA-01** (registry) |
+| **AT-E1-005** | `validate-plane-devsecops.sh` | DevSecOps: Trivy, Grype, SBOM, signed images, Sealed Secrets → **AC-BETA-01** (scan/sign/SBOM), **AC-BETA-06** (secrets) |
+| **AT-E1-006** | `validate-plane-observability.sh` | Observability: kube-prometheus-stack, Prometheus scraping, Grafana dashboards → **AC-BETA-05** (metrics source), **AC-BETA-01** (observability) |
+| **AT-E1-009** | `validate-plane-registry.sh` | Harbor container registry → **AC-BETA-01** (registry) |
 | **AT-E1-012** | `tests/e2e/full-platform-test.sh` | Full Epic 1 workflow: clone → build → deploy → test (runs AT-E1-001..009) → **AC-BETA-01** (end-to-end) |
 | **AT-E2-001..010** | `validate-at-e2-*.sh` | Epic 2 (Post-Beta: version currency, renovate, etc.) → N/A |
 | **AT-E3-001..012** | `validate-at-e3-*.sh` | Epic 3 (Post-Beta: SLOs, chaos, rollback, etc.) → N/A |

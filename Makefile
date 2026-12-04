@@ -1,4 +1,4 @@
-.PHONY: clean doctor terraform-clean help deploy-local test-bdd validate validate-cluster sync pre-commit-setup format format-check lint lint-base lint-lang lint-tool lint-platform validate-research-structure validate-at-e0-001 validate-at-e0-002 validate-at-e1-001 validate-at-e1-002 validate-at-e1-003 validate-at-e1-004 validate-at-e1-005 validate-at-e1-006 validate-at-e1-009 validate-at-e1-012 validate-at-beta-04 validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 validate-epic-3-final validate-discovery-metrics test-e2e-argocd test-e2e-integration test-e2e-integration-verbose test-e2e-integration-dry-run test-e2e-all terraform-test terraform-test-integration terraform-test-e2e terraform-test-cost terraform-test-all dev-up dev-down dev-status check-deps dojo-validate
+.PHONY: clean doctor terraform-clean help deploy-local test-bdd validate validate-cluster sync pre-commit-setup format format-check lint lint-base lint-lang lint-tool lint-platform validate-research-structure validate-at-e0-001 validate-at-e0-002 validate-plane-cluster validate-plane-gitops validate-plane-portal validate-at-e1-004 validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-registry-harbor validate-plane-platform-e2e validate-at-beta-04 validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 validate-epic-3-final validate-discovery-metrics test-e2e-argocd test-e2e-integration test-e2e-integration-verbose test-e2e-integration-dry-run test-e2e-all terraform-test terraform-test-integration terraform-test-e2e terraform-test-cost terraform-test-all dev-up dev-down dev-status check-deps dojo-validate
 
 # Variables
 NAMESPACE ?= fawkes-local
@@ -219,7 +219,7 @@ test-e2e-all: test-e2e-argocd test-e2e-integration ## Run all E2E tests
 
 # Meta-targets for validation groups
 validate-e0: validate-at-e0-001 validate-at-e0-002 ## Run all Epic 0 validations
-validate-e1: validate-at-e1-001 validate-at-e1-002 validate-at-e1-003 validate-at-e1-005 validate-at-e1-006 validate-at-e1-009 validate-at-e1-012 ## Run all Epic 1 validations (E1-004 Jenkins retired)
+validate-e1: validate-plane-cluster validate-plane-gitops validate-plane-portal validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-platform-e2e ## Run all Epic 1 validations (E1-004 Jenkins retired)
 validate-e2: validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 ## Run all Epic 2 validations
 validate-e3: validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 ## Run all Epic 3 validations
 validate-all: validate-e0 validate-e1 validate-e2 validate-e3 validate-epic-3-final validate-discovery-metrics ## Run all acceptance validations
@@ -230,32 +230,35 @@ validate-at-e0-001: ## Run AT-E0-001 acceptance test validation for Code Quality
 validate-at-e0-002: ## Run AT-E0-002 acceptance test validation for Script Refactoring
 	@./scripts/validate-at-e0-002.sh
 
-validate-at-e1-001: ## Run AT-E1-001 acceptance test validation for AKS cluster
-	@./scripts/validate-at-e1-001.sh --resource-group $(AZURE_RESOURCE_GROUP) --cluster-name $(AZURE_CLUSTER_NAME) --min-nodes $(AKS_MIN_NODES)
+validate-plane-cluster: ## Run AT-E1-001 acceptance test validation for AKS cluster
+	@./scripts/validate-plane-cluster.sh --resource-group $(AZURE_RESOURCE_GROUP) --cluster-name $(AZURE_CLUSTER_NAME) --min-nodes $(AKS_MIN_NODES)
 
-validate-at-e1-002: ## Run AT-E1-002 acceptance test validation for GitOps/ArgoCD
-	@./scripts/validate-at-e1-002.sh --namespace $(ARGO_NAMESPACE)
+validate-plane-gitops: ## Run AT-E1-002 acceptance test validation for GitOps/ArgoCD
+	@./scripts/validate-plane-gitops.sh --namespace $(ARGO_NAMESPACE)
 
-validate-at-e1-003: ## Run AT-E1-003 acceptance test validation for Backstage Developer Portal
-	@./scripts/validate-at-e1-003.sh --namespace $(PLATFORM_NAMESPACE)
+validate-plane-portal: ## Run AT-E1-003 acceptance test validation for Backstage Developer Portal
+	@./scripts/validate-plane-portal.sh --namespace $(PLATFORM_NAMESPACE)
 
 validate-at-e1-004: ## Run AT-E1-004 acceptance test validation for Jenkins CI/CD
 	@./scripts/validate-at-e1-004.sh --namespace $(PLATFORM_NAMESPACE)
 
-validate-at-e1-005: ## Run AT-E1-005 acceptance test validation for DevSecOps Security Scanning
-	@./scripts/validate-at-e1-005.sh --namespace $(PLATFORM_NAMESPACE)
+validate-plane-devsecops: ## Run AT-E1-005 acceptance test validation for DevSecOps Security Scanning
+	@./scripts/validate-plane-devsecops.sh --namespace $(PLATFORM_NAMESPACE)
 
-validate-at-e1-006: ## Run AT-E1-006 acceptance test validation for Observability Stack (Prometheus/Grafana)
-	@./scripts/validate-at-e1-006.sh --namespace monitoring --argocd-namespace $(ARGO_NAMESPACE)
+validate-plane-observability: ## Run AT-E1-006 acceptance test validation for Observability Stack (Prometheus/Grafana)
+	@./scripts/validate-plane-observability.sh --namespace monitoring --argocd-namespace $(ARGO_NAMESPACE)
 
-validate-at-e1-009: ## Run AT-E1-009 acceptance test validation for Harbor Container Registry
-	@./scripts/validate-at-e1-009.sh --namespace $(PLATFORM_NAMESPACE)
+validate-plane-registry: ## AT-E1-009 registry plane, any provider: REGISTRY=ghcr.io/org|<acr>.azurecr.io|<ecr host>|harbor.x REGISTRY_USERNAME/PASSWORD
+	@./scripts/validate-plane-registry.sh
+
+validate-plane-registry-harbor: ## Harbor-specific in-cluster checks (self-hosted option)
+	@./scripts/validate-plane-registry-harbor.sh --namespace $(PLATFORM_NAMESPACE)
 
 validate-at-beta-04: ## Run AT-BETA-04-01 acceptance test validation for SSO
 	@./scripts/validate-at-beta-04-sso.sh --argocd-namespace $(ARGO_NAMESPACE) --grafana-namespace monitoring --backstage-namespace fawkes
 
-validate-at-e1-012: ## Run AT-E1-012 acceptance test validation for Full Platform Workflow
-	@./scripts/validate-at-e1-012.sh --verify-metrics --verify-observability
+validate-plane-platform-e2e: ## Run AT-E1-012 acceptance test validation for Full Platform Workflow
+	@./scripts/validate-plane-platform-e2e.sh --verify-metrics --verify-observability
 
 validate-at-e2-001: ## Run AT-E2-001 acceptance test validation for AI Coding Assistant (GitHub Copilot)
 	@./scripts/validate-at-e2-001.sh --namespace $(NAMESPACE)

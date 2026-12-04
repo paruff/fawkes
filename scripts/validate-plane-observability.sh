@@ -1,8 +1,8 @@
 #!/bin/bash
 # =============================================================================
-# Script: validate-at-e1-006.sh
+# Script: validate-plane-observability.sh
 # Purpose: Validate AT-E1-006 acceptance criteria for Observability stack
-# Usage: ./scripts/validate-at-e1-006.sh [--namespace NAMESPACE]
+# Usage: ./scripts/validate-plane-observability.sh [--namespace NAMESPACE]
 # Exit Codes: 0=success, 1=validation failed
 # =============================================================================
 

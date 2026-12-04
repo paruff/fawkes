@@ -436,10 +436,10 @@ Manually verify components:
 
 ```bash
 # Component health
-make validate-at-e1-002  # ArgoCD
-make validate-at-e1-003  # Backstage
+make validate-plane-gitops  # ArgoCD
+make validate-plane-portal  # Backstage
 make validate-at-e1-004  # Jenkins
-make validate-at-e1-006  # Observability
+make validate-plane-observability  # Observability
 
 # Integration points
 kubectl get applications -n fawkes

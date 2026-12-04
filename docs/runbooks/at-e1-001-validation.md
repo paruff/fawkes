@@ -50,13 +50,13 @@ The validation script is a standalone bash script that performs all checks and g
 **Basic usage:**
 
 ```bash
-./scripts/validate-at-e1-001.sh
+./scripts/validate-plane-cluster.sh
 ```
 
 **With custom cluster:**
 
 ```bash
-./scripts/validate-at-e1-001.sh \
+./scripts/validate-plane-cluster.sh \
   --resource-group my-rg \
   --cluster-name my-aks
 ```
@@ -66,7 +66,7 @@ The validation script is a standalone bash script that performs all checks and g
 ```bash
 export AZURE_RESOURCE_GROUP=fawkes-rg
 export AZURE_CLUSTER_NAME=fawkes-aks
-./scripts/validate-at-e1-001.sh --verbose
+./scripts/validate-plane-cluster.sh --verbose
 ```
 
 **Options:**
@@ -306,7 +306,7 @@ Add to your workflow:
 - name: Run AT-E1-001 Validation
   run: |
     az login --service-principal -u ${{ secrets.AZURE_CLIENT_ID }} -p ${{ secrets.AZURE_CLIENT_SECRET }} --tenant ${{ secrets.AZURE_TENANT_ID }}
-    ./scripts/validate-at-e1-001.sh --resource-group fawkes-rg --cluster-name fawkes-aks
+    ./scripts/validate-plane-cluster.sh --resource-group fawkes-rg --cluster-name fawkes-aks
 
 - name: Upload Validation Report
   if: always()
@@ -326,7 +326,7 @@ stage('AT-E1-001 Validation') {
         withCredentials([azureServicePrincipal('azure-sp')]) {
             sh '''
                 az login --service-principal -u $AZURE_CLIENT_ID -p $AZURE_CLIENT_SECRET --tenant $AZURE_TENANT_ID
-                ./scripts/validate-at-e1-001.sh --resource-group fawkes-rg --cluster-name fawkes-aks
+                ./scripts/validate-plane-cluster.sh --resource-group fawkes-rg --cluster-name fawkes-aks
             '''
         }
     }

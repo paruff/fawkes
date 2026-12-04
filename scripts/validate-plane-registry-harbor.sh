@@ -1,8 +1,8 @@
 #!/bin/bash
 # =============================================================================
-# Script: validate-at-e1-009.sh
+# Script: validate-plane-registry-harbor.sh
 # Purpose: Validate AT-E1-009 acceptance criteria for Harbor Container Registry
-# Usage: ./scripts/validate-at-e1-009.sh [--namespace NAMESPACE]
+# Usage: ./scripts/validate-plane-registry-harbor.sh [--namespace NAMESPACE]
 # Exit Codes: 0=success, 1=validation failed
 # =============================================================================
 

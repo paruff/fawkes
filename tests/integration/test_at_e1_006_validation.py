@@ -29,7 +29,7 @@ class TestATE1006Validation:
     @pytest.fixture(scope="class")
     def validation_script(self, repo_root):
         """Get path to validation script."""
-        script_path = repo_root / "scripts" / "validate-at-e1-006.sh"
+        script_path = repo_root / "scripts" / "validate-plane-observability.sh"
         assert script_path.exists(), f"Validation script not found: {script_path}"
         assert os.access(script_path, os.X_OK), f"Validation script not executable: {script_path}"
         return script_path

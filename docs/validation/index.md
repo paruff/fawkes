@@ -28,12 +28,12 @@ Run validation tests using the Makefile:
 
 ```bash
 # Validate specific components
-make validate-at-e1-001  # AKS cluster
-make validate-at-e1-002  # GitOps/ArgoCD
-make validate-at-e1-003  # Backstage
+make validate-plane-cluster  # AKS cluster
+make validate-plane-gitops  # GitOps/ArgoCD
+make validate-plane-portal  # Backstage
 make validate-at-e1-004  # Jenkins
-make validate-at-e1-005  # Security scanning
-make validate-at-e1-006  # Observability
+make validate-plane-devsecops  # Security scanning
+make validate-plane-observability  # Observability
 ```
 
 ## Platform Validation

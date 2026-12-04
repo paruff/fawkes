@@ -5,7 +5,7 @@ This directory contains integration tests for ArgoCD GitOps validation (AT-E1-00
 ## Test Structure
 
 - **argocd-sync-test.sh**: E2E test script for validating ArgoCD sync operations
-- **validate-at-e1-002.sh**: Comprehensive validation script for AT-E1-002 acceptance criteria
+- **validate-plane-gitops.sh**: Comprehensive validation script for AT-E1-002 acceptance criteria
 - **test-application.yaml**: Sample test application for integration testing
 
 ## Running Tests
@@ -13,7 +13,7 @@ This directory contains integration tests for ArgoCD GitOps validation (AT-E1-00
 ### Run All AT-E1-002 Validations
 
 ```bash
-./scripts/validate-at-e1-002.sh
+./scripts/validate-plane-gitops.sh
 ```
 
 ### Run E2E Sync Tests
@@ -25,7 +25,7 @@ This directory contains integration tests for ArgoCD GitOps validation (AT-E1-00
 ### Run with Custom Namespace
 
 ```bash
-./scripts/validate-at-e1-002.sh --namespace argocd
+./scripts/validate-plane-gitops.sh --namespace argocd
 ./tests/e2e/argocd-sync-test.sh --namespace argocd
 ```
 
