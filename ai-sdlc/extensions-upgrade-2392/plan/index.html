@@ -5479,7 +5479,7 @@
 <li><strong>All images pinned to v1.9.0</strong>: GMS, frontend, upgrade job</li>
 <li><strong>Values rewritten</strong> for v1.x chart structure (proper global.datahub section)</li>
 </ul>
-<p>No breaking changes to deployment topology (still PostgreSQL + OpenSearch, no Kafka).</p>
+<p>No breaking changes to deployment topology (still PostgreSQL + an Elasticsearch-compatible search backend, no Kafka).</p>
 <h2 id="approach">Approach</h2>
 <ol>
 <li>Update ArgoCD Application manifests with new chart versions and image tags</li>

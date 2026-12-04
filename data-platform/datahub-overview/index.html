@@ -4508,10 +4508,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#4-opensearch" class="md-nav__link">
+  <a href="#4-search-backend-elasticsearch-compatible" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. OpenSearch
+        4. Search backend (Elasticsearch-compatible)
       
     </span>
   </a>
@@ -6170,10 +6170,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#4-opensearch" class="md-nav__link">
+  <a href="#4-search-backend-elasticsearch-compatible" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. OpenSearch
+        4. Search backend (Elasticsearch-compatible)
       
     </span>
   </a>
@@ -6741,6 +6741,9 @@
 
 
 <h1 id="datahub-data-catalog-overview">DataHub Data Catalog - Overview</h1>
+<blockquote>
+<p><strong>Status: parked (#2642).</strong> DataHub's search index needs an Elasticsearch-compatible backend. Loki (ADR-035) replaced OpenSearch for logs only, and OpenSearch is deferred, so the DataHub Application lives in <code>platform/apps-deferred/datahub/</code> until it gets a DataHub-only search backend.</p>
+</blockquote>
 <h2 id="what-is-datahub">What is DataHub?</h2>
 <p>DataHub is an open-source metadata platform that enables data discovery, observability, and governance across all data assets in the Fawkes platform. It acts as a centralized catalog where teams can find, understand, and trust their data.</p>
 <h3 id="why-we-use-datahub">Why We Use DataHub</h3>
@@ -6786,7 +6789,7 @@
 │  │                                                           │   │
 │  ▼                                                           ▼   │
 │  ┌─────────────────────┐              ┌──────────────────┐     │
-│  │ PostgreSQL          │              │ OpenSearch       │     │
+│  │ PostgreSQL          │              │ Search backend   │     │
 │  │ - Metadata storage  │              │ - Search index   │     │
 │  │ - Versioning        │              │ - Full-text      │     │
 │  └─────────────────────┘              └──────────────────┘     │
@@ -6814,7 +6817,7 @@
 <li><strong>Purpose</strong>: Core backend service that stores and serves metadata</li>
 <li><strong>Port</strong>: 8080</li>
 <li><strong>APIs</strong>: GraphQL and REST</li>
-<li><strong>Storage</strong>: PostgreSQL for metadata, OpenSearch for search indexing</li>
+<li><strong>Storage</strong>: PostgreSQL for metadata, an Elasticsearch-compatible backend for search indexing</li>
 <li><strong>Features</strong>:</li>
 <li>CRUD operations on metadata entities</li>
 <li>Relationship management</li>
@@ -6839,11 +6842,11 @@
 <li><strong>Configuration</strong>: HA with 3 replicas</li>
 <li><strong>Location</strong>: <code>db-datahub-dev-rw.fawkes.svc.cluster.local:5432</code></li>
 </ul>
-<h4 id="4-opensearch">4. OpenSearch</h4>
+<h4 id="4-search-backend-elasticsearch-compatible">4. Search backend (Elasticsearch-compatible)</h4>
 <ul>
 <li><strong>Purpose</strong>: Search indexing for fast metadata discovery</li>
-<li><strong>Implementation</strong>: Shared OpenSearch cluster in logging namespace</li>
-<li><strong>Location</strong>: <code>opensearch-cluster-master.logging.svc.cluster.local:9200</code></li>
+<li><strong>Implementation</strong>: DataHub-only search backend (to be deployed when DataHub is un-parked)</li>
+<li><strong>Location</strong>: set <code>global.elasticsearch.host</code> in the Application values</li>
 </ul>
 <hr />
 <h2 id="how-to-access-datahub">How to Access DataHub</h2>
@@ -7112,19 +7115,19 @@ kubectl<span class="w"> </span>get<span class="w"> </span>ingress<span class="w"
 <p><strong>Solutions</strong>:</p>
 <ol>
 <li>Verify PostgreSQL is running: <code>kubectl get pods -n fawkes | grep db-datahub</code></li>
-<li>Verify OpenSearch is accessible: <code>kubectl get pods -n logging | grep opensearch</code></li>
+<li>Verify the search backend is accessible</li>
 <li>Check resource limits aren't exceeded</li>
 <li>Review pod events: <code>kubectl describe pod -n fawkes &lt;pod-name&gt;</code></li>
 </ol>
 <h3 id="issue-2-search-not-returning-results">Issue 2: Search Not Returning Results</h3>
 <p><strong>Symptoms</strong>: Metadata exists but search returns empty results</p>
 <p><strong>Checks</strong>:</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># Check OpenSearch is healthy</span>
-kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>-n<span class="w"> </span>logging<span class="w"> </span>opensearch-cluster-master-0<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># Check the search backend is healthy (substitute your backend's pod)</span>
+kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>-n<span class="w"> </span>&lt;search-namespace&gt;<span class="w"> </span>&lt;search-pod&gt;<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>curl<span class="w"> </span>-XGET<span class="w"> </span><span class="s2">"http://localhost:9200/_cluster/health?pretty"</span>
 
 <span class="c1"># Check indices exist</span>
-kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>-n<span class="w"> </span>logging<span class="w"> </span>opensearch-cluster-master-0<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
+kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>-n<span class="w"> </span>&lt;search-namespace&gt;<span class="w"> </span>&lt;search-pod&gt;<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>curl<span class="w"> </span>-XGET<span class="w"> </span><span class="s2">"http://localhost:9200/_cat/indices?v"</span>
 </code></pre></div>
 <p><strong>Solutions</strong>:</p>
@@ -7134,8 +7137,8 @@ kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </sp
 kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span>deployment/datahub-datahub-gms<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://localhost:8080/gms/operations?action<span class="o">=</span>restoreIndices
 </code></pre></div></li>
-<li>Verify OpenSearch connectivity from DataHub pods</li>
-<li>Check OpenSearch resource limits</li>
+<li>Verify search backend connectivity from DataHub pods</li>
+<li>Check search backend resource limits</li>
 </ol>
 <h3 id="issue-3-ingestion-failures">Issue 3: Ingestion Failures</h3>
 <p><strong>Symptoms</strong>: DataHub CLI ingestion fails or doesn't show metadata</p>
@@ -7158,7 +7161,7 @@ kubectl<span class="w"> </span>logs<span class="w"> </span>-n<span class="w"> </
 <p><strong>Checks</strong>:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Check resource usage</span>
 kubectl<span class="w"> </span>top<span class="w"> </span>pods<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>datahub
-kubectl<span class="w"> </span>top<span class="w"> </span>pods<span class="w"> </span>-n<span class="w"> </span>logging<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>opensearch
+kubectl<span class="w"> </span>top<span class="w"> </span>pods<span class="w"> </span>-n<span class="w"> </span>&lt;search-namespace&gt;
 
 <span class="c1"># Check database connections</span>
 kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>-n<span class="w"> </span>fawkes<span class="w"> </span>db-datahub-dev-1<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
@@ -7167,7 +7170,7 @@ kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </sp
 <p><strong>Solutions</strong>:</p>
 <ol>
 <li>Increase resource limits for DataHub components</li>
-<li>Scale OpenSearch replicas if needed</li>
+<li>Scale the search backend if needed</li>
 <li>Optimize PostgreSQL queries</li>
 <li>Enable query result caching</li>
 </ol>
