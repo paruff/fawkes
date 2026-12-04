@@ -94,6 +94,13 @@ tests:
       - series: 'argocd_app_sync_total{name="two",phase="Succeeded"}'
         values: '_ 1x5'
     promql_expr_test:
+      - expr: dora:argocd_syncs:increase30d
+        eval_time: 4h
+        exp_samples:
+          - labels: 'dora:argocd_syncs:increase30d{name="one",phase="Succeeded"}'
+            value: 2
+          - labels: 'dora:argocd_syncs:increase30d{name="two",phase="Succeeded"}'
+            value: 1
       - expr: dora:deployment_frequency:rate30d
         eval_time: 4h
         exp_samples:
@@ -181,3 +188,87 @@ tests:
         exp_samples:
           - labels: 'dora:fawkes_repo_lead_time_hours:avg30d{repo="paruff/fawkes"}'
             value: 2
+
+  # ALERTS_FOR_STATE holds the unix start time of the firing alert; promtool's
+  # clock starts at 0, so a start of 0 is two hours old at eval_time 2h.
+  - name: open outage age is counted in hours
+    interval: 1h
+    input_series:
+      - series: 'ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded",name="svc"}'
+        values: '0x5'
+    promql_expr_test:
+      - expr: dora:outage_age_hours:current
+        eval_time: 2h
+        exp_samples:
+          - labels: 'dora:outage_age_hours:current'
+            value: 2
+      - expr: dora:outage_age_hours:current_by_app
+        eval_time: 2h
+        exp_samples:
+          - labels: 'dora:outage_age_hours:current_by_app{name="svc"}'
+            value: 2
+
+  # No open incident: the total is zero, and the per-app rule has no series.
+  - name: no open outage means zero age
+    interval: 1h
+    promql_expr_test:
+      - expr: dora:outage_age_hours:current
+        eval_time: 1h
+        exp_samples:
+          - labels: 'dora:outage_age_hours:current'
+            value: 0
+      - expr: dora:outage_age_hours:current_by_app
+        eval_time: 1h
+        exp_samples: []
+
+  # Two apps, eight syncs: two of them were the first, so three extra per app.
+  - name: rework rate counts extra syncs per app
+    interval: 1h
+    input_series:
+      - series: 'argocd_app_sync_total{name="one",phase="Succeeded"}'
+        values: '5x3'
+      - series: 'argocd_app_sync_total{name="two",phase="Succeeded"}'
+        values: '3x3'
+    promql_expr_test:
+      - expr: dora:rework_rate:ratio
+        eval_time: 1h
+        exp_samples:
+          - labels: 'dora:rework_rate:ratio'
+            value: 3
+
+  - name: ArgoCDAppDegraded fires once a degraded app has been degraded for a minute
+    interval: 1m
+    input_series:
+      - series: 'argocd_app_info{name="svc",health_status="Degraded"}'
+        values: '1x100'
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: ArgoCDAppDegraded
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              source: dora-mttr
+              name: svc
+              health_status: Degraded
+            exp_annotations:
+              summary: "ArgoCD app svc is Degraded"
+
+  - name: ArgoCDAppDegraded does not fire for a healthy app
+    interval: 1m
+    input_series:
+      - series: 'argocd_app_info{name="svc",health_status="Healthy"}'
+        values: '1x100'
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: ArgoCDAppDegraded
+        exp_alerts: []
+
+  - name: ArgoCDAppDegraded does not fire before its for duration elapses
+    interval: 1m
+    input_series:
+      - series: 'argocd_app_info{name="svc",health_status="Missing"}'
+        values: '1x100'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: ArgoCDAppDegraded
+        exp_alerts: []
