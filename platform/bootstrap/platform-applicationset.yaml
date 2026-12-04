@@ -188,7 +188,7 @@ spec:
           # string here ("must be of type integer"), and unquoting it to
           # dodge that breaks YAML parsing outright (bare `{{` opens a flow
           # mapping). The 2-3 apps that used a different value (sealed-
-          # secrets: 3, external-secrets-operator/devlake: unset) lose that
+          # secrets: 3, external-secrets-operator: unset) lose that
           # specific override - a minor simplification, not a behavior loss
           # that matters (all three still get retried, just with a common
           # limit).

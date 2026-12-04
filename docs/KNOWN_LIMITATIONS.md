@@ -7,7 +7,7 @@
 > Update this file whenever a limitation is discovered, resolved, or worsened.
 > Link to the tracking issue where one exists.
 >
-> **Major Architecture Updates (2026-09):** Jenkins retired → Tekton-only CI; 17 microservices consolidated into 2 domain monoliths; Vault → OpenBao; Native PromQL DORA metrics (DevLake now optional); BDD/Gherkin tests deprecated in favor of pytest/bats/terratest.
+> **Major Architecture Updates (2026-09):** Jenkins retired → Tekton-only CI; **17 microservices → 2 domain monoliths (PLANNED, NOT STARTED - see KL-17)**; Vault → OpenBao; Native PromQL DORA metrics (DevLake now optional); BDD/Gherkin tests deprecated in favor of pytest/bats/terratest.
 
 ---
 
@@ -65,20 +65,22 @@ board data.
 
 ---
 
-## KL-04 — Azure Module Duplication (Pending Deprecation)
+## KL-04 — Azure Module Duplication (Pending Migration)
 
-**Description:** The `infra/azure/` directory contains duplicated Terraform module
-definitions that overlap with the consolidated modules introduced in `infra/terraform/`.
-The duplicated modules have diverged in variable naming conventions and output schemas.
+**Description:** Two Azure Terraform configurations exist:
+- **`infra/azure/` (ACTIVE)**: Monolithic configuration with `main.tf`, `variables.tf`, `outputs.tf`, and live state (`.tfstate`, `.tfplan` files). Currently used for the live `fawkes-dev-aks` cluster.
+- **`infra/terraform/modules/azure/` (TARGET)**: Modular, consolidated structure with separate modules (`aks/`, `database/`, `network/`, `resource-group/`, `storage/`, `vnet/`, `kubernetes-cluster/`). Not yet wired for production use.
+
+The two have diverged in variable naming, output schemas, and resource organization. `infra/terraform/modules/` is the intended canonical form per the consolidation strategy, but migration has not been executed.
 
 **Impact:**
 
-- Changes to shared networking or IAM logic must be applied in two places.
-- Risk of configuration drift between the duplicate modules.
-- New Azure resource additions may be applied to only one module tree, creating
-  inconsistent environments.
+- Changes to shared networking or IAM logic must be applied in two places if both are updated.
+- Risk of configuration drift between the two module trees.
+- New Azure resource additions may be applied to only one tree, creating inconsistent environments.
+- `infra/azure/` remains the only deployable configuration today; `infra/terraform/modules/azure/` is not production-wired.
 
-**Tracking:** BUG-8 — Deprecate and remove legacy `infra/azure/` duplicate modules.
+**Tracking:** BUG-8 — Migrate from `infra/azure/` to `infra/terraform/modules/azure/` as the single source of truth. Requires: (1) wire modules into a root configuration, (2) import existing state, (3) CI-gated `terraform apply` (#2126), (4) validate on live cluster.
 
 ---
 
