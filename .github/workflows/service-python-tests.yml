@@ -151,7 +151,7 @@ jobs:
         working-directory: services/${{ matrix.service }}
         run: |
           if [ -d tests ]; then
-            pytest tests/ --cov=. --cov-report=term-missing
+            python -m pytest tests/ --cov=. --cov-report=term-missing
           else
             echo "No tests/ directory for ${{ matrix.service }}; skipping"
           fi
