@@ -421,7 +421,7 @@ repos:
     hooks:
       - id: promtool-test-rules
         name: Test Prometheus recording rules (promtool)
-        entry: --entrypoint promtool prom/prometheus@sha256:a75c5a35bc21d7afe69551eefa3cb1e1fb1775fe759408007a66b54ec3de1f29 test rules tests/prometheus/dora_rules_test.yml
+        entry: --entrypoint promtool prom/prometheus:v3.5.4@sha256:a75c5a35bc21d7afe69551eefa3cb1e1fb1775fe759408007a66b54ec3de1f29 test rules tests/prometheus/dora_rules_test.yml
         language: docker_image
         pass_filenames: false
         files: ^(platform/apps/prometheus/rules/|tests/prometheus/)
