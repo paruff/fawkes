@@ -229,7 +229,7 @@ Pipeline, GitOps, Observability, DORA, Security, Resources, DevEx.
 |---|-------|----------|--------|
 | #1715 | Upgrade design-system toolchain (storybook 7→10, vite 5→8) | P2 | mimo ✅ |
 | #1735 | Upgrade kube-prometheus-stack 66→89 | P2 | infra |
-| #1737 | Upgrade OpenSearch 2→3.8 | P2 | infra |
+| #1737 | Upgrade OpenSearch 2→3.8 (deferred: replaced by Loki, ADR-035; only needed if DataHub is un-parked) | P3 | infra |
 | #1680 | Consolidate to one DORA implementation | P2 | infra |
 | #1856 | Tekton: set up tunnel for GitHub webhook | P1 | infra |
 | #1858 | Tekton: exercise gitops-promote end-to-end | P1 | infra |

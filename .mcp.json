@@ -44,21 +44,17 @@
     },
     "observability": {
       "type": "stdio",
-      "command": "npx",
+      "command": "bash",
       "args": [
-        "-y",
-        "@thotischner/observability-mcp@3.9.22",
-        "--stdio"
+        "scripts/mcp/observability.sh"
       ],
-      "env": {
-        "CONFIG_PATH": ".opencode/observability-mcp.sources.yaml"
-      }
+      "env": {}
     },
     "opsmate-kubernetes": {
       "type": "stdio",
-      "command": "opsmate",
+      "command": "bash",
       "args": [
-        "mcp",
+        "scripts/mcp/opsmate.sh",
         "kubernetes",
         "--readonly",
         "--context",
@@ -68,9 +64,9 @@
     },
     "opsmate-prometheus": {
       "type": "stdio",
-      "command": "opsmate",
+      "command": "bash",
       "args": [
-        "mcp",
+        "scripts/mcp/opsmate.sh",
         "prometheus",
         "--url",
         "http://localhost:9090"
