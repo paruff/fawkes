@@ -13,6 +13,7 @@ on:
       - "platform/apps-deferred/friction-bot/**"
       - "infra/kubernetes/**"
       - "tests/bdd/**"
+      - "tests/smoke/**"
       - "tests/conftest.py"
       - "pyproject.toml"
       - "requirements-dev.txt"
@@ -180,12 +181,12 @@ jobs:
       - name: Run smoke tests (cluster sanity)
         run: |
           set -e
-          if [ ! -f tests/bdd/test_smoke.py ]; then
+          if [ ! -f tests/smoke/test_smoke.py ]; then
             echo "No smoke test file found; creating zero-test report"
             echo '<testsuite name="smoke" tests="0" failures="0" errors="0" skipped="0" />' > reports/smoke-tests.xml
           else
             # Run only smoke-marked tests; on collection error still produce XML
-            pytest -q tests/bdd/test_smoke.py -m smoke --junit-xml=reports/smoke-tests.xml || {
+            pytest -q tests/smoke/test_smoke.py -m smoke --junit-xml=reports/smoke-tests.xml || {
               EXIT=$?
               echo "Smoke tests failed; preserving exit code after report upload"
               # Ensure report exists
