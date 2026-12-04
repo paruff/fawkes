@@ -293,9 +293,13 @@ spec:
               requests:
                 cpu: 250m
                 memory: 512Mi
+              # Limits are burst room only (requests unchanged). At 500m/1Gi the
+              # pod was CPU-throttled during WAL replay, missed its 3s liveness
+              # probe, and was killed before head compaction finished, so the
+              # WAL grew and it restarted 36 times (1/2 Ready).
               limits:
-                cpu: 500m
-                memory: 1Gi
+                cpu: 1500m
+                memory: 2Gi
 
             storageSpec:
               volumeClaimTemplate:
