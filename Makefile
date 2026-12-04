@@ -7,6 +7,8 @@ ENVIRONMENT ?= dev
 AZURE_RESOURCE_GROUP ?= fawkes-rg
 AZURE_CLUSTER_NAME ?= fawkes-aks
 ARGO_NAMESPACE ?= fawkes
+# promtool from the same Prometheus 3.5.4 image the rules are tested against; never a host install.
+PROMTOOL_IMAGE ?= prom/prometheus:v3.5.4@sha256:a75c5a35bc21d7afe69551eefa3cb1e1fb1775fe759408007a66b54ec3de1f29
 # Shell scripts excluded from shfmt (contains intentional non-standard formatting)
 SHFMT_EXCLUDE_PATTERN := buildplatform.sh
 
