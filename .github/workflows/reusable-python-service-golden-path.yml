@@ -75,6 +75,8 @@ jobs:
           pip install -r requirements.txt -r requirements-dev.txt
           # requirements-dev.txt doesn't pin a linter.
           pip install ruff==0.17.6
+          # Ensure pytest is available for test step
+          pip install pytest pytest-cov
 
       - name: Lint
         working-directory: services/${{ inputs.service-name }}
@@ -87,10 +89,11 @@ jobs:
         env:
           COVERAGE_FAIL_UNDER: ${{ inputs.coverage-fail-under }}
         run: |
+          # Use python -m pytest to ensure it works even if pytest is not in PATH
           if [ -n "${COVERAGE_FAIL_UNDER}" ]; then
-            pytest --cov=app --cov-report=term-missing --cov-fail-under="$COVERAGE_FAIL_UNDER" tests/
+            python -m pytest --cov=app --cov-report=term-missing --cov-fail-under="$COVERAGE_FAIL_UNDER" tests/
           else
-            pytest --cov=app --cov-report=term-missing tests/
+            python -m pytest --cov=app --cov-report=term-missing tests/
           fi
 
       - name: job-finish
