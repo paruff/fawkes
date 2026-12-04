@@ -6649,7 +6649,7 @@ warning; it never once failed a build. The replacement caught two real,
 previously-undetected defects (a Helm values schema mismatch, an OCI chart
 reference bug) the first time it ran.</p>
 <h3 id="platform-services-services">Platform Services (<code>services/</code>)</h3>
-<p>Following the consolidation directive (17 microservices → 2 domain monoliths), Fawkes now runs two unified platform services:</p>
+<p><strong>Current State (pre-alpha)</strong>: Fawkes runs 17 separate Python FastAPI microservices. A consolidation to 2 domain monoliths is planned (see <a href="../KNOWN_LIMITATIONS.md#kl-17---17-microservices--2-domain-monoliths-not-started--2026-09-16-correction">KL-17</a>) but <strong>not yet started</strong>.</p>
 <table>
 <thead>
 <tr>
@@ -6661,13 +6661,13 @@ reference bug) the first time it ran.</p>
 </thead>
 <tbody>
 <tr>
-<td><strong>Telemetry Engine</strong></td>
+<td><strong>Telemetry Engine</strong> (planned)</td>
 <td><code>services/fawkes-telemetry-engine/</code></td>
 <td><code>telemetry_db</code></td>
 <td>Unified telemetry: DORA metrics (native PromQL), SPACE metrics, anomaly detection, analytics dashboard, insights, discovery metrics, data API</td>
 </tr>
 <tr>
-<td><strong>DevEx Service</strong></td>
+<td><strong>DevEx Service</strong> (planned)</td>
 <td><code>services/fawkes-devex-service/</code></td>
 <td><code>devex_db</code></td>
 <td>Developer experience: feedback collection, friction tracking, VSM, NPS, <strong>SPACE surveys (quarterly NPS, weekly pulse, friction widget)</strong>, AI code review, MCP K8s server</td>
@@ -6675,11 +6675,12 @@ reference bug) the first time it ran.</p>
 </tbody>
 </table>
 <blockquote>
-<p><strong>Shared PostgreSQL Instance</strong>: Both monoliths connect to a single PostgreSQL instance (managed via CloudNativePG / Patroni on Kubernetes, or managed RDS/CloudSQL) but use <strong>separate databases</strong> (<code>telemetry_db</code>, <code>devex_db</code>) with dedicated users and connection pools. This provides operational simplicity (one instance to manage) while preserving logical isolation and independent schema evolution.</p>
-<p><strong>Migration Note</strong>: The following 17 microservices have been consolidated:
+<p><strong>Shared PostgreSQL Instance (planned)</strong>: Both monoliths will connect to a single PostgreSQL instance but use <strong>separate databases</strong> (<code>telemetry_db</code>, <code>devex_db</code>) with dedicated users and connection pools.</p>
+<p><strong>Planned Migration</strong>: The following 17 microservices will be consolidated:
 - <code>vsm</code>, <code>analytics-dashboard</code>, <code>anomaly-detection</code>, <code>smart-alerting</code>, <code>feedback</code>, <code>feedback-bot</code>, <code>friction-cli</code>, <code>friction-bot</code>, <code>discovery-metrics</code>, <code>space-metrics</code>, <code>ai-code-review</code>, <code>nps</code>, <code>devx-survey-automation</code>, <code>insights</code>, <code>data-api</code>, <code>mcp-k8s-server</code></p>
-<p>Their functionality is preserved as internal modules within the two monoliths. Inter-service HTTP calls have been replaced with direct Go/Python imports. Shared libraries live in <code>services/common/</code>.</p>
+<p>Their functionality will be preserved as internal modules within the two monoliths. Inter-service HTTP calls will be replaced with direct imports. Shared libraries will live in <code>services/common/</code>.</p>
 <p><strong>Extensions</strong>: The RAG service (Weaviate + semantic search) and DataHub (data catalog) remain optional extensions. See <a href="../extensions/README.md"><code>extensions/</code></a>.</p>
+<p><strong>Current Services (17)</strong>: <code>vsm</code>, <code>analytics-dashboard</code>, <code>anomaly-detection</code>, <code>smart-alerting</code>, <code>feedback</code>, <code>feedback-bot</code>, <code>friction-cli</code>, <code>friction-bot</code>, <code>discovery-metrics</code>, <code>space-metrics</code>, <code>ai-code-review</code>, <code>nps</code>, <code>devx-survey-automation</code>, <code>insights</code>, <code>data-api</code>, <code>mcp-k8s-server</code>, <code>tracer-bullet</code></p>
 </blockquote>
 <hr />
 <h2 id="layer-dependency-rules">Layer Dependency Rules</h2>

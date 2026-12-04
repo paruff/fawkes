@@ -5547,7 +5547,7 @@
 <p><strong>Update (2026-09-05, #1751 Phase 1):</strong> ArgoCD's <code>selfHeal</code> mechanism is now live-verified on a real cluster (see Rollback Protocol below).</p>
 <p><strong>Major Architecture Update (2026-09):</strong>
 - <strong>Jenkins retired</strong> — All CI/CD pipelines are Tekton-based running in-cluster. Legacy Jenkinsfiles and JCasC configs removed.
-- <strong>17 services → 2 domain monoliths</strong> — <code>services/</code> consolidated into <code>fawkes-telemetry-engine</code> and <code>fawkes-devex-service</code> (see <code>docs/ARCHITECTURE.md</code> §Platform Services).
+- <strong>17 services → 2 domain monoliths (PLANNED, NOT STARTED)</strong> — <code>services/</code> to be consolidated into <code>fawkes-telemetry-engine</code> and <code>fawkes-devex-service</code> (see <code>docs/ARCHITECTURE.md</code> §Platform Services, <a href="../KNOWN_LIMITATIONS.md#kl-17---17-microservices--2-domain-monoliths-not-started--2026-09-16-correction">KL-17</a>).
 - <strong>DevLake optional</strong> — DORA metrics computed natively via PromQL recording rules. DevLake retained only for historical cross-repo analytics.
 - <strong>Vault → OpenBao</strong> — Secrets management migrated to OpenBao (MPL-2.0 fork).</p>
 <p><strong>Update (2026-09-07, #1804 Phase 1 tracer bullet):</strong> python-fawkes-path runs the target Phase 2 model live on kind: Tekton <code>golden-path</code> pipeline → GHCR push → Trivy scan → <code>gitops-promote</code> PR → ArgoCD auto-sync → running pod. Two gaps: SonarCloud quality-gate disabled (<code>sonar.qualitygate.wait=false</code>), DevLake DORA collection blocked (#1855) but no longer required.</p>

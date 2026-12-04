@@ -5417,10 +5417,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#kl-04-azure-module-duplication-pending-deprecation" class="md-nav__link">
+  <a href="#kl-04-azure-module-duplication-pending-migration" class="md-nav__link">
     <span class="md-ellipsis">
       
-        KL-04 — Azure Module Duplication (Pending Deprecation)
+        KL-04 — Azure Module Duplication (Pending Migration)
       
     </span>
   </a>
@@ -5649,7 +5649,7 @@ in the Fawkes platform. Agents are instructed not to make these worse. Humans re
 agent-generated changes should verify that none of these limitations are exacerbated.</p>
 <p>Update this file whenever a limitation is discovered, resolved, or worsened.
 Link to the tracking issue where one exists.</p>
-<p><strong>Major Architecture Updates (2026-09):</strong> Jenkins retired → Tekton-only CI; 17 microservices consolidated into 2 domain monoliths; Vault → OpenBao; Native PromQL DORA metrics (DevLake now optional); BDD/Gherkin tests deprecated in favor of pytest/bats/terratest.</p>
+<p><strong>Major Architecture Updates (2026-09):</strong> Jenkins retired → Tekton-only CI; <strong>17 microservices → 2 domain monoliths (PLANNED, NOT STARTED - see KL-17)</strong>; Vault → OpenBao; Native PromQL DORA metrics (DevLake now optional); BDD/Gherkin tests deprecated in favor of pytest/bats/terratest.</p>
 </blockquote>
 <hr />
 <h2 id="kl-01-no-terraform-remote-backend">KL-01 — No Terraform Remote Backend</h2>
@@ -5694,18 +5694,19 @@ board data.</p>
 </ul>
 <p><strong>Tracking:</strong> No dedicated issue. Alerting on degraded mode is untracked.</p>
 <hr />
-<h2 id="kl-04-azure-module-duplication-pending-deprecation">KL-04 — Azure Module Duplication (Pending Deprecation)</h2>
-<p><strong>Description:</strong> The <code>infra/azure/</code> directory contains duplicated Terraform module
-definitions that overlap with the consolidated modules introduced in <code>infra/terraform/</code>.
-The duplicated modules have diverged in variable naming conventions and output schemas.</p>
+<h2 id="kl-04-azure-module-duplication-pending-migration">KL-04 — Azure Module Duplication (Pending Migration)</h2>
+<p><strong>Description:</strong> Two Azure Terraform configurations exist:
+- <strong><code>infra/azure/</code> (ACTIVE)</strong>: Monolithic configuration with <code>main.tf</code>, <code>variables.tf</code>, <code>outputs.tf</code>, and live state (<code>.tfstate</code>, <code>.tfplan</code> files). Currently used for the live <code>fawkes-dev-aks</code> cluster.
+- <strong><code>infra/terraform/modules/azure/</code> (TARGET)</strong>: Modular, consolidated structure with separate modules (<code>aks/</code>, <code>database/</code>, <code>network/</code>, <code>resource-group/</code>, <code>storage/</code>, <code>vnet/</code>, <code>kubernetes-cluster/</code>). Not yet wired for production use.</p>
+<p>The two have diverged in variable naming, output schemas, and resource organization. <code>infra/terraform/modules/</code> is the intended canonical form per the consolidation strategy, but migration has not been executed.</p>
 <p><strong>Impact:</strong></p>
 <ul>
-<li>Changes to shared networking or IAM logic must be applied in two places.</li>
-<li>Risk of configuration drift between the duplicate modules.</li>
-<li>New Azure resource additions may be applied to only one module tree, creating
-  inconsistent environments.</li>
+<li>Changes to shared networking or IAM logic must be applied in two places if both are updated.</li>
+<li>Risk of configuration drift between the two module trees.</li>
+<li>New Azure resource additions may be applied to only one tree, creating inconsistent environments.</li>
+<li><code>infra/azure/</code> remains the only deployable configuration today; <code>infra/terraform/modules/azure/</code> is not production-wired.</li>
 </ul>
-<p><strong>Tracking:</strong> BUG-8 — Deprecate and remove legacy <code>infra/azure/</code> duplicate modules.</p>
+<p><strong>Tracking:</strong> BUG-8 — Migrate from <code>infra/azure/</code> to <code>infra/terraform/modules/azure/</code> as the single source of truth. Requires: (1) wire modules into a root configuration, (2) import existing state, (3) CI-gated <code>terraform apply</code> (#2126), (4) validate on live cluster.</p>
 <hr />
 <h2 id="kl-05-45-bdd-features-have-no-step-definitions">KL-05 — 45 BDD Features Have No Step Definitions</h2>
 <p><strong>Description:</strong> There are approximately 45 Gherkin feature files under <code>tests/bdd/features/</code>
