@@ -5432,9 +5432,18 @@
    <code>enable_cuda: false</code> (the string <code>"0"</code> rendered <code>ENABLE_CUDA=1</code>).</li>
 <li>datahub: move <code>sql</code>, <code>elasticsearch</code>, <code>kafka</code> and related keys from
    <code>global.datahub</code> to <code>global</code>, where the chart reads them; <code>useSSL</code> is a string.</li>
-<li>tekton: report <code>PipelineRun</code> as Healthy in the ArgoCD config
+<li>
+<p>tekton: report <code>PipelineRun</code> as Healthy in the ArgoCD config
    (<code>infra/terraform/argocd/values.yaml</code>), so a failed CI run does not
-   degrade the app. Needs a human <code>terraform apply</code> of the argocd release.</li>
+   degrade the app. Needs a human <code>terraform apply</code> of the argocd release.</p>
+</li>
+<li>
+<p>Follow-up: the weaviate and datahub manifests declared <code>metadata.namespace:
+   fawkes</code>, but ArgoCD watches Applications in <code>argocd</code>, so <code>kubectl apply</code> made
+   inert duplicates. Set <code>argocd</code>, and rebase the weaviate values on the live
+   AKS-tuned copy (<code>storageClassName: default</code>; the volume claim is immutable)
+   plus the two fixes above.</p>
+</li>
 </ol>
 <h2 id="verification-strategy">Verification Strategy</h2>
 <table>
@@ -5470,6 +5479,11 @@
 <td>All four apps are Synced + Healthy</td>
 <td><code>kubectl -n argocd get applications</code> shows Synced and Healthy for each</td>
 <td>After merge and <code>terraform apply</code>, on <code>fawkes-dev-aks</code></td>
+</tr>
+<tr>
+<td><code>kubectl apply</code> updates the live Applications</td>
+<td><code>kubectl diff</code> shows only the two weaviate fixes; server dry-run says <code>configured</code></td>
+<td>Run against <code>fawkes-dev-aks</code></td>
 </tr>
 <tr>
 <td>The artifact chain is intact</td>
