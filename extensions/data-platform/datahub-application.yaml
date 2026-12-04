@@ -91,43 +91,44 @@ spec:
             managed_ingestion:
               enabled: false  # Enable later for scheduled ingestion
 
-            # Elasticsearch configuration (using OpenSearch)
-            elasticsearch:
-              host: "opensearch-cluster-master.logging.svc.cluster.local"
-              port: "9200"
-              useSSL: false
-              auth:
-                username: ""
-                password:
-                  secretRef: ""
-                  secretKey: ""
+          # NOTE: the keys below sit directly under `global`, not `global.datahub` (the chart ignores them nested)
+          # Elasticsearch configuration (using OpenSearch)
+          elasticsearch:
+            host: "opensearch-cluster-master.logging.svc.cluster.local"
+            port: "9200"
+            useSSL: "false"
+            auth:
+              username: ""
+              password:
+                secretRef: ""
+                secretKey: ""
 
-            # SQL (PostgreSQL) configuration
-            sql:
-              datasource:
-                host: "db-datahub-dev-rw.fawkes.svc.cluster.local:5432"
-                hostForMysqlClient: "db-datahub-dev-rw.fawkes.svc.cluster.local:5432"
-                port: "5432"
-                url: "jdbc:postgresql://db-datahub-dev-rw.fawkes.svc.cluster.local:5432/datahub?sslmode=disable"
-                driver: "org.postgresql.Driver"
-                username: "datahub_user"
-                password:
-                  secretRef: "db-datahub-credentials"
-                  secretKey: "password"
+          # SQL (PostgreSQL) configuration
+          sql:
+            datasource:
+              host: "db-datahub-dev-rw.fawkes.svc.cluster.local:5432"
+              hostForMysqlClient: "db-datahub-dev-rw.fawkes.svc.cluster.local:5432"
+              port: "5432"
+              url: "jdbc:postgresql://db-datahub-dev-rw.fawkes.svc.cluster.local:5432/datahub?sslmode=disable"
+              driver: "org.postgresql.Driver"
+              username: "datahub_user"
+              password:
+                secretRef: "db-datahub-credentials"
+                secretKey: "password"
 
-            # Kafka configuration - using PostgreSQL mode instead
-            kafka:
-              bootstrap:
-                server: ""
-              zookeeper:
-                server: ""
+          # Kafka configuration - using PostgreSQL mode instead
+          kafka:
+            bootstrap:
+              server: ""
+            zookeeper:
+              server: ""
 
-            # Neo4j disabled for MVP (using SQL-based graph)
-            graph_service_impl: elasticsearch
+          # Neo4j disabled for MVP (using SQL-based graph)
+          graph_service_impl: elasticsearch
 
-            # Datahub metadata service configuration
-            datahub_analytics_enabled: true
-            datahub_standalone_consumers_enabled: false  # No Kafka consumers
+          # Datahub metadata service configuration
+          datahub_analytics_enabled: true
+          datahub_standalone_consumers_enabled: false  # No Kafka consumers
 
         # ============================================================
         # DataHub GMS (Graph Metadata Service) Configuration

@@ -138,6 +138,14 @@ configs:
   cm:
     application.instanceLabelKey: "argocd.argoproj.io/instance"
     admin.enabled: "true"
+    # Tekton copies the Pipeline's Argo tracking-id onto every PipelineRun, so a
+    # failed run (a CI result, not a platform fault) turned the tekton app
+    # Degraded (#2628). Report runs as Healthy.
+    resource.customizations.health.tekton.dev_PipelineRun: |
+      hs = {}
+      hs.status = "Healthy"
+      hs.message = "PipelineRun outcome is a CI result, not application health"
+      return hs
 
   # A vanilla ArgoCD install only watches Application resources in its own
   # install namespace (argocd). This repo's own Application manifests are
