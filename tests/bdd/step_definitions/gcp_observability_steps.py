@@ -250,7 +250,7 @@ def step_when_check_error_topic():
 @then("a push subscription should exist for the log consumer")
 def step_then_log_push_subscription():
     """Verify the log push subscription exists."""
-    assert "log_push_endpoint" in _logging_tf()
+    assert 'resource "google_pubsub_subscription" "log_push"' in _logging_tf()
 
 
 @then("the subscription should be a push subscription")

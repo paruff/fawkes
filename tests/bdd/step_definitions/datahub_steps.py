@@ -77,7 +77,7 @@ def step_given_datahub_db():
 @given("DataHub is parked in platform/apps-deferred until it has its own search backend")
 def step_given_datahub_parked():
     """DataHub's search index needs Elasticsearch/OpenSearch, which Loki (ADR-035) does not replace."""
-    assert (_DEFERRED_APP).exists(), "DataHub Application should be parked in platform/apps-deferred/datahub/"
+    assert _DEFERRED_APP.exists(), "DataHub Application should be parked in platform/apps-deferred/datahub/"
     assert not (_REPO_ROOT / "platform" / "apps" / "datahub").exists()
 
 
