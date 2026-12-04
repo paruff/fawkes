@@ -47,7 +47,7 @@ spec:
           restartPolicy: OnFailure
           containers:
             - name: reconcile
-              image: docker.io/bitnami/kubectl:1.31
+              image: docker.io/bitnami/kubectl:1.31.2
               command:
                 - /bin/bash
                 - -c
