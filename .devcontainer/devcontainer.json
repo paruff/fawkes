@@ -1,6 +1,6 @@
 {
   "name": "fawkes Development",
-  "image": "ghcr.io/paruff/fawkes-space:2.2.0@sha256:f5d07e71c3d471e46d1825bd7dcfabec640dfa31801dbf94c48465bd5d4caf70",
+  "image": "ghcr.io/paruff/fawkes-space:3.2.0@sha256:832eef1762d67c19395aa472bc7f0e319c5c852870bff57f09365aa29c8c127a",
   "customizations": {
     "vscode": {
       "extensions": [
