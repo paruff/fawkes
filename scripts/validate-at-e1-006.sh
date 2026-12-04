@@ -251,7 +251,9 @@ validate_kube_state_metrics() {
 validate_servicemonitors() {
   log_info "Validating ServiceMonitors..."
 
-  local servicemonitors=("argocd-server-metrics" "jenkins-metrics" "postgresql-metrics" "otel-collector-metrics")
+  # ServiceMonitors the prometheus-stack/ArgoCD charts create in the monitoring namespace
+  # (Jenkins is retired; postgresql/otel have none). Names verified on fawkes-dev-aks.
+  local servicemonitors=("argocd-server" "argocd-repo-server" "argocd-application-controller" "prometheus-stack-grafana")
   local all_found=true
   local found_count=0
 

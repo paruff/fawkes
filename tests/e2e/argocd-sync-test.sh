@@ -15,7 +15,7 @@ BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
 # Default values
-ARGO_NAMESPACE="${ARGOCD_NAMESPACE:-fawkes}"
+ARGO_NAMESPACE="${ARGOCD_NAMESPACE:-argocd}"
 APP_NAME="${APP_NAME:-}"
 TIMEOUT=300
 VERBOSE=false
