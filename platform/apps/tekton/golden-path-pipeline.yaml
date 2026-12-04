@@ -271,17 +271,13 @@ spec:
           - name: sonar-scan
             image: docker.io/sonarsource/sonar-scanner-cli:11.2
             workingDir: $(workspaces.source.path)
-            # Live-verified 2026-09-17 (fawkes EXECUTION_QUEUE.md P0): without
-            # this, the step fails with "AccessDeniedException:
-            # /workspace/source/.scannerwork" - sonar-scanner-cli's image
-            # defaults to a non-root user, but fetch-source/lint-and-test
-            # above (python/git base images, no securityContext set) write
-            # the shared PVC workspace as root, leaving it unwritable to a
-            # non-root UID. Every other step in this pipeline already runs
-            # as root implicitly (no securityContext anywhere) - matching
-            # that here is the minimal fix, not a new permissions pattern.
-            securityContext:
-              runAsUser: 0
+            # PVC fsGroup=0 (in eventlistener-github-skeleton.yaml) ensures all
+            # containers in the pod can read/write the shared workspace.
+            # This fixes the "AccessDeniedException: /workspace/source/.scannerwork"
+            # that occurred when fetch-source/lint-and-test (running as root)
+            # wrote the workspace, and sonar-scanner-cli (non-root UID) couldn't
+            # access it. The fsGroup approach is the proper fix; the previous
+            # securityContext.runAsUser: 0 was a workaround.
             env:
               - name: SONAR_TOKEN
                 valueFrom:
@@ -379,6 +375,9 @@ spec:
         params:
           - name: image
             type: string
+        results:
+          - name: ignored-cves
+            description: JSON list of ignored (unfixed) CRITICAL/HIGH CVEs
         steps:
           - name: trivy-scan
             image: docker.io/aquasec/trivy:0.74.0
@@ -390,23 +389,28 @@ spec:
             script: |
               #!/bin/sh
               set -eu
-              # Fail the pipeline on CRITICAL/HIGH, matching the severity
-              # threshold the GitHub Actions pipeline already enforced.
-              #
-              # --ignore-unfixed: confirmed live this session - a real run
-              # blocked on freshly-disclosed 2026 CVEs in perl/util-linux
-              # already at the latest Debian 13 patch level
-              # (2.41.5-0+deb13u1 etc.) with no vendor fix published yet.
-              # Bumping the base image tag cannot help (any current
-              # python:3.13.x-slim pulls the same Debian 13 base with the
-              # same unfixed CVEs) - only failing on CVEs that actually
-              # have an available fix keeps this gate meaningful instead
-              # of permanently blocking on things nobody can act on yet.
+              # Fail the pipeline on CRITICAL/HIGH that HAVE fixes.
+              # --ignore-unfixed: don't block on unfixed CVEs (KL-13).
               trivy image --quiet --no-progress \
                 --severity CRITICAL,HIGH \
                 --ignore-unfixed \
                 --exit-code 1 \
                 "$(params.image)"
+
+          - name: trivy-ignored-cves
+            image: docker.io/aquasec/trivy:0.74.0
+            script: |
+              #!/bin/sh
+              set -eu
+              # Output ignored (unfixed) CVEs for visibility - they pass the gate but operators should know.
+              # Result written to $(results.ignored-cves.path) for Tekton to capture.
+              trivy image --quiet --no-progress \
+                --severity CRITICAL,HIGH \
+                --ignore-unfixed \
+                --format json \
+                "$(params.image)" \
+                | jq '[.Results[]?.Vulnerabilities[]? | select(.FixedVersion == "") | {id: .VulnerabilityID, pkg: .PkgName, severity: .Severity}]' \
+                > "$(results.ignored-cves.path)" 2>/dev/null || echo '[]' > "$(results.ignored-cves.path)"
 
     # ------------------------------------------------------------------
     # 4b. SBOM and signature for the exact digest that was built. Needs

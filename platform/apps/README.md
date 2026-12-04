@@ -87,10 +87,11 @@ platform/apps/
 
 | Component                 | Purpose                   | Namespace |
 | ------------------------- | ------------------------- | --------- |
-| [DevLake](devlake/)       | DORA metrics collection   | `devlake` |
 | [DataHub](datahub/)       | Data catalog and lineage  | `fawkes`  |
 | [Weaviate](weaviate/)     | Vector database for AI/ML | `fawkes`  |
 | [PostgreSQL](postgresql/) | Relational database       | `fawkes`  |
+
+> **Note**: DevLake was removed (decommissioned 2026-09-16). DORA metrics are now computed natively via PromQL recording rules (`platform/apps/prometheus/rules/dora.yml`). See ADR-038 and [KL-15](../docs/KNOWN_LIMITATIONS.md#kl-15---devlakes-live-api-is-blocked-on-an-unapproved-db-migration-deprecated-devlake-optional).
 
 ### Collaboration
 

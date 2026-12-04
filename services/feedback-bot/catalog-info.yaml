@@ -22,15 +22,15 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: feedback-bot
-  description: Mattermost bot providing conversational feedback collection with NLP, sentiment analysis, and auto-categorization
+  description: Feedback bot for automated feedback collection
   annotations:
     github.com/project-slug: paruff/fawkes
+
   tags:
     - python
     - fastapi
-    - chatbot
-    - mattermost
-    - sentiment-analysis
+    - bot
+    - feedback
 spec:
   type: service
   lifecycle: production

@@ -77,6 +77,19 @@ TIME_RANGES: dict[str, timedelta] = {
 }
 
 
+def _to_naive_utc(dt: datetime) -> datetime:
+    """Convert timezone-aware datetime to naive UTC for asyncpg compatibility.
+
+    asyncpg refuses timezone-aware datetimes for TIMESTAMP WITHOUT TIME ZONE columns.
+    The UtcDateTime TypeDecorator handles this for model attributes, but query
+    parameters passed directly to SQLAlchemy filters bypass it. This helper ensures
+    we pass naive UTC to all queries.
+    """
+    if dt.tzinfo is not None:
+        return dt.astimezone(timezone.utc).replace(tzinfo=None)
+    return dt
+
+
 @app.get("/health")
 async def health_check():
     """Health check endpoint"""
@@ -106,8 +119,8 @@ async def get_space_metrics(time_range: TimeRange = "30d") -> SpaceMetricsRespon
     time_range: Time range for metrics (24h, 7d, 30d, 90d)
     """
     try:
-        now = datetime.now(timezone.utc)
-        start_time = now - TIME_RANGES[time_range]
+        now = _to_naive_utc(datetime.now(timezone.utc))
+        start_time = _to_naive_utc(now - TIME_RANGES[time_range])
 
         async with get_db_session() as session:
             # Collect metrics from each dimension
@@ -139,8 +152,8 @@ async def get_space_metrics(time_range: TimeRange = "30d") -> SpaceMetricsRespon
 async def get_satisfaction_metrics(time_range: TimeRange = "30d"):
     """Get satisfaction dimension metrics"""
     try:
-        now = datetime.now(timezone.utc)
-        start_time = now - TIME_RANGES[time_range]
+        now = _to_naive_utc(datetime.now(timezone.utc))
+        start_time = _to_naive_utc(now - TIME_RANGES[time_range])
 
         async with get_db_session() as session:
             metrics = await collect_satisfaction_metrics(session, start_time, now)
@@ -154,8 +167,8 @@ async def get_satisfaction_metrics(time_range: TimeRange = "30d"):
 async def get_performance_metrics(time_range: TimeRange = "30d"):
     """Get performance dimension metrics"""
     try:
-        now = datetime.now(timezone.utc)
-        start_time = now - TIME_RANGES[time_range]
+        now = _to_naive_utc(datetime.now(timezone.utc))
+        start_time = _to_naive_utc(now - TIME_RANGES[time_range])
 
         async with get_db_session() as session:
             metrics = await collect_performance_metrics(session, start_time, now)
@@ -169,8 +182,8 @@ async def get_performance_metrics(time_range: TimeRange = "30d"):
 async def get_activity_metrics(time_range: TimeRange = "30d"):
     """Get activity dimension metrics"""
     try:
-        now = datetime.now(timezone.utc)
-        start_time = now - TIME_RANGES[time_range]
+        now = _to_naive_utc(datetime.now(timezone.utc))
+        start_time = _to_naive_utc(now - TIME_RANGES[time_range])
 
         async with get_db_session() as session:
             metrics = await collect_activity_metrics(session, start_time, now)
@@ -184,8 +197,8 @@ async def get_activity_metrics(time_range: TimeRange = "30d"):
 async def get_communication_metrics(time_range: TimeRange = "30d"):
     """Get communication dimension metrics"""
     try:
-        now = datetime.now(timezone.utc)
-        start_time = now - TIME_RANGES[time_range]
+        now = _to_naive_utc(datetime.now(timezone.utc))
+        start_time = _to_naive_utc(now - TIME_RANGES[time_range])
 
         async with get_db_session() as session:
             metrics = await collect_communication_metrics(session, start_time, now)
@@ -199,8 +212,8 @@ async def get_communication_metrics(time_range: TimeRange = "30d"):
 async def get_efficiency_metrics(time_range: TimeRange = "30d"):
     """Get efficiency dimension metrics"""
     try:
-        now = datetime.now(timezone.utc)
-        start_time = now - TIME_RANGES[time_range]
+        now = _to_naive_utc(datetime.now(timezone.utc))
+        start_time = _to_naive_utc(now - TIME_RANGES[time_range])
 
         async with get_db_session() as session:
             metrics = await collect_efficiency_metrics(session, start_time, now)
@@ -217,7 +230,7 @@ async def log_friction_incident(request: FrictionLogRequest):
         async with get_db_session() as session:
             # Create efficiency record with friction incident
             efficiency = SpaceEfficiency(
-                timestamp=datetime.now(timezone.utc),
+                timestamp=_to_naive_utc(datetime.now(timezone.utc)),
                 friction_incidents=1,
                 friction_details=request.dict(),
             )
@@ -241,7 +254,7 @@ async def submit_pulse_survey(request: PulseSurveyRequest):
         async with get_db_session() as session:
             # Create efficiency record with flow state and valuable work
             efficiency = SpaceEfficiency(
-                timestamp=datetime.now(timezone.utc),
+                timestamp=_to_naive_utc(datetime.now(timezone.utc)),
                 flow_state_days=request.flow_state_days,
                 valuable_work_percentage=request.valuable_work_percentage,
                 cognitive_load_avg=request.cognitive_load,
@@ -262,8 +275,8 @@ async def submit_pulse_survey(request: PulseSurveyRequest):
 async def get_devex_health():
     """Get overall DevEx health score"""
     try:
-        now = datetime.now(timezone.utc)
-        start_time = now - timedelta(days=30)
+        now = _to_naive_utc(datetime.now(timezone.utc))
+        start_time = _to_naive_utc(now - timedelta(days=30))
 
         async with get_db_session() as session:
             satisfaction = await collect_satisfaction_metrics(session, start_time, now)
