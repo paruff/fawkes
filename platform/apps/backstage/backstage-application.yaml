@@ -91,6 +91,16 @@ spec:
                 secrets:
                   webhookSecret: ${GITHUB_WEBHOOK_SECRET}
             backend:
+              # Persist the catalog in the shared CloudNativePG cluster (db-backstage-credentials) instead of
+              # the image's in-memory SQLite, which empties on every restart.
+              database:
+                client: pg
+                connection:
+                  host: ${POSTGRES_HOST}
+                  port: ${POSTGRES_PORT}
+                  user: ${POSTGRES_USER}
+                  password: ${POSTGRES_PASSWORD}
+                  database: ${POSTGRES_DB}
               auth:
                 externalAccess:
                   # The golden-path verification plane reads the catalog with this token.
@@ -119,6 +129,31 @@ spec:
             - --config
             - /app/app-config.yaml
           extraEnvVars:
+            - name: POSTGRES_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: db-backstage-credentials
+                  key: host
+            - name: POSTGRES_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: db-backstage-credentials
+                  key: port
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: db-backstage-credentials
+                  key: username
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-backstage-credentials
+                  key: password
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: db-backstage-credentials
+                  key: dbname
             - name: BACKSTAGE_PLANE_TOKEN
               valueFrom:
                 secretKeyRef:
