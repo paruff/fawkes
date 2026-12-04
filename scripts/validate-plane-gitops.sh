@@ -238,31 +238,31 @@ check_git_repo_structure() {
   fi
 }
 
+# Root resources are read from platform/bootstrap/kustomization.yaml, the same
+# files ArgoCD is bootstrapped from, so the expected names cannot drift from Git.
+bootstrap_roots() {
+  local dir="$(cd "$(dirname "$0")/.." && pwd)/platform/bootstrap" f
+  grep -E '^[[:space:]]+- .*\.ya?ml$' "$dir/kustomization.yaml" | sed 's/^[[:space:]]*- //' | while read -r f; do
+    awk '/^kind:/ {k=$2} /^metadata:/ {m=1; next} m && /^[[:space:]]+name:/ {print k, $2; m=0}' "$dir/$f"
+  done | grep -E '^(Application|ApplicationSet) '
+}
+
 check_app_of_apps() {
-  log_info "Checking app-of-apps pattern..."
+  log_info "Checking app-of-apps roots from platform/bootstrap/..."
 
-  # Check for root applications
-  local root_apps=("platform-bootstrap" "fawkes-app" "fawkes-infra")
-  local found_apps=0
-
-  for app in "${root_apps[@]}"; do
-    if kubectl get application "$app" -n "$ARGO_NAMESPACE" &> /dev/null; then
-      record_test "Root Application" "PASS" "Application '$app' exists"
+  local kind name found_apps=0
+  while read -r kind name; do
+    if kubectl get "$kind" "$name" -n "$ARGO_NAMESPACE" &> /dev/null; then
+      record_test "Root $kind" "PASS" "$kind '$name' exists"
       found_apps=$((found_apps + 1))
     else
-      record_test "Root Application" "FAIL" "Application '$app' not found"
+      record_test "Root $kind" "FAIL" "$kind '$name' not found"
     fi
-  done
+  done < <(bootstrap_roots)
 
-  if [ $found_apps -eq 0 ]; then
-    log_warning "No root applications found. Checking for any applications..."
-    local app_count=$(kubectl get applications -n "$ARGO_NAMESPACE" --no-headers 2> /dev/null | wc -l)
-    if [ "$app_count" -gt 0 ]; then
-      record_test "Applications" "PASS" "Found $app_count ArgoCD Application(s)"
-    else
-      record_test "Applications" "FAIL" "No ArgoCD Applications found"
-      return 1
-    fi
+  if [ "$found_apps" -eq 0 ]; then
+    record_test "Root Application" "FAIL" "No root Application or ApplicationSet from platform/bootstrap/ found"
+    return 1
   fi
 }
 
