@@ -146,11 +146,11 @@ spec:
           text2vec-transformers:
             enabled: true
             replicas: 1
-            image:
-              registry: cr.weaviate.io
-              repo: semitechnologies/transformers-inference
-              tag: sentence-transformers-all-MiniLM-L6-v2-1.13.3
-              pullPolicy: IfNotPresent
+            # Chart expects flat registry/repo/tag keys (an `image:` map is ignored)
+            registry: cr.weaviate.io
+            repo: semitechnologies/transformers-inference
+            tag: sentence-transformers-all-MiniLM-L6-v2-1.13.3
+            imagePullPolicy: IfNotPresent
             resources:
               requests:
                 cpu: 500m
@@ -163,7 +163,7 @@ spec:
               type: ClusterIP
               port: 8080
             envconfig:
-              enable_cuda: "0"
+              enable_cuda: false # bool: string "0" is truthy -> ENABLE_CUDA=1 on GPU-less nodes
 
         # Ingress configuration
         ingress:
