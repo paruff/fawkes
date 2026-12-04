@@ -16,7 +16,7 @@ The current deployment model uses **Tekton CI + ArgoCD GitOps** for all pipeline
 
 **Major Architecture Update (2026-09):**
 - **Jenkins retired** — All CI/CD pipelines are Tekton-based running in-cluster. Legacy Jenkinsfiles and JCasC configs removed.
-- **17 services → 2 domain monoliths** — `services/` consolidated into `fawkes-telemetry-engine` and `fawkes-devex-service` (see `docs/ARCHITECTURE.md` §Platform Services).
+- **17 services → 2 domain monoliths (PLANNED, NOT STARTED)** — `services/` to be consolidated into `fawkes-telemetry-engine` and `fawkes-devex-service` (see `docs/ARCHITECTURE.md` §Platform Services, [KL-17](../KNOWN_LIMITATIONS.md#kl-17---17-microservices--2-domain-monoliths-not-started--2026-09-16-correction)).
 - **DevLake optional** — DORA metrics computed natively via PromQL recording rules. DevLake retained only for historical cross-repo analytics.
 - **Vault → OpenBao** — Secrets management migrated to OpenBao (MPL-2.0 fork).
 
