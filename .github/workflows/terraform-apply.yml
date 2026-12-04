@@ -59,15 +59,15 @@ jobs:
           echo "event:${{ github.event_name }}"
 
       - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
         with:
           terraform_version: ${{ env.TF_VERSION }}
 
       - name: Cache Terraform providers
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ~/.terraform.d/plugin-cache
           key: ${{ runner.os }}-terraform-${{ hashFiles('**/.terraform.lock.hcl') }}
@@ -110,7 +110,7 @@ jobs:
           done
 
       - name: Setup TFLint
-        uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6
+        uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337
         with:
           tflint_version: v0.64.0
           github_token: ${{ github.token }}
@@ -151,7 +151,7 @@ jobs:
       - name: Upload plan artifacts
         if: github.event_name == 'pull_request'
         id: upload-plan
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: terraform-plans
           path: tfplans/
@@ -159,7 +159,7 @@ jobs:
 
       - name: Show plan summary in PR
         if: github.event_name == 'pull_request' && steps.find-dirs.outputs.dirs != ''
-        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea
         with:
           script: |
             const fs = require('fs');
@@ -225,15 +225,15 @@ jobs:
           echo "job:${{ github.job }}"
 
       - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
         with:
           terraform_version: ${{ env.TF_VERSION }}
 
       - name: Cache Terraform providers
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ~/.terraform.d/plugin-cache
           key: ${{ runner.os }}-terraform-${{ hashFiles('**/.terraform.lock.hcl') }}
@@ -241,14 +241,14 @@ jobs:
             ${{ runner.os }}-terraform-
 
       - name: Download plan artifacts
-        uses: actions/download-artifact@9581e5384a9d871b4c94b3d3f4c7e9a4b3a7f1a3 # v5
+        uses: actions/download-artifact@9581e5384a9d871b4c94b3d3f4c7e9a4b3a7f1a3
         with:
           name: terraform-plans
           path: tfplans/
 
       - name: Configure AWS credentials (OIDC)
         if: ${{ vars.TF_STATE_BUCKET != '' }}
-        uses: aws-actions/configure-aws-credentials@0a5a7a4d5e4b8a8d8c8b8e8f8a8b8c8d8e8f8a8b # v4
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a
         with:
           role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/GitHubActionsTerraform
           role-session-name: GitHubActionsTerraform-${{ github.run_id }}
@@ -256,7 +256,7 @@ jobs:
 
       - name: Configure Azure credentials (OIDC)
         if: ${{ vars.TF_STATE_STORAGE_ACCOUNT != '' }}
-        uses: azure/login@14a7b7a4b8c8d8e8f8a8b8c8d8e8f8a8b8c8d8e8f # v2
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
