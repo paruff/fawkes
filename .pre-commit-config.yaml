@@ -141,9 +141,9 @@ repos:
       - id: gitleaks
         alias: gitleaks-push
         name: Detect secrets with Gitleaks (commits being pushed)
-        # Full history when the gitleaks config changed (an allowlist edit can expose old
-        # findings, as CI re-scans all history); otherwise only the commits being pushed.
-        entry: bash -c 'if git diff --name-only origin/main...HEAD | grep -qx .gitleaks.toml; then gitleaks git --redact --verbose; else gitleaks git --redact --verbose --log-opts=origin/main..HEAD; fi'
+        # Range scan stays fast; CI (security-scan) remains the full-history backstop. A full local
+        # history scan did not finish in an hour on a 2018 Mac, so it is not a hook.
+        entry: gitleaks git --redact --verbose --log-opts=origin/main..HEAD
         stages: [pre-push]
         pass_filenames: false
 
