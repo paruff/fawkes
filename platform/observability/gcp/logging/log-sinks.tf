@@ -196,17 +196,22 @@ resource "google_pubsub_topic_iam_member" "log_sink_publisher" {
   project = var.project_id
 }
 
-# Pub/Sub Subscription for OpenSearch Integration
-resource "google_pubsub_subscription" "opensearch" {
-  count   = var.opensearch_endpoint != "" ? 1 : 0
-  name    = "${var.cluster_name}-opensearch-sub"
+# Pub/Sub push subscription for an external log consumer (optional)
+moved {
+  from = google_pubsub_subscription.opensearch
+  to   = google_pubsub_subscription.log_push
+}
+
+resource "google_pubsub_subscription" "log_push" {
+  count   = var.log_push_endpoint != "" ? 1 : 0
+  name    = "${var.cluster_name}-log-push-sub"
   topic   = google_pubsub_topic.error_logs.name
   project = var.project_id
 
   ack_deadline_seconds = 20
 
   push_config {
-    push_endpoint = var.opensearch_endpoint
+    push_endpoint = var.log_push_endpoint
 
     attributes = {
       x-goog-version = "v1"
@@ -216,7 +221,7 @@ resource "google_pubsub_subscription" "opensearch" {
   labels = merge(
     var.tags,
     {
-      service = "opensearch"
+      service = "log-push"
     }
   )
 }
@@ -398,8 +403,8 @@ variable "region" {
   default     = "us-central1"
 }
 
-variable "opensearch_endpoint" {
-  description = "OpenSearch endpoint for log ingestion"
+variable "log_push_endpoint" {
+  description = "HTTPS endpoint that receives error logs pushed from Pub/Sub (empty disables the subscription)"
   type        = string
   default     = ""
 }

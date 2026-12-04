@@ -99,7 +99,7 @@ cp terraform.tfvars.example terraform.tfvars
 
 # Edit terraform.tfvars with your values
 # Required: cluster_name, project_id, region
-# Optional: opensearch_endpoint
+# Optional: log_push_endpoint
 
 # Initialize Terraform
 terraform init

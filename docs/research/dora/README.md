@@ -104,7 +104,7 @@ Without end-to-end visibility, teams optimize locally — making code generation
 - [x] Type hints on all Python functions
 - [x] Structured logging with trace_id + span_id injection
 - [x] Prometheus metrics + gen_ai.\* recording rules
-- [ ] Unified data platform (OpenSearch + Prometheus + Grafana correlation)
+- [ ] Unified data platform (Loki + Prometheus + Grafana correlation)
 - [ ] Data quality dashboards
 - **Phase:** 3b
 

@@ -111,12 +111,12 @@ Feature: GCP Observability Integration
     And the dataset should use partitioned tables
     And the default table expiration should be 90 days
 
-  @gcp @logging @opensearch
-  Scenario: Error logs are integrated with OpenSearch
-    Given OpenSearch endpoint is configured
+  @gcp @logging @log-push
+  Scenario: Error logs can be pushed to an external consumer
+    Given a log push endpoint is configured
     And the log sinks Terraform is applied
     When I check the error logs Pub/Sub topic
-    Then a subscription should exist for OpenSearch
+    Then a push subscription should exist for the log consumer
     And the subscription should be a push subscription
 
   @gcp @logging @metrics

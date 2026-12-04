@@ -2,7 +2,7 @@
 
 ## Overview
 
-This directory contains observability configurations for Civo Kubernetes clusters running on the Fawkes platform. Since Civo doesn't provide native observability services like AWS CloudWatch or GCP Cloud Monitoring, this implementation relies entirely on the platform's observability stack (Prometheus, Grafana, OpenSearch, Fluent Bit).
+This directory contains observability configurations for Civo Kubernetes clusters running on the Fawkes platform. Since Civo doesn't provide native observability services like AWS CloudWatch or GCP Cloud Monitoring, this implementation relies entirely on the platform's observability stack (Prometheus, Grafana, Loki, Fluent Bit).
 
 ## Architecture
 
@@ -22,7 +22,7 @@ Civo uses K3s (lightweight Kubernetes) instead of full Kubernetes, which has som
 ┌─────────────────────────────────────────────────────────┐
 │              Platform Observability Stack               │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐ │
-│  │  Prometheus  │  │  OpenSearch  │  │   Grafana    │ │
+│  │  Prometheus  │  │     Loki     │  │   Grafana    │ │
 │  │  (Metrics)   │  │   (Logs)     │  │ (Dashboards) │ │
 │  └──────────────┘  └──────────────┘  └──────────────┘ │
 └─────────────────────────────────────────────────────────┘
@@ -51,7 +51,7 @@ Civo uses K3s (lightweight Kubernetes) instead of full Kubernetes, which has som
 ```
 platform/observability/civo/
 ├── prometheus-config.yaml    # Prometheus scrape configs and recording rules
-├── fluent-bit-config.yaml    # Log collection and forwarding to OpenSearch
+├── fluent-bit-config.yaml    # Log collection and forwarding to Loki
 ├── alerts.yaml               # Civo-specific alerting rules
 └── README.md                 # This file
 
@@ -118,7 +118,7 @@ Custom ServiceMonitors for:
 
 **File**: `fluent-bit-config.yaml`
 
-Deploys Fluent Bit as a DaemonSet to collect and forward logs to OpenSearch.
+Deploys Fluent Bit as a DaemonSet to collect and forward logs to Loki (ADR-035).
 
 #### Input Sources
 
@@ -254,7 +254,7 @@ Comprehensive dashboard with 24 panels organized into sections:
 2. **Platform Stack Deployed**:
    - Prometheus (with Prometheus Operator)
    - Grafana
-   - OpenSearch
+   - Loki
    - Mattermost (optional, for alerts)
 3. **Cost Collector Service**: Deployed with Civo API credentials
 4. **Cloud Provider Service**: Running with Civo provider enabled
@@ -269,14 +269,12 @@ kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f 
 kubectl create namespace logging --dry-run=client -o yaml | kubectl apply -f -
 ```
 
-### Step 2: Create OpenSearch Credentials Secret
+### Step 2: Confirm Loki is reachable
+
+Loki runs without multi-tenancy or auth in the MVP, so Fluent Bit needs no credentials secret.
 
 ```bash
-# Create secret for Fluent Bit to access OpenSearch
-kubectl create secret generic opensearch-credentials \
-  --from-literal=username=admin \
-  --from-literal=password=${OPENSEARCH_PASSWORD} \
-  -n logging
+kubectl get svc loki -n logging
 ```
 
 ### Step 3: Deploy Prometheus Configuration
@@ -295,8 +293,8 @@ envsubst < platform/observability/civo/prometheus-config.yaml | kubectl apply -f
 
 ```bash
 # Set additional environment variables
-export OPENSEARCH_HOST="opensearch.fawkes.svc.cluster.local"
-export OPENSEARCH_PORT="9200"
+export LOKI_HOST="loki.logging.svc.cluster.local"
+export LOKI_PORT="3100"
 
 # Deploy Fluent Bit DaemonSet
 envsubst < platform/observability/civo/fluent-bit-config.yaml | kubectl apply -f -
@@ -366,12 +364,11 @@ kubectl port-forward -n monitoring svc/prometheus 9090:9090
 ### Step 9: Verify Logs are Flowing
 
 ```bash
-# Port-forward to OpenSearch Dashboards
-kubectl port-forward -n opensearch svc/opensearch-dashboards 5601:5601
+# Port-forward to Grafana and use Explore with the Loki data source
+kubectl port-forward -n monitoring svc/grafana 3000:80
 
-# Open http://localhost:5601
-# Check for civo-k8s-* and civo-host-* index patterns
-# Create index patterns if they don't exist
+# Open http://localhost:3000
+# Query {stream="civo-k8s"} and {stream="civo-host"} in Explore
 ```
 
 ## Cost Tracking Integration
@@ -438,31 +435,7 @@ Configure Prometheus retention based on needs:
 
 ### 2. Log Retention
 
-Configure OpenSearch index lifecycle:
-
-- **Hot tier** (0-7 days): Standard storage
-- **Warm tier** (7-30 days): Slower storage
-- **Cold tier** (30-90 days): Archive storage
-- **Delete** (> 90 days): Remove old logs
-
-Example policy in `fluent-bit-config.yaml`:
-
-```yaml
-# OpenSearch ILM policy (configure in OpenSearch)
-{
-  "policy":
-    {
-      "description": "Civo logs lifecycle policy",
-      "default_state": "hot",
-      "states":
-        [
-          { "name": "hot", "transitions": [{ "state_name": "warm", "conditions": { "min_index_age": "7d" } }] },
-          { "name": "warm", "transitions": [{ "state_name": "delete", "conditions": { "min_index_age": "90d" } }] },
-          { "name": "delete", "actions": [{ "delete": {} }] },
-        ],
-    },
-}
-```
+Loki retention is set by `retention_period` in `platform/apps/loki/loki-application.yaml` (720h / 30 days by default). Raise it there if you need longer.
 
 ### 3. Alert Tuning
 
@@ -516,14 +489,11 @@ kubectl get pods -n logging -l app=fluent-bit
 kubectl logs -n logging -l app=fluent-bit --tail=100
 
 # Common issues:
-# 1. OpenSearch credentials incorrect
-kubectl get secret opensearch-credentials -n logging -o yaml
-
-# 2. OpenSearch not reachable
+# 1. Loki not reachable
 kubectl exec -n logging -it $(kubectl get pod -n logging -l app=fluent-bit -o jsonpath='{.items[0].metadata.name}') -- \
-  curl -u admin:${OPENSEARCH_PASSWORD} https://${OPENSEARCH_HOST}:${OPENSEARCH_PORT}
+  curl http://${LOKI_HOST}:${LOKI_PORT}/ready
 
-# 3. Fluent Bit buffer full
+# 2. Fluent Bit buffer full
 # Check metrics endpoint
 kubectl port-forward -n logging svc/fluent-bit 2020:2020
 curl http://localhost:2020/api/v1/metrics/prometheus
@@ -588,7 +558,7 @@ Based on typical usage for a production Civo cluster:
 | Service               | Usage                        | Monthly Cost                |
 | --------------------- | ---------------------------- | --------------------------- |
 | Prometheus            | 50GB storage, 2GB memory     | Included in cluster         |
-| OpenSearch            | 100GB logs, 30-day retention | $15-25                      |
+| Loki                  | 100GB logs, 30-day retention | $15-25                      |
 | Fluent Bit            | DaemonSet on all nodes       | Included (minimal overhead) |
 | Grafana               | Dashboards and queries       | Included in platform        |
 | **Platform Overhead** |                              | **~$15-25/month**           |
@@ -621,13 +591,13 @@ _Note: Civo clusters are significantly cheaper than EKS/GKE, with observability 
 3. **Network Security**:
 
    - Use Network Policies to restrict pod-to-pod traffic
-   - TLS for all external connections (OpenSearch, Mattermost)
+   - TLS for all external connections (Loki, Mattermost)
    - Verify TLS certificates (don't use `insecure_skip_verify` in production)
 
 4. **Data Privacy**:
    - Redact sensitive data from logs (passwords, tokens, PII)
    - Use log filters in Fluent Bit
-   - Encrypt logs at rest in OpenSearch
+   - Encrypt logs at rest in Loki's object storage
 
 ## References
 
@@ -636,7 +606,7 @@ _Note: Civo clusters are significantly cheaper than EKS/GKE, with observability 
 - [K3s Documentation](https://docs.k3s.io/)
 - [Prometheus Documentation](https://prometheus.io/docs/)
 - [Fluent Bit Documentation](https://docs.fluentbit.io/)
-- [OpenSearch Documentation](https://opensearch.org/docs/)
+- [Loki Documentation](https://grafana.com/docs/loki/)
 - [Grafana Documentation](https://grafana.com/docs/)
 
 ## Support

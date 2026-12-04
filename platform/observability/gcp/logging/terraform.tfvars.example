@@ -6,8 +6,8 @@ cluster_name = "fawkes-prod"
 project_id   = "your-gcp-project-id"
 region       = "us-central1"
 
-# OpenSearch Integration (optional)
-# opensearch_endpoint = "https://opensearch.fawkes.svc.cluster.local:9200/_bulk"
+# External log consumer via Pub/Sub push (optional)
+# log_push_endpoint = "https://logs.example.com/ingest"
 
 # Resource Tags
 tags = {

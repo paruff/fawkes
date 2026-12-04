@@ -39,10 +39,14 @@
 # OF OR OTHER DEALINGS IN THE SOFTWARE.
 
 # ============================================================================
-# FILE: extensions/data-platform/datahub-application.yaml
+# FILE: platform/apps-deferred/datahub/datahub-application.yaml
 # PURPOSE: ArgoCD Application for DataHub data catalog deployment
 #          Provides data discovery, cataloging, and lineage tracking
-# PREREQ: PostgreSQL cluster (db-datahub-dev) and OpenSearch must be deployed
+# STATUS: PARKED (#2642). DataHub's search index needs Elasticsearch/OpenSearch, which
+#         Loki (ADR-035) does not replace, and OpenSearch is deferred too. To un-park:
+#         deploy a DataHub-only search backend, point global.elasticsearch.host at it,
+#         and re-point the database at db-shared-dev-rw (datahub database/datahub_user).
+# PREREQ: PostgreSQL database and an Elasticsearch-compatible search backend
 # ============================================================================
 apiVersion: argoproj.io/v1alpha1
 kind: Application

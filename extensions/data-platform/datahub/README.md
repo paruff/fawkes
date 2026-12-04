@@ -12,7 +12,8 @@ DataHub is deployed via ArgoCD using the application manifest:
 
 ```bash
 # Apply the ArgoCD application
-kubectl apply -f ../datahub-application.yaml
+# DataHub is parked (#2642); the Application lives in platform/apps-deferred/datahub/
+kubectl apply -f ../../../platform/apps-deferred/datahub/datahub-application.yaml -n argocd
 
 # Wait for deployment to complete
 kubectl wait --for=condition=ready pod -l app.kubernetes.io/name=datahub -n fawkes --timeout=300s

@@ -108,7 +108,7 @@ argocd app get sample-nodejs-app
 ## Monitoring
 
 - **Metrics**: https://grafana.fawkes.idp/d/sample-nodejs-app
-- **Logs**: https://opensearch.fawkes.idp
+- **Logs**: https://grafana.fawkes.idp/explore?ds=loki
 - **Traces**: https://grafana.fawkes.idp/explore?ds=tempo
 - **Health**: https://sample-nodejs-app.fawkes.idp/health
 

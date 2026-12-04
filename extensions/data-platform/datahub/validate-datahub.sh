@@ -3,6 +3,9 @@
 # FILE: extensions/data-platform/datahub/validate-datahub.sh
 # PURPOSE: Validate DataHub deployment and functionality
 # USAGE: ./validate-datahub.sh [--namespace fawkes]
+# NOTE: DataHub is parked in platform/apps-deferred/datahub/ (#2642): its search
+#       index needs Elasticsearch/OpenSearch, which Loki (ADR-035) does not replace.
+#       Run this only after un-parking DataHub with a search backend.
 # ==============================================================================
 
 set -euo pipefail
@@ -15,7 +18,6 @@ NC='\033[0m' # No Color
 
 # Default values
 NAMESPACE="fawkes"
-LOGGING_NAMESPACE="logging"
 DATAHUB_URL="http://datahub.127.0.0.1.nip.io"
 VERBOSE=false
 
@@ -122,33 +124,6 @@ validate_postgresql() {
   fi
 
   log_info "✓ PostgreSQL has $pod_count running pod(s)"
-  return 0
-}
-
-validate_opensearch() {
-  log_info "Checking OpenSearch..."
-
-  # Check if OpenSearch pods are running
-  if command -v jq &> /dev/null; then
-    local pod_count
-    pod_count=$(kubectl get pods -n "$LOGGING_NAMESPACE" -l "app=opensearch" --field-selector=status.phase=Running -o json 2> /dev/null | jq '.items | length' 2> /dev/null || echo "0")
-
-    if [ "$pod_count" -lt 1 ]; then
-      log_error "No OpenSearch pods are running in namespace '$LOGGING_NAMESPACE'"
-      return 1
-    fi
-
-    log_info "✓ OpenSearch has $pod_count running pod(s)"
-  else
-    # Fallback without jq
-    if kubectl get pods -n "$LOGGING_NAMESPACE" -l "app=opensearch" --field-selector=status.phase=Running 2> /dev/null | grep -q "opensearch"; then
-      log_info "✓ OpenSearch pods are running"
-    else
-      log_error "No OpenSearch pods are running in namespace '$LOGGING_NAMESPACE'"
-      return 1
-    fi
-  fi
-
   return 0
 }
 
@@ -313,9 +288,6 @@ main() {
   echo ""
 
   validate_postgresql || failed=true
-  echo ""
-
-  validate_opensearch || failed=true
   echo ""
 
   validate_datahub_pods || failed=true

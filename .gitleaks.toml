@@ -139,17 +139,6 @@ paths = [
   '''^search/search_index\.json$''',
 ]
 
-[[rules.allowlists]]
-description = "Local OpenSearch default login in a validation script"
-condition = "AND"
-paths = [
-  '''(^|/)scripts/validate-golden-path-observability\.sh$''',
-]
-regexTarget = "line"
-regexes = [
-  '''-u "admin:admin"''',
-]
-
 [[rules]]
 id = "jwt"
 

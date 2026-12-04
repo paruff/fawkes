@@ -85,7 +85,7 @@ while IFS= read -r file; do
     # helm.values (a YAML-string blob) and helm.valuesObject (a native YAML
     # object) are mutually exclusive alternatives in the Application CRD -
     # only reading .helm.values here silently rendered every valuesObject:
-    # based Application (opensearch included) with empty values, since that
+    # based Application with empty values, since that
     # field never matched and the fallback was "". Read whichever is set.
     values_string=$(yq -r '.spec.source.helm.values // ""' "$file")
     if [ -n "$values_string" ]; then

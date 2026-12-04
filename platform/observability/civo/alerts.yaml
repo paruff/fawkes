@@ -281,7 +281,7 @@ spec:
             cloud_provider: civo
           annotations:
             summary: "Civo Fluent Bit down"
-            description: "Fluent Bit log collector is down in Civo cluster {{ $labels.cluster_name }}. Logs are not being forwarded to OpenSearch."
+            description: "Fluent Bit log collector is down in Civo cluster {{ $labels.cluster_name }}. Logs are not being forwarded to Loki."
             runbook_url: "https://docs.fluentbit.io/manual/troubleshooting"
 
         - alert: CivoHighLogVolume
@@ -292,7 +292,7 @@ spec:
             cloud_provider: civo
           annotations:
             summary: "Civo high log volume"
-            description: "Fluent Bit is processing {{ $value | humanize }} log records per second in Civo cluster {{ $labels.cluster_name }}. This may impact OpenSearch performance."
+            description: "Fluent Bit is processing {{ $value | humanize }} log records per second in Civo cluster {{ $labels.cluster_name }}. This may impact Loki performance."
 
         - alert: CivoLogForwardingFailing
           expr: rate(fluentbit_output_errors_total{cloud_provider="civo"}[5m]) > 10
@@ -302,7 +302,7 @@ spec:
             cloud_provider: civo
           annotations:
             summary: "Civo log forwarding failing"
-            description: "Fluent Bit is experiencing {{ $value | humanize }} errors per second forwarding logs to OpenSearch in Civo cluster {{ $labels.cluster_name }}"
+            description: "Fluent Bit is experiencing {{ $value | humanize }} errors per second forwarding logs to Loki in Civo cluster {{ $labels.cluster_name }}"
             runbook_url: "https://docs.fluentbit.io/manual/troubleshooting"
 
 ---

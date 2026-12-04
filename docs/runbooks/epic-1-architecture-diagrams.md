@@ -673,7 +673,7 @@ Application Layer:
 │                    Storage Layer                              │
 │                                                               │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
-│  │  Prometheus  │  │  OpenSearch  │  │ Grafana Tempo│      │
+│  │  Prometheus  │  │     Loki     │  │ Grafana Tempo│      │
 │  │   (TSDB)     │  │              │  │              │      │
 │  │              │  │ - Logs       │  │ - Traces     │      │
 │  │ - Metrics    │  │ - Full-text  │  │ - Sampling   │      │
@@ -695,7 +695,7 @@ Application Layer:
 │  │                                                     │     │
 │  │  Data Sources:                                     │     │
 │  │  - Prometheus (metrics)                            │     │
-│  │  - OpenSearch (logs)                               │     │
+│  │  - Loki (logs)                                     │     │
 │  │  - Tempo (traces)                                  │     │
 │  │                                                     │     │
 │  │  Dashboards:                                       │     │
@@ -810,7 +810,7 @@ Service-to-Service Communication (within cluster):
 └────────────────┘         └────────────────┘
 
 ┌────────────────┐         ┌────────────────┐
-│   Fluent Bit   │────────>│   OpenSearch   │
+│   Fluent Bit   │────────>│      Loki      │
 │   (DaemonSet)  │  HTTP   │                │
 │                │         │  Log           │
 │  Forward Logs  │         │  Aggregation   │
@@ -883,7 +883,7 @@ Jenkins Pipeline
                      Application Running
                                │
                                ├─> Metrics → Prometheus
-                               ├─> Logs → Fluent Bit → OpenSearch
+                               ├─> Logs → Fluent Bit → Loki
                                ├─> Traces → OpenTelemetry Collector
                                └─> Deployment event → DevLake
                                                          │
@@ -940,7 +940,7 @@ Jenkins Pipeline
 │  │  17. Grafana                                         │    │
 │  │  18. OpenTelemetry Collector                        │    │
 │  │  19. Fluent Bit                                      │    │
-│  │  20. OpenSearch (optional)                          │    │
+│  │  20. Loki (log storage)                             │    │
 │  └─────────────────────────────────────────────────────┘    │
 │                         │                                     │
 │  DORA Metrics (Deploy last):                                 │

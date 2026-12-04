@@ -10,7 +10,7 @@ Feature: DataHub Data Catalog Deployment
     Given I have kubectl configured for the cluster
     And the PostgreSQL Operator is installed and running
     And the DataHub PostgreSQL database cluster is deployed
-    And OpenSearch is deployed and accessible
+    And DataHub is parked in platform/apps-deferred until it has its own search backend
 
   @service-deployment @access @AT-E2-003
   Scenario: Service Deployment & Access
@@ -34,12 +34,12 @@ Feature: DataHub Data Catalog Deployment
     Then the metadata must be stored in the PostgreSQL database
     And the metadata must be retrievable via the API
 
-  @search-indexing @opensearch
-  Scenario: Search Indexing with OpenSearch
+  @search-indexing @elasticsearch
+  Scenario: Search Indexing with an Elasticsearch-compatible backend
     Given DataHub is deployed and running
     And metadata has been ingested
     When I perform a search query through the UI
-    Then OpenSearch must return relevant results
+    Then the search index must be an Elasticsearch-compatible backend
     And the results must be displayed in the DataHub UI
 
   @ingestion @postgres-connector

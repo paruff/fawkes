@@ -992,7 +992,7 @@ kubectl get configmap rag-service-config -n fawkes -o yaml
 
 - [x] DataHub deployed with GMS and Frontend
 - [x] PostgreSQL backend operational
-- [x] OpenSearch for search indexing
+- [x] Elasticsearch-compatible search backend for indexing (DataHub is parked, #2642)
 - [x] DataHub UI accessible via ingress
 - [x] GraphQL API functional
 - [x] Metadata ingestion working
@@ -1010,7 +1010,7 @@ kubectl get configmap rag-service-config -n fawkes -o yaml
 
    - Phase 1: Prerequisites (kubectl, cluster access, namespace)
    - Phase 2: PostgreSQL Database (cluster health, pods, service)
-   - Phase 3: OpenSearch (pods, service)
+   - Phase 3: Search backend (pods, service)
    - Phase 4: DataHub Deployment (GMS, Frontend replicas)
    - Phase 5: Services (GMS service, Frontend service)
    - Phase 6: Ingress Configuration (ingress exists, hosts configured)
@@ -1024,7 +1024,7 @@ kubectl get configmap rag-service-config -n fawkes -o yaml
    - Service deployment and accessibility
    - GraphQL API health
    - Metadata storage with PostgreSQL
-   - Search indexing with OpenSearch
+   - Search indexing with an Elasticsearch-compatible backend
    - PostgreSQL metadata ingestion
    - Basic authentication
    - Data lineage visualization
@@ -1067,7 +1067,7 @@ pytest tests/bdd -k "datahub" -v --tb=short
 
 - kubectl with cluster access
 - PostgreSQL cluster deployed (db-datahub-dev)
-- OpenSearch deployed in logging namespace
+- DataHub search backend deployed (OpenSearch is deferred; DataHub is parked, #2642)
 - DataHub deployed in namespace `fawkes`
 - curl (for API testing)
 - jq (optional, for JSON processing)
@@ -1102,14 +1102,14 @@ kubectl exec -n fawkes deployment/datahub-datahub-gms -- \
   curl -f http://db-datahub-dev-rw:5432
 ```
 
-**OpenSearch not accessible:**
+**Search backend not accessible:**
 
 ```bash
-# Check OpenSearch pods
-kubectl get pods -n logging -l "app=opensearch"
+# Check the search backend pods (substitute your backend's namespace and label)
+kubectl get pods -n <search-namespace> -l "app=<search-app>"
 
 # Port-forward for testing
-kubectl port-forward -n logging svc/opensearch 9200:9200
+kubectl port-forward -n <search-namespace> svc/<search-svc> 9200:9200
 ```
 
 **Ingestion jobs not running:**

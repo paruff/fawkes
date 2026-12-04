@@ -265,7 +265,7 @@ These are integrated with:
 
 - Prometheus (metrics collection)
 - Grafana (visualization)
-- OpenSearch (logging)
+- Grafana Loki (logging)
 - Grafana Tempo (tracing)
 
 ## File Count Summary

@@ -49,5 +49,5 @@ argocd app sync ${{ values.name }}
 ## Monitoring
 
 - Metrics: https://grafana.fawkes.idp/d/${{ values.name }}
-- Logs: https://opensearch.fawkes.idp
+- Logs: https://grafana.fawkes.idp/explore?ds=loki
 - Traces: https://grafana.fawkes.idp/explore?ds=tempo

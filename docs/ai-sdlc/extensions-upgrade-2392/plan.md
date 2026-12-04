@@ -20,7 +20,7 @@ This PR upgrades two extension components:
 - **All images pinned to v1.9.0**: GMS, frontend, upgrade job
 - **Values rewritten** for v1.x chart structure (proper global.datahub section)
 
-No breaking changes to deployment topology (still PostgreSQL + OpenSearch, no Kafka).
+No breaking changes to deployment topology (still PostgreSQL + an Elasticsearch-compatible search backend, no Kafka).
 
 ## Approach
 

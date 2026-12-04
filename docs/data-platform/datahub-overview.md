@@ -1,5 +1,7 @@
 # DataHub Data Catalog - Overview
 
+> **Status: parked (#2642).** DataHub's search index needs an Elasticsearch-compatible backend. Loki (ADR-035) replaced OpenSearch for logs only, and OpenSearch is deferred, so the DataHub Application lives in `platform/apps-deferred/datahub/` until it gets a DataHub-only search backend.
+
 ## What is DataHub?
 
 DataHub is an open-source metadata platform that enables data discovery, observability, and governance across all data assets in the Fawkes platform. It acts as a centralized catalog where teams can find, understand, and trust their data.
@@ -52,7 +54,7 @@ DataHub follows a microservices architecture with the following key components:
 │  │                                                           │   │
 │  ▼                                                           ▼   │
 │  ┌─────────────────────┐              ┌──────────────────┐     │
-│  │ PostgreSQL          │              │ OpenSearch       │     │
+│  │ PostgreSQL          │              │ Search backend   │     │
 │  │ - Metadata storage  │              │ - Search index   │     │
 │  │ - Versioning        │              │ - Full-text      │     │
 │  └─────────────────────┘              └──────────────────┘     │
@@ -82,7 +84,7 @@ DataHub follows a microservices architecture with the following key components:
 - **Purpose**: Core backend service that stores and serves metadata
 - **Port**: 8080
 - **APIs**: GraphQL and REST
-- **Storage**: PostgreSQL for metadata, OpenSearch for search indexing
+- **Storage**: PostgreSQL for metadata, an Elasticsearch-compatible backend for search indexing
 - **Features**:
   - CRUD operations on metadata entities
   - Relationship management
@@ -107,11 +109,11 @@ DataHub follows a microservices architecture with the following key components:
 - **Configuration**: HA with 3 replicas
 - **Location**: `db-datahub-dev-rw.fawkes.svc.cluster.local:5432`
 
-#### 4. OpenSearch
+#### 4. Search backend (Elasticsearch-compatible)
 
 - **Purpose**: Search indexing for fast metadata discovery
-- **Implementation**: Shared OpenSearch cluster in logging namespace
-- **Location**: `opensearch-cluster-master.logging.svc.cluster.local:9200`
+- **Implementation**: DataHub-only search backend (to be deployed when DataHub is un-parked)
+- **Location**: set `global.elasticsearch.host` in the Application values
 
 ---
 
@@ -444,7 +446,7 @@ kubectl get ingress -n fawkes datahub-datahub-frontend
 **Solutions**:
 
 1. Verify PostgreSQL is running: `kubectl get pods -n fawkes | grep db-datahub`
-2. Verify OpenSearch is accessible: `kubectl get pods -n logging | grep opensearch`
+2. Verify the search backend is accessible
 3. Check resource limits aren't exceeded
 4. Review pod events: `kubectl describe pod -n fawkes <pod-name>`
 
@@ -455,12 +457,12 @@ kubectl get ingress -n fawkes datahub-datahub-frontend
 **Checks**:
 
 ```bash
-# Check OpenSearch is healthy
-kubectl exec -it -n logging opensearch-cluster-master-0 -- \
+# Check the search backend is healthy (substitute your backend's pod)
+kubectl exec -it -n <search-namespace> <search-pod> -- \
   curl -XGET "http://localhost:9200/_cluster/health?pretty"
 
 # Check indices exist
-kubectl exec -it -n logging opensearch-cluster-master-0 -- \
+kubectl exec -it -n <search-namespace> <search-pod> -- \
   curl -XGET "http://localhost:9200/_cat/indices?v"
 ```
 
@@ -472,8 +474,8 @@ kubectl exec -it -n logging opensearch-cluster-master-0 -- \
    kubectl exec -n fawkes deployment/datahub-datahub-gms -- \
      curl -X POST http://localhost:8080/gms/operations?action=restoreIndices
    ```
-2. Verify OpenSearch connectivity from DataHub pods
-3. Check OpenSearch resource limits
+2. Verify search backend connectivity from DataHub pods
+3. Check search backend resource limits
 
 ### Issue 3: Ingestion Failures
 
@@ -505,7 +507,7 @@ kubectl logs -n fawkes deployment/datahub-datahub-gms -f
 ```bash
 # Check resource usage
 kubectl top pods -n fawkes | grep datahub
-kubectl top pods -n logging | grep opensearch
+kubectl top pods -n <search-namespace>
 
 # Check database connections
 kubectl exec -it -n fawkes db-datahub-dev-1 -- \
@@ -515,7 +517,7 @@ kubectl exec -it -n fawkes db-datahub-dev-1 -- \
 **Solutions**:
 
 1. Increase resource limits for DataHub components
-2. Scale OpenSearch replicas if needed
+2. Scale the search backend if needed
 3. Optimize PostgreSQL queries
 4. Enable query result caching
 

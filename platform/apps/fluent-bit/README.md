@@ -32,14 +32,14 @@ The content below is kept for reference purposes only.
 
 ## Purpose
 
-Fluent Bit is a lightweight, high-performance log processor and forwarder that collects logs from all Kubernetes pods and forwards them to OpenSearch for centralized log management.
+Fluent Bit is a lightweight, high-performance log processor and forwarder that collects logs from all Kubernetes pods and forwards them to Loki for centralized log management (ADR-035). Note: the live log path is the OpenTelemetry Collector, not a Fluent Bit DaemonSet; this README is a reference for the Fluent Bit option.
 
 ## Key Features
 
 - **Low Resource Usage**: < 1MB memory footprint
 - **High Performance**: 15k+ events/sec per core
 - **Kubernetes Native**: Built-in Kubernetes metadata enrichment
-- **Multiple Outputs**: OpenSearch, S3, Kafka, etc.
+- **Multiple Outputs**: Loki, S3, Kafka, etc.
 - **Filtering**: Log parsing and transformation
 - **Buffering**: Reliable log delivery with backpressure
 
@@ -58,14 +58,14 @@ Fluent Bit is a lightweight, high-performance log processor and forwarder that c
 │  ├─ Input: tail /var/log/containers/*.log                      │
 │  ├─ Parser: JSON, multiline, regex                             │
 │  ├─ Filter: Kubernetes metadata enrichment                      │
-│  └─ Output: OpenSearch, S3, etc.                               │
+│  └─ Output: Loki, S3, etc.                                      │
 └────────────────────────┬────────────────────────────────────────┘
                          │
                          ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                     OpenSearch Cluster                           │
-│  ├─ Indexed logs with full-text search                         │
-│  └─ Retention policies and ILM                                  │
+│                          Loki                                    │
+│  ├─ Label-indexed logs, queried with LogQL                      │
+│  └─ Retention via retention_period (720h)                       │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -99,18 +99,16 @@ Enriches logs with Kubernetes metadata:
     K8S-Logging.Exclude On
 ```
 
-### OpenSearch Output
+### Loki Output
 
 ```yaml
 [OUTPUT]
-    Name            es
+    Name            loki
     Match           *
-    Host            opensearch.logging.svc
-    Port            9200
-    Index           fawkes-logs
-    Type            _doc
-    Logstash_Format On
-    Logstash_Prefix fawkes
+    Host            loki.logging.svc.cluster.local
+    Port            3100
+    Labels          job=fluent-bit, cluster=fawkes
+    Label_Keys      $kubernetes['namespace_name'],$kubernetes['pod_name']
     Retry_Limit     5
 ```
 
@@ -207,8 +205,9 @@ kubectl logs -n logging fluent-bit-<pod-id> -f
 # Create test pod
 kubectl run test-logger --image=busybox --restart=Never -- sh -c "while true; do echo 'Test log message'; sleep 1; done"
 
-# Check logs appear in OpenSearch
-curl -X GET "http://opensearch.logging.svc:9200/fawkes-*/_search?q=Test+log+message"
+# Check logs appear in Loki (LogQL via the query API)
+curl -G "http://loki.logging.svc.cluster.local:3100/loki/api/v1/query_range" \
+  --data-urlencode 'query={pod="test-logger"} |= "Test log message"'
 ```
 
 ### High Memory Usage
