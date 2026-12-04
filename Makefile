@@ -4,9 +4,12 @@
 NAMESPACE ?= fawkes-local
 COMPONENT ?= all
 ENVIRONMENT ?= dev
-AZURE_RESOURCE_GROUP ?= fawkes-rg
-AZURE_CLUSTER_NAME ?= fawkes-aks
-ARGO_NAMESPACE ?= fawkes
+AZURE_RESOURCE_GROUP ?= fawkes-dev-rg
+AZURE_CLUSTER_NAME ?= fawkes-dev-aks
+ARGO_NAMESPACE ?= argocd
+PLATFORM_NAMESPACE ?= fawkes
+# fawkes-dev-aks is 1 system + 1 user node (infra/azure/terraform.tfvars); raise for prod.
+AKS_MIN_NODES ?= 2
 # promtool from the same Prometheus 3.5.4 image the rules are tested against; never a host install.
 PROMTOOL_IMAGE ?= prom/prometheus:v3.5.4@sha256:a75c5a35bc21d7afe69551eefa3cb1e1fb1775fe759408007a66b54ec3de1f29
 # Shell scripts excluded from shfmt (contains intentional non-standard formatting)
@@ -200,6 +203,7 @@ test-integration: ## Run integration tests
 test-all: test-unit test-bats test-integration ## Run all tests (BDD deprecated, see KL-19)
 
 test-e2e-argocd: ## Run ArgoCD E2E sync tests
+	@command -v argocd >/dev/null || { echo "argocd CLI missing: https://argo-cd.readthedocs.io/en/stable/cli_installation/ (prebuilt binary; do not build from source)"; exit 1; }
 	@./tests/e2e/argocd-sync-test.sh --namespace $(ARGO_NAMESPACE)
 
 test-e2e-integration: ## Run complete E2E integration test (scaffold → deploy → metrics)
@@ -227,25 +231,25 @@ validate-at-e0-002: ## Run AT-E0-002 acceptance test validation for Script Refac
 	@./scripts/validate-at-e0-002.sh
 
 validate-at-e1-001: ## Run AT-E1-001 acceptance test validation for AKS cluster
-	@./scripts/validate-at-e1-001.sh --resource-group $(AZURE_RESOURCE_GROUP) --cluster-name $(AZURE_CLUSTER_NAME)
+	@./scripts/validate-at-e1-001.sh --resource-group $(AZURE_RESOURCE_GROUP) --cluster-name $(AZURE_CLUSTER_NAME) --min-nodes $(AKS_MIN_NODES)
 
 validate-at-e1-002: ## Run AT-E1-002 acceptance test validation for GitOps/ArgoCD
 	@./scripts/validate-at-e1-002.sh --namespace $(ARGO_NAMESPACE)
 
 validate-at-e1-003: ## Run AT-E1-003 acceptance test validation for Backstage Developer Portal
-	@./scripts/validate-at-e1-003.sh --namespace $(ARGO_NAMESPACE)
+	@./scripts/validate-at-e1-003.sh --namespace $(PLATFORM_NAMESPACE)
 
 validate-at-e1-004: ## Run AT-E1-004 acceptance test validation for Jenkins CI/CD
-	@./scripts/validate-at-e1-004.sh --namespace $(ARGO_NAMESPACE)
+	@./scripts/validate-at-e1-004.sh --namespace $(PLATFORM_NAMESPACE)
 
 validate-at-e1-005: ## Run AT-E1-005 acceptance test validation for DevSecOps Security Scanning
-	@./scripts/validate-at-e1-005.sh --namespace $(ARGO_NAMESPACE)
+	@./scripts/validate-at-e1-005.sh --namespace $(PLATFORM_NAMESPACE)
 
 validate-at-e1-006: ## Run AT-E1-006 acceptance test validation for Observability Stack (Prometheus/Grafana)
 	@./scripts/validate-at-e1-006.sh --namespace monitoring --argocd-namespace $(ARGO_NAMESPACE)
 
 validate-at-e1-009: ## Run AT-E1-009 acceptance test validation for Harbor Container Registry
-	@./scripts/validate-at-e1-009.sh --namespace $(ARGO_NAMESPACE)
+	@./scripts/validate-at-e1-009.sh --namespace $(PLATFORM_NAMESPACE)
 
 validate-at-beta-04: ## Run AT-BETA-04-01 acceptance test validation for SSO
 	@./scripts/validate-at-beta-04-sso.sh --argocd-namespace $(ARGO_NAMESPACE) --grafana-namespace monitoring --backstage-namespace fawkes

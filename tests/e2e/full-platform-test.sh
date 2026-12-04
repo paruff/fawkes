@@ -31,7 +31,8 @@ MAX_TIME=1200 # 20 minutes in seconds
 TESTS_TOTAL=0
 TESTS_PASSED=0
 TESTS_FAILED=0
-EPIC_TESTS=("AT-E1-001" "AT-E1-002" "AT-E1-003" "AT-E1-004" "AT-E1-005" "AT-E1-006" "AT-E1-009")
+# AT-E1-004 (Jenkins) is retired in favour of Tekton; see Makefile validate-e1.
+EPIC_TESTS=("AT-E1-001" "AT-E1-002" "AT-E1-003" "AT-E1-005" "AT-E1-006" "AT-E1-009")
 
 # Report file
 REPORT_FILE="${ROOT_DIR}/reports/at-e1-012-validation-$(date +%Y%m%d-%H%M%S).json"
@@ -140,7 +141,8 @@ validate_epic_deliverables() {
   for test_id in "${EPIC_TESTS[@]}"; do
     log_section "Validating $test_id"
 
-    local validation_script="${ROOT_DIR}/scripts/validate-${test_id,,}.sh"
+    local make_target="validate-$(printf %s "$test_id" | tr "[:upper:]" "[:lower:]")"
+    local validation_script="${ROOT_DIR}/scripts/${make_target}.sh"
 
     if [ ! -f "$validation_script" ]; then
       log_warning "$test_id: Validation script not found, skipping"
@@ -148,7 +150,7 @@ validate_epic_deliverables() {
     fi
 
     # Run validation script with timeout
-    if timeout 300 "$validation_script" > /dev/null 2>&1; then
+    if timeout 300 make -C "$ROOT_DIR" "$make_target" > /dev/null 2>&1; then
       log_success "$test_id: PASSED"
       passed_tests+=("$test_id")
     else
@@ -179,7 +181,7 @@ test_synthetic_user_scenario() {
 
   # Verify Backstage is accessible and has templates
   if kubectl get deployment backstage -n fawkes &> /dev/null; then
-    local templates_count=$(find "${ROOT_DIR}/templates" -name "template.yaml" 2> /dev/null | wc -l)
+    local templates_count=$(find "${ROOT_DIR}/templates" -name "template.yaml" 2> /dev/null | wc -l | tr -d " ")
     if [ "$templates_count" -ge 3 ]; then
       log_success "Backstage templates available (${templates_count} found)"
     else
@@ -247,8 +249,8 @@ test_synthetic_user_scenario() {
   TESTS_TOTAL=$((TESTS_TOTAL + 1))
 
   # Verify ArgoCD is running with auto-sync
-  if kubectl get deployment argocd-server -n fawkes &> /dev/null; then
-    local auto_sync_apps=$(kubectl get applications -n fawkes -o json 2> /dev/null \
+  if kubectl get deployment argocd-server -n argocd &> /dev/null; then
+    local auto_sync_apps=$(kubectl get applications -n argocd -o json 2> /dev/null \
       | jq -r '[.items[] | select(.spec.syncPolicy.automated != null)] | length' 2> /dev/null || echo "0")
 
     if [ "$auto_sync_apps" -gt 0 ]; then
@@ -305,8 +307,8 @@ test_synthetic_user_scenario() {
     fi
 
     # Check OpenTelemetry
-    if kubectl get deployment -n fawkes opentelemetry-collector &> /dev/null 2>&1 \
-      || kubectl get daemonset -n fawkes opentelemetry-collector &> /dev/null 2>&1; then
+    if kubectl get deployment -n monitoring otel-collector-opentelemetry-collector &> /dev/null 2>&1 \
+      || kubectl get daemonset -n monitoring otel-collector-opentelemetry-collector-agent &> /dev/null 2>&1; then
       observability_components=$((observability_components + 1))
       log_info "  ✓ OpenTelemetry (traces)"
     fi
@@ -333,7 +335,7 @@ verify_no_manual_intervention() {
   local automation_score=0
 
   # Check ArgoCD auto-sync
-  local auto_sync_apps=$(kubectl get applications -n fawkes -o json 2> /dev/null \
+  local auto_sync_apps=$(kubectl get applications -n argocd -o json 2> /dev/null \
     | jq -r '[.items[] | select(.spec.syncPolicy.automated != null)] | length' 2> /dev/null || echo "0")
 
   if [ "$auto_sync_apps" -gt 0 ]; then
@@ -378,9 +380,9 @@ verify_all_health_checks() {
   local critical_components=(
     "fawkes:backstage:deployment"
     "fawkes:jenkins:pod:app.kubernetes.io/component=jenkins-controller"
-    "fawkes:argocd-server:deployment"
+    "argocd:argocd-server:deployment"
     "monitoring:prometheus:statefulset:app.kubernetes.io/name=prometheus"
-    "monitoring:grafana:deployment:app.kubernetes.io/name=grafana"
+    "monitoring:prometheus-stack-grafana:deployment:app.kubernetes.io/name=grafana"
   )
 
   local healthy=0
@@ -416,7 +418,7 @@ verify_all_health_checks() {
       fi
     elif [ "$type" = "pod" ]; then
       if kubectl get pod -n "$namespace" -l "$label" --field-selector=status.phase=Running &> /dev/null 2>&1; then
-        local running=$(kubectl get pod -n "$namespace" -l "$label" --field-selector=status.phase=Running --no-headers 2> /dev/null | wc -l)
+        local running=$(kubectl get pod -n "$namespace" -l "$label" --field-selector=status.phase=Running --no-headers 2> /dev/null | wc -l | tr -d " ")
         if [ "$running" -gt 0 ]; then
           healthy=$((healthy + 1))
           log_info "  ✓ $name ($namespace)"
@@ -449,12 +451,12 @@ verify_dora_dashboard() {
   TESTS_TOTAL=$((TESTS_TOTAL + 1))
 
   # Check if Grafana dashboard exists
-  local dashboard_file="${ROOT_DIR}/platform/apps/grafana/dashboards/dora-metrics-dashboard.json"
+  local dashboard_file="${ROOT_DIR}/platform/apps/grafana-dashboards/dora-metrics-dashboard-configmap.yaml"
 
   if [ ! -f "$dashboard_file" ]; then
     log_warning "DORA dashboard file not found at $dashboard_file"
     # Try alternative location
-    dashboard_file=$(find "${ROOT_DIR}" -name "*dora*dashboard*.json" 2> /dev/null | head -1)
+    dashboard_file=$(find "${ROOT_DIR}" \( -name "*dora*dashboard*.json" -o -name "*dora*dashboard*.yaml" \) 2> /dev/null | head -1)
     if [ -z "$dashboard_file" ]; then
       log_error "DORA metrics dashboard not found"
       return 1
@@ -544,7 +546,7 @@ verify_platform_ready_epic2() {
   fi
 
   # Check GitOps is operational
-  if kubectl get applications -n fawkes &> /dev/null; then
+  if kubectl get applications -n argocd &> /dev/null; then
     readiness_checks=$((readiness_checks + 1))
     log_info "  ✓ GitOps operational"
   fi
