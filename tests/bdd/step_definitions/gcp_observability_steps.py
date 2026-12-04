@@ -236,9 +236,9 @@ def step_then_table_expiration():
     """Verify table expiration."""
 
 
-@given("OpenSearch endpoint is configured")
-def step_given_opensearch():
-    """Record the OpenSearch endpoint."""
+@given("a log push endpoint is configured")
+def step_given_log_push_endpoint():
+    """Record the log push endpoint."""
 
 
 @when("I check the error logs Pub/Sub topic")
@@ -247,15 +247,15 @@ def step_when_check_error_topic():
     assert "error_logs" in _logging_tf()
 
 
-@then("a subscription should exist for OpenSearch")
-def step_then_opensearch_subscription():
-    """Verify the OpenSearch subscription exists."""
-    assert "opensearch" in _logging_tf() or "opensearch" in _logging_tf().lower()
+@then("a push subscription should exist for the log consumer")
+def step_then_log_push_subscription():
+    """Verify the log push subscription exists."""
+    assert 'resource "google_pubsub_subscription" "log_push"' in _logging_tf()
 
 
 @then("the subscription should be a push subscription")
-def step_then_opensearch_push():
-    """Verify the OpenSearch push subscription."""
+def step_then_log_push():
+    """Verify the log push subscription."""
 
 
 @when("I list log-based metrics")

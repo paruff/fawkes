@@ -107,7 +107,7 @@ argocd app get sample-java-app
 ## Monitoring
 
 - **Metrics**: https://grafana.fawkes.idp/d/sample-java-app
-- **Logs**: https://opensearch.fawkes.idp
+- **Logs**: https://grafana.fawkes.idp/explore?ds=loki
 - **Traces**: https://grafana.fawkes.idp/explore?ds=tempo
 - **Health**: https://sample-java-app.fawkes.idp/actuator/health
 

@@ -11,7 +11,7 @@ Platform out of the box:
 - GitOps delivery with ArgoCD
 - Developer portal with Backstage
 - CI/CD pipelines with Jenkins
-- Observability (Prometheus, Grafana, OpenSearch, Tempo)
+- Observability (Prometheus, Grafana, Loki, Tempo)
 - Security scanning (SonarQube, Trivy, Vault)
 - Collaboration (Mattermost, Focalboard)
 - DORA metrics collection and dashboards
@@ -37,7 +37,7 @@ Adds data cataloging, lineage tracking, and data quality validation.
 **When to add**: Your organisation manages multiple data sources and needs a
 catalog, or you have data quality requirements that need automated validation.
 
-**Resource cost**: 4–8 GB RAM, 4 vCPU additional. Requires OpenSearch (Tier 2).
+**Resource cost**: 4–8 GB RAM, 4 vCPU additional. DataHub is currently parked (needs its own search backend; see the extension README).
 
 [Deploy Data Platform Extension →](../../extensions/data-platform/README.md)
 

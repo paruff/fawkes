@@ -136,6 +136,16 @@ repos:
     hooks:
       - id: gitleaks
         name: Detect secrets with Gitleaks
+      # CI scans git history; the staged-only hook above cannot see it. Scan the
+      # commits being pushed (not just the working tree) so history findings fail here.
+      - id: gitleaks
+        alias: gitleaks-push
+        name: Detect secrets with Gitleaks (commits being pushed)
+        # Range scan stays fast; CI (security-scan) remains the full-history backstop. A full local
+        # history scan did not finish in an hour on a 2018 Mac, so it is not a hook.
+        entry: gitleaks git --redact --verbose --log-opts=origin/main..HEAD
+        stages: [pre-push]
+        pass_filenames: false
 
   # ============================================================================
   # Python Code Quality (ruff format + lint replaces black + flake8)

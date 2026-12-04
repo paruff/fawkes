@@ -35,7 +35,7 @@ This guide provides recommended resource allocations for different deployment sc
 | **Kube State Metrics**      | 1         | 40m         | 80m       | 50Mi           | 100Mi        | Kubernetes metrics                |
 | **OpenTelemetry Collector** | DaemonSet | 150m        | 800m      | 384Mi          | 768Mi        | Log/trace collection              |
 | **Grafana Tempo**           | 1         | 100m        | 500m      | 256Mi          | 512Mi        | Distributed tracing               |
-| **OpenSearch**              | 1         | 400m        | 800m      | 1536Mi         | 1536Mi       | Log aggregation/search            |
+| **Loki**                    | 1         | 250m        | 1000m     | 512Mi          | 1Gi          | Log storage (ADR-035)             |
 
 #### Data Persistence
 
@@ -89,7 +89,7 @@ This guide provides recommended resource allocations for different deployment sc
 | Prometheus | 1→2 replicas, 2x storage     | HA and data retention |
 | Grafana    | 1→2 replicas                 | HA for dashboards     |
 | PostgreSQL | +50% resources per cluster   | Larger datasets       |
-| OpenSearch | 1→3 nodes, 3x storage        | Data volume and HA    |
+| Loki       | Raise limits and PVC size    | Data volume and HA    |
 | Jenkins    | +50% controller resources    | More pipelines        |
 
 **Recommended Cluster Configuration:**

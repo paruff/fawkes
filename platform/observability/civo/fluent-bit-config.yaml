@@ -23,10 +23,8 @@
 # - CLUSTER_NAME: Name of the Civo cluster
 # - ENVIRONMENT: Deployment environment (dev/staging/prod)
 # - CIVO_REGION: Civo region (NYC1/LON1/FRA1/PHX1)
-# - OPENSEARCH_HOST: OpenSearch host (e.g., opensearch.fawkes.svc.cluster.local)
-# - OPENSEARCH_PORT: OpenSearch port (default: 9200)
-# - OPENSEARCH_USER: OpenSearch username (default: admin)
-# - OPENSEARCH_PASSWORD: OpenSearch password
+# - LOKI_HOST: Loki host (e.g., loki.logging.svc.cluster.local)
+# - LOKI_PORT: Loki port (default: 3100)
 #
 # Apply with: envsubst < fluent-bit-config.yaml | kubectl apply -f -
 
@@ -141,70 +139,39 @@ data:
         Match *
         Add @timestamp ${TIMESTAMP}
 
-    # ====== OUTPUT TO OPENSEARCH ======
+    # ====== OUTPUT TO LOKI (ADR-035) ======
 
     [OUTPUT]
-        Name opensearch
+        Name loki
         Match kube.*
-        Host ${OPENSEARCH_HOST}
-        Port ${OPENSEARCH_PORT}
-        HTTP_User ${OPENSEARCH_USER}
-        HTTP_Passwd ${OPENSEARCH_PASSWORD}
-        Index civo-k8s-logs
-        Type _doc
-        Logstash_Format On
-        Logstash_Prefix civo-k8s
-        Logstash_DateFormat %Y.%m.%d
-        Time_Key @timestamp
-        Generate_ID On
-        Replace_Dots On
+        Host ${LOKI_HOST}
+        Port ${LOKI_PORT}
+        Labels job=fluent-bit, cluster=${CLUSTER_NAME}, stream=civo-k8s
+        Label_Keys $kubernetes['namespace_name'],$kubernetes['pod_name']
+        Auto_Kubernetes_Labels Off
         Retry_Limit 5
-        Buffer_Size 5MB
-        tls On
-        tls.verify Off
-        Suppress_Type_Name On
-        Trace_Error On
 
-    # Host/system logs to OpenSearch
+    # Host/system logs to Loki
     [OUTPUT]
-        Name opensearch
+        Name loki
         Match host.*
-        Host ${OPENSEARCH_HOST}
-        Port ${OPENSEARCH_PORT}
-        HTTP_User ${OPENSEARCH_USER}
-        HTTP_Passwd ${OPENSEARCH_PASSWORD}
-        Index civo-host-logs
-        Type _doc
-        Logstash_Format On
-        Logstash_Prefix civo-host
-        Logstash_DateFormat %Y.%m.%d
-        Time_Key @timestamp
-        Generate_ID On
+        Host ${LOKI_HOST}
+        Port ${LOKI_PORT}
+        Labels job=fluent-bit, cluster=${CLUSTER_NAME}, stream=civo-host
+        Label_Keys $kubernetes['namespace_name'],$kubernetes['pod_name']
+        Auto_Kubernetes_Labels Off
         Retry_Limit 5
-        Buffer_Size 5MB
-        tls On
-        tls.verify Off
-        Suppress_Type_Name On
 
-    # Error logs to separate index for alerting
+    # Error logs, labelled so they can be selected for alerting
     [OUTPUT]
-        Name opensearch
+        Name loki
         Match *
-        Host ${OPENSEARCH_HOST}
-        Port ${OPENSEARCH_PORT}
-        HTTP_User ${OPENSEARCH_USER}
-        HTTP_Passwd ${OPENSEARCH_PASSWORD}
-        Index civo-errors
-        Type _doc
-        Logstash_Format On
-        Logstash_Prefix civo-errors
-        Logstash_DateFormat %Y.%m.%d
-        Time_Key @timestamp
-        Generate_ID On
+        Host ${LOKI_HOST}
+        Port ${LOKI_PORT}
+        Labels job=fluent-bit, cluster=${CLUSTER_NAME}, stream=civo-errors
+        Label_Keys $kubernetes['namespace_name'],$kubernetes['pod_name']
+        Auto_Kubernetes_Labels Off
         Retry_Limit 5
-        tls On
-        tls.verify Off
-        Suppress_Type_Name On
         # Only send error/fatal logs
         Match_Regex .*level.*(error|fatal|critical|panic).*
 
@@ -342,20 +309,10 @@ spec:
               value: "${ENVIRONMENT}"
             - name: CIVO_REGION
               value: "${CIVO_REGION}"
-            - name: OPENSEARCH_HOST
-              value: "${OPENSEARCH_HOST}"
-            - name: OPENSEARCH_PORT
-              value: "${OPENSEARCH_PORT}"
-            - name: OPENSEARCH_USER
-              valueFrom:
-                secretKeyRef:
-                  name: opensearch-credentials
-                  key: username
-            - name: OPENSEARCH_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: opensearch-credentials
-                  key: password
+            - name: LOKI_HOST
+              value: "${LOKI_HOST}"
+            - name: LOKI_PORT
+              value: "${LOKI_PORT}"
             - name: TIMESTAMP
               value: "$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)"
           resources:

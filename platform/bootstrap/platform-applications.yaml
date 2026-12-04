@@ -42,7 +42,7 @@
 #      auto-templated Application per platform/apps/* directory. 29 of 45
 #      directories already ship their own hand-written Application with the
 #      same name, so it needed a 28-entry exclude list and still collided
-#      (observed live as sync/prune churn on tempo/opensearch).
+#      (observed live as sync/prune churn on tempo and other apps).
 #
 #   2. root-apps.yaml's `fawkes-app` - an Application syncing the WHOLE of
 #      platform/apps as one blob. That applies every app's raw workload

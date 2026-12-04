@@ -21,8 +21,8 @@ validation.
 ## Deploying
 
 ```bash
-# Deploy DataHub (includes its own internal dependencies)
-kubectl apply -f extensions/data-platform/datahub-application.yaml -n fawkes
+# Deploy DataHub (parked: needs its own search backend first, see Operational Notes)
+kubectl apply -f platform/apps-deferred/datahub/datahub-application.yaml -n argocd
 
 # Deploy data quality (Great Expectations exporter)
 kubectl apply -f extensions/data-platform/data-quality-application.yaml -n fawkes
@@ -49,8 +49,9 @@ Add this extension if your organisation:
 ## Operational Notes
 
 - DataHub is resource-intensive; do not deploy on a laptop or small cluster.
-- DataHub requires Elasticsearch (or OpenSearch) — this is included in Tier 2.
-  If deploying on Tier 1, you must deploy OpenSearch separately first.
+- DataHub is parked (`platform/apps-deferred/datahub/`): its search index needs an
+  Elasticsearch-compatible backend, and Loki (ADR-035) only replaced OpenSearch for logs.
+  Un-park it only together with a DataHub-only search backend.
 - Great Expectations validation rules are stored in `extensions/data-platform/data-quality/`.
 
 ## See Also

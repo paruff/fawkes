@@ -107,7 +107,7 @@ argocd app get ${{ values.name }}
 ## Monitoring
 
 - **Metrics**: https://grafana.fawkes.idp/d/${{ values.name }}
-- **Logs**: https://opensearch.fawkes.idp
+- **Logs**: https://grafana.fawkes.idp/explore?ds=loki
 - **Traces**: https://grafana.fawkes.idp/explore?ds=tempo
 - **Health**: https://${{ values.name }}.fawkes.idp/actuator/health
 

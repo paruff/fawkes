@@ -140,7 +140,7 @@ paths = [
 ]
 
 [[rules.allowlists]]
-description = "Local OpenSearch default login in a validation script"
+description = "Local OpenSearch default login, present only in git history of a validation script (CI scans history, so keep this)"
 condition = "AND"
 paths = [
   '''(^|/)scripts/validate-golden-path-observability\.sh$''',

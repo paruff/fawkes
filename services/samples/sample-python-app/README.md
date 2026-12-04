@@ -49,5 +49,5 @@ argocd app sync sample-python-app
 ## Monitoring
 
 - Metrics: https://grafana.fawkes.idp/d/sample-python-app
-- Logs: https://opensearch.fawkes.idp
+- Logs: https://grafana.fawkes.idp/explore?ds=loki
 - Traces: https://grafana.fawkes.idp/explore?ds=tempo

@@ -121,9 +121,9 @@ Multiple log sinks for different purposes:
 - SQL-based log analysis
 - Integration with data visualization tools
 
-#### OpenSearch Integration
+#### External Log Consumer
 
-Error logs are exported to Pub/Sub and can be consumed by OpenSearch for:
+Error logs are exported to Pub/Sub and can be pushed to an external consumer (`log_push_endpoint`) for:
 
 - Real-time log indexing
 - Full-text search capabilities

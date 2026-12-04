@@ -1,8 +1,8 @@
 """Step definitions for datahub-deployment BDD tests (pytest-bdd).
 
 Repo-static assertions against the real DataHub config under
-`extensions/data-platform/datahub/` (ArgoCD Application, ingestion
-CronJobs/recipes) and the PostgreSQL credentials. Following the established
+`extensions/data-platform/datahub/` (ingestion CronJobs/recipes) and the
+parked ArgoCD Application in `platform/apps-deferred/datahub/` and the PostgreSQL credentials. Following the established
 best-practice pattern.
 """
 
@@ -35,9 +35,11 @@ def _app() -> str:
     return _read("datahub-application.yaml") if (_DATAHUB / "datahub-application.yaml").exists() else ""
 
 
+_DEFERRED_APP = _REPO_ROOT / "platform" / "apps-deferred" / "datahub" / "datahub-application.yaml"
+
+
 def _app_alt() -> str:
-    path = _REPO_ROOT / "extensions" / "data-platform" / "datahub-application.yaml"
-    return path.read_text(encoding="utf-8") if path.exists() else ""
+    return _DEFERRED_APP.read_text(encoding="utf-8") if _DEFERRED_APP.exists() else ""
 
 
 def _cronjobs() -> str:
@@ -72,10 +74,11 @@ def step_given_datahub_db():
     assert "db-datahub-credentials" in _bootstrap_secrets()
 
 
-@given("OpenSearch is deployed and accessible")
-def step_given_opensearch():
-    """Verify OpenSearch is configured."""
-    assert (_REPO_ROOT / "platform" / "apps" / "opensearch").exists()
+@given("DataHub is parked in platform/apps-deferred until it has its own search backend")
+def step_given_datahub_parked():
+    """DataHub's search index needs Elasticsearch/OpenSearch, which Loki (ADR-035) does not replace."""
+    assert _DEFERRED_APP.exists(), "DataHub Application should be parked in platform/apps-deferred/datahub/"
+    assert not (_REPO_ROOT / "platform" / "apps" / "datahub").exists()
 
 
 # ---------------------------------------------------------------------------
@@ -168,10 +171,10 @@ def step_when_search_ui():
     """Record a UI search."""
 
 
-@then("OpenSearch must return relevant results")
-def step_then_opensearch_results():
-    """Verify OpenSearch is the search backend."""
-    assert "elasticsearch" in (_app() + _app_alt()).lower() or "opensearch" in (_app() + _app_alt()).lower()
+@then("the search index must be an Elasticsearch-compatible backend")
+def step_then_search_backend():
+    """Verify the parked Application still configures an Elasticsearch-compatible search index."""
+    assert "elasticsearch" in (_app() + _app_alt()).lower()
 
 
 @then("the results must be displayed in the DataHub UI")

@@ -148,7 +148,7 @@ spec:
         # files, so the previous "non-root + fsGroup" setup could never work.
         # Verified live: every file produced
         #   "Failed to open file ... permission denied"
-        # and no logs ever reached OpenSearch as a result.
+        # and no logs ever reached the log store (Loki) as a result.
         # readOnlyRootFilesystem: false is required for file_storage
         # extension to persist queue state during restarts
         # ============================================================

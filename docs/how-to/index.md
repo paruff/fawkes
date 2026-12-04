@@ -43,7 +43,7 @@ The following how-to guides help you accomplish specific tasks with Fawkes.
 | -------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------ |
 | [Trace Requests with Grafana Tempo](observability/trace-request-tempo.md)  | Debug latency and errors using distributed tracing | ✅ Available                                                       |
 | Configure Alerts                                                           | Set up proactive notifications                     | 🚧 Coming soon                                                     |
-| Aggregate Logs                                                             | Centralize logging with OpenSearch                 | See [Centralized Logging](../observability/centralized-logging.md) |
+| Aggregate Logs                                                             | Centralize logging with Loki                       | See [Centralized Logging](../observability/centralized-logging.md) |
 
 ### Security & Policy
 
