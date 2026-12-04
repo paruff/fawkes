@@ -11,8 +11,13 @@ why some fail, and what to do when one is missing.
 | `context7` | http | env var `CONTEXT7_API_KEY` |
 | `github` | http | env var `GITHUB_TOKEN` |
 | `sentry` | http | env var `SENTRY_API_KEY` |
-| `opsmate` | stdio, `opsmate mcp` | the `opsmate` binary on `PATH` |
-| `observability` | http, `http://localhost:3000/mcp` | the observability MCP server running locally |
+| `opsmate-kubernetes` | stdio, `opsmate mcp kubernetes --readonly` | the `opsmate` binary on `PATH`; kube context `fawkes-dev-aks` |
+| `opsmate-prometheus` | stdio, `opsmate mcp prometheus` | `opsmate`, and Prometheus on `localhost:9090` (port-forward below) |
+| `observability` | stdio, `@thotischner/observability-mcp` via `npx` | Prometheus on `localhost:9090`; sources in `.opencode/observability-mcp.sources.yaml` |
+
+Prometheus is reached through a local port-forward, which you start yourself:
+`kubectl -n monitoring port-forward svc/prometheus-prometheus 9090:9090`. `opsmate mcp` alone only prints help and
+exits (the old `opsmate` entry showed "Connection closed"); it needs a subcommand.
 
 ## Why a server shows "failed to connect"
 
@@ -23,8 +28,8 @@ The VS Code extension does not always inherit your shell, so set the variables w
 (for example launch VS Code from a shell that has them, or the `env` block of your user settings), and never
 put a token in `.mcp.json`.
 
-For `opsmate` and `observability`, check the binary and the port first (`command -v opsmate`,
-`curl -s localhost:3000/mcp`). When they were checked on 2026-12-03 neither was available yet.
+For the opsmate and observability servers, check the binary (`command -v opsmate`) and the port-forward
+(`curl -s localhost:9090/-/ready`) first.
 
 ## Disabling a server for yourself
 

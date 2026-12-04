@@ -42,17 +42,40 @@
         "Authorization": "Bearer ${SENTRY_API_KEY}"
       }
     },
-    "opsmate": {
+    "observability": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@thotischner/observability-mcp@3.9.22",
+        "--stdio"
+      ],
+      "env": {
+        "CONFIG_PATH": ".opencode/observability-mcp.sources.yaml"
+      }
+    },
+    "opsmate-kubernetes": {
       "type": "stdio",
       "command": "opsmate",
       "args": [
-        "mcp"
+        "mcp",
+        "kubernetes",
+        "--readonly",
+        "--context",
+        "fawkes-dev-aks"
       ],
       "env": {}
     },
-    "observability": {
-      "type": "http",
-      "url": "http://localhost:3000/mcp"
+    "opsmate-prometheus": {
+      "type": "stdio",
+      "command": "opsmate",
+      "args": [
+        "mcp",
+        "prometheus",
+        "--url",
+        "http://localhost:9090"
+      ],
+      "env": {}
     }
   }
 }
