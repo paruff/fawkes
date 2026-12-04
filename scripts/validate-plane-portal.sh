@@ -193,25 +193,30 @@ validate_backstage_deployment() {
 validate_postgresql_backend() {
   log_info "Validating PostgreSQL backend..."
 
-  # Check for PostgreSQL cluster
-  if kubectl get cluster db-backstage-dev -n "$NAMESPACE" &> /dev/null; then
-    local cluster_status=$(kubectl get cluster db-backstage-dev -n "$NAMESPACE" -o jsonpath='{.status.phase}' 2> /dev/null || echo "Unknown")
+  # Backstage persists to the CloudNativePG cluster named in db-backstage-credentials
+  # (host db-<name>-rw...), wired in through POSTGRES_HOST. Without that wiring it falls
+  # back to in-memory SQLite and the catalog empties on every restart.
+  local host cluster
+  host=$(kubectl get secret db-backstage-credentials -n "$NAMESPACE" -o jsonpath='{.data.host}' 2> /dev/null | base64 -d)
+  cluster=${host%%-rw.*}
+  if [ -z "$cluster" ]; then
+    record_test "PostgreSQL Backend" "FAIL" "db-backstage-credentials has no host"
+    return 1
+  fi
 
-    if [ "$cluster_status" != "Cluster in healthy state" ]; then
-      record_test "PostgreSQL Backend" "FAIL" "PostgreSQL cluster status: $cluster_status"
-      return 1
-    fi
-    record_test "PostgreSQL Backend" "PASS" "PostgreSQL cluster healthy"
+  if ! kubectl get deployment backstage -n "$NAMESPACE" -o json 2> /dev/null \
+    | jq -e '.spec.template.spec.containers[0].env[]? | select(.name == "POSTGRES_HOST")' > /dev/null; then
+    record_test "PostgreSQL Backend" "FAIL" "Backstage is not wired to PostgreSQL (no POSTGRES_HOST); it uses in-memory SQLite"
+    return 1
+  fi
+
+  local phase
+  phase=$(kubectl get cluster "$cluster" -n "$NAMESPACE" -o jsonpath='{.status.phase}' 2> /dev/null || echo "Unknown")
+  if [ "$phase" = "Cluster in healthy state" ]; then
+    record_test "PostgreSQL Backend" "PASS" "Backstage uses PostgreSQL cluster $cluster (healthy)"
   else
-    log_warning "PostgreSQL cluster not found, checking for pods..."
-
-    # Fallback: check for PostgreSQL pods
-    local pg_pods=$(kubectl get pods -n "$NAMESPACE" -l app=postgresql -o name 2> /dev/null | wc -l)
-    if [ "$pg_pods" -gt 0 ]; then
-      record_test "PostgreSQL Backend" "PASS" "PostgreSQL pods running ($pg_pods pods)"
-    else
-      record_test "PostgreSQL Backend" "WARN" "PostgreSQL backend not found (may be external)"
-    fi
+    record_test "PostgreSQL Backend" "FAIL" "PostgreSQL cluster $cluster status: $phase"
+    return 1
   fi
 
   return 0
@@ -239,35 +244,53 @@ validate_oauth_configuration() {
   return 0
 }
 
+# Backstage has no public ingress (#2375) and its image has no curl, so every API
+# check goes through a port-forward with the platform's access token.
+BS_PORT=17007
+BS_PF_PID=""
+bs_start() {
+  kubectl -n "$NAMESPACE" port-forward svc/backstage "$BS_PORT:7007" > /dev/null 2>&1 &
+  BS_PF_PID=$!
+  trap 'kill "$BS_PF_PID" 2> /dev/null || true' EXIT
+  local i
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    curl -s -o /dev/null "http://127.0.0.1:$BS_PORT/.backstage/health/v1/readiness" && return 0
+    sleep 1
+  done
+  return 1
+}
+# bs_get <path> [curl -w format]: authenticated GET; body on stdout.
+bs_get() {
+  local token
+  token=$(kubectl get secret backstage-plane-token -n "$NAMESPACE" -o jsonpath='{.data.token}' 2> /dev/null | base64 -d)
+  if [ -n "${2:-}" ]; then
+    curl -s -o /dev/null -w "$2" -H "Authorization: Bearer $token" "http://127.0.0.1:$BS_PORT$1"
+  else
+    curl -s -f -H "Authorization: Bearer $token" "http://127.0.0.1:$BS_PORT$1"
+  fi
+}
+
 validate_catalog_templates() {
   log_info "Validating software catalog templates..."
 
-  # Find a running Backstage pod
-  local pod_name=$(kubectl get pods -n "$NAMESPACE" -l app.kubernetes.io/name=backstage -o jsonpath='{.items[0].metadata.name}' 2> /dev/null)
-
-  if [ -z "$pod_name" ]; then
-    record_test "Software Catalog" "FAIL" "Cannot find Backstage pod"
-    return 1
-  fi
-
-  # Check catalog API for templates
-  local catalog_response=$(kubectl exec -n "$NAMESPACE" "$pod_name" -- curl -s -f http://127.0.0.1:7007/api/catalog/entities?filter=kind=Template 2> /dev/null || echo "")
+  local catalog_response
+  catalog_response=$(bs_get "/api/catalog/entities?filter=kind=Template" 2> /dev/null || echo "")
 
   if [ -z "$catalog_response" ]; then
-    record_test "Software Catalog" "WARN" "Cannot query catalog API (service may be starting)"
+    record_test "Software Catalog" "FAIL" "Cannot query catalog API through port-forward"
     return 0
   fi
 
   # Count templates (looking for Java, Python, Node.js)
-  local template_count=$(echo "$catalog_response" | jq '.items | length' 2> /dev/null || echo "0")
+  local template_count=$(echo "$catalog_response" | jq 'length' 2> /dev/null || echo "0")
 
   if [ "$template_count" -ge 3 ]; then
     record_test "Software Catalog" "PASS" "Found $template_count templates in catalog"
 
     # Check for specific templates
-    local java_template=$(echo "$catalog_response" | jq '.items[] | select(.metadata.name | contains("java"))' 2> /dev/null)
-    local python_template=$(echo "$catalog_response" | jq '.items[] | select(.metadata.name | contains("python"))' 2> /dev/null)
-    local nodejs_template=$(echo "$catalog_response" | jq '.items[] | select(.metadata.name | contains("node"))' 2> /dev/null)
+    local java_template=$(echo "$catalog_response" | jq '.[] | select(.metadata.name | contains("java"))' 2> /dev/null)
+    local python_template=$(echo "$catalog_response" | jq '.[] | select(.metadata.name | contains("python"))' 2> /dev/null)
+    local nodejs_template=$(echo "$catalog_response" | jq '.[] | select(.metadata.name | contains("node"))' 2> /dev/null)
 
     if [ -n "$java_template" ]; then
       record_test "Java Template" "PASS" "Java Spring Boot template found"
@@ -296,27 +319,15 @@ validate_catalog_templates() {
 validate_techdocs_plugin() {
   log_info "Validating TechDocs plugin..."
 
-  # Check app-config for TechDocs configuration
-  if ! kubectl get configmap backstage-app-config -n "$NAMESPACE" &> /dev/null; then
-    record_test "TechDocs Plugin" "FAIL" "Backstage ConfigMap not found"
-    return 1
-  fi
+  # The effective config (image defaults + ConfigMap override) is what the portal serves
+  # to its frontend; the ConfigMap alone does not carry techdocs, so read it from there.
+  local frontend_config
+  frontend_config=$(curl -s "http://127.0.0.1:$BS_PORT/" 2> /dev/null | tr -d '\n ')
 
-  local app_config=$(kubectl get configmap backstage-app-config -n "$NAMESPACE" -o jsonpath='{.data.app-config\.yaml}' 2> /dev/null)
-
-  if echo "$app_config" | grep -q "techdocs:"; then
-    record_test "TechDocs Plugin" "PASS" "TechDocs configured in app-config"
-
-    # Check for TechDocs volume mount
-    local has_techdocs_volume=$(kubectl get deployment backstage -n "$NAMESPACE" -o json 2> /dev/null | jq '.spec.template.spec.volumes[] | select(.name == "techdocs")' 2> /dev/null)
-
-    if [ -n "$has_techdocs_volume" ]; then
-      record_test "TechDocs Volume" "PASS" "TechDocs volume mounted"
-    else
-      record_test "TechDocs Volume" "WARN" "TechDocs volume not found"
-    fi
+  if echo "$frontend_config" | grep -q '"techdocs":{'; then
+    record_test "TechDocs Plugin" "PASS" "TechDocs present in the portal's effective config"
   else
-    record_test "TechDocs Plugin" "WARN" "TechDocs not found in app-config"
+    record_test "TechDocs Plugin" "FAIL" "TechDocs missing from the portal's effective config"
   fi
 
   return 0
@@ -325,23 +336,15 @@ validate_techdocs_plugin() {
 validate_service_catalog() {
   log_info "Validating service catalog..."
 
-  # Find a running Backstage pod
-  local pod_name=$(kubectl get pods -n "$NAMESPACE" -l app.kubernetes.io/name=backstage -o jsonpath='{.items[0].metadata.name}' 2> /dev/null)
-
-  if [ -z "$pod_name" ]; then
-    record_test "Service Catalog" "FAIL" "Cannot find Backstage pod"
-    return 1
-  fi
-
-  # Check catalog API for components
-  local catalog_response=$(kubectl exec -n "$NAMESPACE" "$pod_name" -- curl -s -f http://127.0.0.1:7007/api/catalog/entities?filter=kind=Component 2> /dev/null || echo "")
+  local catalog_response
+  catalog_response=$(bs_get "/api/catalog/entities?filter=kind=Component" 2> /dev/null || echo "")
 
   if [ -z "$catalog_response" ]; then
-    record_test "Service Catalog" "WARN" "Cannot query catalog API (service may be starting)"
+    record_test "Service Catalog" "FAIL" "Cannot query catalog API through port-forward"
     return 0
   fi
 
-  local component_count=$(echo "$catalog_response" | jq '.items | length' 2> /dev/null || echo "0")
+  local component_count=$(echo "$catalog_response" | jq 'length' 2> /dev/null || echo "0")
 
   if [ "$component_count" -gt 0 ]; then
     record_test "Service Catalog" "PASS" "Found $component_count components in catalog"
@@ -355,16 +358,8 @@ validate_service_catalog() {
 validate_health_check() {
   log_info "Validating health check endpoint..."
 
-  # Find a running Backstage pod
-  local pod_name=$(kubectl get pods -n "$NAMESPACE" -l app.kubernetes.io/name=backstage -o jsonpath='{.items[0].metadata.name}' 2> /dev/null)
-
-  if [ -z "$pod_name" ]; then
-    record_test "Health Check" "FAIL" "Cannot find Backstage pod"
-    return 1
-  fi
-
-  # Check health endpoint
-  local health_status=$(kubectl exec -n "$NAMESPACE" "$pod_name" -- curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:7007/healthcheck 2> /dev/null || echo "000")
+  local health_status
+  health_status=$(bs_get "/.backstage/health/v1/readiness" "%{http_code}" 2> /dev/null || echo "000")
 
   if [ "$health_status" = "200" ]; then
     record_test "Health Check" "PASS" "Health check endpoint returns 200"
@@ -379,16 +374,8 @@ validate_health_check() {
 validate_api_performance() {
   log_info "Validating API performance..."
 
-  # Find a running Backstage pod
-  local pod_name=$(kubectl get pods -n "$NAMESPACE" -l app.kubernetes.io/name=backstage -o jsonpath='{.items[0].metadata.name}' 2> /dev/null)
-
-  if [ -z "$pod_name" ]; then
-    record_test "API Performance" "FAIL" "Cannot find Backstage pod"
-    return 1
-  fi
-
-  # Measure API response time
-  local response_time=$(kubectl exec -n "$NAMESPACE" "$pod_name" -- curl -s -o /dev/null -w '%{time_total}' http://127.0.0.1:7007/api/catalog/entities 2> /dev/null || echo "999")
+  local response_time
+  response_time=$(bs_get "/api/catalog/entities" "%{time_total}" 2> /dev/null || echo "999")
 
   # Convert to milliseconds (response_time is in seconds)
   local response_time_ms=$(echo "$response_time" | awk '{print int($1 * 1000)}')
@@ -403,27 +390,18 @@ validate_api_performance() {
 }
 
 validate_ingress() {
-  log_info "Validating ingress configuration..."
+  log_info "Validating ingress posture..."
 
-  # Check if ingress exists
-  if ! kubectl get ingress -n "$NAMESPACE" -l app.kubernetes.io/name=backstage &> /dev/null; then
-    record_test "Ingress" "WARN" "No ingress found for Backstage (optional for local)"
-    return 0
-  fi
+  # Decision (#2375, owner-approved): no public ingress until the Backstage image
+  # no longer matches published advisories. Revisit the assertion when #2375 lands.
+  local ingresses
+  ingresses=$(kubectl get ingress -n "$NAMESPACE" -o json 2> /dev/null \
+    | jq -r '[.items[] | select(.spec.rules[]?.http.paths[]?.backend.service.name == "backstage")] | length' 2> /dev/null || echo "-1")
 
-  local ingress_name=$(kubectl get ingress -n "$NAMESPACE" -l app.kubernetes.io/name=backstage -o jsonpath='{.items[0].metadata.name}' 2> /dev/null)
-
-  if [ -n "$ingress_name" ]; then
-    # Check for TLS
-    local has_tls=$(kubectl get ingress "$ingress_name" -n "$NAMESPACE" -o jsonpath='{.spec.tls}' 2> /dev/null)
-
-    if [ -n "$has_tls" ] && [ "$has_tls" != "null" ]; then
-      record_test "Ingress" "PASS" "Ingress configured with TLS"
-    else
-      record_test "Ingress" "PASS" "Ingress configured (without TLS)"
-    fi
+  if [ "$ingresses" = "0" ]; then
+    record_test "Ingress" "PASS" "Backstage is not publicly exposed (reach it via port-forward)"
   else
-    record_test "Ingress" "WARN" "Ingress not found (optional for local)"
+    record_test "Ingress" "FAIL" "Backstage has $ingresses ingress(es) but is not meant to be exposed until #2375"
   fi
 
   return 0
@@ -476,6 +454,7 @@ main() {
   validate_backstage_deployment || true
   validate_postgresql_backend || true
   validate_oauth_configuration || true
+  bs_start || log_warning "Backstage port-forward did not come up; API checks will fail"
   validate_catalog_templates || true
   validate_techdocs_plugin || true
   validate_service_catalog || true
