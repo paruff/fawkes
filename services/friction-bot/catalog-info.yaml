@@ -22,16 +22,15 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: friction-bot
-  description: Mattermost bot for logging developer friction points via slash commands and interactions
+  description: Friction bot for automated friction detection
   annotations:
     github.com/project-slug: paruff/fawkes
-    argocd/app-name: friction-bot
+
   tags:
     - python
     - fastapi
-    - chatbot
-    - mattermost
-    - devex
+    - bot
+    - friction
 spec:
   type: service
   lifecycle: production

@@ -1,0 +1,226 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# Service catalog configuration for Fawkes
+# Generate all catalog-info.yaml files with:
+#   python scripts/generate-catalog-info.py --config services/catalog-config.yaml
+
+services:
+  - name: space-metrics
+    description: SPACE framework metrics collection measuring Satisfaction, Performance, Activity, Communication, and Efficiency
+    tags:
+      - python
+      - fastapi
+      - space
+      - devex
+      - sqlalchemy
+    golden-path: fawkes-space-metrics
+    output: services/space-metrics/catalog-info.yaml
+
+  - name: dora-metrics
+    description: fawkes-on-fawkes DORA self-measurement service exposing Deployment Frequency and Lead Time for Changes
+    tags:
+      - python
+      - fastapi
+      - dora
+      - telemetry
+      - github
+    golden-path: fawkes-dora-metrics
+    output: services/dora-metrics/catalog-info.yaml
+
+  - name: fawkes-telemetry-engine
+    description: "Telemetry Engine - unified telemetry for DORA, SPACE, anomaly detection, analytics, insights, discovery, data API"
+    tags:
+      - python
+      - fastapi
+      - telemetry
+      - dora
+      - space
+      - analytics
+    golden-path: fawkes-telemetry-engine
+    output: services/fawkes-telemetry-engine/catalog-info.yaml
+
+  - name: fawkes-devex-service
+    description: "DevEx Service - developer experience; feedback, friction, VSM, NPS, surveys, AI code review, MCP K8s server"
+    tags:
+      - python
+      - fastapi
+      - devex
+      - feedback
+      - friction
+      - vsm
+    golden-path: fawkes-devex-service
+    output: services/fawkes-devex-service/catalog-info.yaml
+
+  - name: vsm
+    description: Value Stream Mapping service with Focalboard integration
+    tags:
+      - python
+      - fastapi
+      - vsm
+      - focalboard
+      - devex
+    golden-path: fawkes-vsm
+    output: services/vsm/catalog-info.yaml
+
+  - name: analytics-dashboard
+    description: Analytics dashboard for platform metrics and insights
+    tags:
+      - python
+      - fastapi
+      - analytics
+      - dashboard
+    output: services/analytics-dashboard/catalog-info.yaml
+
+  - name: anomaly-detection
+    description: Anomaly detection service for platform metrics
+    tags:
+      - python
+      - fastapi
+      - anomaly-detection
+      - ml
+    output: services/anomaly-detection/catalog-info.yaml
+
+  - name: smart-alerting
+    description: Smart alerting with alert routing and deduplication
+    tags:
+      - python
+      - fastapi
+      - alerting
+      - prometheus
+    output: services/smart-alerting/catalog-info.yaml
+
+  - name: feedback
+    description: Feedback collection and management service
+    tags:
+      - python
+      - fastapi
+      - feedback
+      - devex
+    output: services/feedback/catalog-info.yaml
+
+  - name: feedback-bot
+    description: Feedback bot for automated feedback collection
+    tags:
+      - python
+      - fastapi
+      - bot
+      - feedback
+    output: services/feedback-bot/catalog-info.yaml
+
+  - name: friction-cli
+    description: CLI tool for friction logging
+    tags:
+      - python
+      - cli
+      - friction
+      - devex
+    output: services/friction-cli/catalog-info.yaml
+
+  - name: friction-bot
+    description: Friction bot for automated friction detection
+    tags:
+      - python
+      - fastapi
+      - bot
+      - friction
+    output: services/friction-bot/catalog-info.yaml
+
+  - name: discovery-metrics
+    description: Discovery metrics for continuous product discovery
+    tags:
+      - python
+      - fastapi
+      - discovery
+      - metrics
+    output: services/discovery-metrics/catalog-info.yaml
+
+  - name: devex-survey-automation
+    description: DevEx survey automation with NASA-TLX integration
+    tags:
+      - python
+      - fastapi
+      - survey
+      - nasa-tlx
+      - devex
+    output: services/devex-survey-automation/catalog-info.yaml
+
+  - name: insights
+    description: Insights service for platform analytics
+    tags:
+      - python
+      - fastapi
+      - insights
+      - analytics
+    output: services/insights/catalog-info.yaml
+
+  - name: nps
+    description: Net Promoter Score service for DevEx measurement
+    tags:
+      - python
+      - fastapi
+      - nps
+      - devex
+    output: services/nps/catalog-info.yaml
+
+  - name: ai-code-review
+    description: AI-powered code review assistant
+    tags:
+      - python
+      - fastapi
+      - ai
+      - code-review
+    output: services/ai-code-review/catalog-info.yaml
+
+  - name: mcp-k8s-server
+    description: MCP Kubernetes server for platform operations
+    tags:
+      - python
+      - fastapi
+      - mcp
+      - kubernetes
+    output: services/mcp-k8s-server/catalog-info.yaml
+
+  - name: tracer-bullet
+    description: Tracer bullet service for golden path validation
+    tags:
+      - python
+      - fastapi
+      - tracer
+      - golden-path
+    output: services/tracer-bullet/catalog-info.yaml
+
+  - name: data-api
+    description: Unified GraphQL data API
+    tags:
+      - python
+      - fastapi
+      - graphql
+      - api
+    output: services/data-api/catalog-info.yaml
+
+  - name: experimentation
+    description: Experimentation platform for A/B testing
+    tags:
+      - python
+      - fastapi
+      - experimentation
+      - ab-testing
+    output: services/experimentation/catalog-info.yaml

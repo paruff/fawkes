@@ -260,7 +260,7 @@ def argocd_cli_login(context: dict):
 
         time.sleep(3)
 
-        initial_password = _kubectl_text(
+        initial_password = _kubectl_text(  # pragma: allowlist secret
             [
                 "get",
                 "secret",

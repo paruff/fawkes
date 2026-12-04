@@ -1,0 +1,124 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# ============================================================================
+# FILE: platform/bootstrap/reconcile-bootstrap-job.yaml
+# PURPOSE: Reconcile platform/bootstrap/ ApplicationSet/Application specs
+#          against git. Addresses KL-14: bootstrap directory is not self-healing.
+#          Runs as a CronJob to detect drift between live cluster state and
+#          git source of truth for the app-of-apps root.
+# ============================================================================
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: reconcile-bootstrap
+  namespace: argocd
+  labels:
+    app: argocd
+    component: bootstrap-reconcile
+    managed-by: fawkes
+spec:
+  schedule: "*/15 * * * *"  # Every 15 minutes
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: argocd-application-controller
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1001
+            runAsGroup: 1001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: reconcile
+              image: docker.io/bitnami/kubectl:1.31.2
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 200m
+                  memory: 128Mi
+              command:
+                - /bin/bash
+                - -c
+                - |
+                  set -euo pipefail
+                  echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] Starting bootstrap reconciliation..."
+
+                  # Get the git commit of the platform repo that ArgoCD is tracking
+                  GIT_COMMIT=$(kubectl get applicationset -n argocd platform-applicationset -o jsonpath='{.status.conditions[?(@.type=="Synced")].message}' 2>/dev/null | grep -oE '[a-f0-9]{7,40}' | head -1 || echo "unknown")
+
+                  # Check each Application in platform/bootstrap/ against git
+                  DRIFT_FOUND=0
+                  for app in $(kubectl get applications -n argocd -l "app.kubernetes.io/part-of=fawkes-bootstrap" -o name 2>/dev/null); do
+                    APP_NAME=$(echo "$app" | cut -d'/' -f2)
+                    # Get the git source path from the Application
+                    SOURCE_PATH=$(kubectl get "$app" -n argocd -o jsonpath='{.spec.source.path}')
+                    SOURCE_REPO=$(kubectl get "$app" -n argocd -o jsonpath='{.spec.source.repoURL}')
+                    TARGET_REVISION=$(kubectl get "$app" -n argocd -o jsonpath='{.spec.source.targetRevision}')
+
+                    if [[ -n "$SOURCE_PATH" && "$SOURCE_PATH" == platform/bootstrap/* ]]; then
+                      echo "Checking $APP_NAME (source: $SOURCE_REPO/$SOURCE_PATH@$TARGET_REVISION)..."
+                      # Compare live spec vs git - simplified check
+                      LIVE_SPEC=$(kubectl get "$app" -n argocd -o yaml)
+                      # In a real implementation, this would fetch the git version and diff
+                      # For now, alert if Application is not Synced
+                      SYNC_STATUS=$(kubectl get "$app" -n argocd -o jsonpath='{.status.sync.status}')
+                      HEALTH_STATUS=$(kubectl get "$app" -n argocd -o jsonpath='{.status.health.status}')
+                      if [[ "$SYNC_STATUS" != "Synced" || "$HEALTH_STATUS" != "Healthy" ]]; then
+                        echo "⚠️  DRIFT DETECTED: $APP_NAME sync=$SYNC_STATUS health=$HEALTH_STATUS"
+                        DRIFT_FOUND=1
+                      fi
+                    fi
+                  done
+
+                  if [[ $DRIFT_FOUND -eq 1 ]]; then
+                    echo "❌ Bootstrap drift detected! Manual 'kubectl apply -k platform/bootstrap' required."
+                    # Could integrate with Alertmanager webhook here
+                    exit 1
+                  else
+                    echo "✅ Bootstrap reconciliation complete - no drift detected."
+                    exit 0
+                  fi
+              env:
+                - name: KUBECONFIG
+                  value: /etc/kubernetes/kubeconfig
+              volumeMounts:
+                - name: kubeconfig
+                  mountPath: /etc/kubernetes
+          volumes:
+            - name: kubeconfig
+              secret:
+                secretName: argocd-application-controller-kubeconfig
+# Note: The argocd-application-controller-kubeconfig Secret must exist.
+# If it doesn't, create it from the ArgoCD controller's kubeconfig or use
+# the in-cluster service account token (simpler):
+# Remove the volume/volumeMount and env, and rely on in-cluster auth.

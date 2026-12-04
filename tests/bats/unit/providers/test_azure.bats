@@ -43,11 +43,12 @@ EOF
 }
 
 @test "install_kubelogin: attempts to install when kubelogin not found" {
-  # Remove kubelogin from PATH
-  export PATH="${TEST_TEMP_DIR}/empty:${PATH}"
-  mkdir -p "${TEST_TEMP_DIR}/empty"
+  # Save original PATH and use minimal PATH without system kubelogin
+  local original_path="${PATH}"
+  export PATH="${TEST_TEMP_DIR}/bin:/usr/bin:/bin"
 
-  # Mock curl and brew
+  # Mock curl to fail (simulating download failure in test env)
+  mkdir -p "${TEST_TEMP_DIR}/bin"
   cat > "${TEST_TEMP_DIR}/bin/curl" << 'EOF'
 #!/usr/bin/env bash
 exit 1
@@ -56,7 +57,10 @@ EOF
 
   run install_kubelogin
   # Should attempt installation (may fail in test environment)
-  assert_output --partial "Installing kubelogin"
+  assert_output --partial "📦 Installing kubelogin"
+
+  # Restore PATH
+  export PATH="${original_path}"
 }
 
 # =============================================================================

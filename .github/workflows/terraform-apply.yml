@@ -1,0 +1,351 @@
+---
+name: CI-Gated Terraform Apply
+
+# This workflow implements CI-gated terraform apply per AGENTS.md §2 GitOps rule:
+# "Land infra/platform changes via PR + CI + automated reconciliation (ArgoCD for
+# platform/, CI-gated terraform apply for infra/) -- never kubectl apply, terraform
+# apply, or console edits against a shared environment by hand."
+
+# Flow:
+# 1. PR opened/updated with Terraform changes -> runs terraform plan (no backend), posts to PR
+# 2. PR merged to main -> runs terraform apply with real backend (requires approval via environment)
+# 3. All runs log DORA timestamps (job-start/job-finish)
+
+# Backend Configuration:
+# - AWS: Uses S3 + DynamoDB. Values from GitHub Environment variables:
+#   TF_STATE_BUCKET, TF_STATE_KEY_PREFIX, TF_STATE_REGION, TF_STATE_LOCK_TABLE
+# - Azure: Uses Azure Blob Storage. Values from GitHub Environment variables:
+#   TF_STATE_RESOURCE_GROUP, TF_STATE_STORAGE_ACCOUNT, TF_STATE_CONTAINER, TF_STATE_KEY_PREFIX
+# - Auth: OIDC via id-token:write (no static keys)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "**/*.tf"
+      - "infra/**"
+      - ".github/workflows/terraform-apply.yml"
+  push:
+    branches: [main]
+    paths:
+      - "**/*.tf"
+      - "infra/**"
+      - ".github/workflows/terraform-apply.yml"
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+  actions: read
+
+env:
+  TF_VERSION: "1.15.8"
+
+jobs:
+  terraform-plan:
+    name: Terraform Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      tfplan_path: ${{ steps.upload-plan.outputs.artifact-url }}
+      changed_dirs: ${{ steps.find-dirs.outputs.dirs }}
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+          echo "event:${{ github.event_name }}"
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Cache Terraform providers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.terraform.d/plugin-cache
+          key: ${{ runner.os }}-terraform-${{ hashFiles('**/.terraform.lock.hcl') }}
+          restore-keys: |
+            ${{ runner.os }}-terraform-
+
+      - name: Find changed Terraform directories
+        id: find-dirs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t TF_DIRS < <(find infra -type f -name '*.tf' -not -path '*/.terraform/*' -print0 | xargs -0 -n1 dirname | sort -u)
+          if [[ ${#TF_DIRS[@]} -eq 0 ]]; then
+            echo "dirs=" >> "$GITHUB_OUTPUT"
+            echo "No Terraform directories found"
+            exit 0
+          fi
+          DIRS=$(IFS=,; echo "${TF_DIRS[*]}")
+          echo "dirs=$DIRS" >> "$GITHUB_OUTPUT"
+          echo "Found Terraform directories: $DIRS"
+
+      - name: Terraform fmt check
+        run: terraform fmt -check -recursive infra/
+
+      - name: Terraform init and validate (per module, no backend)
+        shell: bash
+        run: |
+          set -euo pipefail
+          IFS=',' read -ra DIRS <<< "${{ steps.find-dirs.outputs.dirs }}"
+          if [[ ${#DIRS[@]} -eq 0 ]]; then
+            echo "No Terraform directories to validate"
+            exit 0
+          fi
+          for d in "${DIRS[@]}"; do
+            echo "\n=== Validating Terraform in $d ==="
+            pushd "$d" >/dev/null
+            terraform init -backend=false -input=false -no-color -upgrade
+            terraform validate -no-color
+            popd >/dev/null
+          done
+
+      - name: Setup TFLint
+        uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337
+        with:
+          tflint_version: v0.64.0
+          github_token: ${{ github.token }}
+
+      - name: Run TFLint
+        run: tflint --recursive
+
+      # Planning needs a real backend and cloud credentials. Without the TF_STATE_*
+      # variables a PR plan cannot succeed (init -backend=false then plan fails on any
+      # root with a backend block), so fmt/validate/tflint above are the PR gate until
+      # they are configured.
+      - name: Configure AWS credentials (OIDC)
+        if: ${{ github.event_name == 'pull_request' && vars.TF_STATE_BUCKET != '' }}
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/GitHubActionsTerraform
+          role-session-name: GitHubActionsTerraform-${{ github.run_id }}
+          aws-region: ${{ vars.TF_STATE_REGION || 'us-east-1' }}
+
+      - name: Configure Azure credentials (OIDC)
+        if: ${{ github.event_name == 'pull_request' && vars.TF_STATE_STORAGE_ACCOUNT != '' }}
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # Plans only root modules (those declaring a backend); child modules need
+      # variables from their caller and are covered by validate above.
+      - name: Generate Terraform plans
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          TF_STATE_KEY_PREFIX: ${{ vars.TF_STATE_KEY_PREFIX }}
+          TF_STATE_REGION: ${{ vars.TF_STATE_REGION }}
+          TF_STATE_LOCK_TABLE: ${{ vars.TF_STATE_LOCK_TABLE }}
+          TF_STATE_RESOURCE_GROUP: ${{ vars.TF_STATE_RESOURCE_GROUP }}
+          TF_STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
+          TF_STATE_CONTAINER: ${{ vars.TF_STATE_CONTAINER }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${TF_STATE_BUCKET}${TF_STATE_STORAGE_ACCOUNT}" ]]; then
+            echo "::notice::Terraform plan skipped: set TF_STATE_BUCKET (AWS) or TF_STATE_STORAGE_ACCOUNT (Azure) in the repository variables to enable it"
+            exit 0
+          fi
+          IFS=',' read -ra DIRS <<< "${{ steps.find-dirs.outputs.dirs }}"
+          mkdir -p tfplans
+          for d in "${DIRS[@]}"; do
+            grep -qE '^\s*backend "' "$d"/*.tf 2>/dev/null || continue
+            echo "=== Planning Terraform in $d ==="
+            key="${d//\//-}"
+            if [[ "$d" == infra/azure* ]]; then
+              printf 'resource_group_name  = "%s"\nstorage_account_name = "%s"\ncontainer_name       = "%s"\nkey                  = "%s/%s.tfstate"\nuse_azuread_auth     = true\n' \
+                "$TF_STATE_RESOURCE_GROUP" "$TF_STATE_STORAGE_ACCOUNT" "${TF_STATE_CONTAINER:-tfstate}" "${TF_STATE_KEY_PREFIX:-azure}" "$key" > "$d/backend.hcl"
+            else
+              printf 'bucket         = "%s"\nkey            = "%s/%s.tfstate"\nregion         = "%s"\ndynamodb_table = "%s"\nencrypt        = true\n' \
+                "$TF_STATE_BUCKET" "${TF_STATE_KEY_PREFIX:-aws}" "$key" "${TF_STATE_REGION:-us-east-1}" "$TF_STATE_LOCK_TABLE" > "$d/backend.hcl"
+            fi
+            pushd "$d" >/dev/null
+            terraform init -input=false -no-color -backend-config=backend.hcl
+            plan_exit=0
+            terraform plan -input=false -no-color -detailed-exitcode \
+              -out="$GITHUB_WORKSPACE/tfplans/${key}.tfplan" || plan_exit=$?
+            rm -f backend.hcl
+            popd >/dev/null
+            if [[ $plan_exit -eq 1 ]]; then
+              echo "::error::Terraform plan failed in $d"
+              exit 1
+            elif [[ $plan_exit -eq 2 ]]; then
+              echo "::notice::Terraform plan has changes in $d"
+            fi
+          done
+
+      - name: Upload plan artifacts
+        if: github.event_name == 'pull_request'
+        id: upload-plan
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: terraform-plans
+          path: tfplans/
+          retention-days: 7
+
+      - name: Show plan summary in PR
+        if: github.event_name == 'pull_request' && steps.find-dirs.outputs.dirs != ''
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const plansDir = 'tfplans';
+            if (!fs.existsSync(plansDir)) {
+              console.log('No plan files found');
+              return;
+            }
+            const files = fs.readdirSync(plansDir);
+            let comment = '## Terraform Plan Summary\n\n';
+            comment += '| Directory | Changes | Plan File |\n';
+            comment += '|-----------|---------|-----------|\n';
+            for (const file of files) {
+              const dir = file.replace('.tfplan', '').replace(/-/g, '/');
+              comment += '| `' + dir + '` | Generated | `' + file + '` |\n';
+            }
+            comment += '\n> Plans are uploaded as workflow artifacts. Download to inspect with `terraform show`.\n';
+            comment += '> **Do not merge until you have reviewed the plan.**\n';
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number
+            });
+            const botComment = comments.find(c => c.user.type === 'Bot' && c.body.includes('Terraform Plan Summary'));
+            if (botComment) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: botComment.id,
+                body: comment
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body: comment
+              });
+            }
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+  terraform-apply:
+    name: Terraform Apply
+    needs: terraform-plan
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: terraform-apply
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Cache Terraform providers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.terraform.d/plugin-cache
+          key: ${{ runner.os }}-terraform-${{ hashFiles('**/.terraform.lock.hcl') }}
+          restore-keys: |
+            ${{ runner.os }}-terraform-
+
+      - name: Download plan artifacts
+        uses: actions/download-artifact@9581e5384a9d871b4c94b3d3f4c7e9a4b3a7f1a3
+        with:
+          name: terraform-plans
+          path: tfplans/
+
+      - name: Configure AWS credentials (OIDC)
+        if: ${{ vars.TF_STATE_BUCKET != '' }}
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/GitHubActionsTerraform
+          role-session-name: GitHubActionsTerraform-${{ github.run_id }}
+          aws-region: ${{ vars.TF_STATE_REGION || 'us-east-1' }}
+
+      - name: Configure Azure credentials (OIDC)
+        if: ${{ vars.TF_STATE_STORAGE_ACCOUNT != '' }}
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Apply Terraform plans
+        shell: bash
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          TF_STATE_KEY_PREFIX: ${{ vars.TF_STATE_KEY_PREFIX }}
+          TF_STATE_REGION: ${{ vars.TF_STATE_REGION }}
+          TF_STATE_LOCK_TABLE: ${{ vars.TF_STATE_LOCK_TABLE }}
+          TF_STATE_RESOURCE_GROUP: ${{ vars.TF_STATE_RESOURCE_GROUP }}
+          TF_STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
+          TF_STATE_CONTAINER: ${{ vars.TF_STATE_CONTAINER }}
+        run: |
+          set -euo pipefail
+          if [ ! -d "tfplans" ] || [ -z "$(ls -A tfplans 2>/dev/null)" ]; then
+            echo "No plan artifacts found -- nothing to apply"
+            exit 0
+          fi
+          for plan in tfplans/*.tfplan; do
+            if [ ! -f "$plan" ]; then continue; fi
+            DIR=$(basename "$plan" .tfplan | tr '-' '/')
+            echo "\n=== Applying Terraform in $DIR ==="
+            pushd "$DIR" >/dev/null
+
+            # Determine provider and configure backend using printf (avoids YAML parsing issues)
+            if [[ "$DIR" == infra/aws* ]] || [[ "$DIR" == infra/terraform/modules/aws* ]]; then
+              echo "Configuring AWS S3 backend for $DIR"
+              printf 'bucket         = "%s"\n' "$TF_STATE_BUCKET" > backend.hcl
+              printf 'key            = "%s/%s.tfstate"\n' "${TF_STATE_KEY_PREFIX:-aws}" "${DIR//\//-}" >> backend.hcl
+              printf 'region         = "%s"\n' "${TF_STATE_REGION:-us-east-1}" >> backend.hcl
+              printf 'dynamodb_table = "%s"\n' "$TF_STATE_LOCK_TABLE" >> backend.hcl
+              printf 'encrypt        = true\n' >> backend.hcl
+              terraform init -input=false -no-color -upgrade -backend-config=backend.hcl
+            elif [[ "$DIR" == infra/azure* ]] || [[ "$DIR" == infra/terraform/modules/azure* ]]; then
+              echo "Configuring Azure Blob backend for $DIR"
+              printf 'resource_group_name  = "%s"\n' "$TF_STATE_RESOURCE_GROUP" > backend.hcl
+              printf 'storage_account_name = "%s"\n' "$TF_STATE_STORAGE_ACCOUNT" >> backend.hcl
+              printf 'container_name       = "%s"\n' "${TF_STATE_CONTAINER:-tfstate}" >> backend.hcl
+              printf 'key                  = "%s/%s.tfstate"\n' "${TF_STATE_KEY_PREFIX:-azure}" "${DIR//\//-}" >> backend.hcl
+              printf 'use_azuread_auth     = true\n' >> backend.hcl
+              terraform init -input=false -no-color -upgrade -backend-config=backend.hcl
+            else
+              terraform init -input=false -no-color -upgrade
+            fi
+
+            terraform apply -input=false -no-color "../$plan"
+            popd >/dev/null
+          done
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"

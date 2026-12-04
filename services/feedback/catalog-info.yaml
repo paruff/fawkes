@@ -22,16 +22,15 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: feedback
-  description: Feedback collection and management service with ratings, categories, comments, and sentiment analysis
+  description: Feedback collection and management service
   annotations:
     github.com/project-slug: paruff/fawkes
-    argocd/app-name: feedback-service
+
   tags:
     - python
     - fastapi
     - feedback
-    - sentiment-analysis
-    - asyncpg
+    - devex
 spec:
   type: service
   lifecycle: production

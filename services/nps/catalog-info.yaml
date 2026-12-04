@@ -22,15 +22,15 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: nps
-  description: NPS survey automation with quarterly scheduling, unique link generation, response collection, and scoring
+  description: Net Promoter Score service for DevEx measurement
   annotations:
     github.com/project-slug: paruff/fawkes
+
   tags:
     - python
     - fastapi
     - nps
-    - surveys
-    - asyncpg
+    - devex
 spec:
   type: service
   lifecycle: production

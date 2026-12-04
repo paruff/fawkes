@@ -22,15 +22,15 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: insights
-  description: Insights management service with CRUD for insights, tags, and categories backed by PostgreSQL
+  description: Insights service for platform analytics
   annotations:
     github.com/project-slug: paruff/fawkes
+
   tags:
     - python
     - fastapi
     - insights
-    - sqlalchemy
-    - alembic
+    - analytics
 spec:
   type: service
   lifecycle: production
