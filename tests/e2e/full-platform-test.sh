@@ -110,8 +110,8 @@ EXAMPLES:
 
 WORKFLOW:
     1. Developer scaffolds app via Backstage
-    2. Code pushed to Git triggers Jenkins build
-    3. Jenkins builds, tests, scans, pushes to Harbor
+    2. Code pushed to Git triggers a Tekton PipelineRun (webhook EventListener)
+    3. Tekton builds, tests, scans, signs and pushes to the container registry
     4. ArgoCD detects new image and deploys
     5. App accessible via ingress
     6. DORA metrics updated
@@ -195,55 +195,38 @@ test_synthetic_user_scenario() {
     return 1
   fi
 
-  log_section "Step 2: Code pushed to Git triggers Jenkins build"
+  log_section "Step 2: Code pushed to Git triggers a Tekton PipelineRun"
   TESTS_TOTAL=$((TESTS_TOTAL + 1))
 
-  # Verify Jenkins is running and has pipelines
-  if kubectl get pod -n fawkes -l app.kubernetes.io/component=jenkins-controller &> /dev/null; then
-    if [ -f "${ROOT_DIR}/jenkins-shared-library/vars/goldenPathPipeline.groovy" ]; then
-      log_success "Jenkins CI/CD pipeline configured"
-    else
-      log_error "Jenkins pipeline configuration missing"
-      return 1
-    fi
+  if kubectl get pipeline python-fawkes-path-pipeline -n fawkes &> /dev/null \
+    && kubectl get deployment el-github-push-listener -n fawkes &> /dev/null; then
+    log_success "Tekton pipeline and GitHub push EventListener present"
   else
-    log_error "Jenkins controller not running"
+    log_error "Tekton pipeline or el-github-push-listener missing in fawkes"
     return 1
   fi
 
-  log_section "Step 3: Jenkins builds, tests, scans, pushes to Harbor"
+  log_section "Step 3: Tekton builds, tests, scans, signs and pushes"
   TESTS_TOTAL=$((TESTS_TOTAL + 1))
 
-  # Verify security scanning tools are configured
-  local security_tools=0
+  # The pipeline's own tasks are the security and delivery gates (see validate-plane-devsecops).
+  local gate_tasks=0 task
+  for task in sonar-scan build-and-push scan-image sign-and-sbom; do
+    if kubectl get pipeline python-fawkes-path-pipeline -n fawkes -o json 2> /dev/null \
+      | jq -e --arg t "$task" '.spec.tasks[] | select(.name == $t)' > /dev/null; then
+      gate_tasks=$((gate_tasks + 1))
+      log_info "  ✓ pipeline task $task"
+    fi
+  done
 
-  if kubectl get deployment sonarqube -n fawkes &> /dev/null 2>&1 \
-    || kubectl get statefulset sonarqube -n fawkes &> /dev/null 2>&1; then
-    security_tools=$((security_tools + 1))
-    log_info "  ✓ SonarQube (SAST) available"
-  fi
+  local ok_runs
+  ok_runs=$(kubectl get pipelinerun -n fawkes -l tekton.dev/pipeline=python-fawkes-path-pipeline \
+    -o jsonpath='{range .items[*]}{.status.conditions[0].reason}{"\n"}{end}' 2> /dev/null | grep -c '^Succeeded$' || true)
 
-  if grep -q "trivy" "${ROOT_DIR}/jenkins-shared-library/vars/"*.groovy 2> /dev/null; then
-    security_tools=$((security_tools + 1))
-    log_info "  ✓ Trivy (container scan) configured"
-  fi
-
-  if grep -q "secretsScan\|gitleaks" "${ROOT_DIR}/jenkins-shared-library/vars/"*.groovy 2> /dev/null \
-    || [ -f "${ROOT_DIR}/.gitleaks.toml" ]; then
-    security_tools=$((security_tools + 1))
-    log_info "  ✓ Secrets scanning configured"
-  fi
-
-  # Verify Harbor is running
-  if kubectl get deployment harbor-core -n fawkes &> /dev/null 2>&1; then
-    security_tools=$((security_tools + 1))
-    log_info "  ✓ Harbor registry with Trivy scanner"
-  fi
-
-  if [ $security_tools -ge 3 ]; then
-    log_success "Security scanning integrated (${security_tools}/4 tools)"
+  if [ "$gate_tasks" -eq 4 ] && [ "${ok_runs:-0}" -ge 1 ]; then
+    log_success "Pipeline has all 4 gates and ${ok_runs} PipelineRun(s) Succeeded"
   else
-    log_error "Insufficient security scanning tools (${security_tools}/4)"
+    log_error "Pipeline gates ${gate_tasks}/4, successful runs ${ok_runs:-0}"
     return 1
   fi
 
@@ -345,12 +328,10 @@ verify_no_manual_intervention() {
     log_info "  ✓ ArgoCD auto-sync enabled"
   fi
 
-  # Check Jenkins automation
-  if [ -f "${ROOT_DIR}/jenkins-shared-library/vars/goldenPathPipeline.groovy" ]; then
-    if grep -q "checkout scm" "${ROOT_DIR}/jenkins-shared-library/vars/goldenPathPipeline.groovy"; then
-      automation_score=$((automation_score + 1))
-      log_info "  ✓ Jenkins SCM automation"
-    fi
+  # Check Tekton webhook automation
+  if kubectl get deployment el-github-push-listener -n fawkes &> /dev/null; then
+    automation_score=$((automation_score + 1))
+    log_info "  ✓ Tekton webhook automation"
   fi
 
   # Check webhook configurations
@@ -360,7 +341,7 @@ verify_no_manual_intervention() {
   fi
 
   # Check GitOps automation
-  if [ -f "${ROOT_DIR}/platform/apps/platform-bootstrap.yaml" ]; then
+  if [ -f "${ROOT_DIR}/platform/bootstrap/platform-applicationset.yaml" ]; then
     automation_score=$((automation_score + 1))
     log_info "  ✓ GitOps app-of-apps pattern"
   fi
@@ -381,7 +362,7 @@ verify_all_health_checks() {
 
   local critical_components=(
     "fawkes:backstage:deployment"
-    "fawkes:jenkins:pod:app.kubernetes.io/component=jenkins-controller"
+    "fawkes:el-github-push-listener:deployment"
     "argocd:argocd-server:deployment"
     "monitoring:prometheus:statefulset:app.kubernetes.io/name=prometheus"
     "monitoring:prometheus-stack-grafana:deployment:app.kubernetes.io/name=grafana"
@@ -554,7 +535,7 @@ verify_platform_ready_epic2() {
   fi
 
   # Check CI/CD is operational
-  if kubectl get pod -n fawkes -l app.kubernetes.io/component=jenkins-controller &> /dev/null; then
+  if kubectl get pipeline python-fawkes-path-pipeline -n fawkes &> /dev/null; then
     readiness_checks=$((readiness_checks + 1))
     log_info "  ✓ CI/CD operational"
   fi
