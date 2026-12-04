@@ -5456,7 +5456,7 @@
 <li><code>platform/apps/tekton/eventlistener-github-skeleton.yaml</code>: Add <code>fsGroup: 0</code> to both PipelineRun workspace PVCs (proper fix for SonarQube permissions)</li>
 <li><code>platform/apps/tekton/golden-path-pipeline.yaml</code>:</li>
 <li>Remove <code>securityContext.runAsUser: 0</code> workaround from sonar-scan task</li>
-<li>Add <code>trivy-ignored-cves</code> step that outputs ignored CVEs as pipeline result</li>
+<li>Add <code>trivy-ignored-cves</code> step that outputs ignored CVEs as pipeline result (KL-13)</li>
 </ul>
 <h2 id="verification-strategy">Verification Strategy</h2>
 <ul>
