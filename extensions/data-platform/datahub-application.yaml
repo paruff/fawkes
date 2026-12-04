@@ -97,11 +97,8 @@ spec:
             host: "opensearch-cluster-master.logging.svc.cluster.local"
             port: "9200"
             useSSL: "false"
-            auth:
-              username: ""
-              password:
-                secretRef: ""
-                secretKey: ""
+            # No auth block: OpenSearch runs without auth here, and empty secretRef/secretKey
+            # renders an invalid secretKeyRef (name: "") that the API server rejects.
 
           # SQL (PostgreSQL) configuration
           sql:
@@ -257,11 +254,11 @@ spec:
               nginx.ingress.kubernetes.io/proxy-connect-timeout: "300"
               nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
               nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+            pathType: Prefix
             hosts:
               - host: datahub.127.0.0.1.nip.io
                 paths:
-                  - path: /
-                    pathType: Prefix
+                  - /
             tls: []
 
           # Environment variables
