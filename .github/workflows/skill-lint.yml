@@ -1,0 +1,94 @@
+name: Skill Lint
+
+# Warn-mode skill schema enforcement.
+# Runs on PRs that touch .agents/skills/**.
+# New skills must pass; existing non-conforming skills are on the allowlist.
+# Strict mode is disabled by default — enable with TODO(strict) when ready.
+
+on:
+  pull_request:
+    paths:
+      - '.agents/skills/**'
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: write  # for PR comment
+
+jobs:
+  skill-lint:
+    name: Skill Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install pyyaml==6.0.1
+
+      - name: Run skill lint check
+        id: lint
+        run: |
+          python .agents/skills/_lint/check.py
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Post PR comment
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const exitCode = ${{ steps.lint.outputs.exit_code }};
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number
+            });
+            // Remove previous bot comments to avoid spam
+            for (const comment of comments) {
+              if (comment.user.type === 'Bot' && comment.body.includes('Skill Lint')) {
+                await github.rest.issues.deleteComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  comment_id: comment.id
+                });
+              }
+            }
+
+            let body = '## 📋 Skill Lint Report\n\n';
+            if (exitCode === 0) {
+              body += '✅ **All checks passed** (allowlisted skills may have warnings).\n';
+            } else {
+              body += '❌ **Validation failed** — new skill(s) do not conform to schema.\n';
+            }
+            body += '\nRun locally: `python .agents/skills/_lint/check.py`\n';
+            body += '\nSee `.agents/skills/_lint/README.md` for schema details.';
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body
+            });
+
+      - name: Fail if new skill fails
+        if: steps.lint.outputs.exit_code != '0'
+        run: |
+          echo "::error::New skill(s) failed validation. See PR comment for details."
+          exit 1
+
+      # TODO(strict): Uncomment to enable strict mode (all skills must pass)
+      # - name: Strict mode check
+      #   if: steps.lint.outputs.exit_code != '0'
+      #   run: |
+      #     echo "::error::Strict mode enabled — all skills must pass"
+      #     exit 1
