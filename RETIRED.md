@@ -37,14 +37,25 @@ References removed from live manifests:
 - `platform/apps-deferred/hasura/values.yaml` — the `devlake` database entry and its
   `devlake-db-credentials` secret reference.
 
-## Still to sweep
+## References swept in this change
 
-A follow-up PR removes the remaining *references* that are not deployable manifests —
-the dead panels in `platform/apps/prometheus/platform-components-health-dashboard.yaml`
-and its JSON source, and the comments in `platform/apps/prometheus/rules/dora.yml`,
-`platform/apps/tekton/golden-path-pipeline.yaml`, `platform/bootstrap/platform-applicationset.yaml`
-and the two DORA dashboards — and adds `tests/unit/test_retired_manifests.py`, which
-fails if any manifest under `platform/` names a retired component again.
+Not deployable manifests, but they still named a retired component:
+
+- `platform/apps/prometheus/platform-components-health-dashboard.yaml` and its JSON
+  source `platform/apps/grafana/dashboards/platform-components-health-dashboard.json` —
+  five panels, the dashboard description, and the job-name filter in the latency
+  histogram. The two files are kept in step so regenerating the ConfigMap cannot
+  reintroduce the panels.
+- `platform/apps/prometheus/rules/dora.yml` — two comments, one a historical incident
+  note, one describing what `dora-metrics` replaced.
+- `platform/apps/tekton/golden-path-pipeline.yaml` — the promotion-marker comments.
+- `platform/bootstrap/platform-applicationset.yaml` — the generator scope comment.
+- Three DORA dashboard descriptions.
+
+## Enforced by
+
+`tests/unit/test_retired_manifests.py` fails if any manifest under `platform/` names a
+retired component again.
 
 ## Deliberately not touched
 
