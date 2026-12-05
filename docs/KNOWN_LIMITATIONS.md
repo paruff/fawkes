@@ -392,7 +392,7 @@ Pattern analysis first ruled out a node-wide network problem: only `argocd-repo-
 
 **Plan:**
 1. Move non-Gherkin tests out (`tests/smoke/`). Done.
-2. Port the three CI-gated scenarios (security plane, secrets scanning, quality gates) to plain pytest in `tests/unit/` or `tests/integration/`.
+2. Port the three CI-gated scenarios to plain pytest in `tests/unit/` or `tests/integration/`: secrets scanning done (`test_secrets_scanning_wiring.py`); security plane (4 features) and quality gates remain.
 3. Port or drop the remaining features, then delete `tests/bdd/`, `pytest-bdd`/`behave` from `requirements-dev.txt`, and `make test-bdd`.
 4. Optionally keep a few stakeholder-readable features for the `validate-plane-*` acceptance tests.
 
