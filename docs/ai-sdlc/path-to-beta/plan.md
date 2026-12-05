@@ -37,9 +37,10 @@ These change the plan, so they come first.
 | F13 | README sends cloud users to AWS EKS ("Path B"). `EXECUTION_QUEUE.md` says the live cluster is Azure `fawkes-dev-aks`, rebuilt by hand and destroyed nightly. #2126 (CI-gated `terraform apply`) is open.                                                                                           | Beta needs one named cloud. See D1                                                                              |
 | F14 | fawkes Alpha has not shipped. The suite plan's status table has AC-FAWKES-03 failing on #2004 and #1797, and AC-FAWKES-01 needs one clean run (#1858) through `python-fawkes-path`.                                                                                                                | Do not change `python-fawkes-path`'s Application on a cluster while #1858's evidence run is pending                   |
 
-Noticed, out of scope: `docs/KNOWN_LIMITATIONS.md` KL-18 and
-`DEPLOYMENT_STRATEGY.md` say OpenBao is migrated, while `AGENTS.md` §5 says it
-is not deployed. `services/location.yaml` lists five targets that do not exist
+Noticed, out of scope (resolved 2026-12-01, #2380): `docs/KNOWN_LIMITATIONS.md` KL-18 and
+`DEPLOYMENT_STRATEGY.md` said OpenBao was migrated, while `AGENTS.md` §5 said it
+was not deployed. Vault was never deployed; OpenBao now holds the platform's
+secrets (ADR-037). `services/location.yaml` lists five targets that do not exist
 (`cloud-provider`, `data-quality`, `rag`, `python-fawkes-path`, `dora-metrics`).
 
 ## Decisions (answered by the owner, 2026-11-11)

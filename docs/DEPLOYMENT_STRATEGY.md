@@ -16,9 +16,9 @@ The current deployment model uses **Tekton CI + ArgoCD GitOps** for all pipeline
 
 **Major Architecture Update (2026-09):**
 - **Jenkins retired** — All CI/CD pipelines are Tekton-based running in-cluster. Legacy Jenkinsfiles and JCasC configs removed.
-- **17 services → 2 domain monoliths (PLANNED, NOT STARTED)** — `services/` to be consolidated into `fawkes-telemetry-engine` and `fawkes-devex-service` (see `docs/ARCHITECTURE.md` §Platform Services, [KL-17](../KNOWN_LIMITATIONS.md#kl-17---17-microservices--2-domain-monoliths-not-started--2026-09-16-correction)).
+- **17 services → 2 domain monoliths (SCAFFOLDED; NO SERVICE MIGRATED)** — all 17 services still live under `services/`; `fawkes-telemetry-engine` and `fawkes-devex-service` exist as scaffolds only (see `docs/ARCHITECTURE.md` §Platform Services, [KL-17](KNOWN_LIMITATIONS.md#kl-17---17-microservices--2-domain-monoliths-not-started--2026-09-16-correction), #2116).
 - **DevLake optional** — DORA metrics computed natively via PromQL recording rules. DevLake retained only for historical cross-repo analytics.
-- **Vault → OpenBao** — Secrets management migrated to OpenBao (MPL-2.0 fork).
+- **Vault → OpenBao** — Vault was never deployed; OpenBao (MPL-2.0) is the platform's secrets store, deployed by Argo CD and synced by External Secrets ([ADR-037](adr/ADR-037%20openbao-secrets-management.md), #2380).
 
 **Update (2026-09-07, #1804 Phase 1 tracer bullet):** python-fawkes-path runs the target Phase 2 model live on kind: Tekton `golden-path` pipeline → GHCR push → Trivy scan → `gitops-promote` PR → ArgoCD auto-sync → running pod. Two gaps: SonarCloud quality-gate disabled (`sonar.qualitygate.wait=false`), DevLake DORA collection blocked (#1855) but no longer required.
 
@@ -131,7 +131,7 @@ in step 1.
 | Post-deployment verification | ❌ | ✅ |
 | Deployment events | ❌ | ✅ |
 | Native DORA metrics (PromQL) | ✅ (2026-09-13) | ✅ |
-| 2 monoliths (vs 17 services) | 🟡 In progress | ✅ |
-| OpenBao secrets | ✅ (migrated) | ✅ |
+| 2 monoliths (vs 17 services) | ❌ Scaffolded; no service migrated | ✅ |
+| OpenBao secrets | ✅ (deployed 2026-12-01, #2380) | ✅ |
 
 **New gap found 2026-09-17 (during the canary live-verification above):** `python-fawkes-path`'s `ServiceMonitor` (`platform/apps/python-fawkes-path/...`, selector `app: python-fawkes-path`, port `http`) never appeared in `prometheus-prometheus`'s active targets on `fawkes-dev-aks`, even ~10 minutes after both the ServiceMonitor and a healthy `prometheus-stack` existed — while `tekton-pipelines-controller`'s `ServiceMonitor` in the same `fawkes` namespace, created around the same time, *was* picked up correctly. Selector labels and port names match the Service on both sides (checked directly); `prometheus-operator` logged no error for this object. Root cause not found — looks like a `prometheus-operator` reconcile-ordering/timing issue specific to this object, not a config mistake. This is why the `AnalysisTemplate`'s `error-rate` query returned "no data" both times above (a real gap, not a stale artifact of a too-fresh cluster) and why the canary's *success* path (passing metrics → full promotion) is still unverified. Needs its own investigation before Phase 3 (chaos-in-canary, #1942) is worth starting — no point wiring chaos experiments into an analysis gate that currently always errors regardless of injected failure.
