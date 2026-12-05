@@ -247,11 +247,11 @@ kubectl get crd | grep argoproj
 ### Run BDD Tests
 
 ```bash
-# Run all ArgoCD deployment tests
-behave tests/bdd/features/argocd-deployment.feature
+# Run all ArgoCD live checks (read-only, against the cluster kubectl points at)
+pytest tests/smoke/test_argocd.py -m smoke -v
 
-# Run specific scenario
-behave tests/bdd/features/argocd-deployment.feature --name "ArgoCD deployed in argocd namespace"
+# Run one check
+pytest tests/smoke/test_argocd.py -m smoke -k namespace_is_active
 ```
 
 ### Verify Health

@@ -1,0 +1,108 @@
+"""Argo CD is installed, reachable and reconciling, on the cluster kubectl points at (read-only).
+
+Replaces tests/bdd/features/argocd-deployment.feature and argocd_bootstrap.feature. Run with `make test-live`.
+"""
+
+import base64
+import json
+import subprocess
+from functools import cache
+
+import pytest
+
+pytestmark = pytest.mark.smoke
+
+NS = "argocd"
+CORE_DEPLOYMENTS = ["argocd-server", "argocd-repo-server", "argocd-applicationset-controller", "argocd-redis"]
+
+
+@cache
+def kubectl(*args: str) -> dict:
+    return json.loads(subprocess.check_output(["kubectl", *args, "-o", "json"], timeout=60))
+
+
+def containers(workload: dict) -> list[dict]:
+    return workload["spec"]["template"]["spec"]["containers"]
+
+
+def test_namespace_is_active() -> None:
+    assert kubectl("get", "ns", NS)["status"]["phase"] == "Active"
+
+
+@pytest.mark.parametrize("name", CORE_DEPLOYMENTS)
+def test_core_deployment_is_fully_ready(name: str) -> None:
+    status = kubectl("-n", NS, "get", "deploy", name)["status"]
+    assert status.get("readyReplicas", 0) == status["replicas"] > 0
+
+
+def test_application_controller_is_ready() -> None:
+    status = kubectl("-n", NS, "get", "sts", "argocd-application-controller")["status"]
+    assert status.get("readyReplicas", 0) == status["replicas"] > 0
+
+
+def test_every_pod_is_running_and_ready() -> None:
+    bad = [
+        p["metadata"]["name"]
+        for p in kubectl("-n", NS, "get", "pods")["items"]
+        if p["status"]["phase"] != "Running" or not all(c["ready"] for c in p["status"]["containerStatuses"])
+    ]
+    assert bad == []
+
+
+def test_ui_ingress_routes_the_nip_io_host_through_nginx() -> None:
+    spec = kubectl("-n", NS, "get", "ingress", "argocd-server")["spec"]
+    assert spec["ingressClassName"] == "nginx"
+    assert spec["rules"][0]["host"] == "argocd.127.0.0.1.nip.io"
+
+
+def test_server_service_is_clusterip_on_http_and_https() -> None:
+    spec = kubectl("-n", NS, "get", "svc", "argocd-server")["spec"]
+    assert spec["type"] == "ClusterIP"
+    assert {80, 443} <= {p["port"] for p in spec["ports"]}
+
+
+def test_initial_admin_password_is_in_a_secret_not_a_config() -> None:
+    secret = kubectl("-n", NS, "get", "secret", "argocd-initial-admin-secret")
+    assert base64.b64decode(secret["data"]["password"])  # decodes and is non-empty
+
+
+@pytest.mark.parametrize("crd", ["applications", "applicationsets", "appprojects"])
+def test_crd_is_established(crd: str) -> None:
+    conditions = kubectl("get", "crd", f"{crd}.argoproj.io")["status"]["conditions"]
+    assert {c["type"]: c["status"] for c in conditions}["Established"] == "True"
+
+
+def test_every_application_is_synced_and_healthy() -> None:
+    apps = kubectl("-n", NS, "get", "applications.argoproj.io")["items"]
+    assert apps, "no Applications: nothing is being reconciled"
+    unhealthy = {
+        a["metadata"]["name"]: (a["status"]["sync"]["status"], a["status"]["health"]["status"])
+        for a in apps
+        if (a["status"]["sync"]["status"], a["status"]["health"]["status"]) != ("Synced", "Healthy")
+    }
+    assert unhealthy == {}
+
+
+def test_most_components_declare_requests_and_limits() -> None:
+    """Pinned to the cluster as it is: the ApplicationSet controller runs without any (see the xfail below)."""
+    missing = []
+    for kind in ("deploy", "sts"):
+        for item in kubectl("-n", NS, "get", kind)["items"]:
+            for c in containers(item):
+                res = c.get("resources", {})
+                if not (res.get("requests") and res.get("limits")):
+                    missing.append(f"{item['metadata']['name']}/{c['name']}")
+    assert missing == ["argocd-applicationset-controller/applicationset-controller"]
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="argocd-applicationset-controller has no resource requests or limits, unlike the other Argo CD components. "
+    "Set them in the Argo CD chart values, then drop this marker and the exact-list assertion above.",
+)
+def test_every_component_declares_requests_and_limits() -> None:
+    for kind in ("deploy", "sts"):
+        for item in kubectl("-n", NS, "get", kind)["items"]:
+            for c in containers(item):
+                res = c.get("resources", {})
+                assert res.get("requests") and res.get("limits"), f"{item['metadata']['name']}/{c['name']}"
