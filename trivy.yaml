@@ -32,3 +32,7 @@ scan:
     # Test fixture for the Java golden path; uses Spring Boot parent which triggers
     # Maven Central rate limiting (429) during Trivy dependency scanning.
     - tests/fixtures/java-fawkes-path
+    # Fixtures for `kyverno test` (make test-policies): deliberately non-compliant Pods (privileged, hostNetwork,
+    # runs as root) that the policies must reject. They are never applied to a cluster, so a misconfiguration scan
+    # of them is noise that would hide real findings.
+    - tests/kyverno
