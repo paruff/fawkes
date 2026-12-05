@@ -181,6 +181,8 @@ verified against a real service.
 | **Time to Restore Service** | Time an app stays degraded                  | Not yet verified  |
 | **Rework Rate**             | Extra syncs per app (proxy)                 | Not yet verified  |
 
+Each metric is defined by a recording rule in [`platform/apps/prometheus/rules/dora.yml`](platform/apps/prometheus/rules/dora.yml).
+
 **DORA capability**: Fawkes provides the quality-internal-platform, version-control, and small-batch foundations; per-stack capability mapping lives in [ROADMAP](ROADMAP.md).
 
 **[DORA Metrics Guide →](docs/observability/dora-metrics-guide.md)**
