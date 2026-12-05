@@ -28,15 +28,15 @@ terraform {
     }
     http = {
       source  = "hashicorp/http"
-      version = "3.6.3"
+      version = "3.4.5"
     }
     time = {
       source  = "hashicorp/time"
-      version = "0.14.2"
+      version = "0.13.1"
     }
     local = {
       source  = "hashicorp/local"
-      version = "2.9.1"
+      version = "2.5.2"
     }
   }
 }

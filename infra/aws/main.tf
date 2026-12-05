@@ -29,9 +29,15 @@ terraform {
       source  = "hashicorp/kubernetes"
       version = "3.5.0"
     }
+    # tflint-ignore: terraform_unused_required_providers
     random = {
       source  = "hashicorp/random"
       version = "3.9.1"
+    }
+    # tflint-ignore: terraform_unused_required_providers
+    time = {
+      source  = "hashicorp/time"
+      version = "0.13.1"
     }
   }
 }

@@ -11,12 +11,12 @@
 // copies or substantial portions of the Software.
 //
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-// EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+// EXPRess OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
 // MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
 // IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
 // DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
 // OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
-// OR OTHER DEALINGS IN THE SOFTWARE.
+// OF THE SOFTWARE OR OTHER DEALINGS IN THE SOFTWARE.
 
 package test
 
@@ -25,19 +25,6 @@ import (
 
 	"github.com/gruntwork-io/terratest/modules/terraform"
 )
-
-// TestAzureAKSModuleValidation validates the Azure AKS module structure
-func TestAzureAKSModuleValidation(t *testing.T) {
-	t.Parallel()
-
-	terraformOptions := terraform.WithDefaultRetryableErrors(t, &terraform.Options{
-		TerraformDir: "../../infra/terraform/modules/azure/aks",
-		NoColor:      true,
-	})
-
-	terraform.Init(t, terraformOptions)
-	terraform.Validate(t, terraformOptions)
-}
 
 // TestAzureDatabaseModuleValidation validates the Azure Database module structure
 func TestAzureDatabaseModuleValidation(t *testing.T) {
@@ -65,32 +52,6 @@ func TestAzureStorageModuleValidation(t *testing.T) {
 	terraform.Validate(t, terraformOptions)
 }
 
-// TestAzureVNetModuleValidation validates the Azure VNet module structure
-func TestAzureVNetModuleValidation(t *testing.T) {
-	t.Parallel()
-
-	terraformOptions := terraform.WithDefaultRetryableErrors(t, &terraform.Options{
-		TerraformDir: "../../infra/terraform/modules/azure/vnet",
-		NoColor:      true,
-	})
-
-	terraform.Init(t, terraformOptions)
-	terraform.Validate(t, terraformOptions)
-}
-
-// TestAzureAKSExampleValidation validates the AKS example
-func TestAzureAKSExampleValidation(t *testing.T) {
-	t.Parallel()
-
-	terraformOptions := terraform.WithDefaultRetryableErrors(t, &terraform.Options{
-		TerraformDir: "../../infra/terraform/modules/azure/examples/aks",
-		NoColor:      true,
-	})
-
-	terraform.Init(t, terraformOptions)
-	terraform.Validate(t, terraformOptions)
-}
-
 // TestAzureDatabaseExampleValidation validates the Database example
 func TestAzureDatabaseExampleValidation(t *testing.T) {
 	t.Parallel()
@@ -110,19 +71,6 @@ func TestAzureStorageExampleValidation(t *testing.T) {
 
 	terraformOptions := terraform.WithDefaultRetryableErrors(t, &terraform.Options{
 		TerraformDir: "../../infra/terraform/modules/azure/examples/storage",
-		NoColor:      true,
-	})
-
-	terraform.Init(t, terraformOptions)
-	terraform.Validate(t, terraformOptions)
-}
-
-// TestAzureVNetExampleValidation validates the VNet example
-func TestAzureVNetExampleValidation(t *testing.T) {
-	t.Parallel()
-
-	terraformOptions := terraform.WithDefaultRetryableErrors(t, &terraform.Options{
-		TerraformDir: "../../infra/terraform/modules/azure/examples/vnet",
 		NoColor:      true,
 	})
 

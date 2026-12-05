@@ -216,8 +216,9 @@ variable "outbound_type" {
 }
 
 variable "api_server_authorized_ip_ranges" {
-  description = "Authorized IP ranges for AKS API server access. NO DEFAULT - each caller must explicitly decide. Provide the CIDRs that may reach the API server; use [] ONLY for a fully private cluster (the api_server_access_profile block is omitted). 0.0.0.0/0 is rejected; public open access is not allowed"
+  description = "Authorized IP ranges for AKS API server access. Use [] for a fully private cluster (the api_server_access_profile block is omitted). If not set and enable_october_2025_security_features is true, the current public IP will be used. 0.0.0.0/0 is rejected; public open access is not allowed"
   type        = list(string)
+  default     = []
 
   validation {
     condition = alltrue([
@@ -298,4 +299,217 @@ variable "spot_eviction_policy" {
     condition     = contains(["Delete", "Deallocate"], var.spot_eviction_policy)
     error_message = "Spot eviction policy must be either 'Delete' or 'Deallocate'."
   }
+}
+
+# ============================================================================
+# Additional AKS features to match infra/azure/main.tf
+# ============================================================================
+
+variable "oidc_issuer_enabled" {
+  description = "Enable OIDC issuer for AKS (required for workload identity)"
+  type        = bool
+  default     = true
+}
+
+variable "workload_identity_enabled" {
+  description = "Enable Azure Workload Identity"
+  type        = bool
+  default     = true
+}
+
+variable "enable_vertical_pod_autoscaler" {
+  description = "Enable Vertical Pod Autoscaler (recommendation mode only)"
+  type        = bool
+  default     = true
+}
+
+variable "enable_azure_rbac" {
+  description = "Enable Azure RBAC for Kubernetes authorization"
+  type        = bool
+  default     = true
+}
+
+variable "azure_rbac_enabled" {
+  description = "Enable Azure RBAC (when azure_active_directory_role_based_access_control is enabled)"
+  type        = bool
+  default     = true
+}
+
+variable "azure_ad_admin_group_object_ids" {
+  description = "List of Azure AD group object IDs for cluster admin access"
+  type        = list(string)
+  default     = []
+}
+
+variable "private_cluster_enabled" {
+  description = "Enable private cluster mode (no public API server endpoint)"
+  type        = bool
+  default     = false
+}
+
+variable "sku_tier" {
+  description = "SKU tier for the AKS cluster (Free or Standard)"
+  type        = string
+  default     = "Free"
+
+  validation {
+    condition     = contains(["Free", "Standard"], var.sku_tier)
+    error_message = "SKU tier must be either 'Free' or 'Standard'."
+  }
+}
+
+variable "load_balancer_managed_outbound_ip_count" {
+  description = "Number of managed outbound IPs for standard load balancer"
+  type        = number
+  default     = 1
+}
+
+variable "network_plugin_mode" {
+  description = "Network plugin mode (Overlay or null for default)"
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.network_plugin_mode == null || contains(["Overlay"], var.network_plugin_mode)
+    error_message = "Network plugin mode must be 'Overlay' or null."
+  }
+}
+
+variable "enable_azure_monitor" {
+  description = "Enable Azure Monitor Container Insights (OMS agent)"
+  type        = bool
+  default     = false
+}
+
+variable "log_analytics_workspace_id" {
+  description = "Log Analytics workspace ID for Azure Monitor (optional; creates one if not provided and enable_azure_monitor=true)"
+  type        = string
+  default     = null
+}
+
+variable "log_retention_days" {
+  description = "Log retention days for Log Analytics workspace"
+  type        = number
+  default     = 30
+}
+
+variable "enable_azure_policy" {
+  description = "Enable Azure Policy add-on"
+  type        = bool
+  default     = false
+}
+
+variable "enable_http_application_routing" {
+  description = "Enable HTTP application routing addon (not recommended for production)"
+  type        = bool
+  default     = false
+}
+
+variable "maintenance_window" {
+  description = "Maintenance window configuration (optional)"
+  type        = any
+  default     = null
+}
+
+variable "enable_diagnostic_settings" {
+  description = "Enable diagnostic settings for the cluster"
+  type        = bool
+  default     = true
+}
+
+variable "diagnostic_log_categories" {
+  description = "Log categories for diagnostic settings"
+  type        = list(string)
+  default     = ["kube-apiserver", "kube-controller-manager", "cluster-autoscaler", "kube-scheduler", "kube-audit", "kube-audit-admin", "guard"]
+}
+
+variable "default_node_pool_name" {
+  description = "Name of the default (system) node pool"
+  type        = string
+  default     = "system"
+}
+
+variable "node_os_disk_size_gb" {
+  description = "OS disk size in GB for node pools"
+  type        = number
+  default     = 128
+}
+
+variable "node_os_disk_type" {
+  description = "OS disk type for node pools"
+  type        = string
+  default     = "Ephemeral"
+
+  validation {
+    condition     = contains(["Ephemeral", "Managed"], var.node_os_disk_type)
+    error_message = "OS disk type must be 'Ephemeral' or 'Managed'."
+  }
+}
+
+variable "node_max_pods" {
+  description = "Maximum pods per node"
+  type        = number
+  default     = 50
+}
+
+variable "node_min_count" {
+  description = "Minimum node count for auto-scaling (default node pool)"
+  type        = number
+  default     = 1
+}
+
+variable "node_max_count" {
+  description = "Maximum node count for auto-scaling (default node pool)"
+  type        = number
+  default     = 3
+}
+
+variable "enable_auto_scaling" {
+  description = "Enable auto-scaling for the default node pool"
+  type        = bool
+  default     = true
+}
+
+variable "environment" {
+  description = "Environment name (dev, stage, prod)"
+  type        = string
+  default     = "dev"
+}
+
+variable "availability_zones" {
+  description = "Availability zones for node pools (null = Azure auto-selects)"
+  type        = list(string)
+  default     = null
+}
+
+variable "node_labels" {
+  description = "Labels to apply to the default node pool"
+  type        = map(string)
+  default     = {}
+}
+
+variable "additional_node_pools" {
+  description = "Additional user node pools (map of pool configs)"
+  type = map(object({
+    vm_size             = string
+    node_count          = optional(number)
+    min_count           = optional(number)
+    max_count           = optional(number)
+    enable_auto_scaling = optional(bool, true)
+    os_disk_size_gb     = optional(number)
+    os_disk_type        = optional(string)
+    max_pods            = optional(number)
+    node_labels         = optional(map(string), {})
+    node_taints         = optional(list(string), [])
+    max_surge           = optional(string)
+    zones               = optional(list(string))
+    tags                = optional(map(string), {})
+  }))
+  default = {}
+}
+
+variable "enable_october_2025_security_features" {
+  description = "Enable OIDC issuer and workload identity (oct 2025 security baseline)"
+  type        = bool
+  default     = true
 }
