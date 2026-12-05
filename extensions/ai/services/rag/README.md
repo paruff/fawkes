@@ -371,9 +371,9 @@ pytest tests/unit -v
 # Run with coverage
 pytest tests/unit --cov=app --cov-report=html
 
-# Run BDD tests
-cd ../..
-behave tests/bdd/features/rag-service.feature
+# Run manifest checks
+cd ../../../..
+pytest tests/unit/test_rag_service_manifests.py
 ```
 
 ### Building Docker Image
@@ -481,7 +481,7 @@ kubectl get configmap rag-service-config -n fawkes -o yaml
 - [Vector Database Documentation](../../docs/ai/vector-database.md)
 - [Weaviate README](../../platform/apps/weaviate/README.md)
 - [Architecture Documentation](../../docs/architecture.md)
-- [AT-E2-002 Acceptance Test](../../tests/bdd/features/rag-service.feature)
+- [AT-E2-002 Acceptance Test](../../../../tests/unit/test_rag_service_manifests.py)
 
 ## AI-Readiness Checklist
 

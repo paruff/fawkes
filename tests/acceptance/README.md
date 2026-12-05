@@ -902,7 +902,7 @@ make validate-at-e2-001
    - Phase 6: Context Retrieval (query endpoint, performance, relevance)
    - Generates test summary with pass/fail counts
 
-2. **BDD Tests** (`tests/bdd/features/rag-service.feature`)
+2. **Manifest Tests** (`tests/unit/test_rag_service_manifests.py`)
    - RAG service deployment and running
    - Service accessibility via ClusterIP
    - Ingress configuration

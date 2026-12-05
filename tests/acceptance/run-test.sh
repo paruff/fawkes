@@ -384,16 +384,8 @@ run_at_e2_002() {
 
   # Check if pytest is available
   if command -v pytest &> /dev/null; then
-    # Run RAG service BDD tests
-    if [ -f "tests/bdd/features/rag-service.feature" ]; then
-      log_info "Running RAG service BDD tests..."
-      # Run RAG-related tests
-      if pytest tests/bdd -k "rag" -v --tb=short -m "rag or ai or acceptance" 2> /dev/null; then
-        log_success "BDD tests passed"
-      else
-        log_warning "Some BDD tests failed or were skipped (may require cluster with RAG service deployed)"
-      fi
-    fi
+    # RAG manifest checks moved to tests/unit/test_rag_service_manifests.py (KL-19)
+    pytest tests/unit/test_rag_service_manifests.py -q --tb=short || log_warning "RAG manifest checks failed"
   else
     log_warning "pytest not available, skipping BDD tests"
   fi
