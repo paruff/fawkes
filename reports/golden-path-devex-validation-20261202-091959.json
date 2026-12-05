@@ -1,0 +1,29 @@
+{
+  "plane": "devex",
+  "test_name": "Golden Path - DevEx Plane",
+  "timestamp": "2026-12-02T09:20:02Z",
+  "service": "python-fawkes-path",
+  "summary": {
+    "total": 3,
+    "passed": 3,
+    "failed": 0,
+    "pass_rate": "100.00%"
+  },
+  "results": [
+    {
+      "name": "catalog-info.yaml Present",
+      "status": "PASS",
+      "message": "paruff/python-fawkes-path/catalog-info.yaml exists"
+    },
+    {
+      "name": "Backstage Deployed",
+      "status": "PASS",
+      "message": "1 replica(s) Ready"
+    },
+    {
+      "name": "Component Registered",
+      "status": "PASS",
+      "message": "Backstage catalog returned the 'python-fawkes-path' component"
+    }
+  ]
+}
