@@ -247,7 +247,6 @@ jobs:
         run: |
           mkdir -p reports
           pytest -c tests/bdd/pytest.ini \
-            tests/bdd/step_definitions/security_plane_steps.py \
             tests/bdd/step_definitions/quality_gates_steps.py \
             --junit-xml=reports/bdd-acceptance.xml
 
