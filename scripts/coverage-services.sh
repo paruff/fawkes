@@ -8,6 +8,8 @@ command -v uv > /dev/null || {
 }
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 fail_under="${FAIL_UNDER:-0}"
+# Services target 3.13 (Dockerfiles, CI); newer interpreters lack wheels and uv would compile from source.
+py="${COVERAGE_PYTHON:-3.13}"
 rc=0
 printf '| service | stmts | cover |\n|---|---|---|\n'
 for dir in "$root"/services/*/; do
@@ -15,7 +17,7 @@ for dir in "$root"/services/*/; do
   [ -d "$dir/tests" ] && [ -f "$dir/requirements.txt" ] || continue
   reqs=(--with-requirements requirements.txt)
   [ -f "$dir/requirements-dev.txt" ] && reqs+=(--with-requirements requirements-dev.txt)
-  out="$(cd "$dir" && uv run --no-project "${reqs[@]}" --with pytest-cov python -m pytest tests -q \
+  out="$(cd "$dir" && uv run --no-project --python "$py" "${reqs[@]}" --with pytest-cov python -m pytest tests -q \
     --cov=. --cov-config=/dev/null --cov-report=term -p no:cacheprovider 2>&1 || true)"
   line="$(grep -E '^TOTAL' <<< "$out" || true)"
   if [ -z "$line" ]; then
