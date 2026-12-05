@@ -1,0 +1,39 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# Run: make test-policies  (kyverno CLI v1.19.2, the appVersion of chart 3.9.2 that platform/apps/kyverno deploys)
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: fawkes-validation-policies
+policies:
+  - ../../../platform/policies/mandatory-security.yaml
+  - ../../../platform/policies/resource-constraints.yaml
+resources:
+  - resources.yaml
+results:
+  - {policy: require-run-as-non-root, rule: run-as-non-root, resources: [good-pod], kind: Pod, result: pass}
+  - {policy: require-run-as-non-root, rule: run-as-non-root, resources: [runs-as-root], kind: Pod, result: fail}
+  - {policy: disallow-privileged-containers, rule: disallow-privileged, resources: [good-pod], kind: Pod, result: pass}
+  - {policy: disallow-privileged-containers, rule: disallow-privileged, resources: [privileged], kind: Pod, result: fail}
+  - {policy: restrict-host-namespaces, rule: host-namespaces, resources: [good-pod], kind: Pod, result: pass}
+  - {policy: restrict-host-namespaces, rule: host-namespaces, resources: [host-network], kind: Pod, result: fail}
+  - {policy: require-resource-limits, rule: require-limits, resources: [good-pod], kind: Pod, result: pass}
+  - {policy: require-resource-limits, rule: require-limits, resources: [no-memory-limit], kind: Pod, result: fail}

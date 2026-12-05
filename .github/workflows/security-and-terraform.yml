@@ -68,6 +68,8 @@ jobs:
           # resolves it against github.com/aquasecurity/trivy/releases/<version>.
           version: v0.73.0
 
+      # --skip-dirs on the command line replaces the skip-dirs list in trivy.yaml, so every directory to skip must be
+      # listed here. tests/kyverno holds deliberately non-compliant Pods for `kyverno test` (never applied to a cluster).
       - name: Run Trivy (repo scan)
         shell: bash
         run: |
@@ -77,7 +79,7 @@ jobs:
           for attempt in $(seq 1 $MAX_RETRIES); do
             echo "Trivy scan attempt $attempt/$MAX_RETRIES"
             if trivy fs --format sarif --output trivy-results.sarif --offline-scan --scanners vuln,misconfig \
-              --skip-dirs "platform/apps/*/upstream" .; then
+              --skip-dirs "platform/apps/*/upstream,tests/kyverno" .; then
               echo "Trivy scan succeeded on attempt $attempt"
               exit 0
             fi
