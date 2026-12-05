@@ -70,6 +70,7 @@ Most "0% coverage" services have **test collection errors** caused by **missing 
 ## Implementation Plan
 
 ### Phase 1: Fix Missing Dependencies (Quick Wins)
+
 Add missing test dependencies to each service's `requirements-dev.txt` or `pyproject.toml`:
 
 1. `services/discovery-metrics/requirements-dev.txt` → add `psycopg2-binary`
@@ -80,6 +81,7 @@ Add missing test dependencies to each service's `requirements-dev.txt` or `pypro
 6. `services/nps/requirements-dev.txt` → add `asyncpg`
 
 ### Phase 2: Fix Test Collection Errors
+
 Fix import errors in test files:
 
 1. **anomaly-detection**: Fix `test_detection_algorithms.py` and `test_detector.py` imports
@@ -90,9 +92,11 @@ Fix import errors in test files:
 6. **vsm**: Fix test imports
 
 ### Phase 3: Fix Test Failures
+
 1. **friction-bot**: Fix Slack/Mattermost signature verification tests (mock HMAC verification)
 
 ### Phase 4: Create Tests for Services Without Test Directory
+
 Create minimal test structure for:
 1. `analytics-dashboard` - unit tests for main endpoints
 2. `data-api` - unit tests for main endpoints
@@ -100,6 +104,7 @@ Create minimal test structure for:
 4. `samples` - basic smoke tests
 
 ### Phase 5: Improve ai-code-review Coverage
+
 Target: raise from 63% to ≥80%
 Focus areas: `integrations/sonarqube.py` (87%), `tests/unit/test_main.py` (95%)
 
@@ -113,6 +118,7 @@ For each service fixed:
 5. **No skip markers**: Ensure no `@pytest.mark.skip` added
 
 ## Target Module Count
+
 - **Immediate fix (deps)**: 6 services
 - **Test fixes**: 7 services
 - **New test dirs**: 4 services
@@ -121,6 +127,7 @@ For each service fixed:
 Total: 18 services brought to ≥60% coverage floor.
 
 ## Acceptance Criteria
+
 1. ✅ All services report coverage ≥ 60% via `pytest --cov`
 2. ✅ All tests pass deterministically (3 consecutive CI runs green)
 3. ✅ No `@pytest.mark.skip` markers added
