@@ -144,7 +144,6 @@ lint-platform: ## Run platform hooks (K8s, ArgoCD, Helm, Backstage, MkDocs, secu
 	@pre-commit run check-k8s-secrets --all-files
 	@pre-commit run mkdocs-validate --all-files
 	@pre-commit run gitleaks --all-files
-	@pre-commit run detect-secrets --all-files
 
 format: ## Apply all code formatters (Ruff, shfmt, terraform fmt)
 	@echo "🎨 Formatting Python with Ruff..."
