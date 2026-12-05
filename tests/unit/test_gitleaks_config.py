@@ -4,6 +4,7 @@ A custom config replaces the default rules. Without `useDefault` every scan that
 loads it passes while checking nothing.
 """
 
+import os
 import re
 import shutil
 import subprocess
@@ -39,8 +40,12 @@ def test_no_syntax_that_ci_gitleaks_ignores() -> None:
     assert "allowlists" not in tomllib.loads(CONFIG.read_text())
 
 
-# #684: the unit-test runner has no gitleaks binary, so these run locally only.
-needs_gitleaks = pytest.mark.skipif(shutil.which("gitleaks") is None, reason="gitleaks not installed")
+# #684: these run the real scanner. Locally they skip without the binary; in CI (CI is set) a missing
+# binary fails them instead, so a runner change cannot quietly turn detection testing off.
+needs_gitleaks = pytest.mark.skipif(
+    shutil.which("gitleaks") is None and not os.environ.get("CI"),
+    reason="gitleaks not installed",
+)
 
 
 def scan(root: Path, path: str, line: str) -> subprocess.CompletedProcess[str]:
