@@ -32,11 +32,8 @@ This directory contains integration tests for ArgoCD GitOps validation (AT-E1-00
 ### Run BDD Tests
 
 ```bash
-# Run ArgoCD bootstrap tests
-pytest tests/bdd/test_argocd_bootstrap.py -v
-
-# Run ArgoCD deployment tests
-pytest tests/bdd/step_definitions/test_argocd_deployment.py -v
+# Run the ArgoCD live checks (replaced the BDD feature, KL-19)
+pytest tests/smoke/test_argocd.py -m smoke -v
 
 # Run all tests tagged with @gitops
 pytest tests/bdd -v -m gitops
