@@ -704,7 +704,6 @@ as separate test executions.
 
 4. **BDD Tests** (`tests/bdd/features/`)
    - `security-quality-gates.feature` - Quality gates configuration and enforcement
-   - `secrets-scanning.feature` - Secrets detection in CI/CD pipelines
 
 ### Test Reports
 
