@@ -11,9 +11,9 @@ import pytest
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-_spec = importlib.util.spec_from_file_location(
-    "score_generator_scenarios", REPO_ROOT / "charts/score-transformer/generator.py"
-)
+_path = REPO_ROOT / "charts/score-transformer/generator.py"
+_spec = importlib.util.spec_from_file_location("score_generator_scenarios", _path)
+assert _spec is not None and _spec.loader is not None, f"cannot load {_path}"
 _mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_mod)
 ScoreGenerator = _mod.ScoreGenerator
