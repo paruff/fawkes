@@ -1,14 +1,17 @@
 """Property tests for charts/score-transformer/generator.py (SCORE -> Kubernetes manifests)."""
 
 import importlib.util
+import sys
 from pathlib import Path
 
+import pytest
 import yaml
 from hypothesis import given
 from hypothesis import strategies as st
 
 _path = Path(__file__).resolve().parents[2] / "charts" / "score-transformer" / "generator.py"
 _spec = importlib.util.spec_from_file_location("score_generator", _path)
+assert _spec is not None and _spec.loader is not None, f"cannot load {_path}"
 _mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_mod)
 ScoreGenerator = _mod.ScoreGenerator
@@ -61,3 +64,76 @@ def test_ingress_host_has_no_unreplaced_environment_placeholder(name, env):
     doc = yaml.safe_load(g.generate_ingress())
     assert "${" not in yaml.safe_dump(doc)
     assert f"{name}.{env}.example.com" in yaml.safe_dump(doc)
+
+
+FULL_SCORE = {
+    "apiVersion": "score.dev/v1b1",
+    "metadata": {"name": "shop"},
+    "containers": {"main": {"image": "ghcr.io/example/shop:1.2.3"}},
+    "service": {"ports": {"http": {"port": 80, "targetPort": 8080, "protocol": "tcp"}}},
+    "route": {"host": "shop.${ENVIRONMENT}.example.com"},
+    "resources": {
+        "data": {"type": "volume", "properties": {"size": "5Gi"}},
+        "db": {"type": "postgres"},
+        "cache": {"type": "dns"},
+    },
+}
+
+
+def _write_score(tmp_path, data):
+    path = tmp_path / "score.yaml"
+    path.write_text(yaml.safe_dump(data))
+    return path
+
+
+def test_generate_all_writes_one_manifest_per_declared_part(tmp_path):
+    """A full spec yields a Deployment, Service, Ingress, a PVC per volume and an ExternalSecret per database."""
+    g = ScoreGenerator(str(_write_score(tmp_path, FULL_SCORE)), "dev", str(tmp_path / "out"))
+    g.load_score()
+    g.generate_all()
+    written = {p.name: yaml.safe_load(p.read_text()) for p in (tmp_path / "out").iterdir()}
+    assert set(written) == {
+        "deployment.yaml",
+        "service.yaml",
+        "ingress.yaml",
+        "pvc-data.yaml",
+        "externalsecret-db.yaml",
+    }
+    assert written["service.yaml"]["spec"]["ports"][0]["protocol"] == "TCP"
+    assert written["pvc-data.yaml"]["spec"]["resources"]["requests"]["storage"] == "5Gi"
+    assert written["externalsecret-db.yaml"]["kind"] == "ExternalSecret"
+
+
+def test_generate_all_skips_parts_the_spec_does_not_declare(tmp_path):
+    """A workload with only containers gets only a Deployment."""
+    only_containers = {k: FULL_SCORE[k] for k in ("apiVersion", "metadata", "containers")}
+    g = ScoreGenerator(str(_write_score(tmp_path, only_containers)), "prod", str(tmp_path / "out"))
+    g.load_score()
+    g.generate_all()
+    assert [p.name for p in (tmp_path / "out").iterdir()] == ["deployment.yaml"]
+
+
+def test_load_score_rejects_a_missing_file(tmp_path):
+    """A wrong path fails with the path in the message."""
+    g = ScoreGenerator(str(tmp_path / "nope.yaml"), "dev", str(tmp_path))
+    with pytest.raises(FileNotFoundError, match="nope.yaml"):
+        g.load_score()
+
+
+@pytest.mark.parametrize("data", [{"metadata": {"name": "x"}}, {"apiVersion": "apps/v1"}])
+def test_load_score_rejects_files_that_are_not_score_specs(tmp_path, data):
+    """No apiVersion, or one that is not score.dev/*, is refused before anything is generated."""
+    g = ScoreGenerator(str(_write_score(tmp_path, data)), "dev", str(tmp_path))
+    with pytest.raises(ValueError, match="apiVersion"):
+        g.load_score()
+
+
+def test_cli_exit_codes(tmp_path, monkeypatch):
+    """main() returns 0 for a valid spec and 1, with the error on stderr, for a bad one."""
+    good = _write_score(tmp_path, FULL_SCORE)
+    argv = ["generator.py", "--score", str(good), "--environment", "dev", "--output", str(tmp_path / "out")]
+    monkeypatch.setattr(sys, "argv", argv)
+    assert _mod.main() == 0
+
+    monkeypatch.setattr(sys, "argv", [*argv[:2], str(tmp_path / "missing.yaml"), *argv[3:]])
+    assert _mod.main() == 1
