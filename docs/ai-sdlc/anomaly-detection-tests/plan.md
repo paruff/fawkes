@@ -3,7 +3,7 @@
 KL-19. `anomaly-detection.feature` (12 scenarios) ran through steps that only asserted a string appeared in a source
 file (`'@app.get("/health")' in main.py`, `"Isolation Forest" in detector.py`). Nothing detected an anomaly.
 
-Change: `tests/unit/test_detector.py` runs each algorithm on synthetic series (spike found at the right point, steady
+Change (the existing `test_detector.py` and `test_main.py` are kept untouched): `tests/unit/test_detection_algorithms.py` runs each algorithm on synthetic series (spike found at the right point, steady
 and constant series quiet, too-few samples ignored), and `detect_anomalies` end to end against a fake Prometheus
 (error-rate and CPU spikes, severity bands, confidence from agreeing methods, unusable answers). `test_app.py` covers
 the anomalies API and filters, stats, RCA trigger, the Alertmanager payload and the rule-based RCA and runbooks.
@@ -23,5 +23,5 @@ Not covered: the correlated-metrics lookup and the LLM suggestion path (need Pro
 
 ## Verification Strategy
 
-- 59 pass, 3 xfail (items 1 and 2). Mutations failed tests, then restored: severity band, z-score threshold, alert
+- 70 pass (incl. the pre-existing tests), 3 xfail (items 1 and 2). Mutations failed tests, then restored: severity band, z-score threshold, alert
   severity label, deployment-first ordering.
