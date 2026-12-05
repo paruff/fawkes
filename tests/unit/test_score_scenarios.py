@@ -1,0 +1,196 @@
+"""SCORE-to-Kubernetes behaviour: what a developer's score.yaml turns into, per environment.
+
+Replaces tests/bdd/features/score-integration.feature (14 scenarios) and score_steps.py. Where a claimed behaviour is not
+implemented by charts/score-transformer/generator.py it is pinned with a strict xfail so the implementation turns it green.
+"""
+
+import importlib.util
+from pathlib import Path
+
+import pytest
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+_path = REPO_ROOT / "charts/score-transformer/generator.py"
+_spec = importlib.util.spec_from_file_location("score_generator_scenarios", _path)
+assert _spec is not None and _spec.loader is not None, f"cannot load {_path}"
+_mod = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_mod)
+ScoreGenerator = _mod.ScoreGenerator
+
+TEMPLATE_SCORE = REPO_ROOT / "templates/golden-path-service/score.yaml"
+
+
+def spec(**overrides) -> dict:
+    base = {
+        "apiVersion": "score.dev/v1b1",
+        "metadata": {"name": "my-service"},
+        "containers": {
+            "web": {
+                "image": "ghcr.io/team/my-service:1.0.0",
+                "resources": {
+                    "limits": {"memory": "256Mi", "cpu": "500m"},
+                    "requests": {"memory": "128Mi", "cpu": "250m"},
+                },
+            }
+        },
+        "service": {"ports": {"http": {"port": 80, "targetPort": 8080, "protocol": "tcp"}}},
+        "route": {"host": "my-service.${ENVIRONMENT}.fawkes.idp"},
+    }
+    return {**base, **overrides}
+
+
+def generate(tmp_path: Path, score: dict, env: str = "dev") -> dict[str, list[dict]]:
+    """Run the real generator over a score.yaml and return every generated manifest by file name."""
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    source = tmp_path / "score.yaml"
+    source.write_text(yaml.safe_dump(score))
+    out = tmp_path / "out"
+    generator = ScoreGenerator(str(source), env, str(out))
+    generator.load_score()
+    generator.generate_all()
+    return {f.name: list(yaml.safe_load_all(f.read_text())) for f in sorted(out.glob("*.yaml"))}
+
+
+def container(manifests: dict) -> dict:
+    return manifests["deployment.yaml"][0]["spec"]["template"]["spec"]["containers"][0]
+
+
+# --- the golden-path template -----------------------------------------------------------------------------
+
+
+def test_golden_path_template_ships_a_score_file_with_workload_and_resources() -> None:
+    score = yaml.safe_load(TEMPLATE_SCORE.read_text())
+    assert {"apiVersion", "metadata", "containers", "resources"} <= score.keys()
+
+
+def test_golden_path_template_generates_deployment_service_and_ingress(tmp_path: Path) -> None:
+    files = generate(tmp_path, yaml.safe_load(TEMPLATE_SCORE.read_text()), "staging")
+    assert {"deployment.yaml", "service.yaml", "ingress.yaml"} <= files.keys()
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="Only the ingress host has ${ENVIRONMENT} substituted. The template's container variable ENVIRONMENT: "
+    "'${ENVIRONMENT}' reaches the Deployment verbatim. Substitute in generate_deployment, then drop this marker.",
+)
+def test_no_environment_placeholder_survives_in_any_generated_manifest(tmp_path: Path) -> None:
+    files = generate(tmp_path, yaml.safe_load(TEMPLATE_SCORE.read_text()), "staging")
+    assert [name for name, docs in files.items() if "${ENVIRONMENT}" in yaml.safe_dump(docs)] == []
+
+
+# --- translation ------------------------------------------------------------------------------------------
+
+
+def test_deployment_service_and_ingress_are_generated_and_traceable_to_score(tmp_path: Path) -> None:
+    files = generate(tmp_path, spec())
+    assert {"deployment.yaml", "service.yaml", "ingress.yaml"} == set(files)
+    assert files["deployment.yaml"][0]["metadata"]["annotations"]["score.dev/source"] == "score.yaml"
+
+
+@pytest.mark.parametrize("memory", ["256Mi", "512Mi"])
+def test_changing_a_score_limit_changes_the_deployment_without_touching_kubernetes_yaml(
+    tmp_path: Path, memory: str
+) -> None:
+    score = spec()
+    score["containers"]["web"]["resources"]["limits"]["memory"] = memory
+    assert container(generate(tmp_path, score))["resources"]["limits"]["memory"] == memory
+
+
+@pytest.mark.parametrize(
+    ("env", "host"),
+    [
+        ("dev", "my-service.dev.fawkes.idp"),
+        ("staging", "my-service.staging.fawkes.idp"),
+        ("prod", "my-service.prod.fawkes.idp"),
+    ],
+)
+def test_the_same_score_file_deploys_to_each_environment_with_its_own_host_and_namespace(
+    tmp_path: Path, env: str, host: str
+) -> None:
+    files = generate(tmp_path, spec(), env)
+    assert files["ingress.yaml"][0]["spec"]["rules"][0]["host"] == host
+    assert files["deployment.yaml"][0]["metadata"]["namespace"].endswith(f"-{env}")
+
+
+# --- resources --------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("kind", ["postgres", "redis", "secret"])
+def test_credential_resources_get_an_external_secret(tmp_path: Path, kind: str) -> None:
+    files = generate(tmp_path, spec(resources={"db": {"type": kind}}))
+    (secret,) = files["externalsecret-db.yaml"]
+    assert secret["kind"] == "ExternalSecret"
+    assert secret["spec"]["target"]["name"] == "my-service-db-credentials"
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="The generator creates an ExternalSecret but never injects DATABASE_URL / REDIS_URL into the Deployment, and the "
+    "ExternalSecret has no data mapping (the template says 'TODO'). A postgres resource is therefore not usable.",
+)
+def test_a_postgres_resource_reaches_the_container_as_database_url(tmp_path: Path) -> None:
+    files = generate(tmp_path, spec(resources={"db": {"type": "postgres"}}))
+    assert "DATABASE_URL" in {e["name"] for e in container(files).get("env", [])}
+
+
+def test_a_volume_resource_becomes_a_pvc_of_the_requested_size(tmp_path: Path) -> None:
+    files = generate(tmp_path, spec(resources={"data": {"type": "volume", "properties": {"size": "5Gi"}}}))
+    (pvc,) = files["pvc-data.yaml"]
+    assert pvc["kind"] == "PersistentVolumeClaim"
+    assert pvc["spec"]["resources"]["requests"]["storage"] == "5Gi"
+    assert pvc["spec"]["accessModes"] == ["ReadWriteOnce"]
+
+
+def test_a_volume_without_a_size_defaults_to_1gi(tmp_path: Path) -> None:
+    (pvc,) = generate(tmp_path, spec(resources={"data": {"type": "volume"}}))["pvc-data.yaml"]
+    assert pvc["spec"]["resources"]["requests"]["storage"] == "1Gi"
+
+
+@pytest.mark.xfail(
+    strict=True, reason="The PVC is generated but the Deployment template has no volumes or volumeMounts."
+)
+def test_a_volume_resource_is_mounted_in_the_deployment(tmp_path: Path) -> None:
+    files = generate(tmp_path, spec(resources={"data": {"type": "volume"}}))
+    assert container(files).get("volumeMounts")
+
+
+# --- extensions -------------------------------------------------------------------------------------------
+
+
+@pytest.mark.xfail(
+    strict=True, reason="extensions.fawkes.autoscaling is not implemented: no HorizontalPodAutoscaler is generated."
+)
+def test_autoscaling_extension_generates_an_hpa_for_the_deployment(tmp_path: Path) -> None:
+    score = spec(extensions={"fawkes": {"autoscaling": {"enabled": True, "minReplicas": 2, "maxReplicas": 10}}})
+    files = generate(tmp_path, score)
+    (hpa,) = files["hpa.yaml"]
+    assert (hpa["spec"]["minReplicas"], hpa["spec"]["maxReplicas"]) == (2, 10)
+    assert hpa["spec"]["scaleTargetRef"]["name"] == "my-service"
+
+
+def test_metrics_extension_adds_prometheus_annotations(tmp_path: Path) -> None:
+    score = spec(extensions={"fawkes": {"observability": {"metrics": {"enabled": True, "port": 9090}}}})
+    annotations = generate(tmp_path, score)["deployment.yaml"][0]["spec"]["template"]["metadata"]["annotations"]
+    assert annotations["prometheus.io/scrape"] == "true"
+    assert annotations["prometheus.io/port"] == "9090"
+    assert annotations["prometheus.io/path"] == "/metrics"
+
+
+def test_security_extension_sets_the_pod_security_context(tmp_path: Path) -> None:
+    score = spec(extensions={"fawkes": {"security": {"runAsNonRoot": True, "runAsUser": 65534}}})
+    pod = generate(tmp_path, score)["deployment.yaml"][0]["spec"]["template"]["spec"]
+    assert pod["securityContext"]["runAsNonRoot"] is True
+    assert pod["securityContext"]["runAsUser"] == 65534
+
+
+def test_every_container_is_locked_down_whatever_the_score_file_says(tmp_path: Path) -> None:
+    sc = container(generate(tmp_path, spec()))["securityContext"]
+    assert sc["allowPrivilegeEscalation"] is False and sc["readOnlyRootFilesystem"] is True
+    assert sc["runAsNonRoot"] is True and sc["capabilities"]["drop"] == ["ALL"]
+
+
+def test_replicas_come_from_the_deployment_extension_else_two(tmp_path: Path) -> None:
+    assert generate(tmp_path, spec())["deployment.yaml"][0]["spec"]["replicas"] == 2
+    score = spec(extensions={"fawkes": {"deployment": {"replicas": 5}}})
+    assert generate(tmp_path / "b", score)["deployment.yaml"][0]["spec"]["replicas"] == 5
