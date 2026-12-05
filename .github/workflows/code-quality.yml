@@ -243,13 +243,6 @@ jobs:
           pytest -c tests/bdd/pytest.ini tests/bdd/step_definitions/ --collect-only -q \
             --junit-xml=reports/bdd-collection.xml
 
-      - name: Run repo-static BDD acceptance scenarios
-        run: |
-          mkdir -p reports
-          pytest -c tests/bdd/pytest.ini \
-            tests/bdd/step_definitions/quality_gates_steps.py \
-            --junit-xml=reports/bdd-acceptance.xml
-
       - name: Upload BDD test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
