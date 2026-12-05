@@ -262,18 +262,6 @@ spec:
                 name: backstage-argocd-credentials
                 key: token
                 optional: true
-          - name: JENKINS_USERNAME
-            valueFrom:
-              secretKeyRef:
-                name: backstage-jenkins-credentials
-                key: username
-                optional: true
-          - name: JENKINS_API_KEY
-            valueFrom:
-              secretKeyRef:
-                name: backstage-jenkins-credentials
-                key: api-key
-                optional: true
 
         # Resource configuration
         resources:

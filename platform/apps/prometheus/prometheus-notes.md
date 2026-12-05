@@ -13,7 +13,8 @@ DO NOT: configure new/additional jobs under "# additionalScrapeConfigs: []" in p
 
 DO: instead set "additionalScrapeConfigsExternal: true"
 
-Next: add scrape configuration jobs in additional-scrape-configs.yaml. follow the pattern from:
+Next: add scrape configuration jobs in additional-scrape-configs.yaml (file since
+removed along with the CI server it scraped - see RETIRED.md). follow the pattern from:
 https://prometheus.io/docs/prometheus/latest/configuration/configuration/#<scrape_config>
 
 From here a kubernetes secret must be created (following a very specific convention that one would not likely find readily).

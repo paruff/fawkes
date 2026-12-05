@@ -66,7 +66,6 @@ The observability stack provides:
 | `slo-alerting-rules.yaml`        | SLO-based alerting rules (P99 latency, error rate, availability) |
 | `golden-signals-dashboard.yaml`  | Grafana dashboard ConfigMap for Golden Signals                   |
 | `alerting-rules-mvp.yaml`        | Basic infrastructure alerting rules                              |
-| `additional-scrape-configs.yaml` | Legacy scrape configuration for Jenkins                          |
 
 ## Deployment
 
@@ -272,7 +271,8 @@ The original scrape configuration approach (documented in `prometheus-notes.md`)
 2. **PodMonitors**: Pod-level metric scraping
 3. **OpenTelemetry Collector**: Unified metrics collection
 
-The legacy `additional-scrape-configs.yaml` is maintained for backward compatibility but should be migrated to ServiceMonitors.
+The legacy `additional-scrape-configs.yaml` was removed along with the CI server it
+scraped; ServiceMonitors are the only scrape mechanism now (see `RETIRED.md`).
 
 ## References
 

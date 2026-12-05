@@ -1501,7 +1501,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "Deployment Frequency for paruff/fawkes itself (docs/elite-engineering-bridge-plan.md Phase 5) - merged release-please PRs per day over a 30-day window, computed live from GitHub PR data by the dora-metrics service. No DevLake - decommissioned.",
+          "description": "Deployment Frequency for paruff/fawkes itself (docs/elite-engineering-bridge-plan.md Phase 5) - merged release-please PRs per day over a 30-day window, computed live from GitHub PR data by the dora-metrics service.",
           "gridPos": {
             "h": 6,
             "w": 12,
@@ -1547,7 +1547,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "Lead Time for Changes for paruff/fawkes itself (docs/elite-engineering-bridge-plan.md Phase 5) - average hours from a release PR's first commit to merge, over a 30-day window, computed live from GitHub PR data by the dora-metrics service. No DevLake - decommissioned.",
+          "description": "Lead Time for Changes for paruff/fawkes itself (docs/elite-engineering-bridge-plan.md Phase 5) - average hours from a release PR's first commit to merge, over a 30-day window, computed live from GitHub PR data by the dora-metrics service.",
           "gridPos": {
             "h": 6,
             "w": 12,
