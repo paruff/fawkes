@@ -72,6 +72,16 @@
         "http://localhost:9090"
       ],
       "env": {}
+    },
+    "opsmate-docker": {
+      "type": "stdio",
+      "command": "bash",
+      "args": [
+        "scripts/mcp/opsmate.sh",
+        "docker",
+        "--readonly"
+      ],
+      "env": {}
     }
   }
 }

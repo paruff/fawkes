@@ -13,6 +13,7 @@ why some fail, and what to do when one is missing.
 | `sentry` | http | env var `SENTRY_API_KEY` |
 | `opsmate-kubernetes` | stdio, `opsmate mcp kubernetes --readonly` | the `opsmate` binary on `PATH`; kube context `fawkes-dev-aks` |
 | `opsmate-prometheus` | stdio, `opsmate mcp prometheus` | `opsmate`, and Prometheus on `localhost:9090` (port-forward below) |
+| `opsmate-docker` | stdio, `opsmate mcp docker --readonly` | `opsmate`, and a reachable Docker daemon (`docker version`) |
 | `observability` | stdio, `@thotischner/observability-mcp` via `npx` | Prometheus on `localhost:9090`; sources in `.opencode/observability-mcp.sources.yaml` |
 
 Prometheus is reached through a local port-forward, which you start yourself:
