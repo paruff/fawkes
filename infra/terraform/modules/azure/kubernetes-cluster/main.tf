@@ -141,9 +141,9 @@ resource "azurerm_kubernetes_cluster" "main" {
   }
 
   dynamic "api_server_access_profile" {
-    for_each = length(var.api_server_authorized_ip_ranges) > 0 ? [1] : []
+    for_each = length(var.api_server_authorized_ip_ranges) > 0 ? [1] : (var.enable_october_2025_security_features ? [1] : [])
     content {
-      authorized_ip_ranges = var.api_server_authorized_ip_ranges
+      authorized_ip_ranges = length(var.api_server_authorized_ip_ranges) > 0 ? var.api_server_authorized_ip_ranges : ["${chomp(data.http.my_ip[0].response_body)}/32"]
     }
   }
 

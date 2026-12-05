@@ -197,7 +197,7 @@ variable "workload_identity_enabled" {
 }
 
 # Tags
-variable "tags" {
+variable "tags" { # tflint-ignore: terraform_unused_declarations
   description = "Tags to apply to all Azure resources"
   type        = map(string)
   default = {

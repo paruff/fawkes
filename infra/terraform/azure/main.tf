@@ -46,17 +46,9 @@ terraform {
       source  = "hashicorp/azurerm"
       version = "5.14.0"
     }
-    http = {
-      source  = "hashicorp/http"
-      version = "3.4.5"
-    }
     local = {
       source  = "hashicorp/local"
       version = "2.5.2"
-    }
-    time = {
-      source  = "hashicorp/time"
-      version = "0.13.1"
     }
   }
 
@@ -80,11 +72,6 @@ locals {
     managed_by  = "terraform"
     environment = var.environment
   }
-}
-
-# Data source to get current public IP for API server access
-data "http" "my_ip" {
-  url = "https://ipv4.icanhazip.com"
 }
 
 # ============================================================================
@@ -173,8 +160,8 @@ module "aks" {
   azure_ad_admin_group_object_ids = []
   private_cluster_enabled         = var.private_cluster_enabled
 
-  # API server access
-  api_server_authorized_ip_ranges = ["${chomp(data.http.my_ip.response_body)}/32"]
+  # API server access - handled by kubernetes-cluster module via its own http data source
+  # when api_server_authorized_ip_ranges is empty/omitted
 
   # Monitoring
   enable_azure_monitor            = false

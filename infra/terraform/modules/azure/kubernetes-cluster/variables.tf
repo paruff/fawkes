@@ -216,8 +216,9 @@ variable "outbound_type" {
 }
 
 variable "api_server_authorized_ip_ranges" {
-  description = "Authorized IP ranges for AKS API server access. NO DEFAULT - each caller must explicitly decide. Provide the CIDRs that may reach the API server; use [] ONLY for a fully private cluster (the api_server_access_profile block is omitted). 0.0.0.0/0 is rejected; public open access is not allowed"
+  description = "Authorized IP ranges for AKS API server access. Use [] for a fully private cluster (the api_server_access_profile block is omitted). If not set and enable_october_2025_security_features is true, the current public IP will be used. 0.0.0.0/0 is rejected; public open access is not allowed"
   type        = list(string)
+  default     = []
 
   validation {
     condition = alltrue([
