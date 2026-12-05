@@ -21,10 +21,10 @@ The OpenTelemetry Collector has been successfully validated for deployment as a 
 
 ### 1. Testing Infrastructure ✅
 
-#### BDD Acceptance Tests
+#### Acceptance Tests
 
-- **File**: `tests/bdd/features/opentelemetry-deployment.feature`
-- **Scenarios**: 22 comprehensive test scenarios
+- **Files**: `tests/unit/test_otel_collector_config.py` (configuration, runs in CI) and `tests/smoke/test_otel_collector.py` (live, `make test-live`); these replaced the BDD feature (KL-19)
+- **Scenarios**: 30 checks
 - **Coverage**:
   - Infrastructure deployment validation
   - Receiver configuration verification
@@ -174,7 +174,7 @@ Management: ArgoCD Application
 
 | Test Type         | Location                                              | Status                        |
 | ----------------- | ----------------------------------------------------- | ----------------------------- |
-| BDD Acceptance    | `tests/bdd/features/opentelemetry-deployment.feature` | ✅ Created                    |
+| Config + live     | `tests/unit/test_otel_collector_config.py`, `tests/smoke/test_otel_collector.py` | ✅ Created |
 | Validation Script | `platform/apps/opentelemetry/test-otel-deployment.sh` | ✅ Created                    |
 | Security Scan     | GitHub Advisory Database                              | ✅ Passed (0 vulnerabilities) |
 | CodeQL Analysis   | Python                                                | ✅ Passed (0 alerts)          |
