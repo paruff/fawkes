@@ -1,0 +1,131 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OF OR OTHER DEALINGS IN THE SOFTWARE.
+
+# Detect drift between live Kubernetes state and Git for platform/bootstrap/
+# Runs on cron (daily) and on changes to platform/bootstrap/**
+
+name: Detect Bootstrap Drift
+
+on:
+  schedule:
+    - cron: "0 6 * * *"  # daily at 06:00 UTC
+  push:
+    branches: [main]
+    paths:
+      - "platform/bootstrap/**"
+  pull_request:
+    branches: [main]
+    paths:
+      - "platform/bootstrap/**"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  detect-drift:
+    name: Detect Bootstrap Drift
+    runs-on: [self-hosted, fawkes-lan]
+    timeout-minutes: 10
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+
+      - name: Configure kubeconfig
+        env:
+          KUBECONFIG_B64: ${{ secrets.GOLDEN_PATH_KUBECONFIG }}
+        run: |
+          if [ -z "${KUBECONFIG_B64:-}" ]; then
+            echo "::error::GOLDEN_PATH_KUBECONFIG secret not set - cannot connect to cluster"
+            exit 1
+          fi
+          mkdir -p "$HOME/.kube"
+          echo "$KUBECONFIG_B64" | base64 -d > "$HOME/.kube/config"
+
+      - name: Resolve webhook URL
+        id: webhook
+        run: |
+          # Try to get webhook URL from Kubernetes secret first
+          WEBHOOK_URL=""
+          if secret_value=$(kubectl get secret alertmanager-slack-webhook \
+            -n monitoring \
+            -o jsonpath='{.data.slack-webhook-url}' 2>/dev/null | base64 -d 2>/dev/null); then
+            if [ -n "$secret_value" ]; then
+              WEBHOOK_URL="$secret_value"
+              echo "Found webhook URL in alertmanager-slack-webhook secret"
+            fi
+          fi
+
+          # Fallback to repo secrets
+          if [ -z "$WEBHOOK_URL" ] && [ -n "${{ secrets.SLACK_WEBHOOK_URL }}" ]; then
+            WEBHOOK_URL="${{ secrets.SLACK_WEBHOOK_URL }}"
+            echo "Using SLACK_WEBHOOK_URL repo secret"
+          fi
+
+          if [ -z "$WEBHOOK_URL" ] && [ -n "${{ secrets.MATTERMOST_WEBHOOK_URL }}" ]; then
+            WEBHOOK_URL="${{ secrets.MATTERMOST_WEBHOOK_URL }}"
+            echo "Using MATTERMOST_WEBHOOK_URL repo secret"
+          fi
+
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "::warning::No webhook URL configured - drift alerts will not be sent"
+          fi
+
+          # Output for next steps (masked for security)
+          if [ -n "$WEBHOOK_URL" ]; then
+            echo "webhook_url<<EOF" >> "$GITHUB_OUTPUT"
+            echo "$WEBHOOK_URL" >> "$GITHUB_OUTPUT"
+            echo "EOF" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run drift detection
+        id: drift
+        env:
+          WEBHOOK_URL: ${{ steps.webhook.outputs.webhook_url }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          MATTERMOST_WEBHOOK_URL: ${{ secrets.MATTERMOST_WEBHOOK_URL }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_WORKFLOW: ${{ github.workflow }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: |
+          set +e
+          ./scripts/detect-drift.sh --retry 3 --retry-interval 10 --webhook-url "${WEBHOOK_URL}"
+          DRIFT_EXIT_CODE=$?
+          echo "exit_code=$DRIFT_EXIT_CODE" >> "$GITHUB_OUTPUT"
+          exit $DRIFT_EXIT_CODE
+
+      - name: Upload diff artifact on drift
+        if: steps.drift.outputs.exit_code == '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
+        with:
+          name: bootstrap-drift-diff-${{ github.run_id }}
+          path: /tmp/drift-diff.txt
+          retention-days: 30
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
