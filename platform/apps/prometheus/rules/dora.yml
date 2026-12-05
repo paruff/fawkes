@@ -39,8 +39,8 @@
 #   {namespace,pipeline,status} - tekton-pipelines-controller:9090
 # - ALERTS / ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded"} - Prometheus's
 #   own alerting engine output, confirmed reaching Alertmanager live
-#   (/api/v2/alerts showed it "active") after a real devlake Degraded
-#   incident on this cluster.
+#   (/api/v2/alerts showed it "active") after a real Degraded incident from
+#   the now-retired metrics collector on this cluster (see RETIRED.md).
 #
 # Lead Time, Deployment Frequency and Change Failure Rate count the last 30
 # days. increase() alone misses a series' first sample, and Tekton and Argo CD
@@ -144,8 +144,8 @@ groups:
 
   # fawkes-on-fawkes self-measurement (docs/elite-engineering-bridge-plan.md
   # Phase 5): Deployment Frequency and Lead Time for paruff/fawkes itself,
-  # computed from real GitHub PR data by the dora-metrics service (no
-  # DevLake - decommissioned, see EXECUTION_QUEUE.md). Both source metrics
+  # computed from real GitHub PR data by the dora-metrics service (see
+  # RETIRED.md for the decommissioned collector this replaced). Both source metrics
   # are already rates/averages (not raw counters), so these rules are a
   # naming pass-through for dashboard consistency with the dora: prefix
   # used by every other metric in this file.
