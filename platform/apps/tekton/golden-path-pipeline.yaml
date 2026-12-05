@@ -175,6 +175,39 @@ spec:
               echo "cloned $(params.repo-url)@$(params.revision)"
 
     # ------------------------------------------------------------------
+    # 1b. Secrets scan of the checked-out source. Runs beside lint-and-test
+    #     and gates build-and-push, so a committed credential never becomes
+    #     an image. The clone is depth 1, so this covers the working tree;
+    #     full history is scanned by the shared GitHub security workflow.
+    #     gitleaks reads .gitleaks.toml from the repo when it has one.
+    #     --redact keeps the value itself out of the build log.
+    # ------------------------------------------------------------------
+    - name: secrets-scan
+      runAfter: [fetch-source]
+      workspaces:
+        - name: source
+          workspace: source
+      taskSpec:
+        workspaces:
+          - name: source
+        steps:
+          - name: gitleaks
+            image: docker.io/zricethezav/gitleaks:v8.30.1
+            timeout: 5m
+            workingDir: $(workspaces.source.path)
+            computeResources:
+              requests:
+                cpu: 100m
+                memory: 128Mi
+              limits:
+                cpu: 500m
+                memory: 512Mi
+            script: |
+              #!/bin/sh
+              set -eu
+              gitleaks dir . --no-banner --redact --verbose --exit-code 1
+
+    # ------------------------------------------------------------------
     # 2. Lint + unit tests (the Phase 1 "quality gate" - deliberately
     #    lightweight; integration/acceptance suites are Phase 2, see #1805)
     # ------------------------------------------------------------------
@@ -328,7 +361,7 @@ spec:
     #    (kaniko: no docker daemon / privileged container needed)
     # ------------------------------------------------------------------
     - name: build-and-push
-      runAfter: [lint-and-test, lint-and-test-java, sonar-scan]
+      runAfter: [lint-and-test, lint-and-test-java, sonar-scan, secrets-scan]
       workspaces:
         - name: source
           workspace: source
