@@ -81,6 +81,9 @@ and a clean Trivy scan of the built image, then on AKS the pod is Ready and
 paruff/fawkes#2314, `dora-metrics` image `f398001`: on AKS the pod is Ready and both
 `fawkes-on-fawkes` panels show a value.
 
+paruff/fawkes#2314, `dora-metrics` image `986b609`: on AKS the pod is Ready and both
+`fawkes-on-fawkes` panels show a value.
+
 paruff/fawkes#2314, one series per repo: the `promtool-test-rules` hook, then on AKS
 each `fawkes-on-fawkes` panel shows one value.
 
