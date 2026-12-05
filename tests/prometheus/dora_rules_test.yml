@@ -146,6 +146,25 @@ tests:
           - labels: 'dora:change_failure_rate:ratio30d_by_app{name="one"}'
             value: 0.25
 
+  # Known inputs from the retired BDD feature: 2 failed of 20 syncs is 10%, and every sync failing is 100%.
+  - name: change failure rate is failed syncs over all syncs
+    interval: 1h
+    input_series:
+      - series: 'argocd_app_sync_total{name="ten",phase="Succeeded"}'
+        values: '_ 18x5'
+      - series: 'argocd_app_sync_total{name="ten",phase="Failed"}'
+        values: '_ 2x5'
+      - series: 'argocd_app_sync_total{name="all-bad",phase="Failed"}'
+        values: '_ 4x5'
+    promql_expr_test:
+      - expr: dora:change_failure_rate:ratio30d_by_app
+        eval_time: 4h
+        exp_samples:
+          - labels: 'dora:change_failure_rate:ratio30d_by_app{name="ten"}'
+            value: 0.1
+          - labels: 'dora:change_failure_rate:ratio30d_by_app{name="all-bad"}'
+            value: 1
+
   # No sync in the window: no rate at all, not NaN.
   - name: an app with no sync in 30 days has no change failure rate
     interval: 1h

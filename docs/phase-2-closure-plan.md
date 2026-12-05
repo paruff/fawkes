@@ -36,7 +36,7 @@ Six remaining items, with real dependencies between them:
 | GitOps-promote / cross-repo write | `golden-path-pipeline.yaml`'s `gitops-promote` task | `gh` CLI + PAT-in-secret clone/commit/push, non-fatal `\|\| echo "WARNING"` for optional side-effects |
 | ArgoCD Application conventions | `platform/apps/argo-rollouts/argo-rollouts-application.yaml`, `chaos-mesh-application.yaml` | `syncPolicy.automated{prune,selfHeal}`, resource limits on every container, maintainer-review flag in header comment |
 | Standalone reusable GH Actions workflow | `.github/workflows/reusable-security-scanning.yml`, `reusable-sbom-generation.yml` | `workflow_call` with typed inputs, `image-ref` not `image-name`+`image-tag` for scanning specifically (bug fixed in fawkes#2056) |
-| BDD/fixture test | `tests/bdd/step_definitions/test_dora_change_failure_rate_calculation_steps.py` | Background-free feature file, pure in-memory fixture, no live-cluster dependency |
+| promtool rule test | `tests/prometheus/dora_rules_test.yml` | Tests the real PromQL rule with fixture series, no live-cluster dependency (replaced a BDD copy of the formula, KL-19) |
 | Chaos Mesh experiment manifest | `platform/apps/chaos-mesh/experiments/*.yaml` | Standalone, not wired into any Application/kustomization — manual `kubectl apply` trigger |
 | DevLake webhook payload | `docs/dora-change-failure-rate-schema.md` | Already-designed schema for `deployments`/`issues` endpoints — use as-is, don't re-derive |
 
