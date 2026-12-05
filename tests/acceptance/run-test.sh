@@ -737,15 +737,8 @@ run_at_e3_006() {
 
   # Check if pytest is available
   if command -v pytest &> /dev/null; then
-    # Run feature flags BDD tests
-    if [ -f "tests/bdd/features/feature-flags-unleash.feature" ]; then
-      log_info "Running Unleash feature flags BDD tests..."
-      if pytest tests/bdd -k "unleash or feature.flags" -v --tb=short 2> /dev/null; then
-        log_success "BDD tests passed"
-      else
-        log_warning "Some BDD tests failed or were skipped (may require cluster with Unleash deployed)"
-      fi
-    fi
+    # Unleash manifest checks moved to tests/unit/test_unleash_manifests.py (KL-19)
+    pytest tests/unit/test_unleash_manifests.py -q --tb=short || log_warning "Unleash manifest checks failed"
   else
     log_warning "pytest not available, skipping BDD tests"
   fi
