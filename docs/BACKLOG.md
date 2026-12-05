@@ -9,10 +9,13 @@
 > "this week's work" from; its own status columns update less frequently and can lag —
 > the two disagreeing is this file's problem to fix, not `EXECUTION_QUEUE.md`'s.
 >
-> **Last Updated:** 2026-09-17
-> **Current State:** Phase 2 (Beta) — DORA metrics done (exceeded, 5/5 keys), live-verified
-> on `fawkes-dev-aks` (Azure). `mac-mini-k3s` deprioritized 2026-09-16 (root-caused to one
-> unreliable node, not k3s itself) — see `EXECUTION_QUEUE.md`'s header note.
+> **Last Updated:** 2026-12-05
+> **Current State:** Phase 1 (Alpha) — Alpha is not shipped
+> ([#1808](https://github.com/paruff/fawkes/issues/1808)); Beta and Production are
+> not built. DORA has native PromQL rules for all five keys and Alpha verifies two
+> of them on `fawkes-dev-aks` (Azure). `mac-mini-k3s` deprioritized 2026-09-16
+> (root-caused to one unreliable node, not k3s itself) — see
+> `EXECUTION_QUEUE.md`'s header note.
 > **Source of Truth for Live Status:** [#1751](https://github.com/paruff/fawkes/issues/1751)
 
 ---

@@ -206,7 +206,7 @@ reference bug) the first time it ran.
 
 ### Platform Services (`services/`)
 
-**Current State (pre-alpha)**: Fawkes runs 17 separate Python FastAPI microservices. A consolidation to 2 domain monoliths is planned (see [KL-17](../KNOWN_LIMITATIONS.md#kl-17---17-microservices--2-domain-monoliths-not-started--2026-09-16-correction)) but **not yet started**.
+**Current State (pre-alpha)**: Fawkes runs 17 separate Python FastAPI microservices. The two target monoliths are scaffolded (`services/fawkes-telemetry-engine/`, `services/fawkes-devex-service/`) with shared code in `services/common/`, but no service has been migrated yet (see [KL-17](KNOWN_LIMITATIONS.md#kl-17---17-microservices--2-domain-monoliths-not-started--2026-09-16-correction) and [ADR-039](adr/ADR-039-monolith-layout.md)).
 
 | Service             | Directory                              | Database             | Purpose                                                                                    |
 | ------------------- | -------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------ |
@@ -340,7 +340,7 @@ sequenceDiagram
 ## Allowed Inter-Service Communication
 
 Platform services communicate via HTTP/REST only. Direct database sharing is not permitted.
-Internal module calls within the two monoliths use direct Go/Python imports (no network hop).
+Once consolidated, internal module calls within a monolith will use direct Python imports (no network hop).
 
 | Caller              | Callee                    | Protocol    | Notes                              |
 | ------------------- | ------------------------- | ----------- | ---------------------------------- |
@@ -353,7 +353,7 @@ Internal module calls within the two monoliths use direct Go/Python imports (no 
 **Rules:**
 
 - Services do **not** call `infra/` APIs or Terraform directly.
-- Services do **not** share database schemas/tables — each monolith owns its database (`telemetry_db`, `devex_db`) on a shared PostgreSQL instance.
+- After consolidation, services will **not** share database schemas/tables — each monolith owns its database (`telemetry_db`, `devex_db`) on a shared PostgreSQL instance.
 - All external traffic routes through the Kubernetes Ingress controller.
 - Service-to-service calls within the cluster use Kubernetes DNS (`svc.cluster.local`).
 
@@ -631,8 +631,8 @@ Backstage and ArgoCD authenticate users via GitHub OAuth. Secrets (API keys,
 DB passwords, image pull secrets) are stored in OpenBao and synced to Kubernetes
 Secrets by the External Secrets Operator.
 
-**Dependency direction:** Platform components → OpenBao (read). `infra/` Terraform
-provisions OpenBao; `platform/` manifests consume it.
+**Dependency direction:** Platform components → OpenBao (read). `platform/apps/openbao/`
+deploys OpenBao through Argo CD; no Terraform module provisions it.
 
 ---
 
@@ -689,14 +689,15 @@ The following items are required to fully implement the architecture described a
 - **Target**: `fawkes-telemetry-engine`, `fawkes-devex-service`
 - **Shared**: `services/common/` (DB, auth, config, logging, metrics)
 - **Migration**: Internal modules replace HTTP calls; single Deployment per monolith
-- **Status**: Architecture defined; code migration in progress (KL-17)
+- **Status**: Scaffolded; no service has been migrated ([KL-17](KNOWN_LIMITATIONS.md), #2116)
 
-### 6. OpenBao Deployment via Terraform
+### 6. OpenBao Deployment (Argo CD)
 
-- **Module**: `infra/terraform/openbao/` (replaces `infra/terraform/vault/`)
-- **Provider**: `openbao` (not `vault`)
-- **Integration**: External Secrets Operator unchanged
-- **Status**: Architecture updated; Terraform module pending
+- **Application**: `platform/apps/openbao/openbao-application.yaml`
+- **Secrets sync**: `platform/apps/openbao-secrets/` — an External Secrets Operator `ClusterSecretStore` and one `ExternalSecret` per generated Secret
+- **Unseal**: built-in static seal; the key lives in Secret `openbao/openbao-unseal-key`
+- **No Terraform**: `infra/` does not deploy OpenBao; HashiCorp Vault was never deployed and its manifests were deleted
+- **Status**: implemented 2026-12-01 (#2380), verified on AKS; see [ADR-037](adr/ADR-037%20openbao-secrets-management.md) and the [plan](ai-sdlc/openbao/plan.md)
 
 ### 7. Prometheus Rules File Creation
 

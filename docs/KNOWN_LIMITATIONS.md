@@ -7,7 +7,7 @@
 > Update this file whenever a limitation is discovered, resolved, or worsened.
 > Link to the tracking issue where one exists.
 >
-> **Major Architecture Updates (2026-09):** Jenkins retired → Tekton-only CI; **17 microservices → 2 domain monoliths (PLANNED, NOT STARTED - see KL-17)**; Vault → OpenBao; Native PromQL DORA metrics (DevLake now optional); BDD/Gherkin tests deprecated in favor of pytest/bats/terratest.
+> **Major Architecture Updates (2026-09):** Jenkins retired → Tekton-only CI; **17 microservices → 2 domain monoliths (SCAFFOLDED, NO SERVICE MIGRATED - see KL-17)**; Vault → OpenBao; Native PromQL DORA metrics (DevLake now optional); BDD/Gherkin tests deprecated in favor of pytest/bats/terratest.
 
 ---
 
@@ -359,7 +359,7 @@ Pattern analysis first ruled out a node-wide network problem: only `argocd-repo-
 - `fawkes-telemetry-engine` (telemetry, DORA, SPACE, anomaly detection, analytics, insights, discovery, data API)
 - `fawkes-devex-service` (feedback, friction, VSM, NPS, DevEx surveys, AI code review, MCP K8s server)
 
-**Corrected status (2026-09-16):** Previously stated as "IN PROGRESS" with completed impact claims (70% resource reduction, eliminated HTTP latency, shared libraries in `services/common/`) — **none of this is true**. `services/` on `main` still has all 17 original service dirs; no monolith directories, `services/common/` shared library, or any migrated code exist on any branch. Local directories with the monolith/common names exist only as untracked, source-free `__pycache__`/`.venv` build residue from 2026-09-15 (no `.py` files) — leftover from an abandoned local experiment, not real progress. See the phased implementation plan filed as a tracking issue before starting real work.
+**Corrected status (2026-12-05):** The impact claims below are still not realized — no 70% resource reduction, no eliminated HTTP latency, and no service has been migrated. Update on the 2026-09-16 correction: the two monolith directories and the shared `services/common/` package now exist as scaffolds ([ADR-039](adr/ADR-039-monolith-layout.md), #2299, #2362, #2363), and each serves only `/health` and `/metrics`. All 17 original service directories still exist under `services/`.
 
 **Impact (projected, not yet realized):**
 - ~70% reduction in cluster resource footprint (memory, CPU, pod count)
@@ -368,21 +368,20 @@ Pattern analysis first ruled out a node-wide network problem: only `argocd-repo-
 - Single PostgreSQL instance with separate databases (`telemetry_db`, `devex_db`)
 - Shared libraries in `services/common/`
 
-**Tracking:** Not started. See phased plan.
+**Tracking:** Scaffolds merged; migration not started. See #2116 and [ADR-039](adr/ADR-039-monolith-layout.md).
 
 ---
 
-## KL-18 — Vault Migrated to OpenBao (COMPLETED)
+## KL-18 — Vault Replaced by OpenBao (COMPLETED)
 
-**Description:** HashiCorp Vault (BSL license) replaced with OpenBao (open-source fork, MPL-2.0). All secrets management, dynamic credentials, and Kubernetes auth workflows migrated.
+**Description:** OpenBao (open-source fork, MPL-2.0) is the platform's secrets store. HashiCorp Vault was never deployed, so no secrets, dynamic credentials or auth workflows were migrated from it; its manifests and CSI driver were deleted ([ADR-037](adr/ADR-037%20openbao-secrets-management.md)).
 
 **Impact:**
 - Eliminates license compliance risk
-- Drop-in API compatibility maintained
-- External Secrets Operator continues to work unchanged
-- Terraform provider updated to `openbao` provider
+- External Secrets Operator syncs the Kubernetes Secrets unchanged
+- One OpenBao replica per cluster, unsealed by the built-in static seal; no agent injector or CSI driver
 
-**Tracking:** Completed. All `platform/` manifests and `infra/` modules updated to reference OpenBao.
+**Tracking:** Completed 2026-12-01 (#2380). `platform/apps/openbao/` deploys the chart through Argo CD and `platform/apps/openbao-secrets/` holds the `ClusterSecretStore` and `ExternalSecrets`. There is no Terraform module or provider — `infra/` does not deploy OpenBao. Verified on AKS v1.37.1; see the [plan](ai-sdlc/openbao/plan.md) and the OpenBao row in the [version inventory](ai-sdlc/version-currency/inventory.md).
 
 ---
 

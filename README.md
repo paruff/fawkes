@@ -2,7 +2,7 @@
 
 > **🎓 Learn platform engineering while building a delivery platform**
 
-> **Status**: Pre-alpha, working towards Alpha. Beta and Production are **not built**. See [What Alpha covers](#what-alpha-covers) and [Known Limitations](docs/KNOWN_LIMITATIONS.md).
+> **Status**: Pre-alpha — Alpha is **not shipped** ([#1808](https://github.com/paruff/fawkes/issues/1808)). Beta and Production are **not built**. See [What Alpha covers](#what-alpha-covers) and [Known Limitations](docs/KNOWN_LIMITATIONS.md).
 
 > **Scope**: Fawkes is the core IDP (platform orchestration). It is **not** the Dojo curriculum (now at [uFawkesDojo](https://github.com/paruff/uFawkesDojo)) and **not** a CI SaaS — composable stacks ([uFawkesObs / Pipe / DevX](#ufawkes-stack-ecosystem)) cover observability, delivery, and developer experience.
 
@@ -139,7 +139,7 @@ The design covers more than infrastructure. Components below are at varying matu
 
 ### Observability & Insights
 
-- **DORA Metrics** - Automated collection of all 4 key metrics
+- **DORA Metrics** - Native PromQL rules for all five keys; Alpha verifies deployment frequency and lead time
 - **Metrics & Dashboards** - Prometheus and Grafana
 - **Distributed Tracing** - Tempo with OpenTelemetry
 - **Log Aggregation** - Loki with OpenTelemetry Collector
@@ -265,14 +265,14 @@ Fawkes is built on a modern, cloud-native architecture:
 
 **Key Components**:
 
-- **Backstage** - Developer portal and dojo learning hub
-- **Mattermost** - Team collaboration and ChatOps
-- **Tekton** - In-cluster CI/CD pipelines with golden paths (see ADR-036)
-- **ArgoCD** - GitOps-driven continuous delivery
-- **Prometheus & Grafana** - Metrics and dashboards
-- **Loki** - Log aggregation and search
-- **SonarQube & Trivy** - Security scanning
-- **Dojo Environment** - Isolated learning labs
+- **[Backstage](platform/apps/backstage/README.md)** - Developer portal and dojo learning hub
+- **[Mattermost](platform/apps/mattermost/README.md)** - Team collaboration and ChatOps
+- **[Tekton](platform/apps/tekton/README.md)** - In-cluster CI/CD pipelines with golden paths (see ADR-036)
+- **[ArgoCD](platform/apps/argocd/README.md)** - GitOps-driven continuous delivery
+- **[Prometheus & Grafana](platform/apps/prometheus/README.md)** - Metrics and dashboards
+- **[Loki](docs/observability/index.md)** - Log aggregation and search
+- **[SonarQube & Trivy](docs/security.md)** - Security scanning
+- **[Dojo Environment](https://github.com/paruff/uFawkesDojo)** - Isolated learning labs
 
 **[View Full Architecture →](docs/architecture.md)**
 
@@ -445,7 +445,7 @@ Community is forming. Join the conversation in [GitHub Discussions](https://gith
 
 ## 🗺️ Roadmap
 
-### Current Release: [v0.3.95](https://github.com/paruff/fawkes/releases/tag/v0.3.95) (September 2026, pre-alpha)
+### Current Release: [v0.3.165](https://github.com/paruff/fawkes/releases/tag/v0.3.165) (November 2026, pre-alpha)
 
 - ✅ Core architecture and governance
 - ✅ Dojo curriculum spun out to [uFawkesDojo](https://github.com/paruff/uFawkesDojo)
