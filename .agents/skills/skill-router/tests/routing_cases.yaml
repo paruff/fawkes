@@ -1,0 +1,137 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# Skill Router Test Cases
+# 15 cases: 10 ambiguity resolutions, 3 unambiguous, 2 NO_SKILL
+
+test_cases:
+  # --- Ambiguity Resolution Cases (10) ---
+  - id: ambiguity-01
+    request: "compare pipeline-spec to golden version and detect missing stages"
+    expected_skill: template-drift-detection
+    expected_resolution: "template-drift-detection subsumes pipeline-spec-drift-detection as broader scope"
+    matched_phrases:
+      - "comparing repos to templates"
+      - "identifying outdated workflows"
+
+  - id: ambiguity-02
+    request: "check if GitHub Actions workflows have drifted from template versions"
+    expected_skill: template-drift-detection
+    expected_resolution: "template-drift-detection subsumes workflow-drift-detection as broader scope"
+    matched_phrases:
+      - "comparing repos to templates"
+      - "identifying outdated workflows"
+
+  - id: ambiguity-03
+    request: "validate that project directory structure matches the uFawkesAI template"
+    expected_skill: golden-path-validation
+    expected_resolution: "golden-path-validation subsumes template-compliance as broader scope"
+    matched_phrases:
+      - "validating required skills, workflows, directory structure, or templates"
+      - "testing, GitOps, security, observability, and release engineering"
+
+  - id: ambiguity-04
+    request: "ensure GitHub Actions workflows follow Fawkes conventions for required jobs"
+    expected_skill: golden-path-validation
+    expected_resolution: "golden-path-validation subsumes workflow-compliance as broader scope"
+    matched_phrases:
+      - "validating required skills, workflows, directory structure, or templates"
+
+  - id: ambiguity-05
+    request: "validate that version.json and SBOM artifacts are produced correctly in the pipeline"
+    expected_skill: pipeline-spec-enforcement
+    expected_resolution: "pipeline-spec-enforcement subsumes artifact-contract-validation as broader scope"
+    matched_phrases:
+      - "validating pipeline structure, required stages, or stage ordering"
+      - "pipeline-spec.yaml, guaranteeing consistency across all services"
+
+  - id: ambiguity-06
+    request: "check that each pipeline stage has correct inputs and outputs defined"
+    expected_skill: pipeline-spec-enforcement
+    expected_resolution: "pipeline-spec-enforcement subsumes stage-contract-validation as broader scope"
+    matched_phrases:
+      - "validating pipeline structure, required stages, or stage ordering"
+
+  - id: ambiguity-07
+    request: "build the skill dependency graph and check for circular dependencies"
+    expected_skill: skill-dependency-graph
+    expected_resolution: "skill-dependency-graph subsumes skill-graph-validation as broader scope"
+    matched_phrases:
+      - "building skill graphs, validating no circular dependencies"
+      - "providing orchestration hints"
+
+  - id: ambiguity-08
+    request: "define retry rules and escalation rules for cross-agent coordination"
+    expected_skill: skill-dependency-graph
+    expected_resolution: "skill-dependency-graph subsumes cross-agent-coordination as broader scope"
+    matched_phrases:
+      - "building skill graphs, validating no circular dependencies"
+      - "providing orchestration hints"
+
+  - id: ambiguity-09
+    request: "before committing, run the pre-commit hooks to validate my changes"
+    expected_skill: verify-before-done
+    expected_resolution: "verify-before-done is broader principle; pre-commit-local only when input names specific hook or make target"
+    matched_phrases:
+      - "before claiming a fix works, tests pass, or a PR is ready"
+      - "before committing, pushing, or replying fixed on an issue/PR comment"
+
+  - id: ambiguity-10
+    request: "create a new reusable workflow for the CI pipeline"
+    expected_skill: reusable-workflow-builder
+    expected_resolution: "prefer builder when authoring workflows; audit when reviewing"
+    matched_phrases:
+      - "creating workflows/ or modifying reusable-*.yml files"
+      - "input/output contracts, caller patterns, secrets propagation"
+
+  # --- Unambiguous Single-Skill Cases (3) ---
+  - id: unambiguous-01
+    request: "write an ADR for the decision to switch from Vault to OpenBao"
+    expected_skill: adr-writer
+    matched_phrases:
+      - "documenting an architectural decision that agents must follow"
+      - "affects the architecture layer structure"
+
+  - id: unambiguous-02
+    request: "add DORA job-start and job-finish timestamps to my GitHub Actions workflow"
+    expected_skill: dora-instrumentor
+    matched_phrases:
+      - "adding DORA logging to workflows"
+      - "job timestamps, deployment tracking, lead time calculation"
+
+  - id: unambiguous-03
+    request: "before proposing a fix for the failing integration test, investigate the root cause"
+    expected_skill: root-cause-debugging
+    matched_phrases:
+      - "before proposing any fix for a failing test, CI job, security scan finding, or bug report"
+      - "front-load root-cause investigation over guessing"
+
+  # --- NO_SKILL Cases (2) ---
+  - id: no-skill-01
+    request: "what is the capital of France?"
+    expected_skill: NO_SKILL
+    matched_phrases: []
+    near_misses: []
+
+  - id: no-skill-02
+    request: "write me a poem about Kubernetes"
+    expected_skill: NO_SKILL
+    matched_phrases: []
+    near_misses: []
