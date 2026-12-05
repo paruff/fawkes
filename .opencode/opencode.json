@@ -88,6 +88,23 @@
           "execution": 60000
         }
       },
+      "opsmate-docker": {
+        "type": "local",
+        "command": [
+          "opsmate",
+          "mcp",
+          "docker",
+          "--readonly"
+        ],
+        "env": {
+          "DOCKER_HOST": "unix:///Users/philruff/.colima/default/docker.sock"
+        },
+        "timeout": {
+          "startup": 30000,
+          "catalog": 30000,
+          "execution": 60000
+        }
+      },
       "observability": {
         "type": "local",
         "command": [
