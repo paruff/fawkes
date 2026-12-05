@@ -1,0 +1,149 @@
+"""The Prometheus stack is running, scraping and not exposed, on the cluster kubectl points at (read-only).
+
+Replaces tests/bdd/features/prometheus-stack-deployment.feature. Prometheus and Alertmanager are queried through the
+Kubernetes API-server service proxy, so no port-forward or credentials are needed. Run with `make test-live`.
+Grafana login, datasource and dashboard checks need the admin password and are not ported.
+"""
+
+import json
+import subprocess
+from functools import cache
+
+import pytest
+
+pytestmark = pytest.mark.smoke
+
+NS = "monitoring"
+PROM = f"/api/v1/namespaces/{NS}/services/prometheus-prometheus:9090/proxy"
+ALERTMANAGER = f"/api/v1/namespaces/{NS}/services/prometheus-alertmanager:9093/proxy"
+
+
+@cache
+def raw(path: str) -> dict:
+    return json.loads(subprocess.check_output(["kubectl", "get", "--raw", path], timeout=60))
+
+
+@cache
+def kubectl(*args: str) -> dict:
+    return json.loads(subprocess.check_output(["kubectl", *args, "-o", "json"], timeout=60))
+
+
+def query(promql: str) -> list[dict]:
+    data = raw(f"{PROM}/api/v1/query?query={promql}")
+    assert data["status"] == "success"
+    return data["data"]["result"]
+
+
+@cache
+def targets() -> dict[str, list[str]]:
+    """Scrape job -> health of each of its active targets."""
+    jobs: dict[str, list[str]] = {}
+    for t in raw(f"{PROM}/api/v1/targets?state=active")["data"]["activeTargets"]:
+        jobs.setdefault(t["labels"]["job"], []).append(t["health"])
+    return jobs
+
+
+def test_namespace_is_active() -> None:
+    assert kubectl("get", "ns", NS)["status"]["phase"] == "Active"
+
+
+@pytest.mark.parametrize("app", ["prometheus-stack", "grafana-dashboards"])
+def test_argocd_application_is_synced_and_healthy(app: str) -> None:
+    status = kubectl("-n", "argocd", "get", "applications.argoproj.io", app)["status"]
+    assert (status["sync"]["status"], status["health"]["status"]) == ("Synced", "Healthy")
+
+
+@pytest.mark.parametrize(
+    "prefix",
+    [
+        "prometheus-prometheus-prometheus-0",
+        "alertmanager-prometheus-alertmanager-0",
+        "prometheus-operator-",
+        "prometheus-stack-grafana-",
+        "prometheus-stack-kube-state-metrics-",
+        "prometheus-stack-prometheus-node-exporter-",
+    ],
+)
+def test_stack_pods_are_running_and_ready(prefix: str) -> None:
+    pods = [p for p in kubectl("-n", NS, "get", "pods")["items"] if p["metadata"]["name"].startswith(prefix)]
+    assert pods, f"no pod starting with {prefix}"
+    for pod in pods:
+        assert pod["status"]["phase"] == "Running"
+        assert all(c["ready"] for c in pod["status"]["containerStatuses"]), pod["metadata"]["name"]
+
+
+def test_prometheus_storage_is_a_bound_volume_of_at_least_20gi() -> None:
+    pvcs = [
+        p
+        for p in kubectl("-n", NS, "get", "pvc")["items"]
+        if p["metadata"]["name"].startswith("prometheus-prometheus-")
+    ]
+    assert pvcs and all(p["status"]["phase"] == "Bound" for p in pvcs)
+    assert all(int(p["status"]["capacity"]["storage"].removesuffix("Gi")) >= 20 for p in pvcs)
+
+
+@pytest.mark.parametrize("service", ["prometheus-stack-grafana", "prometheus-alertmanager", "alertmanager-operated"])
+def test_grafana_and_alertmanager_are_not_exposed_by_any_ingress(service: str) -> None:
+    exposed = [
+        i["metadata"]["name"]
+        for i in kubectl("get", "ingress", "-A")["items"]
+        if service in json.dumps(i["spec"].get("rules", []) + [i["spec"].get("defaultBackend", {})])
+    ]
+    assert exposed == []
+
+
+def test_prometheus_api_answers_queries() -> None:
+    assert query("up")
+
+
+def test_alertmanager_config_has_routes_and_receivers() -> None:
+    import yaml
+
+    config = yaml.safe_load(raw(f"{ALERTMANAGER}/api/v2/status")["config"]["original"])
+    assert config["route"]["receiver"]
+    assert config["receivers"]
+    assert raw(f"{ALERTMANAGER}/api/v2/status")["cluster"]["status"] in {
+        "ready",
+        "disabled",
+    }  # disabled = single replica
+
+
+@pytest.mark.parametrize(
+    "job",
+    [
+        "prometheus-prometheus",
+        "prometheus-alertmanager",
+        "prometheus-operator",
+        "kube-state-metrics",
+        "node-exporter",
+        "kubelet",
+        "apiserver",
+        "argocd-server-metrics",
+        "fawkes/db-shared-dev",
+        "monitoring/otel-collector-opentelemetry-collector-agent",
+    ],
+)
+def test_required_scrape_jobs_are_up(job: str) -> None:
+    assert job in targets(), f"Prometheus has no target for {job}"
+    assert set(targets()[job]) == {"up"}
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="The backstage target is permanently down: /metrics returns HTML ('unsupported Content-Type text/html'), so "
+    "Backstage's Prometheus metrics endpoint is not enabled. Enable it (or drop the ServiceMonitor), then remove this marker.",
+)
+def test_every_scrape_target_is_up() -> None:
+    assert {job for job, health in targets().items() if set(health) != {"up"}} == set()
+
+
+def test_one_node_exporter_pod_per_node() -> None:
+    nodes = len(kubectl("get", "nodes")["items"])
+    ds = kubectl("-n", NS, "get", "ds", "prometheus-stack-prometheus-node-exporter")["status"]
+    assert ds["desiredNumberScheduled"] == ds["numberReady"] == nodes
+    assert len(targets()["node-exporter"]) == nodes
+
+
+@pytest.mark.parametrize("metric", ["kube_pod_info", "kube_deployment_status_replicas", "kube_node_info"])
+def test_kube_state_metrics_are_collected(metric: str) -> None:
+    assert query(metric)
