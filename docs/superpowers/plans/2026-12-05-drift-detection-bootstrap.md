@@ -4,8 +4,8 @@
 
 **Goal:** Create a drift-detection script and GitHub Action that detects when live Kubernetes state diverges from Git for `platform/bootstrap/` resources, alerts via existing notification channel, and exits non-zero with a readable diff.
 
-**Architecture:** 
-- A new `scripts/detect-drift.sh` script uses `kubectl diff` against the kustomization in `platform/bootstrap/` to compare live cluster state with Git. 
+**Architecture:**
+- A new `scripts/detect-drift.sh` script uses `kubectl diff` against the kustomization in `platform/bootstrap/` to compare live cluster state with Git.
 - A GitHub Action workflow (`.github/workflows/detect-bootstrap-drift.yml`) runs on a daily cron schedule and on pushes/PRs touching `platform/bootstrap/**`.
 - Alerts are sent via the existing Slack/Mattermost webhook used by Alertmanager (configured via `alertmanager-slack-webhook` secret in `monitoring` namespace) — the script posts a formatted message directly to the webhook URL.
 - The script exits non-zero with the diff output when drift is detected, allowing CI to fail and alert.
