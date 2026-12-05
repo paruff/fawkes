@@ -3,7 +3,7 @@
 KL-19. `prometheus-stack-deployment.feature` (22 scenarios, about 790 lines of steps) runs against a cluster, so it is
 kept as real checks in plain pytest in `tests/smoke/` (`make test-live`), not as Gherkin. It never ran in CI.
 
-`tests/smoke/test_prometheus_stack.py` (30 tests, read-only) checks: namespace Active; the `prometheus-stack` and
+`tests/smoke/test_prometheus_stack.py` (29 tests plus 1 expected failure, read-only) checks: namespace Active; the `prometheus-stack` and
 `grafana-dashboards` Applications Synced and Healthy; Prometheus, Alertmanager, operator, Grafana, kube-state-metrics and
 node-exporter pods Running and Ready; Prometheus storage a Bound volume of at least 20Gi; no Ingress anywhere routes to
 Grafana or Alertmanager; the Prometheus API answers; Alertmanager has a route and receivers; ten required scrape jobs
