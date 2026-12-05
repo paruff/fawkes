@@ -97,7 +97,7 @@ spec:
   generators:
     # Scoped to Phase 1 python-fawkes-path Alpha (#1804) apps only - git, gitops,
     # container, and the observability/DORA/endpoint evidence chain it needs
-    # (Prometheus+Grafana, Loki, Tempo, otel-collector, DevLake,
+    # (Prometheus+Grafana, Loki, Tempo, otel-collector,
     # ingress-nginx). storage-classes and python-fawkes-path are also part of this
     # scope but live in the sibling path-based-applications.yaml
     # ApplicationSet instead - see its header comment for why. Revert to the

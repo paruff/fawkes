@@ -91,11 +91,9 @@ spec:
       type: string
       description: >-
         owner/repo of the application source repo (not the GitOps repo).
-        Used to record a GitHub Deployment on a successful promotion, so
-        DevLake's github_graphql "Collect Deployments" subtask has a
-        deployment_status row to compute DORA metrics from - see
-        docs/KNOWN_LIMITATIONS.md KL-12. Before this, the pipeline built and
-        promoted images with no deployment signal DevLake could see at all.
+        Used to record a GitHub Deployment on a successful promotion so the
+        promotion leaves a marker on the application repo itself - see
+        docs/KNOWN_LIMITATIONS.md KL-12.
       default: paruff/python-fawkes-path
     - name: sonar-host-url
       type: string
@@ -630,13 +628,11 @@ spec:
 
               # Record a GitHub Deployment against the APPLICATION repo (not
               # the GitOps repo) now that the promotion actually landed. This
-              # is what DevLake's github_graphql "Collect Deployments"
-              # subtask reads to compute DORA metrics - without it, DORA has
-              # zero deployment-frequency/lead-time data no matter how
-              # healthy DevLake's collection otherwise is (KL-12). A failure
-              # here should not fail the pipeline: the promotion itself
-              # already succeeded, and DORA visibility is observability, not
-              # a build-correctness gate.
+              # used to be the deployment signal the retired metrics
+              # collector read (KL-12); it now leaves a promotion marker on
+              # the application repo. A failure here should not fail the
+              # pipeline: the promotion itself already succeeded, and DORA
+              # visibility is observability, not a build-correctness gate.
               DEPLOY_PAYLOAD=$(jq -n --arg ref "$(params.new-tag)" \
                 '{ref:$ref, environment:"production", auto_merge:false, required_contexts:[]}')
               DEPLOY_ID=$(echo "$DEPLOY_PAYLOAD" \
