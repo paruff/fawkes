@@ -1,13 +1,12 @@
-Based on the repo's public documentation, Fawkes is already a modular, composable Internal Developer Platform rather than a single application: it bundles GitOps delivery (ArgoCD), a developer portal (Backstage), CI/CD (Jenkins), observability (Prometheus/Grafana), secrets (Vault), multi-cloud provisioning (Terraform/Crossplane), and a Dojo learning system with belt-based progression. The uFawkes stacks—Obs, Pipe, DevX, Sec—are separate repos that plug into the core platform. That composability is the product's real shape, and the PRD below treats it as such.
+# PRD: Fawkes — Composable Internal Developer Platform (Active PRD v0.1)
 
----
+**Traces to:** uFawkes.dev/VISION.md → suite-release plan Phase 6 (fawkes Alpha)
+**Status:** Active — single source of truth for the 30-day cycle
+**Owner:** @paruff | **Repo:** paruff/fawkes | **Horizon:** Rolling 30 days
 
-PRD: Fawkes — Composable Internal Developer Platform (Active PRD v0.1)
-
-Status: Draft — single source of truth for the day's work
-Owner: paruff (solo developer / PM / platform engineer)
-Repo: paruff/fawkes
-Horizon: Current session + rolling 30-day improvement cycle
+> **Suite vision:** uFawkes.dev/VISION.md (7 products + 3 golden paths)
+> **Current phase:** fawkes Alpha → Beta (client-scale delivery)
+> **Board:** Project #7 (rendered view of this PRD — never edit by hand)
 
 1. Problem
 
@@ -74,8 +73,8 @@ At least one non-trivial change per session is verified by a fresh-context revie
 FR-5 — DORA event emission.
 Every production deployment emits: lead_time_start (earliest commit), deploy_timestamp (ArgoCD sync complete), change_failure boolean, and MTTR start/stop. Lead time is computed as deploy_timestamp − first_commit_timestamp.
 
-FR-6 — Learning log.
-Each session writes one line per gate into docs/prd/learning-log.md. The next session's planning gate must reference one prior log entry — either "acted on" or "explicitly deferred with reason." A weekly read of the last five entries produces exactly one process change.
+FR-6 — Learning log (inline in this PRD).
+Each session appends one line per gate to the **Learning Log** section below. The next session's planning gate must reference one prior log entry — either "acted on" or "explicitly deferred with reason." A weekly read of the last five entries produces exactly one process change.
 
 6. Success metrics (DORA-first)
 
@@ -111,8 +110,28 @@ Solo-dev verification collapses into self-review Fresh-context verifier is manda
 
 ---
 
-How this PRD is meant to be used tomorrow
+## Today's Outcome (Updated Each Session)
 
-Commit it as docs/prd/active.md. Fill in "Today's outcome" and the evidence sentence before touching code. At end of session, write the learning log. Sync the board from the PRD — not the other way around. That single change closes the plan–board drift and the late-learning gap at the same time.
+**Done-state:** <One sentence: what observable behavior proves today's goal is achieved>
+**Evidence:** <Command output / CI run / ArgoCD sync / Grafana screenshot that proves it>
 
-If you confirm the two open questions (PRD location and ArgoCD event reachability), I can tighten FR-1 and FR-5 into exact acceptance criteria for the first session.
+*Update this at session start before touching code. Commit the PRD with this change.*
+
+---
+
+## Learning Log (Append Each Session)
+
+- **Plan gate:** <observation or "deferred: reason">
+- **Execute gate:** <observation or "deferred: reason">
+- **Verify gate:** <observation or "deferred: reason">
+
+*Append at session end. Next session must reference one entry.*
+
+---
+
+## Open Questions (Resolve to Close Cycle)
+
+1. **ArgoCD sync events from GitHub Actions?** — Needed for FR-5 DORA emission. If not reachable, that's the first technical dependency.
+2. **Dojo as product surface?** — If yes, add Dojo success metric to §6. If no, keep as supporting documentation.
+
+*Resolve these to tighten FR-1 and FR-5 into exact acceptance criteria.*
