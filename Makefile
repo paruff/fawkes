@@ -1,4 +1,4 @@
-.PHONY: test-coverage test-coverage-services test-infra test-live test-full clean doctor terraform-clean help deploy-local test-bdd validate validate-cluster sync pre-commit-setup format format-check lint lint-base lint-lang lint-tool lint-platform validate-research-structure validate-at-e0-001 validate-at-e0-002 validate-plane-cluster validate-plane-gitops validate-plane-portal validate-at-e1-004 validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-registry-harbor validate-plane-platform-e2e validate-at-beta-04 validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 validate-epic-3-final validate-discovery-metrics test-e2e-argocd test-e2e-integration test-e2e-integration-verbose test-e2e-integration-dry-run test-e2e-all terraform-test terraform-test-integration terraform-test-e2e terraform-test-cost terraform-test-all dev-up dev-down dev-status check-deps dojo-validate
+.PHONY: test-policies test-coverage test-coverage-services test-infra test-live test-full clean doctor terraform-clean help deploy-local test-bdd validate validate-cluster sync pre-commit-setup format format-check lint lint-base lint-lang lint-tool lint-platform validate-research-structure validate-at-e0-001 validate-at-e0-002 validate-plane-cluster validate-plane-gitops validate-plane-portal validate-at-e1-004 validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-registry-harbor validate-plane-platform-e2e validate-at-beta-04 validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 validate-epic-3-final validate-discovery-metrics test-e2e-argocd test-e2e-integration test-e2e-integration-verbose test-e2e-integration-dry-run test-e2e-all terraform-test terraform-test-integration terraform-test-e2e terraform-test-cost terraform-test-all dev-up dev-down dev-status check-deps dojo-validate
 
 # Variables
 NAMESPACE ?= fawkes-local
@@ -12,6 +12,8 @@ PLATFORM_NAMESPACE ?= fawkes
 AKS_MIN_NODES ?= 2
 # promtool from the same Prometheus 3.5.4 image the rules are tested against; never a host install.
 PROMTOOL_IMAGE ?= prom/prometheus:v3.5.4@sha256:a75c5a35bc21d7afe69551eefa3cb1e1fb1775fe759408007a66b54ec3de1f29
+# Kyverno CLI = appVersion of the chart platform/apps/kyverno deploys (3.9.2 -> v1.19.2); run in Docker, never installed.
+KYVERNO_CLI_IMAGE ?= ghcr.io/kyverno/kyverno-cli:v1.19.2
 # Shell scripts excluded from shfmt (contains intentional non-standard formatting)
 SHFMT_EXCLUDE_PATTERN := buildplatform.sh
 
@@ -207,7 +209,10 @@ test-coverage: ## tests/unit coverage (same flags and 80% gate as CI; measures o
 test-coverage-services: ## Per-service coverage table for services/* (slow, ~13 min); FAIL_UNDER=<pct> turns it into a gate
 	@./scripts/coverage-services.sh
 
-test-infra: lint-tool lint-platform terraform-test ## IaC and manifest gates, no cluster: tflint/tfsec, kubeconform, helm lint, kyverno/argo render, Terratest validate
+test-policies: ## Run Kyverno policy tests (tests/kyverno) against platform/policies, no cluster
+	docker run --rm -v "$(CURDIR):/w" -w /w $(KYVERNO_CLI_IMAGE) test tests/kyverno
+
+test-infra: lint-tool lint-platform test-policies terraform-test ## IaC and manifest gates, no cluster: tflint/tfsec, kubeconform, helm lint, kyverno/argo render, Terratest validate
 
 test-live: validate-e1 ## Against a real cluster (KUBECONFIG): smoke + every E1 plane acceptance test; release gate, not per-PR
 	@pytest tests/smoke -m smoke -v
