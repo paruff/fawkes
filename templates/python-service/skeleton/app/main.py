@@ -128,10 +128,7 @@ async def track_metrics(request: Request, call_next: Callable) -> Response:
 # ---------------------------------------------------------------------------
 @app.get("/")
 async def root() -> dict:
-    return {
-        "message": "Hello from the ${{ values.name }}!",
-        "version": __version__,
-    }
+    return {"message": "Hello from the ${{ values.name }}!", "version": __version__}
 
 
 @app.get("/health")
