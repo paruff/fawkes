@@ -1,4 +1,4 @@
-.PHONY: clean doctor terraform-clean help deploy-local test-bdd validate validate-cluster sync pre-commit-setup format format-check lint lint-base lint-lang lint-tool lint-platform validate-research-structure validate-at-e0-001 validate-at-e0-002 validate-plane-cluster validate-plane-gitops validate-plane-portal validate-at-e1-004 validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-registry-harbor validate-plane-platform-e2e validate-at-beta-04 validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 validate-epic-3-final validate-discovery-metrics test-e2e-argocd test-e2e-integration test-e2e-integration-verbose test-e2e-integration-dry-run test-e2e-all terraform-test terraform-test-integration terraform-test-e2e terraform-test-cost terraform-test-all dev-up dev-down dev-status check-deps dojo-validate
+.PHONY: test-coverage test-coverage-services test-infra test-live test-full clean doctor terraform-clean help deploy-local test-bdd validate validate-cluster sync pre-commit-setup format format-check lint lint-base lint-lang lint-tool lint-platform validate-research-structure validate-at-e0-001 validate-at-e0-002 validate-plane-cluster validate-plane-gitops validate-plane-portal validate-at-e1-004 validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-registry-harbor validate-plane-platform-e2e validate-at-beta-04 validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 validate-epic-3-final validate-discovery-metrics test-e2e-argocd test-e2e-integration test-e2e-integration-verbose test-e2e-integration-dry-run test-e2e-all terraform-test terraform-test-integration terraform-test-e2e terraform-test-cost terraform-test-all dev-up dev-down dev-status check-deps dojo-validate
 
 # Variables
 NAMESPACE ?= fawkes-local
@@ -201,6 +201,19 @@ test-integration: ## Run integration tests
 	@pytest tests/integration -v
 
 test-all: test-unit test-bats test-integration ## Run all tests (BDD deprecated, see KL-19)
+
+test-coverage: ## tests/unit coverage (same flags and 80% gate as CI; measures only tests/unit helpers, see test-coverage-services); report in coverage.xml + htmlcov/
+	@pytest --cov=. --cov-report=term-missing --cov-report=xml --cov-report=html --cov-fail-under=80 tests/unit/
+
+test-coverage-services: ## Per-service coverage table for services/* (slow, ~13 min); FAIL_UNDER=<pct> turns it into a gate
+	@./scripts/coverage-services.sh
+
+test-infra: lint-tool lint-platform terraform-test ## IaC and manifest gates, no cluster: tflint/tfsec, kubeconform, helm lint, kyverno/argo render, Terratest validate
+
+test-live: validate-e1 ## Against a real cluster (KUBECONFIG): smoke + every E1 plane acceptance test; release gate, not per-PR
+	@pytest tests/smoke -m smoke -v
+
+test-full: test-all test-infra test-live ## Everything, for the nightly/staging gate
 
 test-e2e-argocd: ## Run ArgoCD E2E sync tests
 	@command -v argocd >/dev/null || { echo "argocd CLI missing: https://argo-cd.readthedocs.io/en/stable/cli_installation/ (prebuilt binary; do not build from source)"; exit 1; }
