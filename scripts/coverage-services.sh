@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Per-service unit coverage table. Report-only unless FAIL_UNDER=<pct> is set.
+# Each service runs in a throwaway uv env built from its own requirements files.
+set -euo pipefail
+command -v uv > /dev/null || {
+  echo "uv missing: https://docs.astral.sh/uv/ (prebuilt binary)" >&2
+  exit 1
+}
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+fail_under="${FAIL_UNDER:-0}"
+rc=0
+printf '| service | stmts | cover |\n|---|---|---|\n'
+for dir in "$root"/services/*/; do
+  svc="$(basename "$dir")"
+  [ -d "$dir/tests" ] && [ -f "$dir/requirements.txt" ] || continue
+  reqs=(--with-requirements requirements.txt)
+  [ -f "$dir/requirements-dev.txt" ] && reqs+=(--with-requirements requirements-dev.txt)
+  out="$(cd "$dir" && uv run --no-project "${reqs[@]}" --with pytest-cov python -m pytest tests -q \
+    --cov=. --cov-config=/dev/null --cov-report=term -p no:cacheprovider 2>&1 || true)"
+  line="$(grep -E '^TOTAL' <<< "$out" || true)"
+  if [ -z "$line" ]; then
+    echo "| $svc | - | NO RESULT (tests failed to run) |"
+    rc=1
+    continue
+  fi
+  stmts="$(awk '{print $2}' <<< "$line")"
+  pct="$(awk '{print $NF}' <<< "$line" | tr -d '%')"
+  echo "| $svc | $stmts | ${pct}% |"
+  [ "${pct%.*}" -ge "$fail_under" ] || rc=1
+done
+exit "$rc"
