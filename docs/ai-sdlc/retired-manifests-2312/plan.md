@@ -27,6 +27,10 @@ there rather than in deployable manifests.
   19 files, including `externalsecret-jenkins-admin.yaml`,
   `backstage-jenkins-credentials-sealed.yaml` and the `jenkins-metrics` ServiceMonitor.
 - `kustomize build` succeeded only because those files still existed.
+- After #2685, 7 manifests still named a retired component: the two DORA dashboard
+  descriptions, the `platform-components-health-dashboard` ConfigMap and its JSON
+  source, `rules/dora.yml`, `golden-path-pipeline.yaml` and the ApplicationSet scope
+  comment.
 
 **Green — checked on each branch:**
 
@@ -39,6 +43,8 @@ there rather than in deployable manifests.
 - Every changed YAML parses via `yaml.safe_load_all`; both dashboard representations
   parse (YAML load, plus `json.loads` on the embedded dashboard) with the panel titles
   asserted and an abort-before-write guard if any reference survives.
+- The dashboard sweep keeps the ConfigMap and its JSON source in step, so regenerating
+  the ConfigMap from the source cannot reintroduce the panels.
 - `pre-commit run --files <changed>` passes, including kubeconform, the ArgoCD render
   check, YAML/Markdown lint and the conventional-commit check.
 - CI green on both PRs: unit tests, Code Quality, Pre-commit, PR Size Gate (305 and
