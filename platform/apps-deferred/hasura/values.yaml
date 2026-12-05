@@ -73,13 +73,6 @@ hasura:
         existingSecret: db-backstage-credentials
         key: connection-string
 
-    # DevLake database for DORA metrics
-    # Note: Will need to configure this based on DevLake DB setup
-    - name: devlake
-      connectionString:
-        existingSecret: devlake-db-credentials
-        key: connection-string
-
   # Environment variables
   env:
     # Enable console

@@ -23,8 +23,8 @@
 # PURPOSE: ArgoCD Application for the fawkes-on-fawkes DORA self-measurement
 #          service (docs/elite-engineering-bridge-plan.md Phase 5) - exposes
 #          Deployment Frequency and Lead Time for Changes for paruff/fawkes
-#          itself, computed live from GitHub PR data (no DevLake, decommissioned
-#          - see EXECUTION_QUEUE.md). Deploys via Kustomize.
+#          itself, computed live from GitHub PR data (see RETIRED.md for
+#          what was retired and why). Deploys via Kustomize.
 # PREREQ: dora-metrics-github-token secret (key: token) must exist in the
 #         fawkes namespace - a GitHub token with read access to paruff/fawkes
 #         PRs, created live on the cluster (not committed - see #1797).

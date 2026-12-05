@@ -24,44 +24,6 @@
 #          This demonstrates how to request certificates for your services
 # ============================================================================
 
-# Example: Single domain certificate
-apiVersion: cert-manager.io/v1
-kind: Certificate
-metadata:
-  name: jenkins-tls
-  namespace: fawkes
-  labels:
-    app: jenkins
-    component: security
-spec:
-  # Secret name where the certificate will be stored
-  secretName: jenkins-tls
-
-  # Certificate duration (default: 90 days)
-  duration: 2160h # 90 days
-
-  # Renew certificate before expiration
-  renewBefore: 360h # 15 days
-
-  # Subject configuration
-  subject:
-    organizations:
-      - Fawkes Platform
-
-  # Common name
-  commonName: jenkins.fawkes.yourdomain.com
-
-  # DNS names for the certificate
-  dnsNames:
-    - jenkins.fawkes.yourdomain.com
-
-  # Reference to ClusterIssuer
-  issuerRef:
-    name: letsencrypt-prod
-    kind: ClusterIssuer
-    group: cert-manager.io
-
----
 # Example: Wildcard certificate (requires DNS-01 challenge)
 apiVersion: cert-manager.io/v1
 kind: Certificate
@@ -115,7 +77,6 @@ spec:
   # Multiple DNS names in one certificate
   dnsNames:
     - backstage.fawkes.yourdomain.com
-    - jenkins.fawkes.yourdomain.com
     - focalboard.fawkes.yourdomain.com
     - grafana.fawkes.yourdomain.com
 
@@ -129,8 +90,8 @@ spec:
 # spec:
 #   tls:
 #     - hosts:
-#         - jenkins.fawkes.yourdomain.com
-#       secretName: jenkins-tls
+#         - grafana.fawkes.yourdomain.com
+#       secretName: grafana-tls
 #
 # Or use cert-manager annotations for automatic certificate creation:
 # metadata:
