@@ -113,8 +113,13 @@ jobs:
           GITHUB_RUN_ID: ${{ github.run_id }}
         run: |
           set +e
-          ./scripts/detect-drift.sh --retry 3 --retry-interval 10 --webhook-url "${WEBHOOK_URL}"
-          DRIFT_EXIT_CODE=$?
+          # Capture diff output to file for artifact upload on drift
+          ./scripts/detect-drift.sh \
+            --retry 3 \
+            --retry-interval 10 \
+            --webhook-url "${WEBHOOK_URL}" \
+            2>&1 | tee /tmp/drift-diff.txt
+          DRIFT_EXIT_CODE=${PIPESTATUS[0]}
           echo "exit_code=$DRIFT_EXIT_CODE" >> "$GITHUB_OUTPUT"
           exit $DRIFT_EXIT_CODE
 
