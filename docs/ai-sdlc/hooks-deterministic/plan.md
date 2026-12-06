@@ -14,6 +14,9 @@
    hooks that use the network (kubeval, argocd-validate) run at pre-push, not on commit (vendoring: #2762).
 5. Add `scripts/hook-escape-rate.sh` and the first value in `docs/METRICS.md`.
 
+6. Follow-up: `terraform_validate`, `mkdocs-validate`, `promtool-test-rules` (each over 5s) move to
+   pre-push with callers updated; `hooks-doctor` derives each hook's CI workflow from `.github/workflows`.
+
 ## Verification Strategy
 
 | Criterion                                   | Evidence                                                    | How                                         |
