@@ -94,6 +94,19 @@
         "k3s-lan"
       ],
       "env": {}
+    },
+    "opsmate-prometheus-lan": {
+      "type": "stdio",
+      "command": "bash",
+      "args": [
+        "scripts/mcp/opsmate.sh",
+        "prometheus",
+        "--url",
+        "http://localhost:9091"
+      ],
+      "env": {
+        "PROM_CONTEXT": "k3s-lan"
+      }
     }
   }
 }
