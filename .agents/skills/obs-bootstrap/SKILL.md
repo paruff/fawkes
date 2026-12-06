@@ -29,7 +29,7 @@ Step-by-step guide for connecting a service to uFawkesObs
 
 | Service           | URL                                                    |
 | ----------------- | ------------------------------------------------------ |
-| Grafana           | http://localhost:8080/grafana (admin / fawkes-grafana) |
+| Grafana           | http://localhost:8080/grafana (local login: see `scripts/dev-up.sh`) |
 | OTLP collector    | http://localhost:4318                                  |
 | Prometheus        | http://localhost:9090                                  |
 | Jaeger (Tempo UI) | http://localhost:16686                                 |
