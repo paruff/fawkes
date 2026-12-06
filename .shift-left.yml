@@ -4,6 +4,8 @@
 local-only:
   - id: artifact-chain
     reason: artifact-chain.yml runs scripts/check-artifact-chain.sh directly on every PR
+  - id: pr-size
+    reason: ci-pr-size.yml enforces the same 400-line limit from the GitHub PR API, with the large-pr-approved label override
   - id: design-token-sync
     reason: design-system/src/tokens/suiteTokens.test.ts runs the same script in code-quality.yml's TypeScript job
   - id: conventional-commit-msg

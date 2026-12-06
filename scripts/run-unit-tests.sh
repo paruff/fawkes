@@ -17,6 +17,7 @@ cd "$(dirname "$0")/.." || exit 1
 SUITES=(
   scripts/test-check-secret-detection.sh
   scripts/test-artifact-chain.sh
+  scripts/test-check-pr-size.sh
   scripts/test-dojo-feedback-intent.sh
 )
 
