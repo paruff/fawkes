@@ -53,9 +53,6 @@ spec:
         # Backstage Helm Chart Configuration
         # ============================================================
 
-        # HA Configuration
-        replicaCount: 2
-
         # Image configuration
         # The chart reads `backstage.image`; a top-level `image` is ignored.
         # Overrides the chart's default tag, `latest` (AGENTS.md §6).
@@ -181,6 +178,101 @@ spec:
                   name: backstage-github-credentials
                   key: token
                   optional: true
+            # GitHub sign-in and Argo CD integration; all optional so a missing Secret cannot stop the portal.
+            - name: AUTH_GITHUB_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: backstage-oauth-credentials
+                  key: github-client-id
+                  optional: true
+            - name: AUTH_GITHUB_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: backstage-oauth-credentials
+                  key: github-client-secret
+                  optional: true
+            - name: ARGOCD_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: backstage-argocd-credentials
+                  key: username
+                  optional: true
+            - name: ARGOCD_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: backstage-argocd-credentials
+                  key: password
+                  optional: true
+            - name: ARGOCD_AUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: backstage-argocd-credentials
+                  key: token
+                  optional: true
+
+          replicas: 2
+          resources:
+            requests:
+              cpu: 500m
+              memory: 512Mi
+            limits:
+              cpu: 2
+              memory: 2Gi
+          # Backstage serves these, not /healthcheck (which returns the HTML app shell).
+          livenessProbe:
+            httpGet:
+              path: /.backstage/health/v1/liveness
+              port: 7007
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /.backstage/health/v1/readiness
+              port: 7007
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          podSecurityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+          containerSecurityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+          affinity:
+            podAntiAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  podAffinityTerm:
+                    labelSelector:
+                      matchExpressions:
+                        - key: app.kubernetes.io/name
+                          operator: In
+                          values:
+                            - backstage
+                    topologyKey: kubernetes.io/hostname
+          pdb:
+            create: true
+            minAvailable: 1
+          # Generated TechDocs survive a container restart only on a volume (emptyDir: lost on pod
+          # replacement; use a PVC if docs must outlive the pod).
+          extraVolumes:
+            - name: techdocs
+              emptyDir: {}
+          extraVolumeMounts:
+            - name: techdocs
+              mountPath: /app/techdocs
 
         # Service configuration
         service:
@@ -192,141 +284,6 @@ spec:
         # Reach it with: kubectl -n fawkes port-forward svc/backstage 7007:7007
         ingress:
           enabled: false
-
-        # Mount external ConfigMap for app-config
-        extraVolumes:
-          - name: app-config
-            configMap:
-              name: backstage-app-config
-              items:
-                - key: app-config.yaml
-                  path: app-config.yaml
-
-        extraVolumeMounts:
-          - name: app-config
-            mountPath: /app/app-config.yaml
-            subPath: app-config.yaml
-            readOnly: true
-
-        # Environment variables for database and secrets
-        extraEnvVars:
-          - name: POSTGRES_HOST
-            value: "db-shared-dev-rw.fawkes.svc.cluster.local"
-          - name: POSTGRES_PORT
-            value: "5432"
-          - name: POSTGRES_DB
-            value: "backstage_db"
-          - name: POSTGRES_USER
-            valueFrom:
-              secretKeyRef:
-                name: db-backstage-credentials
-                key: username
-          - name: POSTGRES_PASSWORD
-            valueFrom:
-              secretKeyRef:
-                name: db-backstage-credentials
-                key: password
-          - name: AUTH_GITHUB_CLIENT_ID
-            valueFrom:
-              secretKeyRef:
-                name: backstage-oauth-credentials
-                key: github-client-id
-                optional: true
-          - name: AUTH_GITHUB_CLIENT_SECRET
-            valueFrom:
-              secretKeyRef:
-                name: backstage-oauth-credentials
-                key: github-client-secret
-                optional: true
-          - name: GITHUB_TOKEN
-            valueFrom:
-              secretKeyRef:
-                name: backstage-github-credentials
-                key: token
-                optional: true
-          - name: ARGOCD_USERNAME
-            valueFrom:
-              secretKeyRef:
-                name: backstage-argocd-credentials
-                key: username
-                optional: true
-          - name: ARGOCD_PASSWORD
-            valueFrom:
-              secretKeyRef:
-                name: backstage-argocd-credentials
-                key: password
-                optional: true
-          - name: ARGOCD_AUTH_TOKEN
-            valueFrom:
-              secretKeyRef:
-                name: backstage-argocd-credentials
-                key: token
-                optional: true
-
-        # Resource configuration
-        resources:
-          requests:
-            cpu: 500m
-            memory: 512Mi
-          limits:
-            cpu: 2
-            memory: 2Gi
-
-        # Health probes
-        livenessProbe:
-          httpGet:
-            path: /healthcheck
-            port: 7007
-          initialDelaySeconds: 60
-          periodSeconds: 30
-          timeoutSeconds: 10
-          failureThreshold: 3
-
-        readinessProbe:
-          httpGet:
-            path: /healthcheck
-            port: 7007
-          initialDelaySeconds: 30
-          periodSeconds: 10
-          timeoutSeconds: 5
-          failureThreshold: 3
-
-        # Security context
-        podSecurityContext:
-          runAsNonRoot: true
-          runAsUser: 1000
-          runAsGroup: 1000
-          fsGroup: 1000
-
-        securityContext:
-          allowPrivilegeEscalation: false
-          readOnlyRootFilesystem: false
-          runAsNonRoot: true
-          runAsUser: 1000
-          capabilities:
-            drop:
-              - ALL
-          seccompProfile:
-            type: RuntimeDefault
-
-        # Pod affinity for HA
-        affinity:
-          podAntiAffinity:
-            preferredDuringSchedulingIgnoredDuringExecution:
-              - weight: 100
-                podAffinityTerm:
-                  labelSelector:
-                    matchExpressions:
-                      - key: app.kubernetes.io/name
-                        operator: In
-                        values:
-                          - backstage
-                  topologyKey: kubernetes.io/hostname
-
-        # Pod disruption budget
-        podDisruptionBudget:
-          enabled: true
-          minAvailable: 1
 
         # Service account
         serviceAccount:

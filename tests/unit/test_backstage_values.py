@@ -106,24 +106,10 @@ def test_keys_under_backstage_are_ones_the_chart_reads() -> None:
     assert set(values()["backstage"]) <= CHART_BACKSTAGE_KEYS
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Eleven values sit at the top level, where the chart ignores them: replicaCount, resources, securityContext, "
-    "podSecurityContext, livenessProbe, readinessProbe, affinity, podDisruptionBudget, extraEnvVars, extraVolumes and "
-    "extraVolumeMounts. The deployed Backstage therefore has one replica, no resource requests or limits, no security "
-    "context, no PDB and no techdocs volume. Move them under `backstage:` (replicaCount becomes backstage.replicas, "
-    "securityContext becomes backstage.containerSecurityContext, podDisruptionBudget becomes backstage.pdb).",
-)
 def test_no_top_level_value_is_ignored_by_the_chart() -> None:
     assert sorted(set(values()) - CHART_TOP_LEVEL) == []
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="The probe path in the values is /healthcheck, which Backstage does not serve (it returns the HTML app shell). "
-    "Backstage's endpoints are /.backstage/health/v1/liveness and /readiness. Dormant today because the probes sit at "
-    "the ignored top level and the chart's defaults apply; it would break the pod the day the probes are moved.",
-)
 @pytest.mark.parametrize("probe", ["livenessProbe", "readinessProbe"])
 def test_probes_use_backstages_health_endpoints(probe: str) -> None:
     path = (values().get("backstage", {}).get(probe) or values()[probe])["httpGet"]["path"]
@@ -151,12 +137,6 @@ def test_techdocs_is_built_and_published_locally_to_the_mounted_directory() -> N
     assert techdocs["publisher"]["local"]["publishDirectory"] == "/app/techdocs"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="The Application's values declare no techdocs volume (only the unused platform/apps/backstage/values.yaml does), so "
-    "/app/techdocs is the container's own layer and generated docs vanish on every restart. Add a volume under "
-    "backstage.extraVolumes mounted at the publishDirectory.",
-)
 def test_a_writable_volume_is_mounted_at_the_techdocs_directory() -> None:
     backstage = values()["backstage"]
     mounts = backstage.get("extraVolumeMounts", [])

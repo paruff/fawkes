@@ -67,16 +67,10 @@ def test_database_connection_is_injected_into_the_pod() -> None:
     assert {"POSTGRES_HOST", "POSTGRES_USER", "POSTGRES_PASSWORD"} <= env
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="The deployed Backstage ignores the HA, resource and security values (they sit at the top level of the Argo CD "
-    "Application's values, where the chart does not read them): one replica, no requests or limits, no securityContext. "
-    "Fix the nesting (see tests/unit/test_backstage_values.py), then drop this marker.",
-)
 def test_deployment_applies_the_replicas_resources_and_security_context_from_the_values() -> None:
     values = intended_values()
     spec = deployment()["spec"]
     container = spec["template"]["spec"]["containers"][0]
-    assert spec["replicas"] == values["replicaCount"] == 2
+    assert spec["replicas"] == values["backstage"]["replicas"] == 2
     assert container["resources"]["limits"] and container["resources"]["requests"]
     assert spec["template"]["spec"]["securityContext"].get("runAsNonRoot") is True
