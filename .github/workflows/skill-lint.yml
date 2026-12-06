@@ -35,6 +35,9 @@ jobs:
       - name: Install dependencies
         run: pip install pyyaml==6.0.1
 
+      - name: Check skill router data
+        run: python .agents/skills/_lint/check_router.py
+
       - name: Run skill lint check
         id: lint
         run: |
