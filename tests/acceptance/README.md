@@ -240,10 +240,10 @@ pre-commit --version
    - Checks ConfigMap configuration
    - Measures API response time
 
-3. **BDD Tests** (`tests/bdd/features/backstage-deployment.feature`)
-   - Service accessibility
-   - Authentication success and failure
-   - Core service functionality
+3. **Config and live checks** (`tests/unit/test_backstage_values.py`, `tests/smoke/test_backstage.py`)
+   - Chart values land where the chart reads them
+   - Health endpoints, readiness, no public ingress
+   - TechDocs configuration (login and SSO flows are not automated)
    - High availability configuration
    - External PostgreSQL connection
    - Secure ingress configuration

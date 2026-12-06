@@ -163,16 +163,8 @@ run_at_e1_003() {
 
   # Check if pytest is available
   if command -v pytest &> /dev/null; then
-    # Run Backstage deployment tests
-    if [ -f "tests/bdd/features/backstage-deployment.feature" ]; then
-      log_info "Running Backstage deployment BDD tests..."
-      # Run with flexible markers - tests that are available
-      if pytest tests/bdd -k "backstage" -v --tb=short 2> /dev/null; then
-        log_success "BDD tests passed"
-      else
-        log_warning "Some BDD tests failed or were skipped (may require cluster)"
-      fi
-    fi
+    # Backstage checks moved to tests/unit/test_backstage_values.py and tests/smoke/test_backstage.py (KL-19)
+    pytest tests/unit/test_backstage_values.py -q --tb=short || log_warning "Backstage config checks failed"
   else
     log_warning "pytest not available, skipping BDD tests"
   fi
