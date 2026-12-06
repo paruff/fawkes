@@ -1,6 +1,21 @@
 ---
 name: verify-before-done
-description: Use before claiming a fix works, tests pass, or a PR is ready — before committing, pushing, or replying "fixed" on an issue/PR comment.
+description: 'Use before claiming a fix works, tests pass or a PR is ready: before committing, pushing or replying "fixed" on an issue or PR'
+when_to_use:
+- about to say a fix works or tests pass
+- before committing, pushing or replying "fixed"
+when_not_to_use:
+- investigating why something fails (use root-cause-debugging)
+- writing a test before implementation (use tdd-workflow)
+inputs:
+  claim:
+    type: string
+    description: what is about to be asserted (fixed, passing, ready)
+outputs:
+  evidence:
+    type: string
+    description: the command run and its output, cited with the claim
+escalation: If the proving command cannot be run in this environment, say exactly that and do not assert success
 ---
 
 # Verify Before Claiming Done
@@ -9,7 +24,9 @@ description: Use before claiming a fix works, tests pass, or a PR is ready — b
 comment) that something is fixed, passing, or ready unless you just ran the
 command that proves it, in this session, and read its output.
 
-## Gate before any completion claim
+## Process
+
+Gate before any completion claim:
 
 1. Identify the exact command that proves the claim (test suite, linter,
    `terraform validate`, `helm lint`, the specific failing CI job re-run).

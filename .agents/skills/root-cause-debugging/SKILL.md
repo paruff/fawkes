@@ -1,6 +1,27 @@
 ---
 name: root-cause-debugging
-description: Use before proposing any fix for a failing test, CI job, security scan finding, or bug report. Front-load root-cause investigation over guessing.
+description: Use before proposing any fix for a failing test, CI job, scan finding or bug report; investigate the root cause first
+when_to_use:
+- a test, CI job or security scan finding is failing
+- before proposing any fix for a bug report
+when_not_to_use:
+- writing new behaviour with no failure to investigate
+- confirming an already-landed fix works (use verify-before-done)
+inputs:
+  failure_output:
+    type: string
+    description: full error or log output, not just the last line
+  affected_paths:
+    type: list[string]
+    description: files, jobs or configs involved
+outputs:
+  root_cause:
+    type: string
+    description: one-sentence statement of the cause
+  fix:
+    type: diff
+    description: smallest change that addresses that cause
+escalation: If the failure cannot be reproduced, or three fixes in a row fail, stop and report the evidence and the architectural concern in the PR or issue instead of guessing
 ---
 
 # Root-Cause Debugging
@@ -10,7 +31,9 @@ symptom disappear (widening a try/except, bumping a timeout, pinning around
 an error instead of understanding it) is not a fix — it is deferred rework,
 and on this repo it gets caught in review.
 
-## Before touching code
+## Process
+
+Before touching code:
 
 1. Read the full error/log output, not just the last line — stack traces and
    CI job logs usually name the exact failing line and cause.
