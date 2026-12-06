@@ -28,5 +28,7 @@
 The gate is `make test-live-lan`: the cluster and Argo CD smoke tests that hold on any k3s, run against kube
 context `k3s-lan` (no Azure credential). `make test-live` stays as the wider AKS run, not the gate.
 
-- First run on `k3s-lan`: 16 passed, 3 skipped, 1 failed. The failure is real: Application `python-fawkes-path`
-  is OutOfSync because the ingress-nginx admission webhook rejected its Ingress. The gate is red until that is fixed.
+- First run on `k3s-lan`: 16 passed, 3 skipped, 1 failed. The failure was real: Application `python-fawkes-path` was
+  OutOfSync because the ingress-nginx admission webhook rejected its Ingress (CA mismatch at first install; Argo CD
+  used its 5 retries on 2026-11-27 and stopped). The CA matches now. A re-sync through Argo CD (operation patch, no
+  manual apply) brought it to Synced and Healthy; the gate then passed: 17 passed, 3 skipped, exit 0.
