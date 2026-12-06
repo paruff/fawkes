@@ -92,7 +92,7 @@ colima Docker when it has spare CPU and memory (see below).
 
 ## Implementation
 
-- [x] Bridge the `k3s-server` Lima VM onto the LAN (`lima: bridged`, `vmType: vz`). The k3s server runs with `/etc/rancher/k3s/config.yaml` (`node-ip`, `advertise-address`, `flannel-iface: lima0`, `tls-san`). The VM's DHCP lease is not yet reserved on the router (owner action), so its address can change.
+- [x] Bridge the `k3s-server` Lima VM onto the LAN (`lima: bridged`, `vmType: vz`). The k3s server runs with `/etc/rancher/k3s/config.yaml` (`node-ip`, `advertise-address`, `flannel-iface: lima0`, `tls-san`). The VM uses a static address on the router's static range (netplan override `60-lima0-static.yaml`), following the 10-13 machine pattern.
 - [x] Remove the NUC's own k3s server and join it to `k3s-lan` as a tainted worker (`fawkes.io/intermittent=true:NoSchedule`, labels `fawkes.io/role=worker`, `node-role.kubernetes.io/worker`; `kubernetes.io/arch=amd64`). Workloads must tolerate the taint and its daily shutdown, and pin `kubernetes.io/arch` until images are multi-arch. The `node-role` label is set with `kubectl label` (the kubelet refuses it as a flag).
 - [ ] Optional colima k3s agent nodes on the MacBook, on demand → not yet created
 - [ ] Label nodes by role and architecture; add taints and resource quotas → labels and the NUC taint done; resource quotas not yet created
