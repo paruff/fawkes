@@ -217,14 +217,10 @@ test-infra: lint-tool lint-platform test-policies terraform-test ## IaC and mani
 test-live: validate-e1 ## Against a real cluster (KUBECONFIG): smoke + every E1 plane acceptance test; wide nightly/staging check, not per-PR
 	@pytest tests/smoke -m smoke -v
 
-# Release gate (#2724): the cluster/Argo CD smoke tests that hold on any k3s. The nip.io ingress and per-component
-# resource-limit tests are AKS-specific and stay in test-live.
+# Release gate (#2724): the cluster/Argo CD smoke tests that hold on any k3s (see scripts/test-live-lan.sh).
 LAN_CONTEXT ?= k3s-lan
 test-live-lan: ## RELEASE GATE: cluster + Argo CD smoke tests on the LAN k3s (LAN_CONTEXT, default k3s-lan)
-	@umask 077 && kc="$${TMPDIR:-/tmp}/fawkes-$(LAN_CONTEXT).kubeconfig" \
-	  && kubectl config view --minify --flatten --context $(LAN_CONTEXT) > "$$kc" \
-	  && KUBECONFIG="$$kc" pytest tests/smoke/test_smoke.py tests/smoke/test_argocd.py -m smoke -v \
-	    -k "not nip_io and not requests_and_limits"
+	@LAN_CONTEXT=$(LAN_CONTEXT) ./scripts/test-live-lan.sh
 
 test-full: test-all test-infra test-live ## Everything, for the nightly/staging gate
 
