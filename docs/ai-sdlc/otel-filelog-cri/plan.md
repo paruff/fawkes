@@ -13,3 +13,10 @@ recombined.
 - Ran `otel/opentelemetry-collector-contrib:0.114.0` (the pinned image) on sample CRI files: no operator errors,
   timestamps parsed for `Z` and `+00:00`, `pod_name`, `namespace`, `container_name` and `stream` set, `trace_id` extracted.
 - After sync on a cluster: no `failed to process token` errors in the collector log.
+
+## Follow-up: container names with hyphens
+
+On the lab, after the CRI fix the receiver still failed every line of containers whose name contains a hyphen
+(`python-fawkes-path`, `repo-server`, `grafana-sc-dashboard`): the path-metadata regex used `[^-]+` for the container
+name. It is now `.+`, anchored by the 64-hex container id. Verified by `test_container_parser_handles_hyphenated_container_names`
+(red first) and by the lab collector log having no `regex pattern does not match` errors after sync.
