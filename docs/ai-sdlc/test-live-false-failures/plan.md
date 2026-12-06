@@ -32,3 +32,17 @@ context `k3s-lan` (no Azure credential). `make test-live` stays as the wider AKS
   OutOfSync because the ingress-nginx admission webhook rejected its Ingress (CA mismatch at first install; Argo CD
   used its 5 retries on 2026-11-27 and stopped). The CA matches now. A re-sync through Argo CD (operation patch, no
   manual apply) brought it to Synced and Healthy; the gate then passed: 17 passed, 3 skipped, exit 0.
+
+## Enforcement workflow (owner-approved)
+
+`.github/workflows/release-gate-lan.yml` runs `scripts/test-live-lan.sh` (what `make test-live-lan` calls) daily and
+on demand on the NAS runner (`fawkes-lan`), with a base64 kubeconfig in `LAN_K3S_KUBECONFIG` (context `k3s-lan`).
+The NAS has python3 but no make or kubectl, so the workflow installs a pinned, checksummed kubectl. No
+`pull_request` trigger (ADR-041). Not done: creating the secret, and making `release-please` wait for a green run;
+that stays ungated until the gate has run green, because gating it now would block every release.
+
+## Verification Strategy (workflow)
+
+- YAML parses, actions are SHA-pinned, `timeout-minutes` and minimal `permissions` are set.
+- `make test-live-lan` through the script: 17 passed, 3 skipped, exit 0 on `k3s-lan`.
+- Runner `nas` is online with labels `self-hosted,Linux,X64,fawkes-lan`.
