@@ -81,13 +81,12 @@ None are deployed to a live cluster.
 
 ### OpenCode Skills (`.agents/skills/`)
 
-6 skills for free-tier models (gemma4:e4b, mimo v2.5 - deepseek v4 flash was dropped, see
+5 skills for free-tier models (gemma4:e4b, mimo v2.5 - deepseek v4 flash was dropped, see
 `.agents/agents/AGENTS.md`):
 
 - `kubernetes-manifests` — K8s labels, limits, security context
 - `opentelemetry` — OTEL SDK, FastAPI instrumentor, gen_ai.\* conventions
 - `github-actions` — SHA pinning, timeout-minutes, path filtering
-- `service-blueprint` — New service structure, main.py, Dockerfile templates
 - `security-hardening` — Container security, RBAC, SAST
 - `terraform-modules` — Variables, remote backend, tagging
 
