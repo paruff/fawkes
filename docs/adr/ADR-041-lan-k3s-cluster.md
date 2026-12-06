@@ -92,10 +92,10 @@ colima Docker when it has spare CPU and memory (see below).
 
 ## Implementation
 
-- [ ] Bridge the `k3s-server` Lima VM onto the LAN (needs `socket_vmnet` and root on the Mac mini, owner) → not yet created
-- [ ] Remove the NUC's own k3s server and join it to `k3s-lan` as a tainted worker (workloads must tolerate its daily shutdown) → not yet created
+- [x] Bridge the `k3s-server` Lima VM onto the LAN (`lima: bridged`, `vmType: vz`). The k3s server runs with `/etc/rancher/k3s/config.yaml` (`node-ip`, `advertise-address`, `flannel-iface: lima0`, `tls-san`). The VM's DHCP lease is not yet reserved on the router (owner action), so its address can change.
+- [x] Remove the NUC's own k3s server and join it to `k3s-lan` as a tainted worker (`fawkes.io/intermittent=true:NoSchedule`, labels `fawkes.io/role=worker`, `node-role.kubernetes.io/worker`; `kubernetes.io/arch=amd64`). Workloads must tolerate the taint and its daily shutdown, and pin `kubernetes.io/arch` until images are multi-arch. The `node-role` label is set with `kubectl label` (the kubelet refuses it as a flag).
 - [ ] Optional colima k3s agent nodes on the MacBook, on demand → not yet created
-- [ ] Label nodes by role and architecture; add taints and resource quotas → not yet created
+- [ ] Label nodes by role and architecture; add taints and resource quotas → labels and the NUC taint done; resource quotas not yet created
 - [ ] NFS storage class and etcd snapshots to the NAS → not yet created
 - [ ] Self-hosted runner on the NAS; `golden-path-verification` switches to it, `schedule` and `workflow_dispatch` only → not yet created
 - [ ] Reset the expired NAS login, owner action → not yet created
