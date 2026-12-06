@@ -87,6 +87,7 @@ repos:
           - --args=-recursive
       - id: terraform_validate
         name: Terraform validate
+        stages: [pre-push]  # over 5s (31s all-files): thorough on push, #2730
         args:
           - --hook-config=--retry-once-with-cleanup=true
       - id: terraform_tflint
@@ -332,6 +333,7 @@ repos:
       # Validate MkDocs configuration (IDP documentation)
       - id: mkdocs-validate
         name: Validate MkDocs configuration
+        stages: [pre-push]  # over 5s (18s): thorough on push, #2730
         entry: |
           scripts/shift-left.sh require-tool mkdocs -- bash -c '
             site=$(mktemp -d)
@@ -459,6 +461,7 @@ repos:
     hooks:
       - id: promtool-test-rules
         name: Test Prometheus recording rules (promtool)
+        stages: [pre-push]  # docker run, over 5s: thorough on push, #2730
         entry: --entrypoint promtool prom/prometheus:v3.5.4@sha256:a75c5a35bc21d7afe69551eefa3cb1e1fb1775fe759408007a66b54ec3de1f29 test rules tests/prometheus/dora_rules_test.yml
         language: docker_image
         pass_filenames: false

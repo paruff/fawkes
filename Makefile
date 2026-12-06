@@ -132,7 +132,7 @@ lint-lang: ## Run language hooks (Python, Shell, Go, Markdown)
 lint-tool: ## Run tool hooks (YAML lint, Terraform fmt/validate/tflint)
 	@pre-commit run yamllint --all-files
 	@pre-commit run terraform_fmt --all-files
-	@pre-commit run terraform_validate --all-files
+	@pre-commit run terraform_validate --hook-stage pre-push --all-files
 	@pre-commit run terraform_tflint --all-files
 	@pre-commit run terraform_docs --all-files
 	@pre-commit run terraform_tfsec --all-files
@@ -144,7 +144,7 @@ lint-platform: ## Run platform hooks (K8s, ArgoCD, Helm, Backstage, MkDocs, secu
 	@pre-commit run argocd-validate --hook-stage pre-push --all-files
 	@pre-commit run helm-lint --all-files
 	@pre-commit run check-k8s-secrets --all-files
-	@pre-commit run mkdocs-validate --all-files
+	@pre-commit run mkdocs-validate --hook-stage pre-push --all-files
 	@pre-commit run gitleaks --all-files
 
 format: ## Apply all code formatters (Ruff, shfmt, terraform fmt)

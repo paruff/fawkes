@@ -54,8 +54,12 @@ fi
 
 # 2b. Every rev is a tag or SHA, every additional_dependency is pinned with ==.
 #    Then the stage -> CI map, from the config and .shift-left.yml.
-python3 - "$cfg" "$root/.shift-left.yml" << 'PY' || rc=1
-import re, sys, yaml
+python3 - "$cfg" "$root/.shift-left.yml" "$root/.github/workflows" << 'PY' || rc=1
+import glob, os, re, sys, yaml
+ci_ids = {}
+for wf in sorted(glob.glob(os.path.join(sys.argv[3], "*.yml"))):
+    for m in re.finditer(r"pre-commit run ([\w.-]+)", open(wf).read()):
+        ci_ids.setdefault(m.group(1), os.path.basename(wf))
 cfg = yaml.safe_load(open(sys.argv[1]))
 try:
     local_only = {h["id"]: h["reason"] for h in (yaml.safe_load(open(sys.argv[2])) or {}).get("local-only") or []}
@@ -72,7 +76,7 @@ for repo in cfg.get("repos") or []:
             if "==" not in dep:
                 print(f"not pinned: hook {h['id']} dependency {dep!r} needs =="); bad = 1
         stages = ",".join(h.get("stages") or default_stages)
-        rows.append((h.get("alias") or h["id"], stages, local_only.get(h["id"]) and "local only" or "CI pre-commit.yml"))
+        rows.append((h.get("alias") or h["id"], stages, "local only" if h["id"] in local_only else ci_ids.get(h["id"], "CI parity-checked")))
 print(f"\n{'hook':32} {'stage':24} CI check")
 for hid, stages, ci in rows:
     print(f"{hid:32} {stages:24} {ci}")
