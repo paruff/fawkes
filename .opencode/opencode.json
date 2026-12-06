@@ -91,6 +91,24 @@
           "execution": 60000
         }
       },
+      "opsmate-prometheus-lan": {
+        "type": "local",
+        "command": [
+          "bash",
+          "scripts/mcp/opsmate.sh",
+          "prometheus",
+          "--url",
+          "http://localhost:9091"
+        ],
+        "env": {
+          "PROM_CONTEXT": "k3s-lan"
+        },
+        "timeout": {
+          "startup": 30000,
+          "catalog": 30000,
+          "execution": 60000
+        }
+      },
       "opsmate-files": {
         "type": "local",
         "command": [
