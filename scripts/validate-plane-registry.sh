@@ -118,14 +118,14 @@ main() {
     fail "push $ref"
   fi
 
-  # Remove the pushed test tag so no residue is left (#2724); ghcr only, needs gh with delete:packages.
+  # Remove the test package (#2724): GHCR refuses to delete a package's last tagged version, and this
+  # package holds only the check image. ghcr only; needs gh with delete:packages.
   if [ "$PROVIDER" = ghcr ] && command -v gh > /dev/null; then
-    local org="${REGISTRY#*/}" vid
-    vid="$(gh api "/users/$org/packages/container/fawkes-registry-check/versions" --jq ".[]|select(.metadata.container.tags|index(\"$TAG\"))|.id" 2> /dev/null | head -1 || true)"
-    if [ -n "$vid" ] && gh api -X DELETE "/users/$org/packages/container/fawkes-registry-check/versions/$vid" > /dev/null 2>&1; then
-      pass "cleanup: deleted $ref"
+    local org="${REGISTRY#*/}" err
+    if err="$(gh api -X DELETE "/users/$org/packages/container/fawkes-registry-check" 2>&1)"; then
+      pass "cleanup: deleted package fawkes-registry-check"
     else
-      echo "[WARN] could not delete $ref (needs gh token with delete:packages); remove it manually"
+      echo "[WARN] could not delete $ref: $err"
     fi
   fi
 
