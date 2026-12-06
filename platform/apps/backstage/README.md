@@ -85,13 +85,8 @@ Before deploying Backstage, you need to set up GitHub OAuth for authentication:
 3. **Deploy Backstage**:
 
    ```bash
-   # Apply via ArgoCD
-   kubectl apply -f platform/apps/backstage-application.yaml
-
-   # Or deploy directly with Helm
-   helm install backstage backstage/backstage \
-     -f platform/apps/backstage/values.yaml \
-     -n fawkes
+   # Argo CD owns the values (spec.source.helm.values in backstage-application.yaml);
+   # merge the PR and let it sync. There is no separate values.yaml.
    ```
 
 **For detailed OAuth setup instructions, see**: [GitHub OAuth Setup Guide](../../docs/how-to/security/github-oauth-setup.md)

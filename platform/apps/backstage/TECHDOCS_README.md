@@ -22,7 +22,7 @@ Updated TechDocs configuration:
 
 ### 2. Deployment Configuration
 
-**File**: `platform/apps/backstage/values.yaml`
+**File**: `platform/apps/backstage/backstage-application.yaml` (`backstage.extraVolumes`)
 
 Added volume configuration for TechDocs:
 
