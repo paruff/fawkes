@@ -675,13 +675,6 @@ skills:
     subsumes: []
     cost_class: medium
 
-  - name: service-blueprint
-    handles:
-      - "creating a service"
-      - "file structure, main.py, Dockerfile"
-    subsumes: []
-    cost_class: medium
-
   - name: service-health
     handles:
       - "validating readiness, liveness, error rates, or latency for specific services"

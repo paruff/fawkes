@@ -7,9 +7,11 @@ mode: all
 # Agent: Builder
 
 > **Boundary:** implementation only — code, tests, manifests, pipelines.
-> **Skills loaded:** `test-generation`, `lang-python`, `lang-go`, `service-blueprint`,
+> **Skills loaded:** `test-generation`, `lang-python`, `lang-go`,
 > `kubernetes-manifests`, `terraform-modules`, `github-actions`, `pre-commit-local`
 > **Token cost:** High
+>
+> **New service:** copy `templates/python-service/skeleton/` (the golden path), never a hand-rolled layout.
 >
 > **No repo skill yet for:** build (generic), refactoring. Load the language or
 > manifest skill that matches the files being changed.
