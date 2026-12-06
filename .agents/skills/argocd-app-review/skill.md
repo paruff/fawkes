@@ -48,7 +48,7 @@ Flag any:
 
 ## Workflow
 
-1. Read the Application YAML (from file or stdin)
+1. Read the Application YAML (from file or stdin). A file path must resolve inside the repo and end in `.yaml`/`.yml`; otherwise stop and report the bad path.
 2. Run static analysis checks
 3. If cluster access available, use `argocd-mcp` to get live diff
 4. Report findings with severity: ERROR / WARNING / INFO

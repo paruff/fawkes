@@ -127,7 +127,7 @@ payment-service/
 
 ### Workflow
 
-1. Collect input parameters (interactive or from file)
+1. Collect input parameters (interactive or from file). Validate before rendering: `name`, `owner` match `^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`; `port` is 1-65535; `environment` is `dev|staging|prod`; `repo` is `github.com/<org>/<name>`. On any mismatch, stop and report the field; render nothing.
 2. Read template files from `templates/` and `platform/apps/golden-paths/`
 3. Render each template with parameters
 4. Write files to target directory
