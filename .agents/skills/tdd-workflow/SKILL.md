@@ -1,6 +1,24 @@
 ---
 name: tdd-workflow
-description: Use before implementing any bug fix, new function, or config change — write and run a failing test first, confirm it fails for the right reason, then implement to pass.
+description: 'Use before implementing a bug fix, new function or config change: write and run a failing test first, confirm it fails for the right reason, then pass it'
+when_to_use:
+- implementing a bug fix
+- adding a new function or a config change
+when_not_to_use:
+- documentation-only changes
+- investigating an unexplained failure (use root-cause-debugging)
+inputs:
+  behaviour:
+    type: string
+    description: the bug, contract or config effect to prove
+outputs:
+  failing_test:
+    type: file
+    description: a test seen to fail for the expected reason
+  implementation:
+    type: diff
+    description: minimum change that turns it green
+escalation: If no test framework exists for the file, write a small standalone script or assertion block; if the test cannot be made to fail for the expected reason, stop and report it
 ---
 
 # Test-Driven: Red, Then Green
@@ -9,7 +27,9 @@ description: Use before implementing any bug fix, new function, or config change
 applies to bug fixes, new functions, and infra/config changes alike — not
 just application code.
 
-## The loop
+## Process
+
+The red-green loop:
 
 1. **Write the test first.** For a bug: reproduce it. For new behavior: assert
    the contract you're about to build. For infra/config: the check that

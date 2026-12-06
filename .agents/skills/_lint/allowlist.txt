@@ -18,7 +18,6 @@ chaos-injection
 cluster-chaos
 cluster-drift
 cluster-health
-commit-message-format
 commit-rate
 concurrency-profile
 continuity
@@ -81,7 +80,6 @@ repo-drift
 resource-usage
 reusable-workflow-builder
 root-cause
-root-cause-debugging
 runbook-automation
 saturation
 scaling
@@ -99,13 +97,11 @@ slo-burn-rate-alert
 slo-management
 span-structure
 system-stress
-tdd-workflow
 tekton-otel-instrument
 tekton-pipeline-debug
 template-drift-detection
 terraform-modules
 test-generation
 trace-propagation
-verify-before-done
 violation-response
 workflow-security-audit
