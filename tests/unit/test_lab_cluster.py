@@ -10,6 +10,7 @@ WAVE_1 = {
     "cert-manager",
     "argo-rollouts",
     "tekton",
+    "otel-collector",
     "prometheus-stack",
     "python-fawkes-path",
     "python-fawkes-path-analysis-template",
@@ -68,13 +69,38 @@ def test_pipeline_can_promote_to_another_branch_without_counting_it_as_productio
 
 
 def test_lab_ingress_differs_only_where_arm_needs_it() -> None:
-    """defaultbackend-amd64 cannot run on the ARM node and blocks the admission webhook setup."""
+    """defaultbackend-amd64 cannot run on the ARM node and blocks the admission webhook setup.
+
+    The lab VM's AppArmor profile also denies nginx's reload signal (#2770), so the controller runs unconfined.
+    """
     real = read("platform/apps/ingress-nginx/ingress-nginx-application.yaml")
     lab = read("platform/lab/ingress-nginx-application.yaml")
     assert lab["spec"]["source"]["helm"]["valuesObject"]["defaultBackend"] == {"enabled": False}
+    security = lab["spec"]["source"]["helm"]["valuesObject"]["controller"]["containerSecurityContext"]
+    assert security["appArmorProfile"] == {"type": "Unconfined"}
     for doc in (real, lab):
         del doc["spec"]["source"]["helm"]["valuesObject"]["defaultBackend"]
+        doc["spec"]["source"]["helm"]["valuesObject"]["controller"].pop("containerSecurityContext", None)
     assert lab == real
     assert "platform/lab/ingress-nginx-application.yaml" in generator_paths(
         appsets("platform/lab")["lab-platform"]["generators"]
     )
+
+
+def test_lab_otel_collector_differs_only_where_the_lab_needs_it() -> None:
+    """Loki and Tempo are not in the lab, so logs and traces go to the debug exporter."""
+    real = read("platform/apps/opentelemetry/otel-collector-application.yaml")
+    lab = read("platform/lab/otel-collector-application.yaml")
+
+    def pipelines(doc: dict) -> dict:
+        values = yaml.safe_load(doc["spec"]["source"]["helm"]["values"])
+        return values["config"]["service"]["pipelines"]
+
+    assert pipelines(lab)["logs"]["exporters"] == pipelines(lab)["traces"]["exporters"] == ["debug"]
+    assert pipelines(lab)["metrics"]["exporters"] == ["prometheusremotewrite"]
+    for doc in (real, lab):
+        values = yaml.safe_load(doc["spec"]["source"]["helm"]["values"])
+        for name in ("logs", "traces"):
+            values["config"]["service"]["pipelines"][name]["exporters"] = []
+        doc["spec"]["source"]["helm"]["values"] = values
+    assert lab == real

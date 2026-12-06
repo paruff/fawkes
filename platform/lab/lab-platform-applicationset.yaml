@@ -39,6 +39,7 @@ spec:
           - path: "platform/lab/ingress-nginx-application.yaml"
           - path: "platform/apps/cert-manager/cert-manager-application.yaml"
           - path: "platform/apps/argo-rollouts/argo-rollouts-application.yaml"
+          - path: "platform/lab/otel-collector-application.yaml"
   template:
     metadata:
       name: '{{ .metadata.name }}'
