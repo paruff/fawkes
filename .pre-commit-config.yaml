@@ -110,6 +110,8 @@ repos:
           - --args=--config=.terraform-docs.yml
       - id: terraform_tfsec
         name: Terraform security scan (tfsec)
+        # --soft-fail is deliberate: tfsec findings are advisory here (reported, never blocking on
+        # commit). The blocking check is trivy config in CI (security-and-terraform.yml).
         args:
           - --args=--soft-fail
 
@@ -223,6 +225,8 @@ repos:
       # which this hook never touched before. -ignore-missing-schemas skips
       # CRD types kubeconform doesn't have a schema for (ArgoCD Application,
       # ApplicationSet, etc.) rather than failing on them.
+      # NETWORK (#2730): kubeconform fetches JSON schemas on first use and they are not vendored,
+      # so this runs at pre-push, never on commit (vendoring: follow-up issue). CI is the gate.
       - id: kubeval
         name: Validate Kubernetes manifests (kubeconform)
         entry: |
@@ -233,6 +237,7 @@ repos:
         language: script
         pass_filenames: false
         files: '^(infra/kubernetes|platform)/.*\.(yaml|yml)$'
+        stages: [pre-push]
 
       # Kustomize build validation
       - id: kustomize-validate
@@ -267,12 +272,14 @@ repos:
       # actually renders each Application's real source and fails on error;
       # it caught 2 genuine, previously-undetected defects (a kyverno values
       # schema mismatch, an OCI chart reference bug) the first time it ran.
+      # NETWORK (#2730): rendering pulls each Application's chart, so pre-push only, never on commit.
       - id: argocd-validate
         name: Validate ArgoCD applications (render check)
         entry: scripts/render-all-applications.sh
         language: script
         pass_filenames: false
         files: 'platform/apps/.*-application\.yaml$'
+        stages: [pre-push]
 
       # Helm chart linting (IDP components)
       - id: helm-lint
@@ -357,15 +364,15 @@ repos:
         always_run: true
         stages: [pre-push]
 
-      # The offline unit suites (scripts/run-unit-tests.sh, ~25s): on commit
-      # when scripts change, and again before push.
+      # The offline unit suites (scripts/run-unit-tests.sh, ~16-25s): too slow for the
+      # commit stage (budget ~5s per hook, #2730), so pre-push only. CI runs them too.
       - id: unit-tests
         name: Unit tests (scripts/run-unit-tests.sh)
         entry: scripts/run-unit-tests.sh
         language: script
         pass_filenames: false
         files: ^scripts/
-        stages: [pre-commit, pre-push]
+        stages: [pre-push]
 
   # ============================================================================
   # GitHub Actions and config schemas (uFawkes.dev shift-left spec R2)

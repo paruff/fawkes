@@ -1,0 +1,8 @@
+# PATH tools that local hooks run (not pre-commit-managed, so not covered by `rev:`).
+# <tool> <version> <command printing its version>   Checked by `make hooks-doctor`.
+# Change a version only in a PR, together with the install that provides it.
+kubeconform v0.8.0 kubeconform -v
+helm v4.3.2 helm version --short
+kustomize v5.8.3 kustomize version
+yq v4.54.1 yq --version
+mkdocs 1.6.1 mkdocs --version
