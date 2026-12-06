@@ -1,11 +1,26 @@
 ---
 name: lang-python
-description: "Python toolchain: ruff, mypy, pytest, pytest-cov, uv/pip. CI gate commands, file layout, pyproject.toml config. Use when working on a Python project."
+description: 'Python toolchain gates and conventions: ruff, mypy, pytest with 80% coverage, file layout, type standards, pyproject.toml config'
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- working on a Python project
+- adding Python CI gates, type hints or tests
+when_not_to_use:
+- working on Go code (use lang-go)
+- adding OpenTelemetry (use opentelemetry)
+inputs:
+  package:
+    type: path
+    description: Python package or service being changed
+outputs:
+  gate_results:
+    type: string
+    description: lint, format, typecheck and coverage results
+escalation: If a gate fails or coverage is under 80%, report the failing command and output instead of weakening a check
 ---
 
 # Skill: Language — Python
@@ -23,6 +38,13 @@ metadata:
 | Test      | pytest     | `pytest`                                     | `pyproject.toml [tool.pytest.ini_options]` |
 | Coverage  | pytest-cov | `pytest --cov=src --cov-report=term-missing` | `.coveragerc`                              |
 | Preflight | shell      | `./scripts/preflight.sh`                     | `scripts/preflight.sh`                     |
+
+## Process
+
+1. Lay the code out as in "File Layout Convention", with all tool config in `pyproject.toml`.
+2. Run the gates in "Toolchain Reference": lint, format, typecheck, tests with coverage.
+3. Meet the "Type Standards" on public signatures.
+4. Make CI match the commands under "CI Gate Commands" (coverage at least 80%).
 
 ## File Layout Convention
 

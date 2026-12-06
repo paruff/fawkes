@@ -1,11 +1,26 @@
 ---
 name: lang-go
-description: "Go toolchain: golangci-lint, go vet, go test, go mod. CI gate commands, file layout, interface patterns. Use when working on a Go project."
+description: 'Go toolchain gates and conventions: golangci-lint, go vet, go test with 80% coverage, file layout, interfaces for testability'
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- working on a Go project
+- adding Go CI gates or tests
+when_not_to_use:
+- working on Python code (use lang-python)
+- instrumenting with OpenTelemetry (use opentelemetry)
+inputs:
+  go_module:
+    type: path
+    description: Go module or package being changed
+outputs:
+  gate_results:
+    type: string
+    description: lint, vet, test and coverage results
+escalation: If a gate fails or coverage is under 80%, report the failing command and output instead of weakening a check
 ---
 
 # Skill: Language — Go
@@ -23,6 +38,13 @@ metadata:
 | Coverage        | go test       | `go test -cover -coverprofile=coverage.out ./...` | none                   |
 | Coverage report | go tool       | `go tool cover -func=coverage.out`                | none                   |
 | Preflight       | shell         | `./scripts/preflight.sh`                          | `scripts/preflight.sh` |
+
+## Process
+
+1. Lay the code out as in "File Layout Convention".
+2. Run the gates in "Toolchain Reference": lint, vet, test and coverage.
+3. Follow "Go Standards", and use the interface pattern for testability.
+4. Make CI match the commands under "CI Gate Commands" (coverage at least 80%).
 
 ## File Layout Convention
 
