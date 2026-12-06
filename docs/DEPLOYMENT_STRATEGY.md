@@ -97,8 +97,10 @@ The target model follows a canary → staging → production progression with au
 
 A release is cut only from a commit where `make test-live-lan` passed on the LAN k3s (kube context
 `k3s-lan`, override with `LAN_CONTEXT`). It runs the cluster and Argo CD smoke tests that hold on any k3s,
-needs no Azure credential, and stays out of the per-PR path. Run it by hand before tagging until a
-self-hosted runner on the LAN exists (ADR-041). `make test-live` is the wider run against `fawkes-dev-aks`
+needs no Azure credential, and stays out of the per-PR path. `.github/workflows/release-gate-lan.yml` runs it
+daily (`schedule` and `workflow_dispatch` only, ADR-041) on the NAS runner labelled `fawkes-lan`, using the
+`LAN_K3S_KUBECONFIG` secret (base64 kubeconfig with a `k3s-lan` context). Until that secret exists the job
+fails, and the gate is run by hand before tagging. `make test-live` is the wider run against `fawkes-dev-aks`
 (every E1 plane plus all of `tests/smoke`) for the nightly/staging check, not the gate.
 
 ### Rollback Protocol
