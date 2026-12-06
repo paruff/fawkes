@@ -41,3 +41,15 @@ def test_cri_parser_splits_a_containerd_line() -> None:
         assert match, f"{path}: CRI regex does not match a containerd line"
         assert match["stream"] == "stdout"
         assert match["log"].startswith('{"level":"info"')
+
+
+def test_container_parser_handles_hyphenated_container_names() -> None:
+    """Container names such as repo-server and grafana-sc-dashboard contain hyphens."""
+    path = "/var/log/containers/grafana-5454999dcf-rf5sh_monitoring_grafana-sc-dashboard-" + "a" * 64 + ".log"
+    for app in existing():
+        parser = next(op for op in operators(app) if op.get("id") == "container_parser")
+        match = re.match(parser["regex"].replace("$$", "$"), path)
+        assert match, f"{app}: container_parser does not match a hyphenated container name"
+        assert match["container_name"] == "grafana-sc-dashboard"
+        assert match["pod_name"] == "grafana-5454999dcf-rf5sh"
+        assert match["namespace"] == "monitoring"
