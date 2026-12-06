@@ -33,6 +33,13 @@ jobs:
             const bad = commits
               .map((c) => c.commit.message.split("\n")[0])
               .filter((subject) => !subject.startsWith("Merge ") && !regex.test(subject));
+            // A trailer that asks to skip the hooks is a visible bypass (#2730): fail it.
+            const bypass = commits.filter((c) =>
+              /^(skip-hooks|no-verify|bypass-hooks|skip):/im.test(c.commit.message));
+            if (bypass.length > 0) {
+              core.setFailed("Commit message(s) carry a hook-bypass trailer: " +
+                bypass.map((c) => c.sha.slice(0, 8)).join(", "));
+            }
             if (bad.length > 0) {
               core.setFailed(
                 "Commit message(s) do not follow Conventional Commits format " +

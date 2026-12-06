@@ -110,6 +110,8 @@ repos:
           - --args=--config=.terraform-docs.yml
       - id: terraform_tfsec
         name: Terraform security scan (tfsec)
+        # --soft-fail is deliberate: tfsec findings are advisory here (reported, never blocking on
+        # commit). The blocking check is trivy config in CI (security-and-terraform.yml).
         args:
           - --args=--soft-fail
 
@@ -357,15 +359,15 @@ repos:
         always_run: true
         stages: [pre-push]
 
-      # The offline unit suites (scripts/run-unit-tests.sh, ~25s): on commit
-      # when scripts change, and again before push.
+      # The offline unit suites (scripts/run-unit-tests.sh, ~16-25s): too slow for the
+      # commit stage (budget ~5s per hook, #2730), so pre-push only. CI runs them too.
       - id: unit-tests
         name: Unit tests (scripts/run-unit-tests.sh)
         entry: scripts/run-unit-tests.sh
         language: script
         pass_filenames: false
         files: ^scripts/
-        stages: [pre-commit, pre-push]
+        stages: [pre-push]
 
   # ============================================================================
   # GitHub Actions and config schemas (uFawkes.dev shift-left spec R2)

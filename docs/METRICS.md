@@ -76,6 +76,19 @@ metrics review run.*
 
 ---
 
+## Hook escape rate
+
+**Definition**: of the last 30 merged PRs, the percentage whose *first* CI run failed on a check a
+local hook also covers (Pre-commit, Commit Lint). A rework signal: the hook should have caught it
+before push. **Target < 10 %.** Compute with `scripts/hook-escape-rate.sh [N]` (needs `gh auth login`).
+Bypass trailers (`Skip-Hooks:`, `No-Verify:`) fail `ci-commit-lint.yml` outright.
+
+| Date       | Escape rate | Notes                              |
+| ---------- | ----------- | ---------------------------------- |
+| 2026-12-06 | 3.3 %       | 1/30 merged PRs; first measurement |
+
+---
+
 ## 4. Weekly Review Process
 
 The weekly metrics review ensures that rework rate stays within the healthy threshold and
