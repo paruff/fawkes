@@ -193,7 +193,7 @@ spec:
                 # Extract metadata from file path
                 - type: regex_parser
                   id: container_parser
-                  regex: '^/var/log/containers/(?P<pod_name>[^_]+)_(?P<namespace>[^_]+)_(?P<container_name>[^-]+)-(?P<container_id>[a-f0-9]{64})\.log$$'
+                  regex: '^/var/log/containers/(?P<pod_name>[^_]+)_(?P<namespace>[^_]+)_(?P<container_name>.+)-(?P<container_id>[a-f0-9]{64})\.log$$'
                   parse_from: attributes["log.file.path"]
                   parse_to: attributes
                 # Parse the CRI line containerd writes: "<time> <stdout|stderr> <F|P> <message>".

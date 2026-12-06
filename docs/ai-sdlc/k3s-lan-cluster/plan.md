@@ -37,3 +37,9 @@ branch's copy of the real file so `test_lab_otel_collector_differs_only_where_th
 
 - `tests/unit/test_otel_filelog_cri.py` and `tests/unit/test_lab_cluster.py` pass.
 - After re-applying the lab ApplicationSets and a sync: no `failed to process token` errors in the collector log.
+
+## Fix: container names with hyphens in the collector's filelog
+
+Same change as the `main` fix (path regex `[^-]+` → `.+` for the container name), on the lab copy and the branch's
+copy of the real file. Verification: `tests/unit/test_otel_filelog_cri.py` and `tests/unit/test_lab_cluster.py`; after sync, no
+`regex pattern does not match` errors in the lab collector log.
