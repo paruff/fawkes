@@ -201,14 +201,18 @@ spec:
                   regex: '^/var/log/containers/(?P<pod_name>[^_]+)_(?P<namespace>[^_]+)_(?P<container_name>[^-]+)-(?P<container_id>[a-f0-9]{64})\.log$$'
                   parse_from: attributes["log.file.path"]
                   parse_to: attributes
-                # Parse JSON log body for CRI format
-                - type: json_parser
-                  id: json_parser
+                # Parse the CRI line containerd writes: "<time> <stdout|stderr> <F|P> <message>".
+                # (The old Docker JSON-wrapper parser failed on every line: move of attributes.log, #2770.)
+                # Partial lines (tag P) are not recombined.
+                - type: regex_parser
+                  id: cri_parser
+                  regex: '^(?P<time>\d{4}-\d{2}-\d{2}T\S+) (?P<stream>stdout|stderr) (?P<logtag>[FP]) (?P<log>.*)$$'
                   parse_from: body
                   parse_to: attributes
                   timestamp:
                     parse_from: attributes.time
-                    layout: '%Y-%m-%dT%H:%M:%S.%LZ'
+                    layout_type: gotime
+                    layout: '2006-01-02T15:04:05.999999999Z07:00'
                 # Move log content to body
                 - type: move
                   from: attributes.log
