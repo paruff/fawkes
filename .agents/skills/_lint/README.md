@@ -52,3 +52,7 @@ Exit codes:
 3. Run checker: `python .agents/skills/_lint/check.py`
 4. Fix until `PASS`
 5. Add to PR — CI will verify
+
+## Router check
+
+`python .agents/skills/_lint/check_router.py` verifies `skill-router` data: every routed skill has a `SKILL.md` or is subsumed by a parent, ambiguity `prefer` is in its pair, and each test-case phrase appears in the expected skill's `handles`. Runs in the Skill Lint workflow; tests in `tests/unit/test_skill_router_check.py`.
