@@ -21,7 +21,7 @@ a different tool version or scope.
 | #2688 | Pre-commit · Terraform (`terraform_validate`, "files were modified by this hook") | `terraform_validate` | Same hook. `terraform init` rewrites lock files and `.terraform` content in CI | Needs terraform and provider downloads locally. See G4 |
 | #2688 | Python Service Coverage (`scripts/coverage-services.sh`, `FAIL_UNDER=40`) | none | No hook. `unit-tests` runs `scripts/run-unit-tests.sh` only when `scripts/` changes | Gap G3 |
 | #2693 | Artifact Chain (no `docs/ai-sdlc/<feature>/plan.md`) | none before this PR | `scripts/check-artifact-chain.sh` reproduces the failure locally (checked on #2693's head) | **Fixed here**: `artifact-chain` pre-push hook |
-| #2688, #2692 (#2696 merged) | PR Size Gate (400 lines, `large-pr-approved` label) | none | Needs PR labels, which only GitHub has. Line count alone can be checked locally | Gap G1 |
+| #2688, #2692, #2696 (#2696 has since merged) | PR Size Gate (400 lines, `large-pr-approved` label) | none | Needs PR labels, which only GitHub has. Line count alone can be checked locally | Gap G1 |
 | #2688 | Detect Bootstrap Drift | none | `kubectl diff` against the live cluster (the CI service account got `Forbidden` on `appprojects`); also a `jq` syntax error in the Slack payload step | Cannot run locally: needs cluster access. Workflow defect: G5 |
 | Named in the issue; not red in the latest runs | YAML Linting, Python Lint & Test, Pre-commit · Language | `yamllint`, `ruff`, `ruff-format` | Same hooks (`pre-commit.yml` calls `pre-commit run <id>`). `code-quality.yml` runs `yamllint` and `ruff check .` over the whole repo, the hooks only over staged files | Hook exists; scope is narrower (staged vs whole repo) by design |
 
