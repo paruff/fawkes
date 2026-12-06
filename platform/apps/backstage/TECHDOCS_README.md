@@ -52,19 +52,13 @@ Added TechDocs support to all service templates:
 
 ### 4. Testing
 
-**File**: `tests/bdd/features/backstage-techdocs.feature`
+**Files**: `tests/unit/test_backstage_values.py` (configuration, runs in CI) and `tests/smoke/test_backstage.py` (live, `make test-live`). These replaced the BDD feature (KL-19).
 
-Added comprehensive BDD acceptance tests covering:
+They cover:
 
-- TechDocs plugin configuration
-- Volume mount verification
-- Catalog annotation validation
-- Template structure validation
-- Documentation rendering
-
-**File**: `tests/bdd/step_definitions/techdocs_steps.py`
-
-Implemented step definitions for all TechDocs test scenarios.
+- TechDocs builder, generator and publisher configuration
+- The TechDocs volume (currently missing from the deployed values; pinned as an expected failure)
+- Catalog `techdocs-ref` annotations on the platform component and system
 
 ### 5. Documentation
 
@@ -137,7 +131,7 @@ done
 Run the BDD acceptance tests:
 
 ```bash
-pytest tests/bdd/features/backstage-techdocs.feature -v
+pytest tests/unit/test_backstage_values.py -v
 ```
 
 ## Usage
