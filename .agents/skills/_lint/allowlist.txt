@@ -5,7 +5,6 @@
 # Count: 105
 
 action-execution
-adr-writer
 alert-evaluation
 alerts
 anomaly
@@ -25,9 +24,7 @@ coordination
 cross-cluster-detection
 dashboards
 degradation
-delivery
 dependency-correlation
-dora-instrumentor
 dora-metrics
 dora-metrics-validate
 drift-detection
@@ -66,7 +63,6 @@ pipeline-bootstrap
 pipeline-spec-enforcement
 pipeline-throughput
 pod-failure
-pre-commit-local
 process
 promql-rule-audit
 pull-performance

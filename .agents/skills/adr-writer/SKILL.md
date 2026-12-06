@@ -1,11 +1,33 @@
 ---
 name: adr-writer
-description: "Architecture Decision Record template and quality checklist with DORA capability linkage. Use when documenting an architectural decision that agents must follow going forward."
+description: Write an Architecture Decision Record in the repo template, linked to a DORA capability, when a decision must bind future agents
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- documenting an architectural decision that agents must follow
+- a decision changes layer structure, a mandatory tool or a CI gate
+when_not_to_use:
+- implementation choices within a single file
+- temporary workarounds (use a code comment and a TODO issue)
+- decisions the team has not made yet
+inputs:
+  decision:
+    type: string
+    description: the decision already made, in one sentence
+  dora_capability:
+    type: string
+    description: DORA capability the decision supports
+outputs:
+  adr_file:
+    type: path
+    description: docs/adr/ADR-NNN-*.md in the template
+  agents_md_addition:
+    type: diff
+    description: matching AGENTS.md rule, if one is needed
+escalation: If the decision is still an open option, or contradicts an Accepted ADR without superseding it, stop and ask a human instead of writing the ADR
 ---
 
 # Skill: ADR Writer
@@ -36,6 +58,13 @@ Do NOT write an ADR for:
 - Implementation choices within a single file
 - Temporary workarounds (use a code comment + TODO issue instead)
 - Decisions the team hasn't made yet (ADRs record decisions, not options)
+
+## Process
+
+1. Confirm the decision qualifies (see "When to Write an ADR"); if it is still an option, stop.
+2. Number it from `ls docs/adr/` (see "Numbering Convention").
+3. Fill the full ADR template, then tick every item of the quality checklist.
+4. Apply the "Agent Context Rule": draft any matching `AGENTS.md` rule in the same PR.
 
 ## Numbering Convention
 

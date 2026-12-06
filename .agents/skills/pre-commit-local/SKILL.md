@@ -1,8 +1,23 @@
 ---
 name: pre-commit-local
-description: Run targeted pre-commit checks locally before commit — detect staged files, run only relevant layer(s), prevent commit on failure. Load when about to commit or when user asks to validate changes.
+description: Run only the pre-commit layers that match staged files before committing, auto-fix, and block the commit on failure
 license: MIT
 compatibility: opencode
+when_to_use:
+- about to commit and want to validate locally first
+- checking which lint layers apply to staged files
+when_not_to_use:
+- debugging a failing CI pre-commit job (use root-cause-debugging)
+- editing the pre-commit configuration itself
+inputs:
+  staged_files:
+    type: list[path]
+    description: output of git diff --cached --name-only
+outputs:
+  lint_result:
+    type: string
+    description: pass or the failing layer and hook
+escalation: If a layer still fails after auto-fix, stop and report the hook and file; never commit with --no-verify
 ---
 
 # Pre-commit Local Validation — Fawkes
@@ -15,6 +30,13 @@ compatibility: opencode
 | Language | `make lint-lang`     | black, ruff, flake8, shellcheck, shfmt, golangci-lint, markdownlint                                                                                                            |
 | Tool     | `make lint-tool`     | yamllint, terraform_fmt, terraform_validate, terraform_tflint, terraform_docs, terraform_tfsec                                                                                 |
 | Platform | `make lint-platform` | kubeval, kustomize-validate, backstage-catalog-validate, argocd-validate, helm-lint, check-k8s-secrets, mkdocs-validate, gitleaks, detect-secrets                              |
+
+## Process
+
+1. Detect the staged files.
+2. Map them to the base, language, tool and platform layers.
+3. Run base first, then only the layers that match.
+4. If a hook fails, run the auto-fix variants and re-stage.
 
 ## Workflow
 

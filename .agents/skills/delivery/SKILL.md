@@ -1,11 +1,32 @@
 ---
 name: delivery
-description: "Validate and deliver manifests for deployment. Use when validating manifests, creating PRs, and ensuring deployment readiness."
+description: Validate manifests, drift and promotion order, then deliver a deployment PR with a delivery report
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- validating manifests before deployment
+- creating a deployment PR and checking deployment readiness
+when_not_to_use:
+- reviewing an ArgoCD Application (use argocd-app-review)
+- auditing a Helm chart (use helm-chart-audit)
+inputs:
+  manifests:
+    type: list[path]
+    description: Kubernetes manifests and GitOps overlays to deliver
+  review_findings:
+    type: string
+    description: review results, if any
+outputs:
+  delivery_report:
+    type: path
+    description: delivery-report.json with status pass or fail
+  pull_request:
+    type: url
+    description: deployment PR, only when every check passed
+escalation: If any validation or readiness check fails, record status fail in delivery-report.json and stop; never open the PR for a failing delivery
 ---
 
 # Skill: Delivery
@@ -43,6 +64,13 @@ Validate and deliver manifests for deployment.
 
 - `delivery-report.json`
 - PR (created and ready for merge)
+
+## Process
+
+1. Validate the manifests (see "Manifest Validation").
+2. Check drift and promotion order (see "Drift Detection" and "Environment Promotion").
+3. Confirm deployment readiness, then write `delivery-report.json` in the output format below.
+4. Open the deployment PR only if every check passed.
 
 ## Delivery Rules
 
