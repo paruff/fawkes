@@ -6,10 +6,12 @@ can trigger, and the runner container must not be able to reach the NAS's Docker
 
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github" / "workflows" / "golden-path-verification.yml"
+LAN_WORKFLOWS = [WORKFLOW, ROOT / ".github" / "workflows" / "release-gate-lan.yml"]
 RUNNER = ROOT / "docs" / "runbooks" / "nas-runner"
 
 
@@ -18,8 +20,9 @@ def test_verification_runs_on_the_lan_runner() -> None:
     assert job["runs-on"] == ["self-hosted", "fawkes-lan"]
 
 
-def test_self_hosted_workflow_is_not_fork_triggerable() -> None:
-    doc = yaml.safe_load(WORKFLOW.read_text())
+@pytest.mark.parametrize("workflow", LAN_WORKFLOWS, ids=lambda p: p.name)
+def test_self_hosted_workflow_is_not_fork_triggerable(workflow: Path) -> None:
+    doc = yaml.safe_load(workflow.read_text())
     triggers = set(doc.get("on") or doc[True])  # PyYAML reads the bare key `on` as True
     assert triggers <= {"schedule", "workflow_dispatch"}, f"fork-triggerable events: {triggers}"
 
@@ -34,3 +37,13 @@ def test_runner_container_is_not_privileged_and_has_no_docker_socket() -> None:
 def test_runner_images_are_pinned() -> None:
     dockerfile = (RUNNER / "Dockerfile").read_text()
     assert ":latest" not in dockerfile and "ghcr.io/actions/actions-runner:2." in dockerfile
+
+
+def test_release_gate_runs_on_the_lan_runner_and_needs_no_install() -> None:
+    """The runner image carries the tools (Dockerfile); the gate must not install anything per run."""
+    text = LAN_WORKFLOWS[1].read_text()
+    job = yaml.safe_load(text)["jobs"]["gate"]
+    assert job["runs-on"] == ["self-hosted", "fawkes-lan"]
+    assert not any(w in text for w in ("pip install", "apt-get", "apt install", "dl.k8s.io"))
+    dockerfile = (RUNNER / "Dockerfile").read_text()
+    assert all(pkg in dockerfile for pkg in ("make", "python3-pytest", "python3-yaml", "kubectl"))

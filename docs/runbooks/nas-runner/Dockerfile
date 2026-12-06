@@ -8,7 +8,7 @@ ARG KUBECTL_VERSION=v1.37.1
 ARG COSIGN_VERSION=v3.1.6
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl gh jq \
+ && apt-get install -y --no-install-recommends ca-certificates curl gh jq make python3-pytest python3-yaml \
  && rm -rf /var/lib/apt/lists/*
 
 RUN set -eux; \

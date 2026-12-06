@@ -21,8 +21,9 @@
 # Release gate (#2724, docs/DEPLOYMENT_STRATEGY.md): `make test-live-lan` on the LAN k3s (kube context k3s-lan).
 # ADR-041: a self-hosted runner on a public repo runs only schedule and workflow_dispatch, never pull_request.
 #
-# KNOWN GAP, flagged not assumed away: needs a LAN_K3S_KUBECONFIG repo secret (base64 kubeconfig that has a
-# context named k3s-lan) and a runner labelled fawkes-lan. Until both exist this job fails, which is honest
+# Everything the job needs (kubectl, make, pytest, PyYAML) is baked into the runner image
+# (docs/runbooks/nas-runner/Dockerfile); nothing is installed per run. Needs a LAN_K3S_KUBECONFIG repo secret
+# (base64 kubeconfig that has a context named k3s-lan) and a runner labelled fawkes-lan. Until both exist this job fails, which is honest
 # signal, not a false green.
 name: Release Gate (LAN k3s)
 
@@ -66,20 +67,6 @@ jobs:
           umask 077
           echo "$KUBECONFIG_B64" | base64 -d > "$RUNNER_TEMP/lan.kubeconfig"
           echo "KUBECONFIG=$RUNNER_TEMP/lan.kubeconfig" >> "$GITHUB_ENV"
-
-      - name: Install kubectl (the NAS runner has none)
-        run: |
-          mkdir -p "$RUNNER_TEMP/bin"
-          curl -fsSL -o "$RUNNER_TEMP/bin/kubectl" https://dl.k8s.io/release/v1.37.2/bin/linux/amd64/kubectl
-          echo "c04487523e7aa7d1493f7808174c899db93d7a9cf57531420cd76b9bd415f8f4  $RUNNER_TEMP/bin/kubectl" | sha256sum -c -
-          chmod +x "$RUNNER_TEMP/bin/kubectl"
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-
-      - name: Install test dependencies
-        run: |
-          python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install --quiet -r requirements-dev.txt
-          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
 
       - name: Run the release gate
         run: ./scripts/test-live-lan.sh

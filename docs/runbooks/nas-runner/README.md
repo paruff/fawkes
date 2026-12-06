@@ -13,7 +13,7 @@ A self-hosted runner runs whatever a workflow tells it to. Before you start it:
 
 1. Settings → Actions → General → "Fork pull request workflows": **Require approval for all
    outside collaborators**.
-2. Only `golden-path-verification.yml` uses the `fawkes-lan` label, and only on `schedule` and
+2. Only `golden-path-verification.yml` and `release-gate-lan.yml` use the `fawkes-lan` label, and only on `schedule` and
    `workflow_dispatch` (`tests/unit/test_nas_runner.py` enforces this). Never add
    `pull_request`, `pull_request_target` or `push` to a workflow that runs on it.
 3. The container has no Docker socket, is not privileged, and is limited to 2 GB.
@@ -57,6 +57,14 @@ the runner's own credentials.
 ```bash
 /usr/local/bin/docker compose down            # keeps the volume (and the registration)
 /usr/local/bin/docker compose down -v         # forgets it; also remove it under Settings → Actions → Runners
+```
+
+Everything a job needs is baked into the image (kubectl, gh, jq, make, pytest, PyYAML); workflows install
+nothing per run. After changing the `Dockerfile`, rebuild and recreate without a token (the registration
+lives in the `runner-home` volume):
+
+```bash
+cd ~/nas-runner && /usr/local/bin/docker compose up -d --build
 ```
 
 Update the image by bumping the pinned versions in `Dockerfile` and `compose.yml` together.

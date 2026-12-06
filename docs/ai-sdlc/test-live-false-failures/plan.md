@@ -46,3 +46,18 @@ that stays ungated until the gate has run green, because gating it now would blo
 - YAML parses, actions are SHA-pinned, `timeout-minutes` and minimal `permissions` are set.
 - `make test-live-lan` through the script: 17 passed, 3 skipped, exit 0 on `k3s-lan`.
 - Runner `nas` is online with labels `self-hosted,Linux,X64,fawkes-lan`.
+
+## First CI run of the gate
+
+Dispatch run 47687076189 passed the kubeconfig step and failed installing test dependencies: the runner image has
+no `python3-venv`. The owner asked that the runner do everything inside its container. The runner image
+(`docs/runbooks/nas-runner/Dockerfile`) now carries `make`, `python3-pytest` and `python3-yaml` beside the kubectl it
+already had, and the workflow installs nothing per run. The runner container still has no Docker socket
+(`tests/unit/test_nas_runner.py`, extended to cover this workflow).
+
+Needed from the owner: rebuild the runner image on the NAS (README), then dispatch the workflow again.
+
+## Verification Strategy (image)
+
+- `pytest tests/unit/test_nas_runner.py`: 6 passed (triggers, labels, no per-run installs, pinned images, no socket).
+- After the rebuild, the dispatched run must be green; then `release-please` can be made to wait on it.
