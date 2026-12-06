@@ -35,12 +35,15 @@ done
 if [[ -f "$root/.hook-tools" ]]; then
   while read -r tool want cmd; do
     [[ -z "$tool" || "$tool" == \#* ]] && continue
-    command -v "$tool" > /dev/null || {
-      echo "absent   $tool not on PATH (its hook fails closed)"
+    if ! command -v "$tool" > /dev/null; then
+      echo "absent   $tool not on PATH (its hook would fail)"
+      rc=1
       continue
-    }
+    fi
     got="$($cmd 2>&1 || true)"
-    if [[ "$got" == *"$want"* ]]; then
+    # Whole-token match, so v4.3.2 does not accept v4.3.20.
+    want_re="$(printf '%s' "$want" | sed 's/\./\\./g')"
+    if printf '%s\n' "$got" | grep -Eq "(^|[^0-9A-Za-z.])${want_re}([^0-9A-Za-z.]|$)"; then
       echo "ok       $tool $want"
     else
       echo "version drift: $tool wants $want, found: $(echo "$got" | head -1)"
