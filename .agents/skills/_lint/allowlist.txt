@@ -44,8 +44,6 @@ incident-correlation
 incident-detection
 incident-triage
 kustomize-overlay-diff
-lang-go
-lang-python
 latency-breakdown
 log-schema-validation
 log-volume
@@ -55,10 +53,8 @@ network
 node-failure
 obs-bootstrap
 obs-gitops-load
-observability
 observability-health
 openbao-secret-sync
-opentelemetry
 pipeline-bootstrap
 pipeline-spec-enforcement
 pipeline-throughput

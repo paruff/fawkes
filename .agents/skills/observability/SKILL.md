@@ -1,11 +1,29 @@
 ---
 name: observability
-description: "Emit structured telemetry for all agent invocations. Use when adding observability to any agent or when tracking agent performance."
+description: Emit structured telemetry spans and a log entry for every agent invocation so traces and DORA metrics can be correlated
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- adding telemetry to an agent
+- tracking agent invocations, skills loaded and findings
+when_not_to_use:
+- instrumenting an application service (use opentelemetry)
+- writing PromQL rules (use promql-rule-audit)
+inputs:
+  invocation:
+    type: string
+    description: the agent invocation being observed (name, session id, mode)
+outputs:
+  spans_emitted:
+    type: list
+    description: the agent.* spans for the invocation
+  log_entry:
+    type: jsonl
+    description: one entry appended to .agents/logs/YYYY-MM-DD.jsonl
+escalation: If a span cannot be emitted or the log entry does not match the schema, record the failure in agent.invocation.failed and report it
 ---
 
 # Skill: Observability
@@ -30,6 +48,12 @@ Emit structured telemetry for all agent invocations. Every agent should load thi
 | Skill  | Relationship                      |
 | ------ | --------------------------------- |
 | (none) | Foundation skill, no dependencies |
+
+## Process
+
+1. Emit the spans in "Telemetry Protocol" at start, skill load, finding, decision, completion and failure.
+2. Set the "Span Attributes" accurately, especially `actionable` and `manual_review_needed`.
+3. After the output, append one entry to `.agents/logs/YYYY-MM-DD.jsonl` as described under "Post-Task Logging".
 
 ## Telemetry Protocol
 
