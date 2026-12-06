@@ -12,7 +12,7 @@
 # Verification follows docs/ai-sdlc/client-scale-delivery/plan.md: the same plane
 # scripts everywhere, local before commit, cloud before merge.
 # Set SESSION_VERIFY=0 to skip it. Overrides: FAWKES_REPO_UNIT, FAWKES_REPO_RENDER,
-# FAWKES_LAN_CONTEXTS (kube contexts, default "nuc mmm4"), FAWKES_PLANES_DIR.
+# FAWKES_LAN_CONTEXTS (kube contexts, default "nuc k3s-lan"), FAWKES_PLANES_DIR.
 # =============================================================================
 set -euo pipefail
 
@@ -24,7 +24,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VERIFY="${SESSION_VERIFY:-1}"
 REPO_UNIT="${FAWKES_REPO_UNIT:-pytest tests/unit -q}"
 REPO_RENDER="${FAWKES_REPO_RENDER:-scripts/render-all-applications.sh}"
-LAN_CONTEXTS="${FAWKES_LAN_CONTEXTS:-nuc mmm4}"
+LAN_CONTEXTS="${FAWKES_LAN_CONTEXTS:-nuc k3s-lan}"
 PLANES_DIR="${FAWKES_PLANES_DIR:-$ROOT/scripts}"
 passed=0 failed=0 skipped=0
 

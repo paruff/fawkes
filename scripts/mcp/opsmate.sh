@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Launch an opsmate MCP server with a PATH that finds it.
+# Launch an opsmate MCP server (starts the Prometheus port-forward when needed) with a PATH that finds it.
 # Claude Code does not put ~/.local/bin on PATH, so a bare `opsmate` command
 # in .mcp.json fails with "Connection closed". Usage: opsmate.sh <kubernetes|prometheus|docker> [args...]
 set -euo pipefail
@@ -12,4 +12,19 @@ command -v opsmate > /dev/null || {
   echo "opsmate not found on PATH (${PATH})" >&2
   exit 127
 }
+
+# Prometheus: the MCP server needs the in-cluster Prometheus on localhost:9090. Start a port-forward when
+# nothing listens there, and stop it when the server exits. PROM_CONTEXT/PROM_NAMESPACE/PROM_SERVICE override.
+if [ "${1:-}" = prometheus ] && ! nc -z localhost 9090 2> /dev/null; then
+  kubectl --context "${PROM_CONTEXT:-fawkes-dev-aks}" -n "${PROM_NAMESPACE:-monitoring}" \
+    port-forward "svc/${PROM_SERVICE:-prometheus-prometheus}" 9090:9090 > /dev/null 2>&1 &
+  pf=$!
+  trap 'kill "$pf" 2> /dev/null || true' EXIT
+  for _ in $(seq 1 20); do
+    nc -z localhost 9090 2> /dev/null && break
+    sleep 0.5
+  done
+  opsmate mcp "$@"
+  exit $?
+fi
 exec opsmate mcp "$@"
