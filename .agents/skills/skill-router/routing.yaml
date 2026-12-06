@@ -1,0 +1,1114 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# Skill Router Configuration
+# Generated from .agents/skills/*/SKILL.md
+# Each skill maps 3-6 verbatim trigger phrases from its "when to use" section
+
+skills:
+  - name: adr-writer
+    handles:
+      - "documenting an architectural decision that agents must follow"
+      - "affects the architecture layer structure or dependency direction"
+      - "adds or removes a mandatory tool or CI gate"
+      - "changes the agent routing strategy"
+      - "establishes a convention that agents will follow"
+    subsumes: []
+    cost_class: light
+
+  - name: alert-coverage-testing
+    handles:
+      - "validating alert rules, alert severity, or alert routing"
+    subsumes: []
+    cost_class: medium
+
+  - name: alert-evaluation
+    handles:
+      - "checking Prometheus alert rules, validating severity"
+      - "triggering incident creation"
+    subsumes: []
+    cost_class: medium
+
+  - name: anomaly-detection
+    handles:
+      - "identifying spikes in latency, error rate anomalies"
+      - "unusual log patterns"
+    subsumes: []
+    cost_class: medium
+
+  - name: artifact-contract-validation
+    handles:
+      - "validating version.json, SBOM, signatures, or manifest outputs"
+    subsumes: []
+    cost_class: medium
+
+  - name: auto-remediation
+    handles:
+      - "detecting known failure signatures and triggering remediation actions"
+      - "automatically fix common operational issues"
+    subsumes:
+      - remediation-action-execution
+      - signature-matching
+    cost_class: medium
+
+  - name: capacity-management
+    handles:
+      - "tracking CPU/memory usage, detecting saturation"
+      - "recommending scaling actions"
+    subsumes:
+      - resource-saturation
+      - scaling-recommendation
+    cost_class: medium
+
+  - name: chaos-injection
+    handles:
+      - "inject controlled failures into PIPE, OBS, GitOps repos"
+      - "injecting network latency, killing processes"
+      - "introducing registry outages"
+    subsumes:
+      - network-chaos
+      - process-chaos
+    cost_class: medium
+
+  - name: cluster-chaos
+    handles:
+      - "validate Kubernetes resilience under node failures"
+      - "killing pods, killing nodes, introducing API latency"
+      - "validating controller recovery"
+    subsumes:
+      - node-failure-chaos
+      - pod-failure-chaos
+    cost_class: medium
+
+  - name: cluster-coordination
+    handles:
+      - "triggering per-cluster remediation, validating cluster health"
+      - "aggregating results"
+    subsumes: []
+    cost_class: medium
+
+  - name: cluster-drift
+    handles:
+      - "comparing live cluster state to GitOps manifests"
+      - "producing drift diffs"
+    subsumes: []
+    cost_class: medium
+
+  - name: cluster-drift-injection
+    handles:
+      - "changing replicas, environment variables, or configmaps directly in the cluster"
+    subsumes: []
+    cost_class: medium
+
+  - name: cluster-health
+    handles:
+      - "validating node health, pod health, controller health, or resource usage"
+    subsumes: []
+    cost_class: medium
+
+  - name: commit-message-format
+    handles:
+      - "before running git commit"
+      - "subject line format is enforced by CI"
+      - "bad one blocks the whole PR from merging"
+    subsumes: []
+    cost_class: light
+
+  - name: cross-agent-coordination
+    handles:
+      - "defining skill ordering, retry rules, escalation rules, or parallelization rules"
+    subsumes: []
+    cost_class: light
+
+  - name: cross-cluster-detection
+    handles:
+      - "comparing cluster metrics, detecting correlated failures"
+      - "identifying regional outages"
+    subsumes: []
+    cost_class: medium
+
+  - name: cross-service-trace-continuity
+    handles:
+      - "validating PIPE to OBS to GitOps to cluster propagation"
+    subsumes: []
+    cost_class: medium
+
+  - name: dashboard-coverage-testing
+    handles:
+      - "validating dashboard presence, golden signal charts, or alert panels"
+    subsumes: []
+    cost_class: medium
+
+  - name: degradation-pattern-analysis
+    handles:
+      - "incrementally increasing load"
+      - "observing latency, error rate, and throughput"
+      - "identifying tipping points"
+    subsumes: []
+    cost_class: heavy
+
+  - name: delivery
+    handles:
+      - "validating manifests, creating PRs"
+      - "ensuring deployment readiness"
+    subsumes: []
+    cost_class: light
+
+  - name: dependency-correlation
+    handles:
+      - "correlating failures across dependent services"
+    subsumes: []
+    cost_class: medium
+
+  - name: dora-instrumentor
+    handles:
+      - "adding DORA logging to workflows"
+      - "job timestamps, deployment tracking, lead time calculation"
+    subsumes: []
+    cost_class: light
+
+  - name: drift-auto-correct
+    handles:
+      - "triggering GitOps reconciliation, validating correction"
+      - "triggering rollback"
+    subsumes: []
+    cost_class: medium
+
+  - name: drift-detection
+    handles:
+      - "detecting cluster drift, GitOps repo drift, or triggering correction"
+      - "drift between GitOps state and cluster state"
+    subsumes:
+      - cluster-drift
+      - drift-auto-correct
+    cost_class: medium
+
+  - name: error-budget
+    handles:
+      - "computing burn rate, detecting fast burn, or triggering alerts"
+    subsumes: []
+    cost_class: medium
+
+  - name: failure-modes
+    handles:
+      - "simulating registry outages, GitOps repo unavailability"
+      - "testing fallback and retry logic"
+      - "K8s API degradation"
+    subsumes:
+      - gitops-repo-failure-simulation
+      - registry-failure-simulation
+    cost_class: medium
+
+  - name: github-actions
+    handles:
+      - "editing workflows"
+      - "pin SHA, timeout-minutes, path filtering"
+    subsumes: []
+    cost_class: light
+
+  - name: gitops-commit-rate-testing
+    handles:
+      - "running promotion loops, measuring commit frequency"
+      - "detecting conflicts or failures"
+    subsumes: []
+    cost_class: heavy
+
+  - name: gitops-drift-chaos
+    handles:
+      - "introduce drift into the cluster or GitOps repo"
+      - "modifying cluster resources outside GitOps"
+      - "validating reconciliation behavior"
+    subsumes:
+      - cluster-drift-injection
+      - repo-drift-injection
+    cost_class: medium
+
+  - name: gitops-repo-failure-simulation
+    handles:
+      - "simulating repo lock, unreachable repo"
+      - "validating retry and backoff logic"
+    subsumes: []
+    cost_class: medium
+
+  - name: golden-path-validation
+    handles:
+      - "validating required skills, workflows, directory structure, or templates"
+      - "testing, GitOps, security, observability, and release engineering"
+    subsumes:
+      - template-compliance
+      - workflow-compliance
+    cost_class: medium
+
+  - name: golden-paths
+    handles:
+      - "checking testing, security, observability, and release patterns"
+      - "validate projects follow Fawkes conventions"
+    subsumes: []
+    cost_class: medium
+
+  - name: golden-signal-validation
+    handles:
+      - "validating latency histograms, error counters"
+      - "saturation gauges, or traffic counters"
+    subsumes: []
+    cost_class: medium
+
+  - name: health-monitoring
+    handles:
+      - "validating readiness/liveness, rollout health"
+      - "cluster health, or GitOps reconciliation"
+    subsumes:
+      - cluster-health
+      - service-health
+    cost_class: medium
+
+  - name: image-pull-performance
+    handles:
+      - "pulling images concurrently, measuring latency"
+      - "tracking failures"
+    subsumes: []
+    cost_class: heavy
+
+  - name: image-push-performance
+    handles:
+      - "building and pushing images concurrently"
+      - "measuring push latency and throughput"
+    subsumes: []
+    cost_class: heavy
+
+  - name: incident-correlation
+    handles:
+      - "unifying alerts, anomalies, and dependency information"
+      - "correlate multiple signals (logs, metrics, traces, events)"
+    subsumes:
+      - dependency-correlation
+      - signal-correlation
+    cost_class: medium
+
+  - name: incident-detection
+    handles:
+      - "monitoring golden signals, detecting anomalies"
+      - "evaluating alert rules"
+    subsumes:
+      - alert-evaluation
+      - anomaly-detection
+    cost_class: medium
+
+  - name: incident-triage
+    handles:
+      - "triaging incidents, classifying severity"
+      - "hypothesizing root causes"
+    subsumes:
+      - root-cause-hypothesis
+      - severity-classification
+    cost_class: medium
+
+  - name: kubernetes-manifests
+    handles:
+      - "editing platform/ or charts/"
+      - "labels, limits, security context"
+    subsumes: []
+    cost_class: light
+
+  - name: lang-go
+    handles:
+      - "working on a Go project"
+      - "golangci-lint, go vet, go test, go mod"
+      - "CI gate commands, file layout, interface patterns"
+    subsumes: []
+    cost_class: light
+
+  - name: lang-python
+    handles:
+      - "working on a Python project"
+      - "ruff, mypy, pytest, pytest-cov, uv/pip"
+      - "CI gate commands, file layout, pyproject.toml config"
+    subsumes: []
+    cost_class: light
+
+  - name: manifest-render-performance
+    handles:
+      - "rendering all environments repeatedly"
+      - "measuring render time, identifying scaling issues"
+    subsumes: []
+    cost_class: heavy
+
+  - name: metric-cardinality-testing
+    handles:
+      - "analyzing label cardinality, detecting unbounded labels"
+      - "validating histogram bucket count"
+    subsumes: []
+    cost_class: medium
+
+  - name: metrics-validation
+    handles:
+      - "validating Prometheus metric names, cardinality"
+      - "histogram buckets, or golden signals"
+    subsumes:
+      - metric-cardinality-testing
+      - golden-signal-validation
+    cost_class: medium
+
+  - name: multi-cluster-ops
+    handles:
+      - "validating cluster health, detecting cross-cluster incidents"
+      - "coordinating remediation"
+    subsumes:
+      - cluster-coordination
+      - cross-cluster-detection
+    cost_class: medium
+
+  - name: network-chaos
+    handles:
+      - "adding latency, packet loss, bandwidth limits"
+      - "creating network partitions"
+      - "inject network faults between PIPE, OBS, registry"
+    subsumes: []
+    cost_class: medium
+
+  - name: node-failure-chaos
+    handles:
+      - "draining nodes, deleting nodes"
+      - "validating workload rescheduling"
+    subsumes: []
+    cost_class: medium
+
+  - name: obs-bootstrap
+    handles:
+      - "adding observability to a service"
+      - "SDK init patterns for TypeScript, Python, Go"
+      - "DORA metric spans, Grafana dashboard spec"
+    subsumes: []
+    cost_class: medium
+
+  - name: obs-gitops-load-testing
+    handles:
+      - "triggering many image/tag updates"
+      - "measuring commit rate and repo size growth"
+      - "measuring manifest rendering time"
+    subsumes:
+      - gitops-commit-rate-testing
+      - manifest-render-performance
+    cost_class: heavy
+
+  - name: observability
+    handles:
+      - "adding observability to any agent"
+      - "tracking agent performance"
+    subsumes: []
+    cost_class: light
+
+  - name: observability-health
+    handles:
+      - "validating Prometheus scrape health, Loki ingestion"
+      - "OTel collector pipelines, dashboard coverage, alert coverage"
+    subsumes:
+      - alert-coverage-testing
+      - dashboard-coverage-testing
+    cost_class: medium
+
+
+  - name: log-field-completeness
+    handles:
+      - "validating trace_id, span_id, service, version, timestamp, or log level presence"
+      - "validate presence of trace_id, span_id, service, version"
+      - "validate timestamp format"
+    subsumes: []
+    cost_class: medium
+
+  - name: log-schema-validation
+    handles:
+      - "validating JSON log structure, required fields, log levels, or detecting plaintext secrets"
+      - "validate JSON log structure"
+      - "validate required fields (timestamp, level, service, trace_id)"
+      - "validate log levels"
+      - "validate no plaintext secrets"
+    subsumes:
+      - log-field-completeness
+      - log-volume-rate-testing
+    cost_class: medium
+
+  - name: log-volume-rate-testing
+    handles:
+      - "measuring logs/sec, detecting log storms, or validating sampling rules"
+      - "measure logs/sec under load"
+      - "detect log storms"
+      - "validate sampling rules"
+    subsumes: []
+    cost_class: medium
+  - name: opentelemetry
+    handles:
+      - "instrumenting services"
+      - "Python packages, FastAPI instrumentor, gen_ai spans, metric naming"
+    subsumes: []
+    cost_class: light
+
+  - name: pipeline-bootstrap
+    handles:
+      - "setting up CI/CD for a new service"
+      - "Dockerfile, ArgoCD manifest, DORA deployment spans"
+    subsumes: []
+    cost_class: medium
+
+  - name: pipeline-concurrency-profiling
+    handles:
+      - "running pipelines at varying concurrency"
+      - "measuring queue depth and wait time"
+      - "identifying saturation points"
+    subsumes: []
+    cost_class: heavy
+
+  - name: pipeline-latency-breakdown
+    handles:
+      - "measuring per-stage execution time"
+      - "identifying slow stages, producing latency histograms"
+    subsumes: []
+    cost_class: heavy
+
+  - name: pipeline-spec-drift-detection
+    handles:
+      - "comparing pipeline-spec to golden version"
+      - "detecting missing stages, or identifying modified contracts"
+    subsumes: []
+    cost_class: medium
+
+  - name: pipeline-spec-enforcement
+    handles:
+      - "validating pipeline structure, required stages, or stage ordering"
+      - "pipeline-spec.yaml, guaranteeing consistency across all services"
+    subsumes:
+      - artifact-contract-validation
+      - stage-contract-validation
+    cost_class: medium
+
+  - name: pipeline-throughput-testing
+    handles:
+      - "running concurrent pipelines, measuring throughput"
+      - "identifying bottlenecks"
+    subsumes:
+      - pipeline-concurrency-profiling
+      - pipeline-latency-breakdown
+    cost_class: heavy
+
+  - name: pod-failure-chaos
+    handles:
+      - "killing application pods, OBS/PIPE pods"
+      - "validating restart behavior"
+    subsumes: []
+    cost_class: medium
+
+  - name: pre-commit-local
+    handles:
+      - "about to commit or when user asks to validate changes"
+      - "run targeted pre-commit checks locally before commit"
+    subsumes: []
+    cost_class: light
+
+  - name: process-chaos
+    handles:
+      - "validating recovery behavior after process termination"
+      - "kill or restart PIPE or OBS processes"
+    subsumes: []
+    cost_class: medium
+
+  - name: registry-failure-simulation
+    handles:
+      - "blocking registry access"
+      - "validating PIPE retry logic"
+      - "checking OBS digest resolution fallback"
+    subsumes: []
+    cost_class: medium
+
+  - name: registry-load-testing
+    handles:
+      - "pushing many images concurrently"
+      - "pulling images for validation"
+      - "measuring registry response times and error rates"
+    subsumes:
+      - image-pull-performance
+      - image-push-performance
+    cost_class: heavy
+
+  - name: remediation-action-execution
+    handles:
+      - "restarting pods, rolling back deployments"
+      - "triggering GitOps reconciliation, clearing stuck resources"
+    subsumes: []
+    cost_class: medium
+
+  - name: repo-drift-injection
+    handles:
+      - "changing manifests, overlays, or image tags directly in the GitOps repo"
+    subsumes: []
+    cost_class: medium
+
+  - name: resource-saturation
+    handles:
+      - "detecting CPU saturation, memory pressure, disk pressure, or network saturation"
+    subsumes: []
+    cost_class: medium
+
+  - name: resource-usage-profiling
+    handles:
+      - "collecting resource metrics"
+      - "correlating usage with pipeline load"
+      - "identifying hotspots"
+    subsumes: []
+    cost_class: heavy
+
+  - name: reusable-workflow-builder
+    handles:
+      - "creating workflows/ or modifying reusable-*.yml files"
+      - "input/output contracts, caller patterns, secrets propagation"
+    subsumes: []
+    cost_class: medium
+
+  - name: remediation-action-execution
+    handles:
+      - "restarting pods, rolling back deployments"
+      - "triggering GitOps reconciliation, clearing stuck resources"
+    subsumes: []
+    cost_class: medium
+
+  - name: repo-drift-injection
+    handles:
+      - "changing manifests, overlays, or image tags directly in the GitOps repo"
+    subsumes: []
+    cost_class: medium
+
+  - name: resource-saturation
+    handles:
+      - "detecting CPU saturation, memory pressure, disk pressure, or network saturation"
+    subsumes: []
+    cost_class: medium
+
+  - name: resource-usage-profiling
+    handles:
+      - "collecting resource metrics"
+      - "correlating usage with pipeline load"
+      - "identifying hotspots"
+    subsumes: []
+    cost_class: heavy
+
+  - name: reusable-workflow-builder
+    handles:
+      - "creating workflows/ or modifying reusable-*.yml files"
+      - "input/output contracts, caller patterns, secrets propagation"
+    subsumes: []
+    cost_class: medium
+
+  - name: root-cause-debugging
+    handles:
+      - "before proposing any fix for a failing test, CI job, security scan finding, or bug report"
+      - "front-load root-cause investigation over guessing"
+    subsumes: []
+    cost_class: light
+
+  - name: root-cause-hypothesis
+    handles:
+      - "analyzing logs, metrics, and traces to identify probable root causes"
+    subsumes: []
+    cost_class: medium
+
+  - name: runbook-automation
+    handles:
+      - "selecting, executing, and validating runbook steps"
+      - "execute operational runbooks automatically based on incident type"
+    subsumes:
+      - runbook-execution
+      - runbook-selection
+    cost_class: medium
+
+  - name: runbook-execution
+    handles:
+      - "running commands, validating each step, producing execution logs"
+    subsumes: []
+    cost_class: medium
+
+  - name: runbook-selection
+    handles:
+      - "matching incident type to runbook and validating applicability"
+    subsumes: []
+    cost_class: medium
+
+  - name: scaling-recommendation
+    handles:
+      - "recommending HPA/VPA adjustments, node scaling, or resource limit changes"
+    subsumes: []
+    cost_class: medium
+
+  - name: security-fix-guardrails
+    handles:
+      - "implementing any issue labeled type-security or comp-security"
+      - "fix touching auth, RBAC, secrets, IAM, security groups, network policy, or crypto"
+    subsumes: []
+    cost_class: light
+
+  - name: security-hardening
+    handles:
+      - "secrets, RBAC, container security"
+      - "load before security changes"
+    subsumes: []
+    cost_class: medium
+
+  - name: security-review
+    handles:
+      - "reviewing a PR for security issues or hardening a change before merge"
+      - "secrets, dependencies, auth, data handling, and fawkes suite gates"
+    subsumes: []
+    cost_class: medium
+
+  - name: service-blueprint
+    handles:
+      - "creating a service"
+      - "file structure, main.py, Dockerfile"
+    subsumes: []
+    cost_class: medium
+
+  - name: service-health
+    handles:
+      - "validating readiness, liveness, error rates, or latency for specific services"
+    subsumes: []
+    cost_class: medium
+
+  - name: severity-classification
+    handles:
+      - "evaluating impact, blast radius, error budget burn rate"
+      - "assigning severity"
+    subsumes: []
+    cost_class: medium
+
+  - name: signal-correlation
+    handles:
+      - "identifying shared trace IDs, error patterns, or timestamps across telemetry"
+    subsumes: []
+    cost_class: medium
+
+  - name: signature-matching
+    handles:
+      - "matching logs or metrics to known signatures"
+    subsumes: []
+    cost_class: medium
+
+  - name: skill-dependency-graph
+    handles:
+      - "building skill graphs, validating no circular dependencies"
+      - "providing orchestration hints"
+    subsumes:
+      - skill-graph-validation
+      - cross-agent-coordination
+    cost_class: light
+
+  - name: skill-graph-validation
+    handles:
+      - "parsing SKILL.md files, building dependency graphs"
+      - "detecting cycles, or validating ordering"
+    subsumes: []
+    cost_class: light
+
+  - name: skill-router
+    handles:
+      - "before any agent task begins, to select the correct skill"
+      - "when multiple skills could apply, to pick the single best match"
+      - "when no skill clearly matches, to return NO_SKILL with near-misses"
+    subsumes: []
+    cost_class: light
+
+  - name: slo-management
+    handles:
+      - "tracking error budget burn rate, detecting SLO violations"
+      - "producing SLO reports"
+    subsumes:
+      - error-budget
+      - slo-violation-response
+    cost_class: medium
+
+  - name: slo-violation-response
+    handles:
+      - "detecting violations, triggering rollback, or escalating to humans"
+    subsumes: []
+    cost_class: medium
+
+  - name: span-structure-validation
+    handles:
+      - "validating root spans, child spans, error spans, or timing consistency"
+    subsumes: []
+    cost_class: medium
+
+  - name: stage-contract-validation
+    handles:
+      - "validating stage inputs/outputs, artifact passing, or stage dependencies"
+    subsumes: []
+    cost_class: medium
+
+  - name: system-stress-testing
+    handles:
+      - "running high-concurrency pipelines"
+      - "triggering many GitOps updates, stressing registry and cluster"
+      - "observing degradation patterns"
+    subsumes:
+      - degradation-pattern-analysis
+      - resource-usage-profiling
+    cost_class: heavy
+
+  - name: tdd-workflow
+    handles:
+      - "before implementing any bug fix, new function, or config change"
+      - "write and run a failing test first, confirm it fails for the right reason"
+    subsumes: []
+    cost_class: light
+
+  - name: template-compliance
+    handles:
+      - "validating directory structure, required files, or required workflows"
+    subsumes: []
+    cost_class: medium
+
+  - name: template-drift-detection
+    handles:
+      - "comparing repos to templates, detecting modified files"
+      - "identifying outdated workflows"
+    subsumes:
+      - pipeline-spec-drift-detection
+      - workflow-drift-detection
+    cost_class: medium
+
+  - name: terraform-modules
+    handles:
+      - "editing infra/"
+      - "variables, backend, tags"
+    subsumes: []
+    cost_class: light
+
+  - name: test-generation
+    handles:
+      - "writing tests, increasing coverage"
+      - "implementing test-driven development"
+      - "TypeScript/Jest, Python/pytest, and Go"
+    subsumes: []
+    cost_class: medium
+
+  - name: trace-propagation-testing
+    handles:
+      - "validating trace_id continuity, span structure"
+      - "service boundaries, or sampling rules"
+    subsumes:
+      - cross-service-trace-continuity
+      - span-structure-validation
+    cost_class: medium
+
+  - name: verify-before-done
+    handles:
+      - "before claiming a fix works, tests pass, or a PR is ready"
+      - "before committing, pushing, or replying fixed on an issue/PR comment"
+    subsumes: []
+    cost_class: light
+
+  - name: workflow-compliance
+    handles:
+      - "validating workflow naming, required jobs, required triggers, or artifact passing"
+    subsumes: []
+    cost_class: medium
+
+  - name: workflow-drift-detection
+    handles:
+      - "comparing workflows to template versions"
+      - "detecting missing jobs, or identifying modified steps"
+    subsumes: []
+    cost_class: medium
+
+  - name: workflow-security-audit
+    handles:
+      - "audit GitHub Actions workflows for security issues"
+      - "secret handling, permissions, injection risks, action pinning"
+      - "load before merging workflow changes"
+    subsumes: []
+    cost_class: medium
+
+  # Skills with missing frontmatter - marked UNROUTABLE
+  - name: dora-metrics
+    handles: []
+    subsumes: []
+    cost_class: light
+    unroutable: true
+
+  - name: dora-metrics-validate
+    handles:
+      - "validating new DORA rules before commit"
+      - "debugging dashboard No data issues"
+      - "verifying promtool tests match live behavior"
+      - "auditing metric naming drift"
+    subsumes: []
+    cost_class: medium
+    unroutable: true
+
+  - name: golden-path-template
+    handles: []
+    subsumes: []
+    cost_class: light
+    unroutable: true
+
+  - name: kustomize-overlay-diff
+    handles: []
+    subsumes: []
+    cost_class: light
+    unroutable: true
+
+  - name: promql-rule-audit
+    handles: []
+    subsumes: []
+    cost_class: light
+    unroutable: true
+
+  - name: tekton-otel-instrument
+    handles: []
+    subsumes: []
+    cost_class: light
+    unroutable: true
+
+  - name: tekton-pipeline-debug
+    handles: []
+    subsumes: []
+    cost_class: light
+    unroutable: true
+
+  - name: slo-burn-rate-alert
+    handles: []
+    subsumes: []
+    cost_class: light
+    unroutable: true
+
+ambiguities:
+  - pair: [template-drift-detection, pipeline-spec-drift-detection]
+    rule: "template-drift-detection subsumes pipeline-spec-drift-detection as broader scope"
+    prefer: template-drift-detection
+
+  - pair: [template-drift-detection, workflow-drift-detection]
+    rule: "template-drift-detection subsumes workflow-drift-detection as broader scope"
+    prefer: template-drift-detection
+
+  - pair: [golden-path-validation, template-compliance]
+    rule: "golden-path-validation subsumes template-compliance as broader scope"
+    prefer: golden-path-validation
+
+  - pair: [golden-path-validation, workflow-compliance]
+    rule: "golden-path-validation subsumes workflow-compliance as broader scope"
+    prefer: golden-path-validation
+
+  - pair: [pipeline-spec-enforcement, artifact-contract-validation]
+    rule: "pipeline-spec-enforcement subsumes artifact-contract-validation as broader scope"
+    prefer: pipeline-spec-enforcement
+
+  - pair: [pipeline-spec-enforcement, stage-contract-validation]
+    rule: "pipeline-spec-enforcement subsumes stage-contract-validation as broader scope"
+    prefer: pipeline-spec-enforcement
+
+  - pair: [skill-dependency-graph, skill-graph-validation]
+    rule: "skill-dependency-graph subsumes skill-graph-validation as broader scope"
+    prefer: skill-dependency-graph
+
+  - pair: [skill-dependency-graph, cross-agent-coordination]
+    rule: "skill-dependency-graph subsumes cross-agent-coordination as broader scope"
+    prefer: skill-dependency-graph
+
+  - pair: [verify-before-done, pre-commit-local]
+    rule: "verify-before-done is broader principle; pre-commit-local only when input names specific hook or make target"
+    prefer: verify-before-done
+
+  - pair: [reusable-workflow-builder, workflow-security-audit]
+    rule: "prefer builder when authoring workflows; audit when reviewing"
+    prefer: reusable-workflow-builder
+
+  - pair: [chaos-injection, failure-modes]
+    rule: "chaos-injection is broader (network+process); failure-modes is specific failure scenarios"
+    prefer: chaos-injection
+
+  - pair: [cluster-chaos, node-failure-chaos]
+    rule: "cluster-chaos subsumes node-failure-chaos as broader scope"
+    prefer: cluster-chaos
+
+  - pair: [cluster-chaos, pod-failure-chaos]
+    rule: "cluster-chaos subsumes pod-failure-chaos as broader scope"
+    prefer: cluster-chaos
+
+  - pair: [failure-modes, gitops-repo-failure-simulation]
+    rule: "failure-modes subsumes gitops-repo-failure-simulation as broader scope"
+    prefer: failure-modes
+
+  - pair: [failure-modes, registry-failure-simulation]
+    rule: "failure-modes subsumes registry-failure-simulation as broader scope"
+    prefer: failure-modes
+
+  - pair: [gitops-drift-chaos, cluster-drift-injection]
+    rule: "gitops-drift-chaos subsumes cluster-drift-injection as broader scope"
+    prefer: gitops-drift-chaos
+
+  - pair: [gitops-drift-chaos, repo-drift-injection]
+    rule: "gitops-drift-chaos subsumes repo-drift-injection as broader scope"
+    prefer: gitops-drift-chaos
+
+  - pair: [obs-gitops-load-testing, gitops-commit-rate-testing]
+    rule: "obs-gitops-load-testing subsumes gitops-commit-rate-testing as broader scope"
+    prefer: obs-gitops-load-testing
+
+  - pair: [obs-gitops-load-testing, manifest-render-performance]
+    rule: "obs-gitops-load-testing subsumes manifest-render-performance as broader scope"
+    prefer: obs-gitops-load-testing
+
+  - pair: [pipeline-throughput-testing, pipeline-concurrency-profiling]
+    rule: "pipeline-throughput-testing subsumes pipeline-concurrency-profiling as broader scope"
+    prefer: pipeline-throughput-testing
+
+  - pair: [pipeline-throughput-testing, pipeline-latency-breakdown]
+    rule: "pipeline-throughput-testing subsumes pipeline-latency-breakdown as broader scope"
+    prefer: pipeline-throughput-testing
+
+  - pair: [registry-load-testing, image-pull-performance]
+    rule: "registry-load-testing subsumes image-pull-performance as broader scope"
+    prefer: registry-load-testing
+
+  - pair: [registry-load-testing, image-push-performance]
+    rule: "registry-load-testing subsumes image-push-performance as broader scope"
+    prefer: registry-load-testing
+
+  - pair: [system-stress-testing, degradation-pattern-analysis]
+    rule: "system-stress-testing subsumes degradation-pattern-analysis as broader scope"
+    prefer: system-stress-testing
+
+  - pair: [system-stress-testing, resource-usage-profiling]
+    rule: "system-stress-testing subsumes resource-usage-profiling as broader scope"
+    prefer: system-stress-testing
+
+  - pair: [log-schema-validation, log-field-completeness]
+    rule: "log-schema-validation subsumes log-field-completeness as broader scope"
+    prefer: log-schema-validation
+
+  - pair: [log-schema-validation, log-volume-rate-testing]
+    rule: "log-schema-validation subsumes log-volume-rate-testing as broader scope"
+    prefer: log-schema-validation
+
+  - pair: [metrics-validation, metric-cardinality-testing]
+    rule: "metrics-validation subsumes metric-cardinality-testing as broader scope"
+    prefer: metrics-validation
+
+  - pair: [metrics-validation, golden-signal-validation]
+    rule: "metrics-validation subsumes golden-signal-validation as broader scope"
+    prefer: metrics-validation
+
+  - pair: [observability-health, alert-coverage-testing]
+    rule: "observability-health subsumes alert-coverage-testing as broader scope"
+    prefer: observability-health
+
+  - pair: [observability-health, dashboard-coverage-testing]
+    rule: "observability-health subsumes dashboard-coverage-testing as broader scope"
+    prefer: observability-health
+
+  - pair: [trace-propagation-testing, cross-service-trace-continuity]
+    rule: "trace-propagation-testing subsumes cross-service-trace-continuity as broader scope"
+    prefer: trace-propagation-testing
+
+  - pair: [trace-propagation-testing, span-structure-validation]
+    rule: "trace-propagation-testing subsumes span-structure-validation as broader scope"
+    prefer: trace-propagation-testing
+
+  - pair: [auto-remediation, remediation-action-execution]
+    rule: "auto-remediation subsumes remediation-action-execution as broader scope"
+    prefer: auto-remediation
+
+  - pair: [auto-remediation, signature-matching]
+    rule: "auto-remediation subsumes signature-matching as broader scope"
+    prefer: auto-remediation
+
+  - pair: [capacity-management, resource-saturation]
+    rule: "capacity-management subsumes resource-saturation as broader scope"
+    prefer: capacity-management
+
+  - pair: [capacity-management, scaling-recommendation]
+    rule: "capacity-management subsumes scaling-recommendation as broader scope"
+    prefer: capacity-management
+
+  - pair: [drift-detection, cluster-drift]
+    rule: "drift-detection subsumes cluster-drift as broader scope"
+    prefer: drift-detection
+
+  - pair: [drift-detection, drift-auto-correct]
+    rule: "drift-detection subsumes drift-auto-correct as broader scope"
+    prefer: drift-detection
+
+  - pair: [health-monitoring, cluster-health]
+    rule: "health-monitoring subsumes cluster-health as broader scope"
+    prefer: health-monitoring
+
+  - pair: [health-monitoring, service-health]
+    rule: "health-monitoring subsumes service-health as broader scope"
+    prefer: health-monitoring
+
+  - pair: [incident-correlation, dependency-correlation]
+    rule: "incident-correlation subsumes dependency-correlation as broader scope"
+    prefer: incident-correlation
+
+  - pair: [incident-correlation, signal-correlation]
+    rule: "incident-correlation subsumes signal-correlation as broader scope"
+    prefer: incident-correlation
+
+  - pair: [incident-detection, alert-evaluation]
+    rule: "incident-detection subsumes alert-evaluation as broader scope"
+    prefer: incident-detection
+
+  - pair: [incident-detection, anomaly-detection]
+    rule: "incident-detection subsumes anomaly-detection as broader scope"
+    prefer: incident-detection
+
+  - pair: [incident-triage, root-cause-hypothesis]
+    rule: "incident-triage subsumes root-cause-hypothesis as broader scope"
+    prefer: incident-triage
+
+  - pair: [incident-triage, severity-classification]
+    rule: "incident-triage subsumes severity-classification as broader scope"
+    prefer: incident-triage
+
+  - pair: [multi-cluster-ops, cluster-coordination]
+    rule: "multi-cluster-ops subsumes cluster-coordination as broader scope"
+    prefer: multi-cluster-ops
+
+  - pair: [multi-cluster-ops, cross-cluster-detection]
+    rule: "multi-cluster-ops subsumes cross-cluster-detection as broader scope"
+    prefer: multi-cluster-ops
+
+  - pair: [runbook-automation, runbook-execution]
+    rule: "runbook-automation subsumes runbook-execution as broader scope"
+    prefer: runbook-automation
+
+  - pair: [runbook-automation, runbook-selection]
+    rule: "runbook-automation subsumes runbook-selection as broader scope"
+    prefer: runbook-automation
+
+  - pair: [slo-management, error-budget]
+    rule: "slo-management subsumes error-budget as broader scope"
+    prefer: slo-management
+
+  - pair: [slo-management, slo-violation-response]
+    rule: "slo-management subsumes slo-violation-response as broader scope"
+    prefer: slo-management
+
+no_skill_fallback:
+  description: "No matching skill found. Return NO_SKILL with top-2 near-misses based on keyword overlap."
+  threshold: "Require at least 2 keyword matches from skill handles list. If fewer, return NO_SKILL."
+  top_misses: 2
