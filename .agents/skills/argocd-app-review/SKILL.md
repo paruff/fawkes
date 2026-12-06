@@ -1,3 +1,8 @@
+---
+name: argocd-app-review
+description: "Review ArgoCD Application manifests for correctness, sync policy, health checks, RBAC, hooks and finalizers"
+---
+
 # Skill: argocd-app-review
 
 ## Purpose

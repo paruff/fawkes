@@ -1,3 +1,8 @@
+---
+name: slo-burn-rate-alert
+description: "Generate multi-window, multi-burn-rate SLO alert rules for Prometheus and Grafana from SLO definitions"
+---
+
 # Skill: slo-burn-rate-alert
 
 ## Purpose

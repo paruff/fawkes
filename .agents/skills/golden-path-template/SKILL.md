@@ -1,3 +1,8 @@
+---
+name: golden-path-template
+description: "Scaffold a new service from the Fawkes golden-path template: Backstage, Tekton, ArgoCD, Helm, ServiceMonitor and docs"
+---
+
 # Skill: golden-path-template
 
 ## Purpose

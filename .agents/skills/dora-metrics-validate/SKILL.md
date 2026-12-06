@@ -1,3 +1,8 @@
+---
+name: dora-metrics-validate
+description: "Verify DORA recording rules against live Prometheus: metric names exist, rules give expected values, dashboards display correctly"
+---
+
 # Skill: dora-metrics-validate
 
 ## Purpose
