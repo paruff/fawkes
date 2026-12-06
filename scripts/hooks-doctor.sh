@@ -31,7 +31,25 @@ for t in $types; do
   fi
 done
 
-# 2. Every rev is a tag or SHA, every additional_dependency is pinned with ==.
+# 2a. PATH tools a hook runs must match .hook-tools (a missing tool fails the hook itself).
+if [[ -f "$root/.hook-tools" ]]; then
+  while read -r tool want cmd; do
+    [[ -z "$tool" || "$tool" == \#* ]] && continue
+    command -v "$tool" > /dev/null || {
+      echo "absent   $tool not on PATH (its hook fails closed)"
+      continue
+    }
+    got="$($cmd 2>&1 || true)"
+    if [[ "$got" == *"$want"* ]]; then
+      echo "ok       $tool $want"
+    else
+      echo "version drift: $tool wants $want, found: $(echo "$got" | head -1)"
+      rc=1
+    fi
+  done < "$root/.hook-tools"
+fi
+
+# 2b. Every rev is a tag or SHA, every additional_dependency is pinned with ==.
 #    Then the stage -> CI map, from the config and .shift-left.yml.
 python3 - "$cfg" "$root/.shift-left.yml" << 'PY' || rc=1
 import re, sys, yaml

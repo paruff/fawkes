@@ -58,6 +58,17 @@ r="$(new_repo clean v1.0.0 'dep==1.0')"
 install_hooks "$r"
 expect "clean clone passes and maps stages" "$r" 0 "demo"
 
+# A PATH tool whose version differs from .hook-tools must fail; a match must pass.
+r="$(new_repo tool-drift v1.0.0 'dep==1.0')"
+install_hooks "$r"
+mkdir -p "$work/bin"
+printf '#!/bin/sh\necho "faketool 1.2.3"\n' > "$work/bin/faketool"
+chmod +x "$work/bin/faketool"
+printf 'faketool 9.9.9 faketool --version\n' > "$r/.hook-tools"
+PATH="$work/bin:$PATH" expect "tool version drift fails" "$r" 1 "version drift"
+printf 'faketool 1.2.3 faketool --version\n' > "$r/.hook-tools"
+PATH="$work/bin:$PATH" expect "matching tool version passes" "$r" 0 "faketool 1.2.3"
+
 echo "hooks-doctor: $pass passed, $fail failed"
 [[ $fail -eq 0 ]] && echo "✅ all hooks-doctor scenarios passed"
 exit "$fail"

@@ -40,6 +40,8 @@ render_chart() {
       echo "❌ $file: could not add chart repo $repo_url"
       return 1
     fi
+    # `|| true` is deliberate (#2730): a failed index refresh falls back to the index `repo add`
+    # fetched; a chart that cannot be rendered still fails at helm template below.
     helm repo update "$tmp_repo" > /dev/null 2>&1 || true
     chart_ref="$tmp_repo/$chart"
   fi

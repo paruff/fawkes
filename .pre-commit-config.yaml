@@ -225,6 +225,8 @@ repos:
       # which this hook never touched before. -ignore-missing-schemas skips
       # CRD types kubeconform doesn't have a schema for (ArgoCD Application,
       # ApplicationSet, etc.) rather than failing on them.
+      # NETWORK EXCEPTION (#2730): kubeconform fetches JSON schemas from the network on first
+      # use and its stock schema set is not vendored. Not hermetic; CI is the gate.
       - id: kubeval
         name: Validate Kubernetes manifests (kubeconform)
         entry: |
@@ -269,6 +271,7 @@ repos:
       # actually renders each Application's real source and fails on error;
       # it caught 2 genuine, previously-undetected defects (a kyverno values
       # schema mismatch, an OCI chart reference bug) the first time it ran.
+      # NETWORK EXCEPTION (#2730): rendering pulls each Application's chart from its repo.
       - id: argocd-validate
         name: Validate ArgoCD applications (render check)
         entry: scripts/render-all-applications.sh
