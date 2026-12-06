@@ -74,15 +74,15 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 METRICS_FILE="${REPO_ROOT}/docs/METRICS.md"
 TODAY="$(date -u +%Y-%m-%d)"
 # Reporting window: AI-assisted PRs must have merged in the last 7 days.
-WEEK_AGO="$(date -u -d '7 days ago' +%Y-%m-%d 2>/dev/null ||
-  date -u -v-7d +%Y-%m-%d 2>/dev/null ||
-  true)"
+WEEK_AGO="$(date -u -d '7 days ago' +%Y-%m-%d 2> /dev/null \
+  || date -u -v-7d +%Y-%m-%d 2> /dev/null \
+  || true)"
 # Lookback window: 14 days, so a fix/revert PR merged just after the 7-day
 # window's start still counts as a follow-up to an AI-assisted PR near that
 # boundary.
-LOOKBACK="$(date -u -d '14 days ago' +%Y-%m-%d 2>/dev/null ||
-  date -u -v-14d +%Y-%m-%d 2>/dev/null ||
-  true)"
+LOOKBACK="$(date -u -d '14 days ago' +%Y-%m-%d 2> /dev/null \
+  || date -u -v-14d +%Y-%m-%d 2> /dev/null \
+  || true)"
 if [[ -z "${LOOKBACK}" || -z "${WEEK_AGO}" ]]; then
   echo "ERROR: Could not compute relative dates. Install GNU coreutils or ensure BSD date is available." >&2
   exit 3
@@ -95,21 +95,21 @@ usage() {
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-  -r | --repo)
-    REPO="$2"
-    shift 2
-    ;;
-  -d | --dry-run)
-    DRY_RUN=true
-    shift
-    ;;
-  -h | --help)
-    usage
-    ;;
-  *)
-    echo "Unknown option: $1" >&2
-    usage
-    ;;
+    -r | --repo)
+      REPO="$2"
+      shift 2
+      ;;
+    -d | --dry-run)
+      DRY_RUN=true
+      shift
+      ;;
+    -h | --help)
+      usage
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      usage
+      ;;
   esac
 done
 
@@ -117,7 +117,7 @@ log() { echo -e "${BOLD}[weekly-metrics]${NC} $*"; }
 err() { echo -e "${RED}[weekly-metrics] ERROR:${NC} $*" >&2; }
 
 require_cmd() {
-  if ! command -v "$1" &>/dev/null; then
+  if ! command -v "$1" &> /dev/null; then
     err "Required command not found: $1"
     exit 3
   fi
@@ -144,14 +144,14 @@ PRS_JSON=$(gh pr list \
   --search "merged:>=${LOOKBACK}" \
   --json number,title,mergedAt \
   --limit 500) || {
-    err "Failed to query GitHub PRs via gh CLI. Is 'gh auth status' logged in?"
-    exit 3
-  }
+  err "Failed to query GitHub PRs via gh CLI. Is 'gh auth status' logged in?"
+  exit 3
+}
 
 # Candidates for "AI-assisted" (needs a commits lookup): PRs merged inside
 # the actual 7-day reporting window, not the wider 14-day lookback.
-AI_CANDIDATE_NUMBERS=$(echo "${PRS_JSON}" |
-  jq -r --arg start "${WEEK_AGO}" '.[] | select(.mergedAt >= $start) | .number')
+AI_CANDIDATE_NUMBERS=$(echo "${PRS_JSON}" \
+  | jq -r --arg start "${WEEK_AGO}" '.[] | select(.mergedAt >= $start) | .number')
 
 AI_COMMITS_JSON="[]"
 if [[ -n "${AI_CANDIDATE_NUMBERS}" ]]; then
@@ -159,10 +159,10 @@ if [[ -n "${AI_CANDIDATE_NUMBERS}" ]]; then
   first=true
   while read -r num; do
     [[ -z "${num}" ]] && continue
-    c=$(gh pr view "${num}" --repo "${REPO}" --json number,commits 2>/dev/null) || continue
+    c=$(gh pr view "${num}" --repo "${REPO}" --json number,commits 2> /dev/null) || continue
     if [[ "${first}" == "true" ]]; then first=false; else AI_COMMITS_JSON+=","; fi
     AI_COMMITS_JSON+="${c}"
-  done <<<"${AI_CANDIDATE_NUMBERS}"
+  done <<< "${AI_CANDIDATE_NUMBERS}"
   AI_COMMITS_JSON+="]"
 fi
 
@@ -175,11 +175,11 @@ fi
 PRS_JSON_FILE="$(mktemp)"
 COMMITS_JSON_FILE="$(mktemp)"
 trap 'rm -f "${PRS_JSON_FILE}" "${COMMITS_JSON_FILE}"' EXIT
-echo "${PRS_JSON}" >"${PRS_JSON_FILE}"
-echo "${AI_COMMITS_JSON}" >"${COMMITS_JSON_FILE}"
+echo "${PRS_JSON}" > "${PRS_JSON_FILE}"
+echo "${AI_COMMITS_JSON}" > "${COMMITS_JSON_FILE}"
 
 RESULT=$(
-  python3 - "${LOOKBACK}" "${TODAY}" "${PRS_JSON_FILE}" "${COMMITS_JSON_FILE}" <<'PYEOF'
+  python3 - "${LOOKBACK}" "${TODAY}" "${PRS_JSON_FILE}" "${COMMITS_JSON_FILE}" << 'PYEOF'
 import json, re, sys
 from datetime import datetime, timedelta, timezone
 
@@ -243,7 +243,7 @@ if [[ "${RESULT}" == "NA" ]]; then
   exit 0
 fi
 
-read -r REWORK_RATE REWORKED_COUNT TOTAL_COUNT <<<"${RESULT}"
+read -r REWORK_RATE REWORKED_COUNT TOTAL_COUNT <<< "${RESULT}"
 
 STATUS=$(awk -v rate="${REWORK_RATE}" 'BEGIN {
   if (rate + 0 < 10)       { print "GREEN" }
@@ -253,21 +253,21 @@ STATUS=$(awk -v rate="${REWORK_RATE}" 'BEGIN {
 
 echo ""
 case "${STATUS}" in
-GREEN)
-  echo -e "${GREEN}${BOLD}●  STATUS: GREEN — Rework rate ${REWORK_RATE}% (${REWORKED_COUNT}/${TOTAL_COUNT} AI-assisted PRs, healthy, < 10%)${NC}"
-  echo -e "${GREEN}   No action required.${NC}"
-  EXIT_CODE=0
-  ;;
-YELLOW)
-  echo -e "${YELLOW}${BOLD}●  STATUS: YELLOW — Rework rate ${REWORK_RATE}% (${REWORKED_COUNT}/${TOTAL_COUNT} AI-assisted PRs, watch, 10-20%)${NC}"
-  echo -e "${YELLOW}   Add a retro item and review recent AI-assisted PRs for patterns.${NC}"
-  EXIT_CODE=1
-  ;;
-RED)
-  echo -e "${RED}${BOLD}●  STATUS: RED — Rework rate ${REWORK_RATE}% (${REWORKED_COUNT}/${TOTAL_COUNT} AI-assisted PRs, critical, > 20%)${NC}"
-  echo -e "${RED}   Stop new feature work. Open a P1 issue and run a root-cause analysis.${NC}"
-  EXIT_CODE=2
-  ;;
+  GREEN)
+    echo -e "${GREEN}${BOLD}●  STATUS: GREEN — Rework rate ${REWORK_RATE}% (${REWORKED_COUNT}/${TOTAL_COUNT} AI-assisted PRs, healthy, < 10%)${NC}"
+    echo -e "${GREEN}   No action required.${NC}"
+    EXIT_CODE=0
+    ;;
+  YELLOW)
+    echo -e "${YELLOW}${BOLD}●  STATUS: YELLOW — Rework rate ${REWORK_RATE}% (${REWORKED_COUNT}/${TOTAL_COUNT} AI-assisted PRs, watch, 10-20%)${NC}"
+    echo -e "${YELLOW}   Add a retro item and review recent AI-assisted PRs for patterns.${NC}"
+    EXIT_CODE=1
+    ;;
+  RED)
+    echo -e "${RED}${BOLD}●  STATUS: RED — Rework rate ${REWORK_RATE}% (${REWORKED_COUNT}/${TOTAL_COUNT} AI-assisted PRs, critical, > 20%)${NC}"
+    echo -e "${RED}   Stop new feature work. Open a P1 issue and run a root-cause analysis.${NC}"
+    EXIT_CODE=2
+    ;;
 esac
 echo ""
 
@@ -291,7 +291,7 @@ else
   # markdown-italic "_" not "*" — both silently broke a sed-based version
   # of this (no error, no match, no write). Matching on the leading "|
   # TBD" token loosely, and the anchor by substring, avoids both traps.
-  python3 - "${METRICS_FILE}" "${NEW_ROW}" <<'PYEOF'
+  python3 - "${METRICS_FILE}" "${NEW_ROW}" << 'PYEOF'
 import re, sys
 
 path, new_row = sys.argv[1], sys.argv[2]
