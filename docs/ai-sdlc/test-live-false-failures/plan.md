@@ -46,3 +46,9 @@ that stays ungated until the gate has run green, because gating it now would blo
 - YAML parses, actions are SHA-pinned, `timeout-minutes` and minimal `permissions` are set.
 - `make test-live-lan` through the script: 17 passed, 3 skipped, exit 0 on `k3s-lan`.
 - Runner `nas` is online with labels `self-hosted,Linux,X64,fawkes-lan`.
+
+## First CI run of the gate
+
+Dispatch run 47687076189 passed the kubeconfig and kubectl steps and failed at dependencies: the runner image has no
+`python3-venv`. The workflow now installs a pinned, checksummed `uv` and only `pytest` and `PyYAML` (all the smoke
+tests import). Re-run to confirm: see the next entry in this plan once it is green.

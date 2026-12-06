@@ -75,10 +75,14 @@ jobs:
           chmod +x "$RUNNER_TEMP/bin/kubectl"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
-      - name: Install test dependencies
+      - name: Install test dependencies with uv (the runner image has no python3-venv)
         run: |
-          python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install --quiet -r requirements-dev.txt
+          curl -fsSL -o "$RUNNER_TEMP/uv.tgz" https://github.com/astral-sh/uv/releases/download/0.13.13/uv-x86_64-unknown-linux-gnu.tar.gz
+          echo "f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9  $RUNNER_TEMP/uv.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/uv.tgz" -C "$RUNNER_TEMP" --strip-components=1 uv-x86_64-unknown-linux-gnu/uv
+          "$RUNNER_TEMP/uv" venv "$RUNNER_TEMP/venv"
+          # smoke tests need only these two; pins match requirements-dev.txt
+          "$RUNNER_TEMP/uv" pip install --python "$RUNNER_TEMP/venv/bin/python" pytest==9.2.0 PyYAML==6.0.4
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
 
       - name: Run the release gate
