@@ -82,6 +82,18 @@
         "--readonly"
       ],
       "env": {}
+    },
+    "opsmate-kubernetes-lan": {
+      "type": "stdio",
+      "command": "bash",
+      "args": [
+        "scripts/mcp/opsmate.sh",
+        "kubernetes",
+        "--readonly",
+        "--context",
+        "k3s-lan"
+      ],
+      "env": {}
     }
   }
 }

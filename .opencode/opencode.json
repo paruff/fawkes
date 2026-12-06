@@ -60,6 +60,22 @@
           "execution": 60000
         }
       },
+      "opsmate-kubernetes-lan": {
+        "type": "local",
+        "command": [
+          "opsmate",
+          "mcp",
+          "kubernetes",
+          "--readonly",
+          "--context",
+          "k3s-lan"
+        ],
+        "timeout": {
+          "startup": 30000,
+          "catalog": 30000,
+          "execution": 60000
+        }
+      },
       "opsmate-prometheus": {
         "type": "local",
         "command": [
