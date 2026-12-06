@@ -1,8 +1,23 @@
 ---
 name: dora-instrumentor
-description: Add DORA metrics instrumentation to GitHub Actions workflows — job timestamps, deployment tracking, lead time calculation. Load when adding DORA logging to workflows.
+description: Add DORA job timestamps, deployment events and lead-time capture to GitHub Actions workflows
 license: MIT
 compatibility: opencode
+when_to_use:
+- adding DORA metrics to a GitHub Actions workflow
+- recording job timestamps, deployment events or lead time
+when_not_to_use:
+- writing a PromQL recording rule (use promql-rule-audit)
+- instrumenting Tekton pipelines (use tekton-otel-instrument)
+inputs:
+  workflow_file:
+    type: path
+    description: .github/workflows file to instrument
+outputs:
+  workflow_file:
+    type: path
+    description: workflow with start and finish timestamps and, for deploy jobs, a deployment event
+escalation: 'If a job cannot emit a finish timestamp with if: always(), report it instead of leaving the job uninstrumented'
 ---
 
 # DORA Instrumentor — Fawkes
@@ -15,6 +30,12 @@ compatibility: opencode
 | **Lead Time for Changes** | Git push → deploy    | `dora_lead_time_seconds` histogram       |
 | **Change Failure Rate**   | ArgoCD sync failures | `dora_deployment_failures_total` counter |
 | **Mean Time to Restore**  | Incident → resolve   | `dora_mttr_seconds` histogram            |
+
+## Process
+
+1. Add start and finish timestamps to every job (see "Required DORA timestamps"); finish uses `if: always()`.
+2. In deployment jobs add the deployment event; record lead-time start in the earliest job.
+3. Run the commands under "Validate" and fix anything they report as missing.
 
 ## Required DORA timestamps
 
