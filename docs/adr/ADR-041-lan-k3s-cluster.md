@@ -94,7 +94,7 @@ colima Docker when it has spare CPU and memory (see below).
 
 - [ ] Bridge the `k3s-server` Lima VM onto the LAN (needs `socket_vmnet` and root on the Mac mini, owner) → not yet created
 - [ ] Remove the NUC's own k3s server and join it to `k3s-lan` as a tainted worker (workloads must tolerate its daily shutdown) → not yet created
-- [ ] Optional colima k3s agent nodes on the MacBook, on demand → not yet created
+- [x] Optional colima k3s agent nodes on the MacBook, on demand → done: colima profile `lan` (containerd, bridged on `en0`, static 192.168.1.15 via netplan `60-col0-static.yaml`), node `colima-lan`, same taint as the NUC. Drain and `k3s-agent-uninstall.sh` it when the MacBook is needed back.
 - [ ] Label nodes by role and architecture; add taints and resource quotas → not yet created
 - [ ] NFS storage class and etcd snapshots to the NAS → not yet created
 - [ ] Self-hosted runner on the NAS; `golden-path-verification` switches to it, `schedule` and `workflow_dispatch` only → not yet created
