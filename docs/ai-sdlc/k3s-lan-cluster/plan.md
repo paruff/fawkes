@@ -14,3 +14,16 @@ endpoints and Argo CD cannot diff `tekton`, `prometheus-stack` or `python-fawkes
 
 - `helm template` of chart 4.15.1 with the values before and after differs only by the added `appArmorProfile`.
 - After sync: both controller pods Ready, all Argo CD Applications Synced and Healthy, `make test-live-lan` passes.
+
+## OTel collector in the lab
+
+`platform/lab/otel-collector-application.yaml` is the real collector Application with logs and traces sent to the
+`debug` exporter, because Loki and Tempo are not in the lab. Metrics still go to the lab Prometheus
+(`prometheus-prometheus.monitoring`, remote-write receiver on). It is listed in `lab-platform`. The collector runs as a
+DaemonSet, so it lands on the control-plane node only; the workers carry the `fawkes.io/intermittent` taint.
+
+## Verification Strategy (OTel collector)
+
+- `tests/unit/test_lab_cluster.py`: the lab copy differs from the real one only in the logs and traces exporters.
+- After sync: Application `otel-collector` Synced and Healthy, collector pod Ready, no exporter errors in its log,
+  OTel metrics visible in Prometheus; `make test-live-lan` still passes.
