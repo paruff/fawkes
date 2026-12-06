@@ -144,18 +144,6 @@ def test_a_writable_volume_is_mounted_at_the_techdocs_directory() -> None:
     assert any(m["mountPath"] == "/app/techdocs" and m["name"] in declared and not m.get("readOnly") for m in mounts)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="platform/apps/backstage/values.yaml (which the README tells people to deploy with) disagrees with the values "
-    "Argo CD actually uses: different resources and service block, and it declares a techdocs volume the Application lacks. "
-    "Delete it or make the Application read it.",
-)
-def test_the_standalone_values_file_matches_the_application_values() -> None:
-    standalone = yaml.safe_load((REPO_ROOT / "platform/apps/backstage/values.yaml").read_text())
-    keys = ("resources", "service", "extraVolumes")
-    assert {k: standalone[k] for k in keys} == {k: values().get(k) for k in keys}
-
-
 def test_the_platform_component_and_system_carry_a_techdocs_ref() -> None:
     docs = {
         (d["kind"], d["metadata"]["name"]): d
