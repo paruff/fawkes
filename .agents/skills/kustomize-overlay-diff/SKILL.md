@@ -1,3 +1,8 @@
+---
+name: kustomize-overlay-diff
+description: "Compare Kustomize overlays (base vs env, env vs env) to detect drift, missing patches and configuration divergence"
+---
+
 # Skill: kustomize-overlay-diff
 
 ## Purpose

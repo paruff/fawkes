@@ -1,3 +1,8 @@
+---
+name: tekton-pipeline-debug
+description: "Debug Tekton PipelineRuns, TaskRuns and Pipelines: parameter substitution, workspace binding, task order and failure analysis"
+---
+
 # Skill: tekton-pipeline-debug
 
 ## Purpose

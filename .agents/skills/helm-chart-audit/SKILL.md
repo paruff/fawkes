@@ -1,3 +1,8 @@
+---
+name: helm-chart-audit
+description: "Audit Helm charts for correctness, security and platform compliance across values, Chart.yaml, dependencies and rendered templates"
+---
+
 # Skill: helm-chart-audit
 
 ## Purpose

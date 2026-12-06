@@ -1,3 +1,8 @@
+---
+name: openbao-secret-sync
+description: "Verify ExternalSecret and OpenBao sync: stale secrets, missing mappings, rotation failures and permission issues"
+---
+
 # Skill: openbao-secret-sync
 
 ## Purpose

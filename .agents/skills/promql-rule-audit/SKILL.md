@@ -1,3 +1,8 @@
+---
+name: promql-rule-audit
+description: "Lint and audit PromQL recording and alerting rules for syntax, semantics, label cardinality, alert coverage and DORA compliance"
+---
+
 # Skill: promql-rule-audit
 
 ## Purpose

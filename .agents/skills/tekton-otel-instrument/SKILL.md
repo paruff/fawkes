@@ -1,3 +1,8 @@
+---
+name: tekton-otel-instrument
+description: "Instrument Tekton Pipelines and Tasks with OpenTelemetry: trace propagation, span attributes and PipelineRun metrics"
+---
+
 # Skill: tekton-otel-instrument
 
 ## Purpose
