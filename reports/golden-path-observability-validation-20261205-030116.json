@@ -1,0 +1,54 @@
+{
+  "plane": "observability",
+  "test_name": "Golden Path - Observability Plane",
+  "timestamp": "2026-12-05T03:01:32Z",
+  "service": "python-fawkes-path",
+  "summary": {
+    "total": 8,
+    "passed": 8,
+    "failed": 0,
+    "pass_rate": "100.00%"
+  },
+  "results": [
+    {
+      "name": "Tempo Reachable",
+      "status": "PASS",
+      "message": "Tempo query API responded"
+    },
+    {
+      "name": "Tempo Traces",
+      "status": "PASS",
+      "message": "Found 5 recent trace(s) for service 'python-fawkes-path'"
+    },
+    {
+      "name": "Prometheus Reachable",
+      "status": "PASS",
+      "message": "Prometheus query API responded"
+    },
+    {
+      "name": "Prometheus Metrics",
+      "status": "PASS",
+      "message": "Found 2 metric series matching 'python-fawkes-path'"
+    },
+    {
+      "name": "OTel Collector Pods",
+      "status": "PASS",
+      "message": "2/2 collector pod(s) Ready"
+    },
+    {
+      "name": "OTel Collector Health Endpoint",
+      "status": "PASS",
+      "message": "health_check extension reports available"
+    },
+    {
+      "name": "Loki Reachable",
+      "status": "PASS",
+      "message": "Loki /ready endpoint responded"
+    },
+    {
+      "name": "Loki Ready",
+      "status": "PASS",
+      "message": "Loki reports ready (HTTP 200)"
+    }
+  ]
+}

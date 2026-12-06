@@ -1,0 +1,60 @@
+{
+  "plane": "pipeline",
+  "test_name": "Golden Path - Pipeline Plane",
+  "timestamp": "2026-12-02T08:24:13Z",
+  "namespace": "fawkes",
+  "image_repo": "paruff/python-fawkes-path",
+  "summary": {
+    "total": 9,
+    "passed": 9,
+    "failed": 0,
+    "pass_rate": "100.00%"
+  },
+  "results": [
+    {
+      "name": "Prerequisites",
+      "status": "PASS",
+      "message": "kubectl and gh CLI available and authenticated"
+    },
+    {
+      "name": "Latest Run",
+      "status": "PASS",
+      "message": "PipelineRun 'python-fawkes-path-5884h' completed successfully (reason: Succeeded)"
+    },
+    {
+      "name": "Task: fetch-source",
+      "status": "PASS",
+      "message": "Task 'fetch-source' succeeded"
+    },
+    {
+      "name": "Task: lint-and-test",
+      "status": "PASS",
+      "message": "Task 'lint-and-test' succeeded"
+    },
+    {
+      "name": "Task: sonar-scan",
+      "status": "PASS",
+      "message": "Task 'sonar-scan' succeeded"
+    },
+    {
+      "name": "Task: build-and-push",
+      "status": "PASS",
+      "message": "Task 'build-and-push' succeeded"
+    },
+    {
+      "name": "Task: scan-image",
+      "status": "PASS",
+      "message": "Task 'scan-image' succeeded"
+    },
+    {
+      "name": "Task: gitops-promote",
+      "status": "PASS",
+      "message": "Task 'gitops-promote' succeeded"
+    },
+    {
+      "name": "Image Pushed",
+      "status": "PASS",
+      "message": "Found a GHCR image version for paruff/python-fawkes-path tagged with sha 61dc594"
+    }
+  ]
+}

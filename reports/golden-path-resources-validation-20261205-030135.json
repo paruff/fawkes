@@ -1,0 +1,49 @@
+{
+  "plane": "resources",
+  "test_name": "Golden Path - Resources Plane",
+  "timestamp": "2026-12-05T03:01:39Z",
+  "namespace": "fawkes",
+  "summary": {
+    "total": 7,
+    "passed": 6,
+    "failed": 1,
+    "pass_rate": "85.71%"
+  },
+  "results": [
+    {
+      "name": "Cluster Access",
+      "status": "PASS",
+      "message": "Kubernetes cluster is accessible"
+    },
+    {
+      "name": "Resource Limits: python-fawkes-path",
+      "status": "PASS",
+      "message": "All containers declare CPU/memory requests and limits"
+    },
+    {
+      "name": "Resource Limits: dora-metrics",
+      "status": "PASS",
+      "message": "All containers declare CPU/memory requests and limits"
+    },
+    {
+      "name": "Resource Limits: smart-alerting",
+      "status": "FAIL",
+      "message": "Rollout or Deployment 'smart-alerting' not found in namespace 'fawkes'"
+    },
+    {
+      "name": "Actual Pod Usage",
+      "status": "PASS",
+      "message": "metrics-server reachable; sample: backstage-789577cc9c-ds68d                          4m    218Mi   "
+    },
+    {
+      "name": "PVCs Bound",
+      "status": "PASS",
+      "message": "28/28 PVC(s) Bound"
+    },
+    {
+      "name": "PostgreSQL Cluster",
+      "status": "PASS",
+      "message": "1 CloudNativePG cluster(s) healthy"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "plane": "devex",
+  "test_name": "Golden Path - DevEx Plane",
+  "timestamp": "2026-12-02T08:48:25Z",
+  "service": "python-fawkes-path",
+  "summary": {
+    "total": 3,
+    "passed": 2,
+    "failed": 1,
+    "pass_rate": "66.67%"
+  },
+  "results": [
+    {
+      "name": "catalog-info.yaml Present",
+      "status": "PASS",
+      "message": "paruff/python-fawkes-path/catalog-info.yaml exists"
+    },
+    {
+      "name": "Backstage Deployed",
+      "status": "PASS",
+      "message": "1 replica(s) Ready"
+    },
+    {
+      "name": "Component Registered",
+      "status": "FAIL",
+      "message": "Could not query Backstage catalog API (HTTP 401)"
+    }
+  ]
+}
