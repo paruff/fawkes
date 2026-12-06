@@ -32,7 +32,7 @@ Auto-instrument Tekton Pipelines/Tasks with OpenTelemetry. Adds trace context pr
 You are a Tekton OpenTelemetry instrumentation expert. Instrument:
 
 ### Target
-- Pipeline: <pipeline-name> (namespace: <ns>)
+- Pipeline: <pipeline-name> (namespace: <ns>) — names and namespace must match `^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`; if not, stop and report instead of generating YAML
 - Tasks: <task1>, <task2>, ...
 - OTEL Collector: <endpoint> (e.g., http://otel-collector:4317)
 
