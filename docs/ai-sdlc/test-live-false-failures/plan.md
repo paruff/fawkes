@@ -6,8 +6,8 @@
   non-PASS as a failure. WARN now only logs; FAIL counts.
 - Devsecops plane: the same WARN bug, plus two checks for the retired BDD feature files (KL-19). Removed.
 - Registry plane: the credential pre-check failed although `docker login` already worked. It now accepts an existing
-  login. It also tries to delete the pushed `fawkes-registry-check:plane-check` GHCR tag; without a `gh` token with
-  `delete:packages` it warns and the tag must be removed by hand.
+  login. It also deletes the `fawkes-registry-check` GHCR package after the check (GHCR refuses to delete a package's last
+  tagged version, so the whole package goes); without a `gh` token with `delete:packages` it warns.
 - Smoke: three tests checked the legacy `infra/kubernetes` bootstrap (`mcp-k8s-server`, `fawkes-*` quota) that AKS
   does not deploy. They skip with a stated reason when it is absent.
 - platform-e2e "timeout at 280s" was the caller's tool timeout; the script's own limit is 20 minutes and a full run
@@ -20,3 +20,5 @@
 - After, against `fawkes-dev-aks`: `make validate-plane-portal` 14 passed 0 failed, `validate-plane-devsecops`
   16 passed 0 failed, `validate-plane-registry` 4 passed 0 failed, `pytest tests/smoke -m smoke` 65 passed,
   3 skipped, 2 xfailed. Real PipelineRuns: 3 passed every gate, including `gitops-promote`.
+- Registry cleanup, with `delete:packages`: the plane test passes 5 checks including the package delete, and the
+  package then returns 404.
