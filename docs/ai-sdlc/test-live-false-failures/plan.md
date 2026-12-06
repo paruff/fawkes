@@ -61,3 +61,15 @@ Needed from the owner: rebuild the runner image on the NAS (README), then dispat
 
 - `pytest tests/unit/test_nas_runner.py`: 6 passed (triggers, labels, no per-run installs, pinned images, no socket).
 - After the rebuild, the dispatched run must be green; then `release-please` can be made to wait on it.
+
+## Release-please waits on the gate
+
+After the runner image was rebuilt, dispatch run 47689432026 of `release-gate-lan` passed (17 smoke tests). The
+`release-please` workflow now has a `gate` job that fails unless the latest completed `release-gate-lan` run on `main`
+succeeded within 36 hours, and `release-please` needs it. So no release PR or tag is created while the gate is red,
+stale (the gate runs daily) or has never run.
+
+## Verification Strategy (release-please gate)
+
+- YAML parses; the check reads the latest completed run on `main`: success, minutes old at the time of writing.
+- A red or stale gate fails the `gate` job, which skips `release-please` (jobs that need it do not run).

@@ -16,8 +16,44 @@ permissions:
   pull-requests: write
 
 jobs:
+  # Release gate (#2724): no release PR or tag unless the LAN k3s gate last passed on main, within 36 hours.
+  gate:
+    name: Release gate (LAN k3s) is green
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: job-start
+        run: echo "job-start workflow=release-please job=gate sha=${{ github.sha }} time=$(date -u +%FT%TZ)"
+
+      - name: Require a recent green release-gate-lan run on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list --repo "${{ github.repository }}" --workflow release-gate-lan.yml --branch main \
+            --status completed --limit 1 --json conclusion,createdAt,url --jq '.[0] // empty')
+          if [ -z "$run" ]; then
+            echo "::error::release-gate-lan has no completed run on main; run it (workflow_dispatch) before releasing."
+            exit 1
+          fi
+          conclusion=$(echo "$run" | jq -r .conclusion)
+          created=$(echo "$run" | jq -r .createdAt)
+          age_h=$(( ( $(date -u +%s) - $(date -u -d "$created" +%s) ) / 3600 ))
+          echo "latest gate run: $conclusion, ${age_h}h old: $(echo "$run" | jq -r .url)"
+          if [ "$conclusion" != success ] || [ "$age_h" -ge 36 ]; then
+            echo "::error::release gate is not green (conclusion=$conclusion, ${age_h}h old, limit 36h)."
+            exit 1
+          fi
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish workflow=release-please job=gate sha=${{ github.sha }} time=$(date -u +%FT%TZ)"
+
   release-please:
     name: Release Please
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
