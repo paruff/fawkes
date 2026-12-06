@@ -85,6 +85,7 @@ repos:
         args:
           - --args=-check
           - --args=-recursive
+          - --args=-check
       - id: terraform_validate
         name: Terraform validate
         args:

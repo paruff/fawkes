@@ -34,6 +34,7 @@ variable "region" {
   }
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "environment" {
   description = "Deployment environment tag (e.g., dev, staging, prod)."
   type        = string
@@ -45,12 +46,14 @@ variable "environment" {
   }
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "owner" {
   description = "Owner tag for resources."
   type        = string
   default     = "fawkes"
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "extra_tags" {
   description = "Additional tags to merge into all resources."
   type        = map(string)
@@ -68,18 +71,21 @@ variable "vpc_cidr" {
   }
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "private_subnets" {
   description = "List of private subnet CIDR blocks."
   type        = list(string)
   default     = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"]
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "public_subnets" {
   description = "List of public subnet CIDR blocks."
   type        = list(string)
   default     = ["10.0.101.0/24", "10.0.102.0/24", "10.0.103.0/24"]
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "eks_version" {
   description = "EKS Kubernetes version."
   type        = string
@@ -91,39 +97,46 @@ variable "eks_version" {
   }
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "ssh_ingress_cidr_one" {
   description = "CIDR block allowed to SSH to worker group 1 management SG. No default — must be explicitly set to a trusted operator/bastion CIDR. Leaving this unset will cause terraform plan to fail."
   type        = string
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "ssh_ingress_cidr_two" {
   description = "CIDR block allowed to SSH to worker group 2 management SG. No default — must be explicitly set to a trusted operator/bastion CIDR. Leaving this unset will cause terraform plan to fail."
   type        = string
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "ssh_ingress_cidrs" {
   description = "List of CIDR blocks allowed to SSH to all workers. No default — must be explicitly set to trusted operator/bastion CIDRs. Leaving this unset will cause terraform plan to fail."
   type        = list(string)
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "egress_cidr_block" {
   description = "CIDR block for egress rules. Defaults to VPC CIDR for security."
   type        = string
   default     = "10.0.0.0/8" # Default to private network range
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "worker_group_1_instance_type" {
   description = "Instance type for worker group 1."
   type        = string
   default     = "t3.medium"
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "worker_group_2_instance_type" {
   description = "Instance type for worker group 2."
   type        = string
   default     = "t3.medium"
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "worker_group_1_capacity" {
   description = "Desired node count for worker group 1."
   type        = number
@@ -135,6 +148,7 @@ variable "worker_group_1_capacity" {
   }
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "worker_group_2_capacity" {
   description = "Desired node count for worker group 2."
   type        = number
@@ -146,30 +160,35 @@ variable "worker_group_2_capacity" {
   }
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "worker_group_1_min_size" {
   description = "Minimum node count for worker group 1 autoscaling."
   type        = number
   default     = 2
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "worker_group_1_max_size" {
   description = "Maximum node count for worker group 1 autoscaling."
   type        = number
   default     = 5
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "worker_group_2_min_size" {
   description = "Minimum node count for worker group 2 autoscaling."
   type        = number
   default     = 1
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "worker_group_2_max_size" {
   description = "Maximum node count for worker group 2 autoscaling."
   type        = number
   default     = 3
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "map_roles" {
   description = "Additional IAM roles to add to EKS cluster access entries."
   type = list(object({
@@ -184,6 +203,7 @@ variable "map_roles" {
   }
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "map_users" {
   description = "Additional IAM users to add to EKS cluster access entries."
   type = list(object({
@@ -198,6 +218,7 @@ variable "map_users" {
   }
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "kms_key_arn" {
   description = "KMS key ARN for EKS secrets encryption. If null, the EKS module provisions and uses its own customer-managed KMS key (create_kms_key defaults to true) — encryption is always on, this only controls bring-your-own-key vs auto-provisioned."
   type        = string

@@ -404,3 +404,72 @@ jobs:
       - name: job-finish
         if: always()
         run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+  # ==========================================================================
+  # Layer 2 — Terraform: fmt, validate, tflint, docs, tfsec
+  # ==========================================================================
+  pre-commit-terraform:
+    name: "Pre-commit · Terraform"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: detect-changes
+    if: needs.detect-changes.outputs.terraform == 'true'
+    permissions:
+      contents: read
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
+        with:
+          python-version: "3.13"
+          cache: "pip"
+          cache-dependency-path: "requirements*.txt"
+
+      - name: Install pre-commit
+        run: pip install pre-commit
+
+      - name: Install Terraform
+        run: |
+          wget -q https://releases.hashicorp.com/terraform/1.15.8/terraform_1.15.8_linux_amd64.zip
+          unzip terraform_1.15.8_linux_amd64.zip
+          sudo mv terraform /usr/local/bin/
+          rm terraform_1.15.8_linux_amd64.zip
+
+      - name: Cache pre-commit environments
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-terraform-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+          restore-keys: |
+            pre-commit-terraform-${{ runner.os }}-
+
+      - name: Run Terraform hooks
+        id: pre-commit
+        run: |
+          BASE="${{ needs.detect-changes.outputs.base_sha }}"
+          pre-commit run terraform_fmt --from-ref "$BASE" --to-ref HEAD
+          pre-commit run terraform_validate --from-ref "$BASE" --to-ref HEAD
+          pre-commit run terraform_tflint --from-ref "$BASE" --to-ref HEAD
+          pre-commit run terraform_docs --from-ref "$BASE" --to-ref HEAD
+          pre-commit run terraform_tfsec --from-ref "$BASE" --to-ref HEAD
+
+      # The hook step above already failed the job; this says which stage.
+      - name: Check status
+        if: failure() && steps.pre-commit.outcome == 'failure'
+        run: |
+          echo "::error::Terraform pre-commit hooks failed"
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"

@@ -1,0 +1,88 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OF THE SOFTWARE OR OTHER DEALINGS IN THE SOFTWARE.
+
+# Terraform variables for Azure Fawkes platform
+# Copy this file to terraform.tfvars and fill in your values
+
+# Azure subscription and tenant (optional; defaults to Azure CLI context)
+subscription_id = ""
+tenant_id       = ""
+
+# Region and naming
+location              = "eastus2"
+resource_group_name   = "fawkes-rg"
+cluster_name          = "fawkes-aks"
+dns_prefix            = "fawkes"
+kubernetes_version    = "1.37.1"
+environment           = "dev"
+
+# Network
+vnet_address_space     = "10.0.0.0/16"
+aks_subnet_address_prefix = "10.0.4.0/22"
+service_cidr           = "10.1.0.0/16"
+dns_service_ip         = "10.1.0.10"
+network_policy         = "azure"
+
+# System node pool
+system_node_pool_vm_size = "Standard_D4ads_v6"
+system_node_pool_count   = 1
+
+# User node pool
+user_node_pool_vm_size = "Standard_D4ads_v6"
+user_node_pool_min_count = 1
+user_node_pool_max_count = 3
+user_node_pool_enable_autoscaling = true
+user_node_pool_node_count = 1
+user_node_pool_priority = "Regular"
+user_node_pool_eviction_policy = "Delete"
+user_node_pool_spot_max_price = -1
+
+# Node max pods
+node_max_pods = 50
+
+# Spot node pool (optional)
+spot_node_pool_vm_size = "Standard_D4ads_v6"
+spot_node_pool_max_count = 0
+
+# Private cluster
+private_cluster_enabled = false
+
+# OIDC / Workload Identity
+oidc_issuer_enabled = true
+workload_identity_enabled = true
+
+# Tags
+tags = {
+  platform   = "fawkes"
+  managed_by = "terraform"
+}
+
+# DNS (optional)
+dns_zone_name      = null
+create_dns_records = false
+ingress_public_ip_name = "kubernetes"
+
+# Backup
+backup_timezone        = "UTC"
+backup_time            = "02:00"
+backup_retention_daily = 7
+backup_retention_weekly = 4
+backup_storage_redundancy = "LocallyRedundant"
+backup_alert_email     = "admin@example.com"  # CHANGE THIS - must be a real address
