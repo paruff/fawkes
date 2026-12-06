@@ -27,3 +27,13 @@ DaemonSet, so it lands on the control-plane node only; the workers carry the `fa
 - `tests/unit/test_lab_cluster.py`: the lab copy differs from the real one only in the logs and traces exporters.
 - After sync: Application `otel-collector` Synced and Healthy, collector pod Ready, no exporter errors in its log,
   OTel metrics visible in Prometheus; `make test-live-lan` still passes.
+
+## Fix: collector parses containerd (CRI) logs
+
+Same change as the `main` fix (see `docs/ai-sdlc/otel-filelog-cri/plan.md` there), applied to the lab copy and the
+branch's copy of the real file so `test_lab_otel_collector_differs_only_where_the_lab_needs_it` keeps holding.
+
+## Verification Strategy (CRI parser)
+
+- `tests/unit/test_otel_filelog_cri.py` and `tests/unit/test_lab_cluster.py` pass.
+- After re-applying the lab ApplicationSets and a sync: no `failed to process token` errors in the collector log.
