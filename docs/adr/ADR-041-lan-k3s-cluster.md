@@ -28,9 +28,16 @@ verified for every image.
 
 ## Decision
 
-We will run one k3s cluster on the LAN, with the control plane on the NUC and the
-Mac mini as an agent, and we will use the NAS for storage, backups and the
-self-hosted GitHub runner rather than as a cluster node.
+We will run one k3s cluster on the LAN, with the control plane on the Mac mini
+(the `k3s-server` Lima VM, kube context `k3s-lan`) and the NUC as a tainted worker,
+and we will use the NAS for storage, backups and the self-hosted GitHub runner
+rather than as a cluster node.
+
+**Amended 2026-12-06 (owner):** this reverses the first draft, which put the control
+plane on the NUC. The NUC powers down every day, so it cannot hold the control plane;
+the Mac mini stays on. The NUC joins as a worker, tainted so that only workloads that
+tolerate losing it run there. The development MacBook may add k3s agent nodes in its
+colima Docker when it has spare CPU and memory (see below).
 
 ## Rationale
 
@@ -78,14 +85,16 @@ self-hosted GitHub runner rather than as a cluster node.
 | --- | --- |
 | Keep one single-node cluster per machine | Nothing is tested across nodes, and `mmm4`'s address is not reachable from the other machines. |
 | Three-server HA control plane | Needs three stable machines on wired links; the hardware does not exist. |
-| MacBook Pro as a k3s agent | It is the development machine and already runs colima; a node there competes with the work. Deferred, not rejected: it can join later as spare x86 capacity. |
+| MacBook Pro as an always-on k3s agent | It is the development machine and already runs colima; a node there competes with the work. Accepted on demand instead: the owner may run k3s agent nodes in colima when there is spare CPU and memory (colima is 2 CPU and 2 GB today, so it must be resized first), and must drain and remove them afterwards. |
 | NAS as a k3s node | Synology DSM is not a supported k3s platform (not verified on this unit) and its job is storage. |
 | Allow GitHub's address ranges on the AKS API server | The ranges are far above the 200-range limit and change often. |
 | Run the verification as an in-cluster job instead of a runner | Valid and needs no inbound access, but it is a larger build; kept as the fallback if the runner proves unsafe. |
 
 ## Implementation
 
-- [ ] Join `mmm4` to the NUC's server, with Lima bridged networking → not yet created
+- [ ] Bridge the `k3s-server` Lima VM onto the LAN (needs `socket_vmnet` and root on the Mac mini, owner) → not yet created
+- [ ] Remove the NUC's own k3s server and join it to `k3s-lan` as a tainted worker (workloads must tolerate its daily shutdown) → not yet created
+- [ ] Optional colima k3s agent nodes on the MacBook, on demand → not yet created
 - [ ] Label nodes by role and architecture; add taints and resource quotas → not yet created
 - [ ] NFS storage class and etcd snapshots to the NAS → not yet created
 - [ ] Self-hosted runner on the NAS; `golden-path-verification` switches to it, `schedule` and `workflow_dispatch` only → not yet created
