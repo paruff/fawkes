@@ -93,6 +93,9 @@ record_test() {
   if [ "$status" = "PASS" ]; then
     PASSED_TESTS=$((PASSED_TESTS + 1))
     log_success "$test_name: $message"
+  elif [ "$status" = "WARN" ]; then
+    # Optional checks warn; only FAIL counts against the plane (#2724).
+    log_warning "$test_name: $message"
   else
     FAILED_TESTS=$((FAILED_TESTS + 1))
     log_error "$test_name: $message"

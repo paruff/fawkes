@@ -93,6 +93,15 @@ The target model follows a canary → staging → production progression with au
 - Full rollback on verification failure (revert GitOps commit → ArgoCD auto-syncs)
 - Observability: every deployment emits `deploy-start` / `deploy-finish` / `deploy-result` events
 
+#### Release gate: `make test-live` (decision, #2724)
+
+`make test-live` (every E1 plane test plus `tests/smoke`) is the release gate: a release is cut only
+from a commit where it passed against the live cluster (`fawkes-dev-aks`). It stays out of the per-PR
+path because it needs cluster credentials and takes ~15 minutes. Run it manually before tagging until a
+scheduled workflow with cluster access exists (needs a maintainer: `.github/workflows/` and an Azure
+credential). The registry plane leaves `ghcr.io/paruff/fawkes-registry-check:plane-check` behind unless
+`gh` has `delete:packages`.
+
 ### Rollback Protocol
 
 1. Detection: post-deployment smoke tests fail or error budget is breached within 15 minutes

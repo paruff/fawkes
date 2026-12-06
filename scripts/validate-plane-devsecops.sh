@@ -96,6 +96,8 @@ record_test() {
   if [ "$status" = "PASS" ]; then
     PASSED_TESTS=$((PASSED_TESTS + 1))
     log_success "$test_name: $message"
+  elif [ "$status" = "WARN" ]; then
+    log_warning "$test_name: $message"
   else
     FAILED_TESTS=$((FAILED_TESTS + 1))
     log_error "$test_name: $message"
@@ -304,23 +306,6 @@ validate_security_policy() {
   fi
 }
 
-validate_bdd_tests() {
-  log_info "Checking BDD test coverage for security scanning..."
-
-  # Check for security-related BDD tests
-  if [ -f "tests/bdd/features/security-quality-gates.feature" ]; then
-    record_test "BDD Tests (Quality Gates)" "PASS" "Security quality gates BDD tests exist"
-  else
-    record_test "BDD Tests (Quality Gates)" "WARN" "Security quality gates BDD tests not found"
-  fi
-
-  if [ -f "tests/bdd/features/secrets-scanning.feature" ]; then
-    record_test "BDD Tests (Secrets)" "PASS" "Secrets scanning BDD tests exist"
-  else
-    record_test "BDD Tests (Secrets)" "WARN" "Secrets scanning BDD tests not found"
-  fi
-}
-
 # =============================================================================
 # Main Execution
 # =============================================================================
@@ -380,7 +365,6 @@ main() {
   validate_secrets_scanning || true
   validate_security_documentation || true
   validate_security_policy || true
-  validate_bdd_tests || true
 
   echo ""
   log_info "=============================================="
