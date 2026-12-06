@@ -337,6 +337,16 @@ repos:
         pass_filenames: false
         files: '^(mkdocs\.yml|docs/.*\.md)$'
 
+      # The same check artifact-chain.yml runs: a PR that changes code paths needs a
+      # docs/ai-sdlc/**/plan.md with a Verification Strategy (#2728). Needs origin/main.
+      - id: artifact-chain
+        name: Artifact chain (plan.md ships with code)
+        entry: scripts/check-artifact-chain.sh origin/main HEAD
+        language: script
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
       # The offline unit suites (scripts/run-unit-tests.sh, ~25s): on commit
       # when scripts change, and again before push.
       - id: unit-tests
