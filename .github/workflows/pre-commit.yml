@@ -386,10 +386,10 @@ jobs:
         id: pre-commit
         run: |
           BASE="${{ needs.detect-changes.outputs.base_sha }}"
-          pre-commit run kubeval --from-ref "$BASE" --to-ref HEAD
+          pre-commit run kubeval --hook-stage pre-push --from-ref "$BASE" --to-ref HEAD
           pre-commit run kustomize-validate --from-ref "$BASE" --to-ref HEAD
           pre-commit run backstage-catalog-validate --from-ref "$BASE" --to-ref HEAD
-          pre-commit run argocd-validate --from-ref "$BASE" --to-ref HEAD
+          pre-commit run argocd-validate --hook-stage pre-push --from-ref "$BASE" --to-ref HEAD
           pre-commit run helm-lint --from-ref "$BASE" --to-ref HEAD
           pre-commit run check-k8s-secrets --from-ref "$BASE" --to-ref HEAD
           pre-commit run mkdocs-validate --from-ref "$BASE" --to-ref HEAD

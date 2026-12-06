@@ -138,10 +138,10 @@ lint-tool: ## Run tool hooks (YAML lint, Terraform fmt/validate/tflint)
 	@pre-commit run terraform_tfsec --all-files
 
 lint-platform: ## Run platform hooks (K8s, ArgoCD, Helm, Backstage, MkDocs, security)
-	@pre-commit run kubeval --all-files
+	@pre-commit run kubeval --hook-stage pre-push --all-files
 	@pre-commit run kustomize-validate --all-files
 	@pre-commit run backstage-catalog-validate --all-files
-	@pre-commit run argocd-validate --all-files
+	@pre-commit run argocd-validate --hook-stage pre-push --all-files
 	@pre-commit run helm-lint --all-files
 	@pre-commit run check-k8s-secrets --all-files
 	@pre-commit run mkdocs-validate --all-files

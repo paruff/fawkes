@@ -225,8 +225,8 @@ repos:
       # which this hook never touched before. -ignore-missing-schemas skips
       # CRD types kubeconform doesn't have a schema for (ArgoCD Application,
       # ApplicationSet, etc.) rather than failing on them.
-      # NETWORK EXCEPTION (#2730): kubeconform fetches JSON schemas from the network on first
-      # use and its stock schema set is not vendored. Not hermetic; CI is the gate.
+      # NETWORK (#2730): kubeconform fetches JSON schemas on first use and they are not vendored,
+      # so this runs at pre-push, never on commit (vendoring: follow-up issue). CI is the gate.
       - id: kubeval
         name: Validate Kubernetes manifests (kubeconform)
         entry: |
@@ -237,6 +237,7 @@ repos:
         language: script
         pass_filenames: false
         files: '^(infra/kubernetes|platform)/.*\.(yaml|yml)$'
+        stages: [pre-push]
 
       # Kustomize build validation
       - id: kustomize-validate
@@ -271,13 +272,14 @@ repos:
       # actually renders each Application's real source and fails on error;
       # it caught 2 genuine, previously-undetected defects (a kyverno values
       # schema mismatch, an OCI chart reference bug) the first time it ran.
-      # NETWORK EXCEPTION (#2730): rendering pulls each Application's chart from its repo.
+      # NETWORK (#2730): rendering pulls each Application's chart, so pre-push only, never on commit.
       - id: argocd-validate
         name: Validate ArgoCD applications (render check)
         entry: scripts/render-all-applications.sh
         language: script
         pass_filenames: false
         files: 'platform/apps/.*-application\.yaml$'
+        stages: [pre-push]
 
       # Helm chart linting (IDP components)
       - id: helm-lint

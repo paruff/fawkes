@@ -11,7 +11,7 @@
    `--hook-stage pre-push` so it is not skipped.
 3. Document the tfsec `--soft-fail`; `ci-commit-lint.yml` fails on a hook-bypass trailer.
 4. `.hook-tools` pins the PATH tools hooks run; `hooks-doctor` fails on version drift. The two
-   hooks that use the network (kubeval, argocd-validate) are marked as exceptions in the config.
+   hooks that use the network (kubeval, argocd-validate) run at pre-push, not on commit (vendoring: #2762).
 5. Add `scripts/hook-escape-rate.sh` and the first value in `docs/METRICS.md`.
 
 ## Verification Strategy
