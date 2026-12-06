@@ -165,7 +165,9 @@ def validate_body(body: str, fm: dict | None, path: Path) -> list[str]:
         return errors
 
     # Check for process section with numbered steps (>=2)
-    process_match = re.search(r"##?\s*process:?\s*\n(.*?)(?=\n## |\n# |\Z)", body, re.IGNORECASE | re.DOTALL)
+    # Blank fenced code so a "# comment" or "1." inside it can't end or fill the section.
+    prose = re.sub(r"```.*?```", lambda m: "\n" * m.group(0).count("\n"), body, flags=re.DOTALL)
+    process_match = re.search(r"##?\s*process:?\s*\n(.*?)(?=\n## |\n# |\Z)", prose, re.IGNORECASE | re.DOTALL)
     if not process_match:
         errors.append("Missing 'process:' section with numbered steps")
     else:
