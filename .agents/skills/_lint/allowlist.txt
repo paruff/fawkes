@@ -35,7 +35,6 @@ error-budget
 execution
 failure-modes
 field-completeness
-github-actions
 gitops-drift-chaos
 gitops-repo
 golden-path-template
@@ -47,7 +46,6 @@ helm-chart-audit
 incident-correlation
 incident-detection
 incident-triage
-kubernetes-manifests
 kustomize-overlay-diff
 lang-go
 lang-python
@@ -100,7 +98,6 @@ system-stress
 tekton-otel-instrument
 tekton-pipeline-debug
 template-drift-detection
-terraform-modules
 test-generation
 trace-propagation
 violation-response
