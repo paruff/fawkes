@@ -22,3 +22,13 @@
   3 skipped, 2 xfailed. Real PipelineRuns: 3 passed every gate, including `gitops-promote`.
 - Registry cleanup, with `delete:packages`: the plane test passes 5 checks including the package delete, and the
   package then returns 404.
+
+## Release gate decision (#2724)
+
+The gate is `make test-live-lan`: the cluster and Argo CD smoke tests that hold on any k3s, run against kube
+context `k3s-lan` (no Azure credential). `make test-live` stays as the wider AKS run, not the gate.
+
+- First run on `k3s-lan`: 16 passed, 3 skipped, 1 failed. The failure was real: Application `python-fawkes-path` was
+  OutOfSync because the ingress-nginx admission webhook rejected its Ingress (CA mismatch at first install; Argo CD
+  used its 5 retries on 2026-11-27 and stopped). The CA matches now. A re-sync through Argo CD (operation patch, no
+  manual apply) brought it to Synced and Healthy; the gate then passed: 17 passed, 3 skipped, exit 0.

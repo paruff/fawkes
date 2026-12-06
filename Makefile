@@ -1,4 +1,4 @@
-.PHONY: hooks-doctor test-policies test-coverage test-coverage-services test-infra test-live test-full clean doctor terraform-clean help deploy-local test-bdd validate validate-cluster sync pre-commit-setup format format-check lint lint-base lint-lang lint-tool lint-platform validate-research-structure validate-at-e0-001 validate-at-e0-002 validate-plane-cluster validate-plane-gitops validate-plane-portal validate-at-e1-004 validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-registry-harbor validate-plane-platform-e2e validate-at-beta-04 validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 validate-epic-3-final validate-discovery-metrics test-e2e-argocd test-e2e-integration test-e2e-integration-verbose test-e2e-integration-dry-run test-e2e-all terraform-test terraform-test-integration terraform-test-e2e terraform-test-cost terraform-test-all dev-up dev-down dev-status check-deps dojo-validate
+.PHONY: hooks-doctor test-policies test-coverage test-coverage-services test-infra test-live test-live-lan test-fullclean doctor terraform-clean help deploy-local test-bdd validate validate-cluster sync pre-commit-setup format format-check lint lint-base lint-lang lint-tool lint-platform validate-research-structure validate-at-e0-001 validate-at-e0-002 validate-plane-cluster validate-plane-gitops validate-plane-portal validate-at-e1-004 validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-registry-harbor validate-plane-platform-e2e validate-at-beta-04 validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 validate-epic-3-final validate-discovery-metrics test-e2e-argocd test-e2e-integration test-e2e-integration-verbose test-e2e-integration-dry-run test-e2e-all terraform-test terraform-test-integration terraform-test-e2e terraform-test-cost terraform-test-all dev-up dev-down dev-status check-deps dojo-validate
 
 # Variables
 NAMESPACE ?= fawkes-local
@@ -214,8 +214,17 @@ test-policies: ## Run Kyverno policy tests (tests/kyverno) against platform/poli
 
 test-infra: lint-tool lint-platform test-policies terraform-test ## IaC and manifest gates, no cluster: tflint/tfsec, kubeconform, helm lint, kyverno/argo render, Terratest validate
 
-test-live: validate-e1 ## Against a real cluster (KUBECONFIG): smoke + every E1 plane acceptance test; release gate, not per-PR
+test-live: validate-e1 ## Against a real cluster (KUBECONFIG): smoke + every E1 plane acceptance test; wide nightly/staging check, not per-PR
 	@pytest tests/smoke -m smoke -v
+
+# Release gate (#2724): the cluster/Argo CD smoke tests that hold on any k3s. The nip.io ingress and per-component
+# resource-limit tests are AKS-specific and stay in test-live.
+LAN_CONTEXT ?= k3s-lan
+test-live-lan: ## RELEASE GATE: cluster + Argo CD smoke tests on the LAN k3s (LAN_CONTEXT, default k3s-lan)
+	@umask 077 && kc="$${TMPDIR:-/tmp}/fawkes-$(LAN_CONTEXT).kubeconfig" \
+	  && kubectl config view --minify --flatten --context $(LAN_CONTEXT) > "$$kc" \
+	  && KUBECONFIG="$$kc" pytest tests/smoke/test_smoke.py tests/smoke/test_argocd.py -m smoke -v \
+	    -k "not nip_io and not requests_and_limits"
 
 test-full: test-all test-infra test-live ## Everything, for the nightly/staging gate
 

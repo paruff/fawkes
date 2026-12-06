@@ -93,13 +93,13 @@ The target model follows a canary → staging → production progression with au
 - Full rollback on verification failure (revert GitOps commit → ArgoCD auto-syncs)
 - Observability: every deployment emits `deploy-start` / `deploy-finish` / `deploy-result` events
 
-#### Release gate: `make test-live` (decision, #2724)
+#### Release gate: `make test-live-lan` (decision, #2724)
 
-`make test-live` (every E1 plane test plus `tests/smoke`) is the release gate: a release is cut only
-from a commit where it passed against the live cluster (`fawkes-dev-aks`). It stays out of the per-PR
-path because it needs cluster credentials and takes ~15 minutes. Run it manually before tagging until a
-scheduled workflow with cluster access exists (needs a maintainer: `.github/workflows/` and an Azure
-credential).
+A release is cut only from a commit where `make test-live-lan` passed on the LAN k3s (kube context
+`k3s-lan`, override with `LAN_CONTEXT`). It runs the cluster and Argo CD smoke tests that hold on any k3s,
+needs no Azure credential, and stays out of the per-PR path. Run it by hand before tagging until a
+self-hosted runner on the LAN exists (ADR-041). `make test-live` is the wider run against `fawkes-dev-aks`
+(every E1 plane plus all of `tests/smoke`) for the nightly/staging check, not the gate.
 
 ### Rollback Protocol
 
