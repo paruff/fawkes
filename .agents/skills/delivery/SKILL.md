@@ -47,13 +47,6 @@ Validate and deliver manifests for deployment.
 - Create deployment PRs
 - Ensure deployment readiness
 
-## Dependencies
-
-| Skill    | Relationship                    |
-| -------- | ------------------------------- |
-| `build`  | Consumes manifests and overlays |
-| `review` | Validates review findings       |
-
 ## Inputs
 
 - Kubernetes manifests (from build)
