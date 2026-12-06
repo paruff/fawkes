@@ -125,6 +125,7 @@ nav:
     - Catalog:
       - Service Types: reference/catalogue/service-types.md
     - Glossary: reference/glossary.md
+    - Hook and CI Parity Audit: reference/hook-ci-parity-audit.md
     - Tools:
       - Overview: tools/index.md
       - Spinnaker (Deprecated): tools/spinnaker.md
