@@ -40,13 +40,12 @@ Route every user request to exactly ONE primary skill from `.agents/skills/` bas
 ## Process
 
 1. **Parse request**: Extract keywords from user request (lowercase, split on non-alphanumeric).
-2. **Score skills**: For each skill in routing.yaml `skills` list (skipping `unroutable: true`), count how many `handles` phrases have ≥1 keyword overlap with request. Keep skills with count ≥2.
-3. **Resolve ambiguities**: If multiple skills tie, check `ambiguities` list for a rule covering the pair. Apply the `prefer` skill. If no rule, pick the skill with higher `handles` count; if still tied, pick the one with `subsumes` list (parent over child).
-4. **Return result**: If exactly one skill remains after resolution, return it with confidence. If zero skills, return NO_SKILL with top 2 near-misses (skills with count=1). If >1 skill remains and no ambiguity rule applies, return NO_SKILL with ambiguity flag.
+2. **Match**: Compare the request with each routable skill's `handles` phrases in routing.yaml and keep the skills it plainly matches.
+3. **Resolve ambiguities**: Where two remain, apply the `ambiguities` rule for that pair; without one, prefer the parent named in `subsumes`.
+4. **Return result**: If exactly one skill remains after resolution, return it with confidence. If zero skills, return NO_SKILL with top 2 near-misses (skills it partly matches). If >1 skill remains and no ambiguity rule applies, return NO_SKILL with ambiguity flag.
 
 ## Escalation
 
 - If routing.yaml is invalid YAML or missing required fields, halt and report "ROUTER_CONFIG_ERROR".
 - If a user explicitly names a skill ("use skill X"), bypass router and load that skill directly.
 - If request is empty or only whitespace, return NO_SKILL.
-- All decisions are deterministic — same request always produces same skill.
