@@ -455,6 +455,27 @@ repos:
         pass_filenames: false
         files: ^(design-system/(tokens\.json|src/tokens/colors\.ts)|scripts/check-design-token-sync\.py)$
 
+  # Skill lint (#2745): the same checks as .github/workflows/skill-lint.yml, so a bad
+  # SKILL.md fails here, not in CI. Needs pyyaml (python3 -m pip install pyyaml).
+  - repo: local
+    hooks:
+      - id: skill-lint
+        name: Skill lint (schema, router data, allowlist ratchet)
+        entry: .agents/skills/_lint/hook.sh
+        language: script
+        files: ^\.agents/skills/.*/(SKILL|skill)\.md$
+        pass_filenames: true
+
+  # Router data lives outside SKILL.md: check it when it or the lint code changes.
+  - repo: local
+    hooks:
+      - id: skill-router-data
+        name: Skill router data
+        entry: python3 .agents/skills/_lint/check_router.py
+        language: system
+        pass_filenames: false
+        files: ^\.agents/skills/(skill-router/|_lint/)
+
   # Values of the DORA recording rules. docker_image needs a Docker daemon, so
   # CI runs it in the Platform layer.
   - repo: local
