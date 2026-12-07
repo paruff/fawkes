@@ -1,0 +1,11 @@
+{
+  "skill": "pipeline-spec-drift-detection",
+  "status": "clean | drift",
+  "drift": {
+    "missing_stages": [],
+    "modified_contracts": ["security-scan"],
+    "schema_changes": [],
+    "extra_stages": []
+  },
+  "severity": "medium"
+}
