@@ -1,6 +1,28 @@
 ---
 name: tekton-otel-instrument
 description: "Instrument Tekton Pipelines and Tasks with OpenTelemetry: trace propagation, span attributes and PipelineRun metrics"
+when_to_use:
+- adding distributed tracing to a Tekton pipeline
+- correlating PipelineRun traces with application traces
+- measuring pipeline stage durations or queue time
+when_not_to_use:
+- debugging a failed PipelineRun (use tekton-pipeline-debug)
+- instrumenting an application service (use opentelemetry)
+inputs:
+  pipeline:
+    type: string
+    description: Pipeline name, matching ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+  namespace:
+    type: string
+    description: Namespace of the pipeline
+  collector_endpoint:
+    type: string
+    description: OTLP endpoint of the collector
+outputs:
+  instrumented_resources:
+    type: yaml
+    description: Patched Pipeline and Tasks plus the collector ConfigMap
+escalation: If a name or namespace is not a valid DNS label, stop and report instead of generating YAML
 ---
 
 # Skill: tekton-otel-instrument
@@ -31,154 +53,26 @@ Auto-instrument Tekton Pipelines/Tasks with OpenTelemetry. Adds trace context pr
 - `tekton-mcp-server`: Get Pipeline/Task definitions
 - `opentelemetry` (if available): Collector config
 
+## Templates
+
+Validated by `tests/unit/test_skill_templates.py` and the `check-yaml`/`yamllint` hooks. Copy from these, do not retype them:
+
+- [`templates/tekton-otel/collector-config.yaml`](../../../templates/tekton-otel/collector-config.yaml) — collector ConfigMap (OTLP receiver, tail sampling, Tempo exporter)
+- [`templates/tekton-otel/snippets.yaml`](../../../templates/tekton-otel/snippets.yaml) — PipelineRun trace labels, Task sidecar, step wrapper, trace-propagation results, `init-trace` task
+
 ## Prompt Template
 
 ```
 You are a Tekton OpenTelemetry instrumentation expert. Instrument:
 
-### Target
 - Pipeline: <pipeline-name> (namespace: <ns>) — names and namespace must match `^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`; if not, stop and report instead of generating YAML
 - Tasks: <task1>, <task2>, ...
 - OTEL Collector: <endpoint> (e.g., http://otel-collector:4317)
 
-### Instrumentation Strategy
-
-### 1. PipelineRun/TaskRun Labels (for trace correlation)
-```yaml
-# Added to PipelineRun metadata.labels
-tekton.dev/trace-id: "{{traceID}}"
-tekton.dev/span-id: "{{spanID}}"
-```
-
-### 2. Task Sidecar: OTEL Collector
-
-```yaml
-# Injected into each Task spec.sidecars
-- name: otel-collector
-  image: otel/opentelemetry-collector-contrib:0.100.0
-  command: ["otelcol-contrib", "--config=/conf/collector.yaml"]
-  volumeMounts:
-  - name: otel-config
-    mountPath: /conf
-  env:
-  - name: OTEL_EXPORTER_OTLP_ENDPOINT
-    value: "http://otel-collector:4317"
-```
-
-### 3. Task Step Wrapper (inject trace context)
-
-```yaml
-# Each step gets pre/post commands
-script: |
-  #!/bin/bash
-  set -euo pipefail
-
-  # Extract trace context from env (injected by PipelineRun controller)
-  export TRACEPARENT="${TEKTON_TRACEPARENT:-}"
-  export TRACESTATE="${TEKTON_TRACESTATE:-}"
-
-  # Start span for this step
-  otel-cli span start --name "{{task.name}}.{{step.name}}" \
-    --attribute "tekton.pipeline={{pipeline.name}}" \
-    --attribute "tekton.task={{task.name}}" \
-    --attribute "tekton.pipelinerun={{pipelinerun.name}}" \
-    --attribute "tekton.taskrun={{taskrun.name}}"
-
-  # Original step script
-  {{original_script}}
-
-  # End span
-  otel-cli span end --status ok
-```
-
-### 4. Results for Trace Propagation
-
-```yaml
-# Task results to pass trace context to next task
-results:
-- name: traceparent
-  description: "W3C traceparent for downstream tasks"
-  value: $(steps.inject-trace.context.outputs.traceparent)
-- name: tracestate
-  description: "W3C tracestate for downstream tasks"
-  value: $(steps.inject-trace.context.outputs.tracestate)
-```
-
-### 5. Pipeline-Level Trace Initiation
-
-```yaml
-# First task in pipeline creates root span
-- name: init-trace
-  taskRef:
-    name: init-trace
-  params:
-  - name: service-name
-    value: "{{pipeline.name}}"
-```
-
-### OTEL Collector Config (ConfigMap)
-
-```yaml
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: otel-collector-config
-  namespace: tekton-pipelines
-data:
-  collector.yaml: |
-    receivers:
-      otlp:
-        protocols:
-          grpc:
-          http:
-    processors:
-      batch:
-      memory_limiter:
-        check_interval: 1s
-        limit_mib: 512
-      # Tail sampling: keep errors, sample successes
-      tail_sampling:
-        decision_wait: 30s
-        num_traces: 50000
-        expected_new_traces_per_sec: 100
-        policies:
-          - name: errors
-            type: string_attribute
-            string_attribute:
-              key: "status.code"
-              values: ["ERROR"]
-          - name: slow
-            type: latency
-            latency:
-              threshold_ms: 5000
-          - name: probabilistic
-            type: probabilistic
-            probabilistic:
-              sampling_percentage: 10
-    exporters:
-      otlp:
-        endpoint: "tempo:4317"
-        tls:
-          insecure: true
-      logging:
-        loglevel: debug
-    service:
-      pipelines:
-        traces:
-          receivers: [otlp]
-          processors: [memory_limiter, batch, tail_sampling]
-          exporters: [otlp, logging]
-```
-
-### Auto-Instrumentation via MutatingWebhook (Advanced)
-
-```yaml
-# MutatingWebhookConfiguration to inject sidecar + env vars
-# Requires: cert-manager, webhook certs
-# Adds to every TaskRun Pod:
-# - otel-collector sidecar
-# - TEKTON_TRACEPARENT, TEKTON_TRACESTATE env vars
-# - Volume mount for otel config
+Apply, in order: PipelineRun labels, collector sidecar per Task, step wrapper, trace Results,
+`init-trace` first task, collector ConfigMap — all from the template files above.
+Optional (`--webhook`): a MutatingWebhookConfiguration (needs cert-manager certs) that adds the
+sidecar, `TEKTON_TRACEPARENT`/`TEKTON_TRACESTATE` env vars and the otel config volume to every TaskRun Pod.
 ```
 
 ### Generated Attributes (per span)
@@ -207,17 +101,17 @@ data:
 - ConfigMap: otel-collector-config (namespace: tekton-pipelines)
 
 ### Trace Flow
-```
-PipelineRun → init-trace (creates root span)
-  → Task A (child span, passes traceparent via Result)
-    → Step 1 (span)
-    → Step 2 (span)
-  → Task B (child span, receives traceparent from Task A Result)
-    → Step 1 (span)
-  → Task C (child span)
+PipelineRun → init-trace (root span) → Task A (child span, traceparent via Result)
+  → Step spans; Task B receives traceparent from Task A's Result
+
+### Files Generated
+- platform/apps/tekton/instrumentation/otel-sidecar.yaml
+- platform/apps/tekton/instrumentation/collector-config.yaml
+- platform/apps/tekton/instrumentation/mutating-webhook.yaml (optional)
 ```
 
 ### Metrics Emitted
+
 | Metric | Type | Description |
 |--------|------|-------------|
 | tekton.pipelinerun.duration | Histogram | PipelineRun wall time |
@@ -227,22 +121,12 @@ PipelineRun → init-trace (creates root span)
 | tekton.step.errors | Counter | Step failures |
 
 ### Verification
-```bash
-# Check spans in Tempo/Grafana
-# Query: {service.name="tekton-pipeline"}
 
-# Check metrics in Prometheus
-rate(tekton_taskrun_duration_seconds_sum[5m])
-```
+Spans in Tempo/Grafana: `{service.name="tekton-pipeline"}`. Metrics in Prometheus:
+`rate(tekton_taskrun_duration_seconds_sum[5m])`.
 
-### Files Generated
+## Process
 
-- platform/apps/tekton/instrumentation/otel-sidecar.yaml
-- platform/apps/tekton/instrumentation/collector-config.yaml
-- platform/apps/tekton/instrumentation/mutating-webhook.yaml (optional)
-```
-
-## Workflow
 1. Read target Pipeline + Tasks
 2. Generate OTEL Collector ConfigMap
 3. Patch each Task: add sidecar, wrap steps, add trace results
@@ -251,6 +135,7 @@ rate(tekton_taskrun_duration_seconds_sum[5m])
 6. Verify spans appear in Tempo/Grafana
 
 ## Example Usage
+
 ```
 /tekton-otel-instrument --pipeline my-app-pipeline --namespace fawkes
 /tekton-otel-instrument --pipeline my-app-pipeline --collector http://otel-collector:4317 --webhook

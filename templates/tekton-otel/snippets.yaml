@@ -1,0 +1,79 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+---
+# PipelineRun/TaskRun labels (trace correlation)
+# Added to PipelineRun metadata.labels
+tekton.dev/trace-id: "{{traceID}}"
+tekton.dev/span-id: "{{spanID}}"
+---
+# Task sidecar: OTEL Collector
+# Injected into each Task spec.sidecars
+- name: otel-collector
+  image: otel/opentelemetry-collector-contrib:0.100.0
+  command: ["otelcol-contrib", "--config=/conf/collector.yaml"]
+  volumeMounts:
+  - name: otel-config
+    mountPath: /conf
+  env:
+  - name: OTEL_EXPORTER_OTLP_ENDPOINT
+    value: "http://otel-collector:4317"
+---
+# Task step wrapper (inject trace context)
+# Each step gets pre/post commands
+script: |
+  #!/bin/bash
+  set -euo pipefail
+
+  # Extract trace context from env (injected by PipelineRun controller)
+  export TRACEPARENT="${TEKTON_TRACEPARENT:-}"
+  export TRACESTATE="${TEKTON_TRACESTATE:-}"
+
+  # Start span for this step
+  otel-cli span start --name "{{task.name}}.{{step.name}}" \
+    --attribute "tekton.pipeline={{pipeline.name}}" \
+    --attribute "tekton.task={{task.name}}" \
+    --attribute "tekton.pipelinerun={{pipelinerun.name}}" \
+    --attribute "tekton.taskrun={{taskrun.name}}"
+
+  # Original step script
+  {{original_script}}
+
+  # End span
+  otel-cli span end --status ok
+---
+# Results for trace propagation
+# Task results to pass trace context to next task
+results:
+- name: traceparent
+  description: "W3C traceparent for downstream tasks"
+  value: $(steps.inject-trace.context.outputs.traceparent)
+- name: tracestate
+  description: "W3C tracestate for downstream tasks"
+  value: $(steps.inject-trace.context.outputs.tracestate)
+---
+# Pipeline-level trace initiation
+# First task in pipeline creates root span
+- name: init-trace
+  taskRef:
+    name: init-trace
+  params:
+  - name: service-name
+    value: "{{pipeline.name}}"
