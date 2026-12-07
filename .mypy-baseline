@@ -9,5 +9,4 @@ services/feedback 17
 services/analytics-dashboard 16
 services/ai-code-review 16
 extensions/ai 10
-services/vsm 8
 services/experimentation 4
