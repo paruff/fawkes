@@ -45,6 +45,11 @@ def test_prefer_outside_pair_fails():
     assert any("prefer" in e for e in check_router.check(bad, [], {"parent", "other"}))
 
 
+def test_duplicate_skill_name_fails():
+    dup = {**ROUTING, "skills": [*ROUTING["skills"], {"name": "other", "handles": ["x"], "subsumes": []}]}
+    assert any("duplicate" in e and "'other'" in e for e in check_router.check(dup, [], {"parent", "other"}))
+
+
 def test_real_router_data_is_consistent():
     routing = check_router.load(ROOT / ".agents/skills/skill-router/routing.yaml")
     cases = check_router.load(ROOT / ".agents/skills/skill-router/tests/routing_cases.yaml")["test_cases"]
