@@ -39,7 +39,7 @@ rich==15.0.0
 requests==2.34.2
 kubernetes==37.0.3
 gitpython==3.2.1
-weaviate-client==4.24.1
+weaviate-client==4.25.0
 boto3==1.44.15
 redis==8.2.0
 croniter==7.0.0
