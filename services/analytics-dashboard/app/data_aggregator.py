@@ -3,7 +3,7 @@
 import asyncio
 import os
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, TypedDict
+from typing import Any, Dict, List, Optional, TypedDict, Union
 
 import httpx
 
@@ -43,8 +43,8 @@ class DataAggregator:
         self.experimentation_url = os.getenv("EXPERIMENTATION_URL", "http://experimentation.fawkes.svc:8000")
         self.feedback_url = os.getenv("FEEDBACK_URL", "http://feedback-service.fawkes.svc:8000")
 
-        # Cache for data
-        self._cache: dict[str, DashboardData] = {}
+        # Cache for data - stores different data types (DashboardData, UsageTrends, FeatureAdoption, etc.)
+        self._cache: dict[str, Any] = {}
         self._cache_timestamp: dict[str, datetime] = {}
 
     async def start_background_refresh(self):
