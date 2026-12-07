@@ -79,7 +79,6 @@ slo-management
 span-structure
 system-stress
 tekton-pipeline-debug
-test-generation
 trace-propagation
 violation-response
 workflow-security-audit
