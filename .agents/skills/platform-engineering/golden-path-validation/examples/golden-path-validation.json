@@ -1,0 +1,9 @@
+{
+  "skill": "golden-path-validation",
+  "status": "pass | fail",
+  "components": {
+    "present": ["pipeline-spec.yaml", "ci.yml", "cd.yml", "manifests/", "tests/"],
+    "missing": ["overlays/"],
+    "invalid": []
+  }
+}
