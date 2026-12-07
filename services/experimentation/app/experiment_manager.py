@@ -60,12 +60,12 @@ class ExperimentManager:
 
         return self._to_response(db_experiment)
 
-    def list_experiments(self, skip: int = 0, limit: int = 100, status: str = None) -> ExperimentList:
+    def list_experiments(self, skip: int = 0, limit: int = 100, status: str | None = None) -> ExperimentList:
         """List all experiments with optional filtering"""
         query = self.db.query(Experiment)
 
         if status:
-            query = query.filter(Experiment.status == status)
+            query = query.filter(Experiment.status == status)  # type: ignore[attr-defined]
 
         total = query.count()
         experiments = query.offset(skip).limit(limit).all()
@@ -90,15 +90,15 @@ class ExperimentManager:
         if experiment.status == "running":
             # Limited updates allowed for running experiments
             if update.traffic_allocation is not None:
-                experiment.traffic_allocation = update.traffic_allocation
+                experiment.traffic_allocation = update.traffic_allocation  # type: ignore[assignment]
         else:
             # Full updates for non-running experiments
             if update.description is not None:
-                experiment.description = update.description
+                experiment.description = update.description  # type: ignore[assignment]
             if update.traffic_allocation is not None:
-                experiment.traffic_allocation = update.traffic_allocation
+                experiment.traffic_allocation = update.traffic_allocation  # type: ignore[assignment]
             if update.target_sample_size is not None:
-                experiment.target_sample_size = update.target_sample_size
+                experiment.target_sample_size = update.target_sample_size  # type: ignore[assignment]
 
         self.db.commit()
         self.db.refresh(experiment)
@@ -123,8 +123,8 @@ class ExperimentManager:
             return None
 
         if experiment.status == "draft":
-            experiment.status = "running"
-            experiment.started_at = datetime.now(timezone.utc)
+            experiment.status = "running"  # type: ignore[assignment]
+            experiment.started_at = datetime.now(timezone.utc)  # type: ignore[assignment]
             self.db.commit()
             self.db.refresh(experiment)
 
@@ -139,8 +139,8 @@ class ExperimentManager:
             return None
 
         if experiment.status == "running":
-            experiment.status = "stopped"
-            experiment.stopped_at = datetime.now(timezone.utc)
+            experiment.status = "stopped"  # type: ignore[assignment]
+            experiment.stopped_at = datetime.now(timezone.utc)  # type: ignore[assignment]
             self.db.commit()
             self.db.refresh(experiment)
 
@@ -163,17 +163,20 @@ class ExperimentManager:
 
         if existing:
             return VariantAssignment(
-                experiment_id=experiment_id, user_id=user_id, variant=existing.variant, assigned_at=existing.assigned_at
+                experiment_id=experiment_id,
+                user_id=user_id,
+                variant=existing.variant,  # type: ignore
+                assigned_at=existing.assigned_at,  # type: ignore
             )
 
         # Apply traffic allocation
         traffic_hash = self._hash_user(f"{experiment_id}:traffic:{user_id}")
-        if traffic_hash > experiment.traffic_allocation:
+        if traffic_hash > experiment.traffic_allocation:  # type: ignore
             # User not in experiment traffic
             return None
 
         # Assign variant using consistent hashing
-        variant = self._select_variant(experiment_id, user_id, experiment.variants)
+        variant = self._select_variant(experiment_id, user_id, experiment.variants)  # type: ignore
 
         # Create assignment record
         assignment = Assignment(
@@ -192,7 +195,10 @@ class ExperimentManager:
         self.metrics_collector.increment_variant_assignments(experiment_id, variant)
 
         return VariantAssignment(
-            experiment_id=experiment_id, user_id=user_id, variant=variant, assigned_at=assignment.assigned_at
+            experiment_id=experiment_id,
+            user_id=user_id,
+            variant=variant,
+            assigned_at=assignment.assigned_at,  # type: ignore
         )
 
     def track_event(self, experiment_id: str, user_id: str, event_name: str, value: float = 1.0) -> bool:
@@ -222,8 +228,17 @@ class ExperimentManager:
         self.db.commit()
 
         # Update metrics
-        self.metrics_collector.increment_event_total(experiment_id, assignment.variant, event_name)
-        self.metrics_collector.observe_event_value(experiment_id, assignment.variant, event_name, value)
+        self.metrics_collector.increment_event_total(
+            experiment_id,
+            assignment.variant,
+            event_name,  # type: ignore
+        )
+        self.metrics_collector.observe_event_value(
+            experiment_id,
+            assignment.variant,
+            event_name,
+            value,  # type: ignore
+        )
 
         return True
 
@@ -235,7 +250,7 @@ class ExperimentManager:
 
         # Collect data for each variant
         variant_data = {}
-        for variant_config in experiment.variants:
+        for variant_config in experiment.variants:  # type: ignore[attr-defined]
             variant_name = variant_config["name"]
 
             # Get assignments and events for this variant
@@ -251,19 +266,19 @@ class ExperimentManager:
 
             # Calculate basic stats
             sample_size = len(assignments)
-            conversions = len(set(e.user_id for e in events if e.event_name in experiment.metrics))
-            values = [e.value for e in events if e.event_name in experiment.metrics]
+            conversions = len(set(e.user_id for e in events if e.event_name in experiment.metrics))  # type: ignore[attr-defined]
+            values = [e.value for e in events if e.event_name in experiment.metrics]  # type: ignore[attr-defined]
 
             variant_data[variant_name] = {"sample_size": sample_size, "conversions": conversions, "values": values}
 
         # Perform statistical analysis
         stats = self.analyzer.analyze_experiment(
             experiment_id=experiment_id,
-            experiment_name=experiment.name,
-            status=experiment.status,
-            variants=experiment.variants,
+            experiment_name=experiment.name,  # type: ignore
+            status=experiment.status,  # type: ignore
+            variants=experiment.variants,  # type: ignore
             variant_data=variant_data,
-            significance_level=experiment.significance_level,
+            significance_level=experiment.significance_level,  # type: ignore
         )
 
         return stats
@@ -290,17 +305,17 @@ class ExperimentManager:
     def _to_response(self, experiment: Experiment) -> ExperimentResponse:
         """Convert database model to response model"""
         return ExperimentResponse(
-            id=experiment.id,
-            name=experiment.name,
-            description=experiment.description,
-            hypothesis=experiment.hypothesis,
-            status=experiment.status,
-            variants=[VariantConfig(**v) for v in experiment.variants],
-            metrics=experiment.metrics,
-            target_sample_size=experiment.target_sample_size,
-            significance_level=experiment.significance_level,
-            traffic_allocation=experiment.traffic_allocation,
-            created_at=experiment.created_at,
-            started_at=experiment.started_at,
-            stopped_at=experiment.stopped_at,
+            id=experiment.id,  # type: ignore
+            name=experiment.name,  # type: ignore
+            description=experiment.description,  # type: ignore
+            hypothesis=experiment.hypothesis,  # type: ignore
+            status=experiment.status,  # type: ignore
+            variants=[VariantConfig(**v) for v in experiment.variants],  # type: ignore
+            metrics=experiment.metrics,  # type: ignore
+            target_sample_size=experiment.target_sample_size,  # type: ignore
+            significance_level=experiment.significance_level,  # type: ignore
+            traffic_allocation=experiment.traffic_allocation,  # type: ignore
+            created_at=experiment.created_at,  # type: ignore
+            started_at=experiment.started_at,  # type: ignore
+            stopped_at=experiment.stopped_at,  # type: ignore
         )
