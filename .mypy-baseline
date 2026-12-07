@@ -14,4 +14,3 @@ services/insights 6
 services/friction-cli 6
 services/feedback-cli 6
 services/experimentation 4
-services/anomaly-detection 4
