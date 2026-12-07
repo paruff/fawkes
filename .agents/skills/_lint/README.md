@@ -47,7 +47,7 @@ Exit codes:
 ## Adding a new skill
 
 1. Use `skill-creator` skill: `load skill-creator skill`
-2. Or copy `_template/SKILL.md` to `.agents/skills/<name>/SKILL.md`
+2. Or copy `_template/SKILL.template.md` to `.agents/skills/<name>/SKILL.md`
 3. Fill all `TODO` fields
 3. Run checker: `python .agents/skills/_lint/check.py`
 4. Fix until `PASS`
