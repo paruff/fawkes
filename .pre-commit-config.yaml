@@ -476,6 +476,17 @@ repos:
         pass_filenames: false
         files: ^\.agents/skills/(skill-router/|_lint/)
 
+  # Unit tests (pre-push): what code-quality.yml runs as `pytest tests/unit/`, about 25s.
+  - repo: local
+    hooks:
+      - id: pytest-unit
+        name: Unit tests (pytest tests/unit)
+        entry: tests/hooks/run-unit-tests.sh
+        language: script
+        stages: [pre-push]
+        pass_filenames: false
+        always_run: true
+
   # Values of the DORA recording rules. docker_image needs a Docker daemon, so
   # CI runs it in the Platform layer.
   - repo: local
