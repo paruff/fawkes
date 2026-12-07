@@ -23,7 +23,7 @@ ALLOWLIST_FILE = SKILLS_DIR / "_lint" / "allowlist.txt"
 SECRET_REGEX = re.compile(r'(?i)(password|token|secret|api[_-]?key)\s*[:=]\s*[\'"]?[^\'"]+[\'"]?', re.IGNORECASE)
 
 # Regex for unpinned pip install
-PIP_INSTALL_REGEX = re.compile(r"pip install\s+(\S+)", re.IGNORECASE)
+PIP_INSTALL_REGEX = re.compile(r"pip install\s+([^\n`]+)", re.IGNORECASE)
 
 
 @dataclass
@@ -158,7 +158,6 @@ def validate_frontmatter(fm: dict | None, path: Path) -> list[str]:
 def validate_body(body: str, fm: dict | None, path: Path) -> list[str]:
     """Validate body against schema. Returns list of errors."""
     errors = []
-    warnings = []
 
     if not body or not body.strip():
         errors.append("Body is empty")
@@ -190,8 +189,9 @@ def validate_body(body: str, fm: dict | None, path: Path) -> list[str]:
     # No unpinned pip install
     pip_matches = PIP_INSTALL_REGEX.findall(body)
     for match in pip_matches:
-        if not re.search(r"==", match):
-            warnings.append(f"Unpinned pip install found: 'pip install {match}' (should use ==)")
+        # -e/-r install a local path or a requirements file, which carries its own pins
+        if not match.startswith(("-e", "-r")) and "==" not in match:
+            errors.append(f"Unpinned pip install found: 'pip install {match.strip()}' (should use ==)")
 
     return errors
 

@@ -118,7 +118,7 @@ omit = ["tests/*"]
 ## OTEL SDK (for obs-agent)
 
 ```bash
-pip install opentelemetry-sdk opentelemetry-exporter-otlp-proto-http
+pip install opentelemetry-sdk==1.45.2 opentelemetry-exporter-otlp-proto-http==1.45.2
 ```
 
 Init pattern: call `configure_otel()` at application entry point before importing
