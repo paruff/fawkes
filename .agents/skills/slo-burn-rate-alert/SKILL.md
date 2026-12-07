@@ -35,13 +35,13 @@ escalation: If the target is not between 0 and 1 or a window is missing, stop an
 
 ## Purpose
 
-Generate SLO-based burn rate alerts (Google SRE workbook style) for Prometheus/Grafana. Creates multi-window, multi-burn-rate alerting rules from SLO definitions.
+Generate SLO-based burn rate alerts (Google SRE workbook style) for Prometheus/Grafana. Creates multi-burn-rate alerting rules (one alert per window) from SLO definitions.
 
 ## Capabilities
 
 1. **SLO Definition Parsing** — Service, SLI (latency/availability), target, window
 2. **Burn Rate Calculation** — Fast (1h/5m), Medium (6h/15m), Slow (3d/1h) windows
-3. **Alert Rule Generation** — PrometheusRule YAML with `for:`, labels, annotations
+3. **Alert Rule Generation** — Prometheus rule group (wrap in a PrometheusRule when deploying) with `for:`, labels, annotations
 4. **Error Budget Policy** — Page on 2% budget burn in 1h, ticket on 10% in 6h
 5. **Grafana Dashboard** — Burn rate visualization, error budget remaining
 
@@ -54,7 +54,7 @@ Generate SLO-based burn rate alerts (Google SRE workbook style) for Prometheus/G
 
 1. Collect SLO definition (service, SLI, target, windows)
 2. Calculate burn rate thresholds for each window
-3. Generate PrometheusRule with multi-window alerts
+3. Generate the rule group, one alert per burn-rate window
 4. Generate Grafana dashboard JSON
 5. Test expressions with `prometheus-mcp` against live data
 6. Write files to `platform/apps/prometheus/rules/` and `platform/apps/grafana/dashboards/`
@@ -93,11 +93,11 @@ errorBudgetPolicy:
 | 6h     | 99.9%  | 216s   | 2.16s     | 4.32s     | 10.8s     | 21.6s      |
 | 3d     | 99.9%  | 2592s  | 25.9s     | 51.8s     | 129.6s    | 259.2s     |
 
-Burn Rate = (Error Rate / (1 - Target)) / Window Hours
+Burn Rate = Error Rate / (1 - Target)
 - 2% budget in 1h → 14.4x normal burn rate
 - 10% budget in 6h → 6x normal burn rate
 
-### Generated Alert Rules (PrometheusRule)
+### Generated Alert Rules (rule group)
 
 Source: [`templates/slo/burn-rate-rules.yaml`](../../../templates/slo/burn-rate-rules.yaml) (fast 1h/page, medium 6h/ticket, slow 3d/info for `payment-api`;
 checked by `tests/unit/test_skill_templates.py`). Copy it and substitute service, job, target and burn rates.

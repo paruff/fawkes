@@ -27,7 +27,7 @@ tekton.dev/span-id: "{{spanID}}"
 # Task sidecar: OTEL Collector
 # Injected into each Task spec.sidecars
 - name: otel-collector
-  image: otel/opentelemetry-collector-contrib:0.100.0
+  image: otel/opentelemetry-collector-contrib:0.92.0
   command: ["otelcol-contrib", "--config=/conf/collector.yaml"]
   volumeMounts:
   - name: otel-config
