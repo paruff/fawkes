@@ -7,7 +7,7 @@ mode: all
 # Agent: Verifier
 
 > **Boundary:** evidence. Judges whether what was _reported_ is actually _true_.
-> **Skills loaded:** `pre-commit-local`, `security-review`, `golden-paths`,
+> **Skills loaded:** `pre-commit-local`, `security`, `golden-paths`,
 > `workflow-security-audit`, `health-monitoring`
 > **Token cost:** High
 >
