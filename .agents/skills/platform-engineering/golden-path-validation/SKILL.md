@@ -1,6 +1,6 @@
 ---
 name: golden-path-validation
-description: Validate a project follows the Fawkes golden paths: required skills, workflows, directory structure and templates
+description: "Validate a project follows the Fawkes golden paths: required skills, workflows, directory structure and templates"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
