@@ -1,6 +1,28 @@
 ---
 name: tekton-otel-instrument
 description: "Instrument Tekton Pipelines and Tasks with OpenTelemetry: trace propagation, span attributes and PipelineRun metrics"
+when_to_use:
+- adding distributed tracing to a Tekton pipeline
+- correlating PipelineRun traces with application traces
+- measuring pipeline stage durations or queue time
+when_not_to_use:
+- debugging a failed PipelineRun (use tekton-pipeline-debug)
+- instrumenting an application service (use opentelemetry)
+inputs:
+  pipeline:
+    type: string
+    description: Pipeline name, matching ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+  namespace:
+    type: string
+    description: Namespace of the pipeline
+  collector_endpoint:
+    type: string
+    description: OTLP endpoint of the collector
+outputs:
+  instrumented_resources:
+    type: yaml
+    description: Patched Pipeline and Tasks plus the collector ConfigMap
+escalation: If a name or namespace is not a valid DNS label, stop and report instead of generating YAML
 ---
 
 # Skill: tekton-otel-instrument
@@ -103,7 +125,7 @@ PipelineRun → init-trace (root span) → Task A (child span, traceparent via R
 Spans in Tempo/Grafana: `{service.name="tekton-pipeline"}`. Metrics in Prometheus:
 `rate(tekton_taskrun_duration_seconds_sum[5m])`.
 
-## Workflow
+## Process
 
 1. Read target Pipeline + Tasks
 2. Generate OTEL Collector ConfigMap
