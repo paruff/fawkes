@@ -35,7 +35,6 @@ field-completeness
 gitops-drift-chaos
 gitops-repo
 golden-path-template
-golden-path-validation
 golden-paths
 golden-signals
 health-monitoring
@@ -56,7 +55,6 @@ obs-gitops-load
 observability-health
 openbao-secret-sync
 pipeline-bootstrap
-pipeline-spec-enforcement
 pipeline-throughput
 pod-failure
 process
@@ -81,7 +79,6 @@ service-health
 severity
 signal-correlation
 signature-matching
-slo-burn-rate-alert
 slo-management
 span-structure
 system-stress

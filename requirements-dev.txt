@@ -11,16 +11,16 @@ pytest-xdist==3.8.0
 pytest-html==4.2.0
 pytest-asyncio==1.5.0
 pytest-timeout==2.4.0
-hypothesis==6.170.17
-pytest-mock==3.12.0
-responses==0.26.2
+hypothesis==6.170.26
+pytest-mock==3.17.0
+responses==0.26.3
 aiosqlite==0.22.1
-fakeredis==2.20.1
+fakeredis==2.41.0
 
 # Code Quality
 flake8==7.5.0
 mypy==2.4.1
-pylint==4.1.4
+pylint==4.1.5
 ruff==0.17.6
 bandit==1.9.4
 
@@ -39,8 +39,8 @@ rich==15.0.0
 requests==2.34.2
 kubernetes==37.0.3
 gitpython==3.2.1
-weaviate-client==4.24.1
-boto3==1.44.9
+weaviate-client==4.25.0
+boto3==1.44.15
 redis==8.2.0
 croniter==7.0.0
 PyYAML==6.0.4
