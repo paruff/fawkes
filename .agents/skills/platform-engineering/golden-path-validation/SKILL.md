@@ -1,11 +1,29 @@
 ---
 name: golden-path-validation
-description: "Ensure every project follows the Fawkes golden paths for testing, GitOps, security, observability, and release engineering. Use when validating required skills, workflows, directory structure, or templates."
+description: Validate a project follows the Fawkes golden paths: required skills, workflows, directory structure and templates
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- validating a project against the golden path
+- checking required workflows or directory structure
+when_not_to_use:
+- editing the golden-path template itself (use golden-path-template)
+inputs:
+  project_repo:
+    type: path
+    description: Project repository to validate
+outputs:
+  golden_path_report:
+    type: json
+    description: golden-path-report.json
+  missing_components:
+    type: text
+    description: missing-components.txt
+escalation: If the input is missing or ambiguous, stop and ask instead of guessing
+
 ---
 
 # Skill: Golden Path Validation
@@ -64,6 +82,12 @@ Example output: [`examples/golden-path-validation.json`](examples/golden-path-va
 
 - All golden path components present
 - No missing required items
+
+## Process
+
+1. Check every Golden Path Component is present and valid.
+2. Run Template Compliance and Workflow Compliance (see sub-skills.md).
+3. Write golden-path-report.json and missing-components.txt.
 
 ## Sub-skills
 
