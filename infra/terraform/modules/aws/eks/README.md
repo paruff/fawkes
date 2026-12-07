@@ -190,43 +190,43 @@ See the [examples directory](../examples/) for complete usage examples:
 | Name | Version |
 | ---- | ------- |
 | <a name="requirement_terraform"></a> [terraform](#requirement_terraform) | >= 1.6.0 |
-| <a name="requirement_aws"></a> [aws](#requirement_aws) | 6.73.0 |
+| <a name="requirement_aws"></a> [aws](#requirement_aws) | 6.75.0 |
 | <a name="requirement_tls"></a> [tls](#requirement_tls) | 4.4.2 |
 
 ## Providers
 
 | Name | Version |
 | ---- | ------- |
-| <a name="provider_aws"></a> [aws](#provider_aws) | 6.73.0 |
+| <a name="provider_aws"></a> [aws](#provider_aws) | 6.75.0 |
 | <a name="provider_tls"></a> [tls](#provider_tls) | 4.4.2 |
 
 ## Resources
 
 | Name | Type |
 | ---- | ---- |
-| [aws_cloudwatch_log_group.cluster](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/cloudwatch_log_group) | resource |
-| [aws_eks_addon.coredns](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/eks_addon) | resource |
-| [aws_eks_addon.ebs_csi_driver](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/eks_addon) | resource |
-| [aws_eks_addon.kube_proxy](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/eks_addon) | resource |
-| [aws_eks_addon.vpc_cni](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/eks_addon) | resource |
-| [aws_eks_cluster.main](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/eks_cluster) | resource |
-| [aws_eks_node_group.main](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/eks_node_group) | resource |
-| [aws_iam_openid_connect_provider.cluster](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/iam_openid_connect_provider) | resource |
-| [aws_iam_role.aws_load_balancer_controller](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/iam_role) | resource |
-| [aws_iam_role.cluster](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/iam_role) | resource |
-| [aws_iam_role.cluster_autoscaler](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/iam_role) | resource |
-| [aws_iam_role.ebs_csi_driver](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/iam_role) | resource |
-| [aws_iam_role.node_group](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/iam_role) | resource |
-| [aws_iam_role_policy.aws_load_balancer_controller](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/iam_role_policy) | resource |
-| [aws_iam_role_policy.cluster_autoscaler](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/iam_role_policy) | resource |
-| [aws_iam_role_policy_attachment.cluster_amazon_eks_cluster_policy](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/iam_role_policy_attachment) | resource |
-| [aws_iam_role_policy_attachment.cluster_amazon_eks_vpc_resource_controller](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/iam_role_policy_attachment) | resource |
-| [aws_iam_role_policy_attachment.ebs_csi_driver](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/iam_role_policy_attachment) | resource |
-| [aws_iam_role_policy_attachment.node_group_amazon_ec2_container_registry_read_only](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/iam_role_policy_attachment) | resource |
-| [aws_iam_role_policy_attachment.node_group_amazon_eks_cni_policy](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/iam_role_policy_attachment) | resource |
-| [aws_iam_role_policy_attachment.node_group_amazon_eks_worker_node_policy](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/iam_role_policy_attachment) | resource |
-| [aws_security_group.cluster](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/security_group) | resource |
-| [aws_security_group_rule.cluster_ingress_workstation_https](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/security_group_rule) | resource |
+| [aws_cloudwatch_log_group.cluster](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/cloudwatch_log_group) | resource |
+| [aws_eks_addon.coredns](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/eks_addon) | resource |
+| [aws_eks_addon.ebs_csi_driver](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/eks_addon) | resource |
+| [aws_eks_addon.kube_proxy](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/eks_addon) | resource |
+| [aws_eks_addon.vpc_cni](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/eks_addon) | resource |
+| [aws_eks_cluster.main](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/eks_cluster) | resource |
+| [aws_eks_node_group.main](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/eks_node_group) | resource |
+| [aws_iam_openid_connect_provider.cluster](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/iam_openid_connect_provider) | resource |
+| [aws_iam_role.aws_load_balancer_controller](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/iam_role) | resource |
+| [aws_iam_role.cluster](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/iam_role) | resource |
+| [aws_iam_role.cluster_autoscaler](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/iam_role) | resource |
+| [aws_iam_role.ebs_csi_driver](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/iam_role) | resource |
+| [aws_iam_role.node_group](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/iam_role) | resource |
+| [aws_iam_role_policy.aws_load_balancer_controller](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/iam_role_policy) | resource |
+| [aws_iam_role_policy.cluster_autoscaler](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/iam_role_policy) | resource |
+| [aws_iam_role_policy_attachment.cluster_amazon_eks_cluster_policy](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/iam_role_policy_attachment) | resource |
+| [aws_iam_role_policy_attachment.cluster_amazon_eks_vpc_resource_controller](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/iam_role_policy_attachment) | resource |
+| [aws_iam_role_policy_attachment.ebs_csi_driver](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/iam_role_policy_attachment) | resource |
+| [aws_iam_role_policy_attachment.node_group_amazon_ec2_container_registry_read_only](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/iam_role_policy_attachment) | resource |
+| [aws_iam_role_policy_attachment.node_group_amazon_eks_cni_policy](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/iam_role_policy_attachment) | resource |
+| [aws_iam_role_policy_attachment.node_group_amazon_eks_worker_node_policy](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/iam_role_policy_attachment) | resource |
+| [aws_security_group.cluster](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/security_group) | resource |
+| [aws_security_group_rule.cluster_ingress_workstation_https](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/security_group_rule) | resource |
 
 ## Inputs
 

@@ -7,7 +7,9 @@ provider "registry.terraform.io/hashicorp/azurerm" {
   hashes = [
     "h1:2B685oc2DBUnUbLo7hzxlMRw3mtWMPpn4vzCSL3HF64=",
     "h1:3w24YPmHbsQFZMpiII32LUYPzvZcBg7t1qxsvdUcvIc=",
+    "h1:8zkGHNb6jFhuQCUocbMiSh47axmaDQJfqesZvsadgXc=",
     "h1:EE3Atgdi9ZpoJHBpRRigUWx2RlMZMQQkeRJ1952FEyQ=",
+    "h1:RDyfMQwcKUUKKGuu0dJTt9JkKz8OMMRLPi1doBclJXc=",
     "zh:1dc25f28a470492c42586427dc601d12833cba72136b61066a198cd7a13ac10b",
     "zh:3393b79a26615a29486fc9fb4d05625c6f60a575f766994703abd916214ffc03",
     "zh:3b4f159002965ef07645f18beea345241dea7be7359db4758d7d0550ea482cb5",
