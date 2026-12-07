@@ -295,29 +295,29 @@ See the [examples directory](../examples/) for complete usage examples:
 | Name | Version |
 | ---- | ------- |
 | <a name="requirement_terraform"></a> [terraform](#requirement_terraform) | >= 1.6.0 |
-| <a name="requirement_aws"></a> [aws](#requirement_aws) | 6.73.0 |
+| <a name="requirement_aws"></a> [aws](#requirement_aws) | 6.75.0 |
 | <a name="requirement_random"></a> [random](#requirement_random) | 3.9.1 |
 
 ## Providers
 
 | Name | Version |
 | ---- | ------- |
-| <a name="provider_aws"></a> [aws](#provider_aws) | 6.73.0 |
+| <a name="provider_aws"></a> [aws](#provider_aws) | 6.75.0 |
 | <a name="provider_random"></a> [random](#provider_random) | 3.9.1 |
 
 ## Resources
 
 | Name | Type |
 | ---- | ---- |
-| [aws_cloudwatch_metric_alarm.cpu_utilization](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/cloudwatch_metric_alarm) | resource |
-| [aws_cloudwatch_metric_alarm.database_connections](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/cloudwatch_metric_alarm) | resource |
-| [aws_cloudwatch_metric_alarm.free_storage_space](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/cloudwatch_metric_alarm) | resource |
-| [aws_db_instance.main](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/db_instance) | resource |
-| [aws_db_parameter_group.main](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/db_parameter_group) | resource |
-| [aws_db_subnet_group.main](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/db_subnet_group) | resource |
-| [aws_iam_role.rds_monitoring](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/iam_role) | resource |
-| [aws_iam_role_policy_attachment.rds_monitoring](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/iam_role_policy_attachment) | resource |
-| [aws_security_group.rds](https://registry.terraform.io/providers/hashicorp/aws/6.73.0/docs/resources/security_group) | resource |
+| [aws_cloudwatch_metric_alarm.cpu_utilization](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/cloudwatch_metric_alarm) | resource |
+| [aws_cloudwatch_metric_alarm.database_connections](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/cloudwatch_metric_alarm) | resource |
+| [aws_cloudwatch_metric_alarm.free_storage_space](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/cloudwatch_metric_alarm) | resource |
+| [aws_db_instance.main](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/db_instance) | resource |
+| [aws_db_parameter_group.main](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/db_parameter_group) | resource |
+| [aws_db_subnet_group.main](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/db_subnet_group) | resource |
+| [aws_iam_role.rds_monitoring](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/iam_role) | resource |
+| [aws_iam_role_policy_attachment.rds_monitoring](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/iam_role_policy_attachment) | resource |
+| [aws_security_group.rds](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/security_group) | resource |
 | [random_password.master](https://registry.terraform.io/providers/hashicorp/random/3.9.1/docs/resources/password) | resource |
 
 ## Inputs
