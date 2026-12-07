@@ -27,6 +27,10 @@ not an unrelated one. Then write the minimum to pass. Never write the test after
 **Surgical changes.** Touch only what the task needs; match existing style. If unsure or there
 are several readings, ask.
 
+**Repo skills win.** Where a skill in `.agents/skills/` and a plugin or user-level skill cover the
+same task (e.g. `tdd-workflow`, `verify-before-done`, `root-cause-debugging`), use the repo skill:
+it carries this repo's commands and rules.
+
 ---
 
 ## 3. Language & Layer Map
