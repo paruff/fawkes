@@ -27,6 +27,11 @@ not an unrelated one. Then write the minimum to pass. Never write the test after
 **Surgical changes.** Touch only what the task needs; match existing style. If unsure or there
 are several readings, ask.
 
+**Process skills come from superpowers.** For test-first work, root-cause debugging and
+verifying before claiming done, use the superpowers plugin's `test-driven-development`,
+`systematic-debugging` and `verification-before-completion`. Where a skill in `.agents/skills/`
+and a plugin or user-level skill cover the same task, the repo skill wins.
+
 ---
 
 ## 3. Language & Layer Map

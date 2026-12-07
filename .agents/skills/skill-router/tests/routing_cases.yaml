@@ -19,10 +19,10 @@
 # OR OTHER DEALINGS IN THE SOFTWARE.
 
 # Skill Router Test Cases
-# 15 cases: 10 ambiguity resolutions, 3 unambiguous, 2 NO_SKILL
+# 15 cases: 9 ambiguity resolutions, 4 unambiguous, 2 NO_SKILL
 
 test_cases:
-  # --- Ambiguity Resolution Cases (10) ---
+  # --- Ambiguity Resolution Cases (9) ---
   - id: ambiguity-01
     request: "compare pipeline-spec to golden version and detect missing stages"
     expected_skill: template-drift-detection
@@ -85,14 +85,6 @@ test_cases:
       - "building skill graphs, validating no circular dependencies"
       - "providing orchestration hints"
 
-  - id: ambiguity-09
-    request: "before committing, run the pre-commit hooks to validate my changes"
-    expected_skill: verify-before-done
-    expected_resolution: "verify-before-done is broader principle; pre-commit-local only when input names specific hook or make target"
-    matched_phrases:
-      - "before claiming a fix works, tests pass, or a PR is ready"
-      - "before committing, pushing, or replying fixed on an issue/PR comment"
-
   - id: ambiguity-10
     request: "create a new reusable workflow for the CI pipeline"
     expected_skill: reusable-workflow-builder
@@ -101,7 +93,7 @@ test_cases:
       - "creating workflows/ or modifying reusable-*.yml files"
       - "input/output contracts, caller patterns, secrets propagation"
 
-  # --- Unambiguous Single-Skill Cases (3) ---
+  # --- Unambiguous Single-Skill Cases (4) ---
   - id: unambiguous-01
     request: "write an ADR for the decision to switch from Vault to OpenBao"
     expected_skill: adr-writer
@@ -117,11 +109,16 @@ test_cases:
       - "job timestamps, deployment tracking, lead time calculation"
 
   - id: unambiguous-03
-    request: "before proposing a fix for the failing integration test, investigate the root cause"
-    expected_skill: root-cause-debugging
+    request: "fix this type-security issue: add encryption to the S3 bucket"
+    expected_skill: security
     matched_phrases:
-      - "before proposing any fix for a failing test, CI job, security scan finding, or bug report"
-      - "front-load root-cause investigation over guessing"
+      - "implementing any issue labeled type-security or comp-security"
+
+  - id: unambiguous-04
+    request: "before committing, run the pre-commit hooks to validate my changes"
+    expected_skill: pre-commit-local
+    matched_phrases:
+      - "run targeted pre-commit checks locally before commit"
 
   # --- NO_SKILL Cases (2) ---
   - id: no-skill-01

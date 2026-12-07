@@ -568,13 +568,6 @@ skills:
     subsumes: []
     cost_class: medium
 
-  - name: root-cause-debugging
-    handles:
-      - "before proposing any fix for a failing test, CI job, security scan finding, or bug report"
-      - "front-load root-cause investigation over guessing"
-    subsumes: []
-    cost_class: light
-
   - name: root-cause-hypothesis
     handles:
       - "analyzing logs, metrics, and traces to identify probable root causes"
@@ -703,13 +696,6 @@ skills:
       - resource-usage-profiling
     cost_class: heavy
 
-  - name: tdd-workflow
-    handles:
-      - "before implementing any bug fix, new function, or config change"
-      - "write and run a failing test first, confirm it fails for the right reason"
-    subsumes: []
-    cost_class: light
-
   - name: template-compliance
     handles:
       - "validating directory structure, required files, or required workflows"
@@ -740,13 +726,6 @@ skills:
       - cross-service-trace-continuity
       - span-structure-validation
     cost_class: medium
-
-  - name: verify-before-done
-    handles:
-      - "before claiming a fix works, tests pass, or a PR is ready"
-      - "before committing, pushing, or replying fixed on an issue/PR comment"
-    subsumes: []
-    cost_class: light
 
   - name: workflow-compliance
     handles:
@@ -854,10 +833,6 @@ ambiguities:
   - pair: [skill-dependency-graph, cross-agent-coordination]
     rule: "skill-dependency-graph subsumes cross-agent-coordination as broader scope"
     prefer: skill-dependency-graph
-
-  - pair: [verify-before-done, pre-commit-local]
-    rule: "verify-before-done is broader principle; pre-commit-local only when input names specific hook or make target"
-    prefer: verify-before-done
 
   - pair: [reusable-workflow-builder, workflow-security-audit]
     rule: "prefer builder when authoring workflows; audit when reviewing"
