@@ -1,0 +1,12 @@
+{
+  "skill": "artifact-contract-validation",
+  "status": "pass | fail",
+  "artifacts": {
+    "version.json": "present",
+    "sbom.json": "present",
+    "image_digest": "present",
+    "signature": "present",
+    "manifests": "present"
+  },
+  "missing": []
+}

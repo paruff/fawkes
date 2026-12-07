@@ -1,11 +1,28 @@
 ---
 name: pipeline-spec-enforcement
-description: "Ensure every Fawkes project adheres to pipeline-spec.yaml, guaranteeing consistency across all services. Use when validating pipeline structure, required stages, or stage ordering."
+description: "Ensure a Fawkes project adheres to pipeline-spec.yaml: required stages, stage order, artifacts and environments"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- validating pipeline structure, required stages or stage ordering
+when_not_to_use:
+- editing CI workflows (use github-actions)
+inputs:
+  pipeline_spec:
+    type: path
+    description: pipeline-spec.yaml of the project
+outputs:
+  pipeline_spec_report:
+    type: json
+    description: pipeline-spec-report.json
+  missing_stages:
+    type: text
+    description: missing-stages.txt
+escalation: If the input is missing or ambiguous, stop and ask instead of guessing
+
 ---
 
 # Skill: Pipeline Spec Enforcement
@@ -64,153 +81,20 @@ Ensure every Fawkes project adheres to pipeline-spec.yaml, guaranteeing consiste
 
 ## Output Format
 
-```json
-{
-  "skill": "pipeline-spec-enforcement",
-  "status": "pass | fail",
-  "spec_version": "1.0",
-  "stages": {
-    "present": ["lint", "unit-test", "build", "security-scan", "publish", "deploy"],
-    "missing": ["integration-test"],
-    "invalid": []
-  },
-  "schema_valid": true
-}
-```
+Example output: [`examples/pipeline-spec-enforcement.json`](examples/pipeline-spec-enforcement.json)
 
 ## Success Criteria
 
 - No missing or invalid stages
 - No schema violations
 
-## Sub-skill: Artifact Contract Validation
+## Process
 
-> **Load trigger:** `"load artifact-contract-validation skill"` > **DORA:** Cap 3 (AI-Accessible Internal Data)
-> **Token cost:** Low
+1. Validate the schema of pipeline-spec.yaml.
+2. Check required stages are present and in order.
+3. Run Artifact and Stage Contract validation (see sub-skills.md).
+4. Write pipeline-spec-report.json and missing-stages.txt.
 
-### Purpose
+## Sub-skills
 
-Ensure all required artifacts are produced and consumed correctly.
-
-### Responsibilities
-
-- Validate version.json
-- Validate SBOM
-- Validate signatures
-- Validate manifest outputs
-
-### Inputs
-
-- Build artifacts
-
-### Outputs
-
-- `artifact-contracts.json`
-
-### Required Artifacts
-
-| Artifact       | Produced By   | Consumed By     | Format         |
-| -------------- | ------------- | --------------- | -------------- |
-| `version.json` | build         | publish, deploy | JSON           |
-| `sbom.json`    | security-scan | release         | SPDX/CycloneDX |
-| `image_digest` | build         | deploy          | sha256         |
-| `signature`    | publish       | deploy          | Cosign         |
-| `manifests`    | build         | deploy          | YAML           |
-| `CHANGELOG.md` | changelog     | release         | Markdown       |
-
-### Validation Rules
-
-- [ ] All required artifacts exist
-- [ ] Artifact formats valid
-- [ ] Artifacts passed correctly between stages
-- [ ] No missing artifacts at publish/deploy
-
-### Output Format
-
-```json
-{
-  "skill": "artifact-contract-validation",
-  "status": "pass | fail",
-  "artifacts": {
-    "version.json": "present",
-    "sbom.json": "present",
-    "image_digest": "present",
-    "signature": "present",
-    "manifests": "present"
-  },
-  "missing": []
-}
-```
-
-### Success Criteria
-
-- All required artifacts present and valid
-- Correct artifact flow between stages
-
-## Sub-skill: Stage Contract Validation
-
-> **Load trigger:** `"load stage-contract-validation skill"` > **DORA:** Cap 3 (AI-Accessible Internal Data)
-> **Token cost:** Low
-
-### Purpose
-
-Ensure each pipeline stage meets Fawkes contract requirements.
-
-### Responsibilities
-
-- Validate inputs/outputs for each stage
-- Validate artifact passing between stages
-- Validate stage dependencies
-
-### Inputs
-
-- `pipeline-spec.yaml`
-
-### Outputs
-
-- `stage-contracts.json`
-
-### Stage Contracts
-
-| Stage              | Required Inputs     | Required Outputs           |
-| ------------------ | ------------------- | -------------------------- |
-| `lint`             | Source code         | Lint report                |
-| `unit-test`        | Source code         | Test results, coverage     |
-| `build`            | Source code, deps   | Container image, manifests |
-| `security-scan`    | Image, source       | Scan report                |
-| `integration-test` | Image, test config  | Test results               |
-| `e2e-test`         | Image, env config   | Test results               |
-| `publish`          | Image, version.json | Registry digest            |
-| `deploy`           | Manifests, version  | Deployment status          |
-
-### Validation Rules
-
-- [ ] Each stage has defined inputs
-- [ ] Each stage has defined outputs
-- [ ] Upstream outputs match downstream inputs
-- [ ] No broken artifact chains
-- [ ] Dependencies respected
-
-### Output Format
-
-```json
-{
-  "skill": "stage-contract-validation",
-  "status": "pass | fail",
-  "stages_validated": 8,
-  "contracts": {
-    "lint": "pass",
-    "unit-test": "pass",
-    "build": "pass",
-    "security-scan": "pass",
-    "publish": "pass",
-    "deploy": "pass"
-  },
-  "broken_chains": []
-}
-```
-
-### Success Criteria
-
-- All stage contracts satisfied
-- No broken artifact chains
+[`sub-skills.md`](sub-skills.md) holds: Artifact Contract Validation, Stage Contract Validation. Load it when the task names one of them.

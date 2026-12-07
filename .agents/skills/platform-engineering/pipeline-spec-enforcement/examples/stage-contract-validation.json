@@ -1,0 +1,14 @@
+{
+  "skill": "stage-contract-validation",
+  "status": "pass | fail",
+  "stages_validated": 8,
+  "contracts": {
+    "lint": "pass",
+    "unit-test": "pass",
+    "build": "pass",
+    "security-scan": "pass",
+    "publish": "pass",
+    "deploy": "pass"
+  },
+  "broken_chains": []
+}
