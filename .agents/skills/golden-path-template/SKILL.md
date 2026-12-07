@@ -37,6 +37,19 @@ Scaffold new services from the Fawkes golden-path template. Generates Backstage 
 - `github` (if available): Create repo, branch protection
 - `backstage` (if available): Register component
 
+## Process
+
+1. Collect input parameters (interactive or from file). Validate before rendering: `name`, `owner` match `^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`; `port` is 1-65535; `environment` is `dev|staging|prod`; `repo` is `github.com/<org>/<name>`. On any mismatch, stop and report the field; render nothing.
+2. Read `templates/python-service/` (`template.yaml` and `skeleton/`), see Template Sources
+3. Render each template with parameters
+4. Write files to target directory
+5. Initialize git repo, commit
+6. Create GitHub repo (if gh CLI available)
+7. Push to GitHub, configure branch protection
+8. Apply ArgoCD Application (dev overlay)
+9. Register in Backstage (catalog-info.yaml)
+10. Output next steps for developer
+
 ## Prompt Template
 
 ```
@@ -77,19 +90,6 @@ file tree and the `${{ values.* }}` variables (`name`, `owner`, `description`, `
 - [ ] PDB: minAvailable 50% (prod), 1 (dev)
 - [ ] NetworkPolicy: deny-all ingress, allow egress to deps
 - [ ] ArgoCD: auto-sync, prune, self-heal, sync-wave
-
-### Process
-
-1. Collect input parameters (interactive or from file). Validate before rendering: `name`, `owner` match `^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`; `port` is 1-65535; `environment` is `dev|staging|prod`; `repo` is `github.com/<org>/<name>`. On any mismatch, stop and report the field; render nothing.
-2. Read `templates/python-service/` (`template.yaml` and `skeleton/`), see Template Sources
-3. Render each template with parameters
-4. Write files to target directory
-5. Initialize git repo, commit
-6. Create GitHub repo (if gh CLI available)
-7. Push to GitHub, configure branch protection
-8. Apply ArgoCD Application (dev overlay)
-9. Register in Backstage (catalog-info.yaml)
-10. Output next steps for developer
 
 ### Output Format
 

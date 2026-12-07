@@ -80,13 +80,10 @@ service-health
 severity
 signal-correlation
 signature-matching
-skill-dependency-graph
 slo-management
 span-structure
 system-stress
-tekton-otel-instrument
 tekton-pipeline-debug
-template-drift-detection
 test-generation
 trace-propagation
 violation-response

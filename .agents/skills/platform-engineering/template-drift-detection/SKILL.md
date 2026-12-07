@@ -1,11 +1,28 @@
 ---
 name: template-drift-detection
-description: "Detect when a project drifts from the uFawkesAI template or golden paths. Use when comparing repos to templates, detecting modified files, or identifying outdated workflows."
+description: Detect drift between a project and its golden-path template across pipeline spec and workflows
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- detecting drift between a project and its golden-path template
+when_not_to_use:
+- scaffolding a new service (use golden-path-template)
+inputs:
+  project_repo:
+    type: path
+    description: Project repository
+  template_manifest:
+    type: path
+    description: Template manifest
+outputs:
+  drift_report:
+    type: json
+    description: template-drift.json
+escalation: If the input is missing or ambiguous, stop and ask instead of guessing
+
 ---
 
 # Skill: Template Drift Detection
@@ -54,155 +71,19 @@ Detect when a project drifts from the uFawkesAI template or golden paths.
 
 ## Output Format
 
-```json
-{
-  "skill": "template-drift-detection",
-  "status": "clean | drift_detected",
-  "drift": {
-    "missing": [],
-    "modified": ["Dockerfile"],
-    "outdated": [".github/workflows/ci.yml"],
-    "extra": []
-  },
-  "severity": "medium"
-}
-```
+Example output: [`examples/template-drift-detection.json`](examples/template-drift-detection.json)
 
 ## Success Criteria
 
 - Accurate drift detection
 - Clear severity assessment
 
-## Sub-skill: Pipeline Spec Drift Detection
+## Process
 
-> **Load trigger:** `"load pipeline-spec-drift-detection skill"` > **DORA:** Cap 3 (AI-Accessible Internal Data)
-> **Token cost:** Low
+1. Compare the project to the template manifest per Drift Categories.
+2. Run Pipeline Spec and Workflow drift checks (see sub-skills.md).
+3. Write the drift report.
 
-### Purpose
+## Sub-skills
 
-Detect drift in pipeline-spec.yaml.
-
-### Responsibilities
-
-- Compare pipeline-spec.yaml to golden version
-- Detect missing stages
-- Detect modified contracts
-- Detect schema changes
-
-### Inputs
-
-- `pipeline-spec.yaml`
-- Golden pipeline-spec.yaml
-
-### Outputs
-
-- `pipeline-spec-drift.json`
-
-### Drift Checks
-
-| Check             | Description                  |
-| ----------------- | ---------------------------- |
-| Missing stage     | Required stage removed       |
-| Modified contract | Stage inputs/outputs changed |
-| Schema change     | Spec structure changed       |
-| Version drift     | Spec version outdated        |
-| Extra stage       | Non-standard stage added     |
-
-### Validation Rules
-
-- [ ] All required stages present
-- [ ] Stage contracts unchanged
-- [ ] Schema version current
-- [ ] No unapproved modifications
-
-### Output Format
-
-```json
-{
-  "skill": "pipeline-spec-drift-detection",
-  "status": "clean | drift",
-  "drift": {
-    "missing_stages": [],
-    "modified_contracts": ["security-scan"],
-    "schema_changes": [],
-    "extra_stages": []
-  },
-  "severity": "medium"
-}
-```
-
-### Success Criteria
-
-- Accurate pipeline-spec drift detection
-- Clear identification of changes
-
-## Sub-skill: Workflow Drift Detection
-
-> **Load trigger:** `"load workflow-drift-detection skill"` > **DORA:** Cap 3 (AI-Accessible Internal Data)
-> **Token cost:** Low
-
-### Purpose
-
-Detect drift in GitHub Actions workflows.
-
-### Responsibilities
-
-- Compare workflows to template versions
-- Detect missing jobs
-- Detect modified steps
-- Detect trigger changes
-
-### Inputs
-
-- `.github/workflows/`
-- Template workflows
-
-### Outputs
-
-- `workflow-drift.json`
-
-### Drift Checks
-
-| Check          | Description                |
-| -------------- | -------------------------- |
-| Missing job    | Required job removed       |
-| Modified step  | Step changed from template |
-| Trigger change | Trigger modified           |
-| Secret drift   | Secret reference changed   |
-| Action version | Action version outdated    |
-
-### Validation Rules
-
-- [ ] All required jobs present
-- [ ] No unapproved step modifications
-- [ ] Triggers match template
-- [ ] Action versions current
-- [ ] Secrets unchanged
-
-### Output Format
-
-```json
-{
-  "skill": "workflow-drift-detection",
-  "status": "clean | drift",
-  "workflows": {
-    "ci.yml": {
-      "status": "clean",
-      "missing_jobs": [],
-      "modified_steps": [],
-      "trigger_changes": []
-    },
-    "cd.yml": {
-      "status": "drift",
-      "missing_jobs": [],
-      "modified_steps": ["deploy-prod"],
-      "trigger_changes": ["tags"]
-    }
-  }
-}
-```
-
-### Success Criteria
-
-- Accurate workflow drift detection
-- Clear identification of changes
+[`sub-skills.md`](sub-skills.md) holds: Pipeline Spec Drift Detection, Workflow Drift Detection. Load it when the task names one of them.

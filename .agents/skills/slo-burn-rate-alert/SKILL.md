@@ -50,6 +50,15 @@ Generate SLO-based burn rate alerts (Google SRE workbook style) for Prometheus/G
 - `prometheus-mcp`: Query SLI metrics, test rule expressions
 - `grafana` (mcp-grafana): Create/update dashboard
 
+## Process
+
+1. Collect SLO definition (service, SLI, target, windows)
+2. Calculate burn rate thresholds for each window
+3. Generate PrometheusRule with multi-window alerts
+4. Generate Grafana dashboard JSON
+5. Test expressions with `prometheus-mcp` against live data
+6. Write files to `platform/apps/prometheus/rules/` and `platform/apps/grafana/dashboards/`
+
 ## Prompt Template
 
 ```
@@ -128,15 +137,6 @@ For each alert, combine sub-expressions over different windows: [`templates/slo/
 - platform/apps/prometheus/rules/slo-payment-api.yaml
 - platform/apps/grafana/dashboards/slo-payment-api.json
 ```
-
-## Process
-
-1. Collect SLO definition (service, SLI, target, windows)
-2. Calculate burn rate thresholds for each window
-3. Generate PrometheusRule with multi-window alerts
-4. Generate Grafana dashboard JSON
-5. Test expressions with `prometheus-mcp` against live data
-6. Write files to `platform/apps/prometheus/rules/` and `platform/apps/grafana/dashboards/`
 
 ## Example Usage
 

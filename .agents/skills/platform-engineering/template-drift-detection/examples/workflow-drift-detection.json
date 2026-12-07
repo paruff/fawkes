@@ -1,0 +1,18 @@
+{
+  "skill": "workflow-drift-detection",
+  "status": "clean | drift",
+  "workflows": {
+    "ci.yml": {
+      "status": "clean",
+      "missing_jobs": [],
+      "modified_steps": [],
+      "trigger_changes": []
+    },
+    "cd.yml": {
+      "status": "drift",
+      "missing_jobs": [],
+      "modified_steps": ["deploy-prod"],
+      "trigger_changes": ["tags"]
+    }
+  }
+}
