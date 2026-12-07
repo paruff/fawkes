@@ -33,6 +33,11 @@ def skill_names(root: Path) -> set[str]:
 def check(routing: dict, cases: list[dict], skill_dirs: set[str]) -> list[str]:
     errors: list[str] = []
     skills = {s["name"]: s for s in routing["skills"]}
+    seen: set[str] = set()
+    for s in routing["skills"]:
+        if s["name"] in seen:
+            errors.append(f"duplicate router entry '{s['name']}'")
+        seen.add(s["name"])
     # Collapsed children stay routable as aliases of the parent that subsumes them.
     aliases = {c for s in skills.values() for c in s.get("subsumes", [])}
     for name in skills:

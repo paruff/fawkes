@@ -580,40 +580,6 @@ skills:
     subsumes: []
     cost_class: medium
 
-  - name: remediation-action-execution
-    handles:
-      - "restarting pods, rolling back deployments"
-      - "triggering GitOps reconciliation, clearing stuck resources"
-    subsumes: []
-    cost_class: medium
-
-  - name: repo-drift-injection
-    handles:
-      - "changing manifests, overlays, or image tags directly in the GitOps repo"
-    subsumes: []
-    cost_class: medium
-
-  - name: resource-saturation
-    handles:
-      - "detecting CPU saturation, memory pressure, disk pressure, or network saturation"
-    subsumes: []
-    cost_class: medium
-
-  - name: resource-usage-profiling
-    handles:
-      - "collecting resource metrics"
-      - "correlating usage with pipeline load"
-      - "identifying hotspots"
-    subsumes: []
-    cost_class: heavy
-
-  - name: reusable-workflow-builder
-    handles:
-      - "creating workflows/ or modifying reusable-*.yml files"
-      - "input/output contracts, caller patterns, secrets propagation"
-    subsumes: []
-    cost_class: medium
-
   - name: root-cause-debugging
     handles:
       - "before proposing any fix for a failing test, CI job, security scan finding, or bug report"
