@@ -1,6 +1,34 @@
 ---
 name: slo-burn-rate-alert
 description: "Generate multi-window, multi-burn-rate SLO alert rules for Prometheus and Grafana from SLO definitions"
+when_to_use:
+- defining SLOs for a new service
+- converting error budgets to alert rules
+- moving from static thresholds to SLO-based alerts
+when_not_to_use:
+- validating existing PromQL rules (use promql-rule-audit)
+- computing DORA metrics (use dora-metrics)
+inputs:
+  service:
+    type: string
+    description: Service the SLO covers
+  sli:
+    type: string
+    description: latency or availability
+  target:
+    type: number
+    description: SLO target, for example 0.999
+  windows:
+    type: list
+    description: Burn-rate windows such as 1h, 6h, 3d
+outputs:
+  alert_rules:
+    type: yaml
+    description: Prometheus rule group with fast, medium and slow burn alerts
+  dashboard:
+    type: json
+    description: Grafana error-budget dashboard
+escalation: If the target is not between 0 and 1 or a window is missing, stop and ask instead of guessing a burn rate
 ---
 
 # Skill: slo-burn-rate-alert
@@ -124,7 +152,7 @@ OR
 - platform/apps/grafana/dashboards/slo-payment-api.json
 ```
 
-## Workflow
+## Process
 
 1. Collect SLO definition (service, SLI, target, windows)
 2. Calculate burn rate thresholds for each window

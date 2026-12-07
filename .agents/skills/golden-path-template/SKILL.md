@@ -1,6 +1,21 @@
 ---
 name: golden-path-template
 description: "Scaffold a new service from the Fawkes golden-path template: Backstage, Tekton, ArgoCD, Helm, ServiceMonitor and docs"
+when_to_use:
+- creating a new service from the golden-path template
+- onboarding a team to the platform
+when_not_to_use:
+- editing an existing service's manifests (use kubernetes-manifests)
+- adding a Helm chart audit (use helm-chart-audit)
+inputs:
+  service:
+    type: object
+    description: name, owner, repo, language, port, environment
+outputs:
+  scaffold:
+    type: files
+    description: Generated service repo from templates/python-service/skeleton
+escalation: If name, owner, port, environment or repo fail validation, stop, name the field and render nothing
 ---
 
 # Skill: golden-path-template
@@ -78,7 +93,7 @@ file tree and the `${{ values.* }}` variables (`name`, `owner`, `description`, `
 - [ ] NetworkPolicy: deny-all ingress, allow egress to deps
 - [ ] ArgoCD: auto-sync, prune, self-heal, sync-wave
 
-### Workflow
+### Process
 
 1. Collect input parameters (interactive or from file). Validate before rendering: `name`, `owner` match `^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`; `port` is 1-65535; `environment` is `dev|staging|prod`; `repo` is `github.com/<org>/<name>`. On any mismatch, stop and report the field; render nothing.
 2. Read template files from `templates/` and `platform/apps/golden-paths/`

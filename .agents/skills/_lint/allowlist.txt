@@ -34,7 +34,6 @@ failure-modes
 field-completeness
 gitops-drift-chaos
 gitops-repo
-golden-path-template
 golden-path-validation
 golden-paths
 golden-signals
@@ -82,7 +81,6 @@ severity
 signal-correlation
 signature-matching
 skill-dependency-graph
-slo-burn-rate-alert
 slo-management
 span-structure
 system-stress
