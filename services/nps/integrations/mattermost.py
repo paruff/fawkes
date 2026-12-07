@@ -107,6 +107,9 @@ class MattermostClient:
             return False
 
         user_id = user.get("id")
+        if not user_id:
+            logger.warning(f"Cannot send survey to {user_email}: user ID missing")
+            return False
 
         # Create direct channel
         channel_id = await self.create_direct_channel(user_id, bot_user_id)

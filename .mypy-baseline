@@ -17,4 +17,3 @@ services/experimentation 4
 services/anomaly-detection 4
 services/discovery-metrics 3
 extensions/data-platform 3
-services/nps 2

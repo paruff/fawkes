@@ -663,10 +663,15 @@ async def thank_you_page(token: str = Path(..., description="Survey token")):
 
 # Submit survey response
 @app.post("/api/v1/survey/{token}/submit", response_model=SurveyResponseOut, tags=["Survey"])
-async def submit_survey_response(token: str = Path(..., description="Survey token"), response: SurveyResponse = None):
+async def submit_survey_response(
+    token: str = Path(..., description="Survey token"), response: SurveyResponse | None = None
+):
     """Submit a survey response."""
     if not db_pool:
         raise HTTPException(status_code=503, detail="Service unavailable")
+
+    if response is None:
+        raise HTTPException(status_code=400, detail="Survey response body is required")
 
     with survey_request_duration.labels(endpoint="submit_response").time():
         try:
