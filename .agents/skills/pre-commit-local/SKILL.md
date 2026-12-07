@@ -7,7 +7,7 @@ when_to_use:
 - about to commit and want to validate locally first
 - checking which lint layers apply to staged files
 when_not_to_use:
-- debugging a failing CI pre-commit job (use root-cause-debugging)
+- debugging a failing CI pre-commit job (find the root cause first)
 - editing the pre-commit configuration itself
 inputs:
   staged_files:

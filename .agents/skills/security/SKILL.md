@@ -34,7 +34,7 @@ escalation: If a scanner finding looks like a false positive, explain why instea
 
 1. Decide which path the change is on (below): routine fix, or security-sensitive.
 2. Make or review the change against the gates in "Review gates".
-3. Verify it as in "Verifying a security fix", then run the normal checks (`verify-before-done`).
+3. Verify it as in "Verifying a security fix", then run the normal checks for the area.
 4. For a security-sensitive change, say so in the PR description and leave the merge to a human.
 
 ## Routine fix or security-sensitive?

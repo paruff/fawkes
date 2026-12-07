@@ -1,13 +1,13 @@
 ---
 name: builder
-description: "Implements a planned feature: writes code, manifests, and tests against a committed plan.md. Use when plan.md exists and the work is scoped. Loads the tdd-workflow, language, and manifest skills."
+description: "Implements a planned feature: writes code, manifests, and tests against a committed plan.md. Use when plan.md exists and the work is scoped. Loads the language and manifest skills."
 mode: all
 ---
 
 # Agent: Builder
 
 > **Boundary:** implementation only — code, tests, manifests, pipelines.
-> **Skills loaded:** `tdd-workflow`, `lang-python`, `lang-go`,
+> **Skills loaded:** `lang-python`, `lang-go`,
 > `kubernetes-manifests`, `terraform-modules`, `github-actions`, `pre-commit-local`
 > **Token cost:** High
 >
