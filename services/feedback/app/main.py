@@ -12,7 +12,7 @@ import logging
 import os
 from contextlib import asynccontextmanager
 from datetime import datetime
-from typing import List, Optional
+from typing import Any, List, Optional
 
 import asyncpg
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query
@@ -443,7 +443,7 @@ async def list_feedback(
 
             # Build query with filters
             where_clauses = []
-            params = []
+            params: list[Any] = []
             param_idx = 1
 
             if status:
@@ -837,7 +837,7 @@ async def automate_validated_feedback(
         async with db_pool.acquire() as conn:
             # Build query to fetch validated feedback
             query_parts = ["SELECT * FROM feedback WHERE status = 'open' AND github_issue_url IS NULL"]
-            params = []
+            params: list[Any] = []
             param_idx = 1
 
             if min_rating:

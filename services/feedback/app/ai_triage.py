@@ -9,7 +9,7 @@ labels and assignments.
 import logging
 import os
 from difflib import SequenceMatcher
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
 
@@ -22,7 +22,7 @@ GITHUB_REPO = os.getenv("GITHUB_REPO", "fawkes")
 GITHUB_API_URL = "https://api.github.com"
 
 # Priority thresholds
-PRIORITY_THRESHOLDS = {
+PRIORITY_THRESHOLDS: dict[str, dict[str, Any]] = {
     "P0": {
         "min_severity": 0.8,
         "keywords": ["critical", "urgent", "blocker", "security", "data loss", "outage", "down", "broken"],
@@ -48,7 +48,7 @@ PRIORITY_THRESHOLDS = {
 
 def calculate_priority_score(
     feedback_type: str, category: str, comment: str, rating: int, sentiment_compound: float | None = None
-) -> tuple[str, float, dict[str, any]]:
+) -> tuple[str, float, dict[str, Any]]:
     """
     Calculate priority for feedback using AI-based scoring.
 
@@ -63,7 +63,7 @@ def calculate_priority_score(
         Tuple of (priority: str, score: float, details: dict)
     """
     score = 0.0
-    details = {
+    details: dict[str, Any] = {
         "type_score": 0.0,
         "rating_score": 0.0,
         "sentiment_score": 0.0,
@@ -187,7 +187,7 @@ def suggest_labels(feedback_type: str, category: str, priority: str, comment: st
 
 async def detect_duplicates(
     comment: str, category: str, feedback_type: str, similarity_threshold: float = 0.7
-) -> list[dict[str, any]]:
+) -> list[dict[str, Any]]:
     """
     Detect potential duplicate issues in GitHub repository.
 
@@ -316,7 +316,7 @@ async def triage_feedback(
     comment: str,
     rating: int,
     sentiment_compound: float | None = None,
-) -> dict[str, any]:
+) -> dict[str, Any]:
     """
     Perform complete AI triage on feedback submission.
 
