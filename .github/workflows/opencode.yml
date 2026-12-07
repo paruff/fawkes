@@ -125,7 +125,7 @@ jobs:
           echo "Model resolved from live catalog: $PROVIDER/$FALLBACK"
 
       - name: Run OpenCode
-        uses: anomalyco/opencode/github@44aed4fd144611879046ae923c25541f913780ad  # v2.4.0
+        uses: anomalyco/opencode/github@4e517ca4987fd57daffef1b47dd16c31c165b114  # v2.4.3
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}

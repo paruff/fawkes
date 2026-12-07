@@ -727,7 +727,7 @@ jobs:
     # (every job in code-quality.yml silently stopped running). The actual
     # non-blocking lever is fail-on-critical below, which the reusable
     # workflow wires directly to Trivy's exit-code.
-    uses: paruff/ufawkespipe/.github/workflows/reusable-security-scanning.yml@82f71c11a71824aa39304ccdb5ef022815449649 # v3.1.0
+    uses: paruff/ufawkespipe/.github/workflows/reusable-security-scanning.yml@a16b0d5d1c92caec89decc179d5d1b6aa640539b # v3.1.1
     with:
       scan-path: "."
       # An exact list (uFawkesPipe v2.0.1 and later, paruff/uFawkesPipe#322): "LOW"
