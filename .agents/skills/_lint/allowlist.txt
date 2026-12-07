@@ -34,7 +34,7 @@ failure-modes
 field-completeness
 gitops-drift-chaos
 gitops-repo
-golden-path-validation
+golden-path-template
 golden-paths
 golden-signals
 health-monitoring

@@ -1,11 +1,29 @@
 ---
 name: golden-path-validation
-description: "Ensure every project follows the Fawkes golden paths for testing, GitOps, security, observability, and release engineering. Use when validating required skills, workflows, directory structure, or templates."
+description: "Validate a project follows the Fawkes golden paths: required skills, workflows, directory structure and templates"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- validating a project against the golden path
+- checking required workflows or directory structure
+when_not_to_use:
+- editing the golden-path template itself (use golden-path-template)
+inputs:
+  project_repo:
+    type: path
+    description: Project repository to validate
+outputs:
+  golden_path_report:
+    type: json
+    description: golden-path-report.json
+  missing_components:
+    type: text
+    description: missing-components.txt
+escalation: If the input is missing or ambiguous, stop and ask instead of guessing
+
 ---
 
 # Skill: Golden Path Validation
@@ -58,164 +76,19 @@ Ensure every project follows the Fawkes golden paths for testing, GitOps, securi
 
 ## Output Format
 
-```json
-{
-  "skill": "golden-path-validation",
-  "status": "pass | fail",
-  "components": {
-    "present": ["pipeline-spec.yaml", "ci.yml", "cd.yml", "manifests/", "tests/"],
-    "missing": ["overlays/"],
-    "invalid": []
-  }
-}
-```
+Example output: [`examples/golden-path-validation.json`](examples/golden-path-validation.json)
 
 ## Success Criteria
 
 - All golden path components present
 - No missing required items
 
-## Sub-skill: Template Compliance
+## Process
 
-> **Load trigger:** `"load template-compliance skill"` > **DORA:** Cap 3 (AI-Accessible Internal Data)
-> **Token cost:** Low
+1. Check every Golden Path Component is present and valid.
+2. Run Template Compliance and Workflow Compliance (see sub-skills.md).
+3. Write golden-path-report.json and missing-components.txt.
 
-### Purpose
+## Sub-skills
 
-Ensure project structure matches uFawkesAI template.
-
-### Responsibilities
-
-- Validate directory structure
-- Validate required files
-- Validate required workflows
-
-### Inputs
-
-- Project repo
-- Template manifest
-
-### Outputs
-
-- `template-compliance.json`
-
-### Required Structure
-
-```
-project/
-├── src/                    # Source code
-├── tests/                  # Test files
-├── manifests/              # K8s manifests
-├── overlays/               # Kustomize overlays
-│   ├── dev/
-│   ├── staging/
-│   └── prod/
-├── .github/workflows/      # CI/CD workflows
-├── .devcontainer/          # Dev environment
-├── pipeline-spec.yaml      # Pipeline definition
-├── version.json            # Version tracking
-├── Dockerfile              # Container build
-└── README.md               # Documentation
-```
-
-### Validation Rules
-
-- [ ] All required directories exist
-- [ ] All required files exist
-- [ ] Directory structure matches template
-- [ ] No extra top-level directories
-
-### Output Format
-
-```json
-{
-  "skill": "template-compliance",
-  "status": "pass | fail",
-  "structure": {
-    "valid_dirs": ["src/", "tests/", "manifests/", "overlays/", ".github/workflows/"],
-    "missing_dirs": [],
-    "valid_files": ["pipeline-spec.yaml", "version.json", "Dockerfile", "README.md"],
-    "missing_files": []
-  }
-}
-```
-
-### Success Criteria
-
-- No missing template components
-- Structure matches template exactly
-
-## Sub-skill: Workflow Compliance
-
-> **Load trigger:** `"load workflow-compliance skill"` > **DORA:** Cap 3 (AI-Accessible Internal Data)
-> **Token cost:** Low
-
-### Purpose
-
-Ensure GitHub Actions workflows follow Fawkes conventions.
-
-### Responsibilities
-
-- Validate workflow naming
-- Validate required jobs
-- Validate required triggers
-- Validate artifact passing
-
-### Inputs
-
-- `.github/workflows/`
-
-### Outputs
-
-- `workflow-compliance.json`
-
-### Required Workflows
-
-| Workflow | Trigger           | Required Jobs                           |
-| -------- | ----------------- | --------------------------------------- |
-| `ci.yml` | push, PR          | lint, test, build, security             |
-| `cd.yml` | push to main, tag | deploy-dev, deploy-staging, deploy-prod |
-
-### Workflow Naming Convention
-
-- lowercase, kebab-case
-- `.yml` extension
-- Descriptive name in workflow header
-
-### Validation Rules
-
-- [ ] Required workflows exist
-- [ ] Workflow names follow convention
-- [ ] Required triggers defined
-- [ ] Required jobs present
-- [ ] Artifacts passed between jobs
-- [ ] Secrets referenced correctly
-
-### Output Format
-
-```json
-{
-  "skill": "workflow-compliance",
-  "status": "pass | fail",
-  "workflows": {
-    "ci.yml": {
-      "exists": true,
-      "triggers_valid": true,
-      "jobs_valid": true,
-      "issues": []
-    },
-    "cd.yml": {
-      "exists": true,
-      "triggers_valid": true,
-      "jobs_valid": true,
-      "issues": []
-    }
-  }
-}
-```
-
-### Success Criteria
-
-- All workflows compliant
-- No naming violations
-- All required jobs present
+[`sub-skills.md`](sub-skills.md) holds: Template Compliance, Workflow Compliance. Load it when the task names one of them.
