@@ -15,7 +15,7 @@ hypothesis==6.170.17
 pytest-mock==3.12.0
 responses==0.26.2
 aiosqlite==0.22.1
-fakeredis==2.20.1
+fakeredis==2.41.0
 
 # Code Quality
 flake8==7.5.0
