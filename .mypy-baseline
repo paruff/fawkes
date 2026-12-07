@@ -10,7 +10,6 @@ services/analytics-dashboard 16
 services/ai-code-review 16
 extensions/ai 10
 services/vsm 8
-services/insights 6
 services/friction-cli 6
 services/feedback-cli 6
 services/experimentation 4
