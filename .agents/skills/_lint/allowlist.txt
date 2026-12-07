@@ -81,7 +81,6 @@ service-health
 severity
 signal-correlation
 signature-matching
-skill-dependency-graph
 slo-burn-rate-alert
 slo-management
 span-structure
