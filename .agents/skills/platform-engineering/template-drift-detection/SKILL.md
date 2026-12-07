@@ -1,11 +1,28 @@
 ---
 name: template-drift-detection
-description: "Detect when a project drifts from the uFawkesAI template or golden paths. Use when comparing repos to templates, detecting modified files, or identifying outdated workflows."
+description: Detect drift between a project and its golden-path template across pipeline spec and workflows
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- detecting drift between a project and its golden-path template
+when_not_to_use:
+- scaffolding a new service (use golden-path-template)
+inputs:
+  project_repo:
+    type: path
+    description: Project repository
+  template_manifest:
+    type: path
+    description: Template manifest
+outputs:
+  drift_report:
+    type: json
+    description: template-drift.json
+escalation: If the input is missing or ambiguous, stop and ask instead of guessing
+
 ---
 
 # Skill: Template Drift Detection
@@ -60,6 +77,12 @@ Example output: [`examples/template-drift-detection.json`](examples/template-dri
 
 - Accurate drift detection
 - Clear severity assessment
+
+## Process
+
+1. Compare the project to the template manifest per Drift Categories.
+2. Run Pipeline Spec and Workflow drift checks (see sub-skills.md).
+3. Write the drift report.
 
 ## Sub-skills
 
