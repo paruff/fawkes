@@ -10,6 +10,8 @@ and needs credentials; it is run by hand, not in CI.
 """
 
 import argparse
+import importlib.util
+import os
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -84,6 +86,15 @@ def make_chooser(model: str, system_prompt: str, names: set[str]) -> Callable[[s
     return choose
 
 
+def missing_prereq() -> str | None:
+    """One-line fix for a missing SDK or API key, else None."""
+    if importlib.util.find_spec("anthropic") is None:
+        return "The anthropic package is missing: pip install anthropic==2.17.0 pyyaml"
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        return "ANTHROPIC_API_KEY is not set: export ANTHROPIC_API_KEY=<your key> (or use --dry-run)"
+    return None
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--model", default=DEFAULT_MODEL)
@@ -100,7 +111,17 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{len(cases)} cases, {len(names)} skills, system prompt {len(system_prompt)} chars")
         return 0
 
-    results = run_eval(cases, make_chooser(args.model, system_prompt, names))
+    if problem := missing_prereq():
+        print(problem, file=sys.stderr)
+        return 2
+
+    try:
+        results = run_eval(cases, make_chooser(args.model, system_prompt, names))
+    except Exception as e:
+        if not type(e).__module__.startswith("anthropic"):
+            raise
+        print(f"API call failed: {e}", file=sys.stderr)  # e.g. billing, bad key, bad request
+        return 2
     for r in results:
         if not r.passed:
             print(f"MISS {r.case_id}: expected {r.expected}, got {r.got}")

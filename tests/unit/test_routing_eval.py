@@ -49,3 +49,34 @@ def test_dry_run_makes_no_api_call(monkeypatch, capsys):
     monkeypatch.chdir(ROOT)
     assert routing_eval.main(["--dry-run"]) == 0
     assert "cases" in capsys.readouterr().out
+
+
+def test_missing_key_gives_one_line_instruction(monkeypatch, capsys):
+    monkeypatch.chdir(ROOT)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr(routing_eval.importlib.util, "find_spec", lambda name: object())
+    assert routing_eval.main([]) == 2
+    assert "ANTHROPIC_API_KEY is not set" in capsys.readouterr().err
+
+
+def test_missing_sdk_gives_one_line_instruction(monkeypatch, capsys):
+    monkeypatch.chdir(ROOT)
+    monkeypatch.setattr(routing_eval.importlib.util, "find_spec", lambda name: None)
+    assert routing_eval.main([]) == 2
+    assert "pip install anthropic" in capsys.readouterr().err
+
+
+def test_api_error_is_one_line_not_a_traceback(monkeypatch, capsys):
+    monkeypatch.chdir(ROOT)
+    monkeypatch.setattr(routing_eval, "missing_prereq", lambda: None)
+    err = type("BadRequestError", (Exception,), {"__module__": "anthropic"})("credit balance is too low")
+
+    def boom(*_):
+        def choose(_req):
+            raise err
+
+        return choose
+
+    monkeypatch.setattr(routing_eval, "make_chooser", boom)
+    assert routing_eval.main([]) == 2
+    assert "credit balance is too low" in capsys.readouterr().err
