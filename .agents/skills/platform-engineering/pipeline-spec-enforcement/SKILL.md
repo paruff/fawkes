@@ -1,6 +1,6 @@
 ---
 name: pipeline-spec-enforcement
-description: Ensure a Fawkes project adheres to pipeline-spec.yaml: required stages, stage order, artifacts and environments
+description: "Ensure a Fawkes project adheres to pipeline-spec.yaml: required stages, stage order, artifacts and environments"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
