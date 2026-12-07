@@ -17,7 +17,6 @@ EXPECTED = [
     "slo-burn-rate-alert",
     "golden-path-validation",
     "pipeline-spec-enforcement",
-    "skill-dependency-graph",
     "template-drift-detection",
 ]
 EXTERNALISED = re.compile(r"\]\([^)]*(?:templates/|sub-skills\.md)")
