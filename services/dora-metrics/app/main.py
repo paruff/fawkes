@@ -69,7 +69,7 @@ def _compute_metrics() -> tuple[float, float | None]:
         commits_with_dates = [c for c in pr.commits if c.committed_at is not None]
         if not commits_with_dates:
             continue
-        first_commit_at = min(c.committed_at for c in commits_with_dates)
+        first_commit_at = min(c.committed_at for c in commits_with_dates if c.committed_at is not None)
         lead_times_hours.append((pr.merged_at - first_commit_at).total_seconds() / 3600)
     lead_time_hours = sum(lead_times_hours) / len(lead_times_hours) if lead_times_hours else None
 

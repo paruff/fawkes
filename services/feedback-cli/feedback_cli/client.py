@@ -74,7 +74,7 @@ class FeedbackClient:
         Raises:
             requests.HTTPError: If the API request fails
         """
-        params = {"limit": limit, "page": page}
+        params: dict[str, str | int] = {"limit": limit, "page": page}
         if category:
             params["category"] = category
         if status:

@@ -74,7 +74,10 @@ def _fresh_state(monkeypatch):
 
 
 def _scrape() -> str:
-    return asyncio.run(main.metrics()).body.decode()
+    body = asyncio.run(main.metrics()).body
+    if isinstance(body, memoryview):
+        body = body.tobytes()
+    return body.decode()
 
 
 def _samples(body: str) -> dict[str, float]:

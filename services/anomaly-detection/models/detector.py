@@ -28,8 +28,8 @@ CONFIDENCE_LOW_THRESHOLD = float(os.getenv("CONFIDENCE_LOW_THRESHOLD", "0.7"))
 
 # Global state
 models_initialized = False
-isolation_forest = None
-scaler = None
+isolation_forest: IsolationForest | None = None
+scaler: StandardScaler | None = None
 
 
 def initialize_models():
@@ -102,8 +102,11 @@ async def detect_anomalies(metric_query: str, http_client) -> list:
     try:
         from app.main import PROMETHEUS_URL, AnomalyScore
     except ImportError:
-        # During testing
-        from ..app.main import PROMETHEUS_URL, AnomalyScore
+        # During testing - use a different import path
+        import sys
+
+        sys.path.insert(0, "/app")
+        from app.main import PROMETHEUS_URL, AnomalyScore
 
     if not models_initialized:
         logger.warning("Models not initialized, skipping detection")
@@ -341,7 +344,7 @@ def _detect_isolation_forest(timestamps: list[datetime], values: list[float]) ->
 
     Returns list of (timestamp, value, score, expected_value, method)
     """
-    if len(values) < 20:
+    if len(values) < 20 or isolation_forest is None:
         return []
 
     try:

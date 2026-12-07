@@ -104,7 +104,10 @@ async def create_experiment(
 
 @app.get("/api/v1/experiments", response_model=ExperimentList)
 async def list_experiments(
-    skip: int = 0, limit: int = 100, status: str = None, manager: ExperimentManager = Depends(get_experiment_manager)
+    skip: int = 0,
+    limit: int = 100,
+    status: str | None = None,
+    manager: ExperimentManager = Depends(get_experiment_manager),
 ):
     """List all experiments with optional filtering"""
     return manager.list_experiments(skip=skip, limit=limit, status=status)
@@ -147,7 +150,10 @@ async def delete_experiment(
 
 @app.post("/api/v1/experiments/{experiment_id}/assign", response_model=VariantAssignment)
 async def assign_variant(
-    experiment_id: str, user_id: str, context: dict = None, manager: ExperimentManager = Depends(get_experiment_manager)
+    experiment_id: str,
+    user_id: str,
+    context: dict | None = None,
+    manager: ExperimentManager = Depends(get_experiment_manager),
 ):
     """Assign a variant to a user for an experiment"""
     assignment = manager.assign_variant(experiment_id, user_id, context or {})

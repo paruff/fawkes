@@ -127,7 +127,8 @@ def test_metrics_are_exposed_for_prometheus(client: TestClient) -> None:
 
 class Recorder:
     def __init__(self, status: int = 200) -> None:
-        self.status, self.posts = status, []
+        self.status: int = status
+        self.posts: list[tuple[str, list]] = []
 
     async def post(self, url: str, json: list, timeout: float):
         self.posts.append((url, json))

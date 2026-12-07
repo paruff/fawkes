@@ -106,7 +106,7 @@ def auto_categorize(text: str) -> str:
 
     # Return category with highest score
     if category_scores:
-        return max(category_scores, key=category_scores.get)
+        return max(category_scores.items(), key=lambda x: x[1])[0]
 
     return "General"
 

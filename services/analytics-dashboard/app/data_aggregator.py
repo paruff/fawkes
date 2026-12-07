@@ -3,7 +3,7 @@
 import asyncio
 import os
 from datetime import datetime, timedelta, timezone
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional, TypedDict, Union
 
 import httpx
 
@@ -23,6 +23,13 @@ from .models import (
 )
 
 
+class FunnelConfig(TypedDict):
+    """Type for funnel configuration dictionary."""
+
+    description: str
+    steps: list[FunnelStep]
+
+
 class DataAggregator:
     """Aggregate data from multiple sources for analytics dashboard"""
 
@@ -36,9 +43,9 @@ class DataAggregator:
         self.experimentation_url = os.getenv("EXPERIMENTATION_URL", "http://experimentation.fawkes.svc:8000")
         self.feedback_url = os.getenv("FEEDBACK_URL", "http://feedback-service.fawkes.svc:8000")
 
-        # Cache for data
-        self._cache = {}
-        self._cache_timestamp = {}
+        # Cache for data - stores different data types (DashboardData, UsageTrends, FeatureAdoption, etc.)
+        self._cache: dict[str, Any] = {}
+        self._cache_timestamp: dict[str, datetime] = {}
 
     async def start_background_refresh(self):
         """Start background task to refresh metrics"""
@@ -348,7 +355,7 @@ class DataAggregator:
     async def get_funnel_data(self, funnel_name: str, time_range: str) -> FunnelData:
         """Get funnel visualization data"""
         # Define standard funnels
-        funnels = {
+        funnels: dict[str, FunnelConfig] = {
             "onboarding": {
                 "description": "New user onboarding flow",
                 "steps": [

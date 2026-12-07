@@ -5,9 +5,11 @@ from datetime import datetime, timezone
 
 from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String
 from sqlalchemy import Enum as SQLEnum
-from sqlalchemy.orm import declarative_base, relationship
+from sqlalchemy.orm import DeclarativeBase, relationship
 
-Base = declarative_base()
+
+class Base(DeclarativeBase):
+    pass
 
 
 def utcnow():
@@ -55,7 +57,7 @@ class WorkItem(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String(500), nullable=False)
-    type = Column(_values_enum(WorkItemType), nullable=False)
+    type: WorkItemType = Column(_values_enum(WorkItemType), nullable=False)  # type: ignore[var-annotated,assignment]
     created_at = Column(DateTime, default=utcnow, nullable=False)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
@@ -71,8 +73,8 @@ class Stage(Base):
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(100), unique=True, nullable=False, index=True)
     order = Column(Integer, nullable=False)
-    type = Column(_values_enum(StageType), nullable=False)
-    category = Column(_values_enum(StageCategory), nullable=True)  # wait/active/done for flow metrics
+    type: StageType = Column(_values_enum(StageType), nullable=False)  # type: ignore[var-annotated,assignment]
+    category: StageCategory | None = Column(_values_enum(StageCategory), nullable=True)  # type: ignore[var-annotated,assignment]
     wip_limit = Column(Integer, nullable=True)  # Work in progress limit, NULL means no limit
     description = Column(String(1000), nullable=True)  # Stage description
     created_at = Column(DateTime, default=utcnow, nullable=False)

@@ -136,7 +136,7 @@ async def list_interviews(
     """List interviews."""
     query = db.query(Interview)
     if status_filter:
-        query = query.filter(Interview.status == status_filter)
+        query = query.filter(Interview.status == status_filter)  # type: ignore[arg-type]
     interviews = query.order_by(Interview.scheduled_date.desc()).offset(skip).limit(limit).all()
     return interviews
 
@@ -191,7 +191,7 @@ async def list_insights(
     """List discovery insights."""
     query = db.query(DiscoveryInsight)
     if status_filter:
-        query = query.filter(DiscoveryInsight.status == status_filter)
+        query = query.filter(DiscoveryInsight.status == status_filter)  # type: ignore[arg-type]
     if category:
         query = query.filter(DiscoveryInsight.category == category)
     if source:
@@ -222,7 +222,7 @@ async def update_insight(insight_id: int, insight_data: DiscoveryInsightUpdate, 
     # Calculate time to validation if validated
     if insight_data.validated_date and insight.captured_date:
         days = (insight_data.validated_date - insight.captured_date).days
-        insight.time_to_validation_days = float(days)
+        insight.time_to_validation_days = days
 
     db.commit()
     db.refresh(insight)
@@ -254,7 +254,7 @@ async def list_experiments(
     """List experiments."""
     query = db.query(Experiment)
     if status_filter:
-        query = query.filter(Experiment.status == status_filter)
+        query = query.filter(Experiment.status == status_filter)  # type: ignore[arg-type]
     if validated is not None:
         query = query.filter(Experiment.validated == validated)
     experiments = query.order_by(Experiment.created_at.desc()).offset(skip).limit(limit).all()
@@ -314,7 +314,7 @@ async def list_features(
     """List feature validations."""
     query = db.query(FeatureValidation)
     if status_filter:
-        query = query.filter(FeatureValidation.status == status_filter)
+        query = query.filter(FeatureValidation.status == status_filter)  # type: ignore[arg-type]
     features = query.order_by(FeatureValidation.proposed_date.desc()).offset(skip).limit(limit).all()
     return features
 
@@ -341,12 +341,12 @@ async def update_feature(feature_id: int, feature_data: FeatureValidationUpdate,
     # Calculate time to validate
     if feature_data.validated_date and feature.proposed_date:
         days = (feature_data.validated_date - feature.proposed_date).days
-        feature.time_to_validate_days = float(days)
+        feature.time_to_validate_days = days
 
     # Calculate time to ship
     if feature_data.shipped_date and feature.proposed_date:
         days = (feature_data.shipped_date - feature.proposed_date).days
-        feature.time_to_ship_days = float(days)
+        feature.time_to_ship_days = days
 
     db.commit()
     db.refresh(feature)
@@ -389,25 +389,25 @@ async def list_team_performance(
 async def get_statistics(db: Session = Depends(get_db)):
     """Get discovery statistics."""
     total_interviews = db.query(Interview).count()
-    completed_interviews = db.query(Interview).filter(Interview.status == InterviewStatus.COMPLETED).count()
+    completed_interviews = db.query(Interview).filter(Interview.status == InterviewStatus.COMPLETED).count()  # type: ignore[arg-type]
 
     total_insights = db.query(DiscoveryInsight).count()
     validated_insights = (
         db.query(DiscoveryInsight)
-        .filter(DiscoveryInsight.status.in_([InsightStatus.VALIDATED, InsightStatus.IMPLEMENTED]))
+        .filter(DiscoveryInsight.status.in_([InsightStatus.VALIDATED, InsightStatus.IMPLEMENTED]))  # type: ignore[attr-defined]
         .count()
     )
 
     total_experiments = db.query(Experiment).count()
-    completed_experiments = db.query(Experiment).filter(Experiment.status == ExperimentStatus.COMPLETED).count()
+    completed_experiments = db.query(Experiment).filter(Experiment.status == ExperimentStatus.COMPLETED).count()  # type: ignore[arg-type]
 
     total_features = db.query(FeatureValidation).count()
     validated_features = (
         db.query(FeatureValidation)
-        .filter(FeatureValidation.status.in_([FeatureStatus.VALIDATED, FeatureStatus.BUILDING, FeatureStatus.SHIPPED]))
+        .filter(FeatureValidation.status.in_([FeatureStatus.VALIDATED, FeatureStatus.BUILDING, FeatureStatus.SHIPPED]))  # type: ignore[attr-defined]
         .count()
     )
-    shipped_features = db.query(FeatureValidation).filter(FeatureValidation.status == FeatureStatus.SHIPPED).count()
+    shipped_features = db.query(FeatureValidation).filter(FeatureValidation.status == FeatureStatus.SHIPPED).count()  # type: ignore[arg-type]
 
     avg_validation_time = (
         db.query(func.avg(DiscoveryInsight.time_to_validation_days))
