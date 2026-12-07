@@ -620,24 +620,12 @@ skills:
     subsumes: []
     cost_class: medium
 
-  - name: security-fix-guardrails
+  - name: security
     handles:
       - "implementing any issue labeled type-security or comp-security"
       - "fix touching auth, RBAC, secrets, IAM, security groups, network policy, or crypto"
-    subsumes: []
-    cost_class: light
-
-  - name: security-hardening
-    handles:
       - "secrets, RBAC, container security"
-      - "load before security changes"
-    subsumes: []
-    cost_class: medium
-
-  - name: security-review
-    handles:
       - "reviewing a PR for security issues or hardening a change before merge"
-      - "secrets, dependencies, auth, data handling, and fawkes suite gates"
     subsumes: []
     cost_class: medium
 

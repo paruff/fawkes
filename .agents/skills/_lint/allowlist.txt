@@ -70,9 +70,6 @@ root-cause
 runbook-automation
 saturation
 scaling
-security-fix-guardrails
-security-hardening
-security-review
 selection
 service-health
 severity
