@@ -44,8 +44,8 @@ Auto-instrument Tekton Pipelines/Tasks with OpenTelemetry. Adds trace context pr
 2. **Context Propagation** — Pass `traceparent`/`tracestate` between Tasks via Results/Params
 3. **Span Attributes** — Standard attributes: `tekton.pipeline`, `tekton.task`, `tekton.pipelinerun`, `tekton.taskrun`
 4. **Custom Metrics** — PipelineRun duration, TaskRun duration, queue time, resource wait
-4. **Log Correlation** — Inject trace ID into structured logs
-5. **Sampling Control** — Head/tail sampling via OTEL Collector config
+5. **Log Correlation** — Inject trace ID into structured logs
+6. **Sampling Control** — Head/tail sampling via OTEL Collector config
 
 ## MCP Tools Used
 
@@ -105,9 +105,9 @@ PipelineRun → init-trace (root span) → Task A (child span, traceparent via R
   → Step spans; Task B receives traceparent from Task A's Result
 
 ### Files Generated
-- platform/apps/tekton/instrumentation/otel-sidecar.yaml
-- platform/apps/tekton/instrumentation/collector-config.yaml
-- platform/apps/tekton/instrumentation/mutating-webhook.yaml (optional)
+- the patched Pipeline/Task manifests (sidecar, step wrapper, results from `templates/tekton-otel/snippets.yaml`)
+- the collector ConfigMap from `templates/tekton-otel/collector-config.yaml`
+- optional webhook manifest (no template exists; write it from the description above)
 ```
 
 ### Metrics Emitted

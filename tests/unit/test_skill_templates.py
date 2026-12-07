@@ -11,6 +11,15 @@ ROOT = Path(__file__).resolve().parents[2]
 SKILLS = ROOT / ".agents" / "skills"
 # Skills that moved content out: they link to templates/ or a sibling sub-skills.md.
 # Discovered, not listed, so each split PR carries this identical file.
+EXPECTED = [
+    "tekton-otel-instrument",
+    "golden-path-template",
+    "slo-burn-rate-alert",
+    "golden-path-validation",
+    "pipeline-spec-enforcement",
+    "skill-dependency-graph",
+    "template-drift-detection",
+]
 EXTERNALISED = re.compile(r"\]\([^)]*(?:templates/|sub-skills\.md)")
 LISTED = sorted(
     str(p.parent.relative_to(SKILLS)) for p in SKILLS.glob("**/SKILL.md") if EXTERNALISED.search(p.read_text())
@@ -39,15 +48,11 @@ def test_template_yaml_parses(path):
 
 
 def test_slo_rules_have_alert_and_expr():
-    if not (ROOT / "templates/slo/burn-rate-rules.yaml").exists():
-        pytest.skip("slo templates not present")
     rules = yaml.safe_load((ROOT / "templates/slo/burn-rate-rules.yaml").read_text())["groups"][0]["rules"]
     assert len(rules) == 3 and all("alert" in r and "expr" in r and "for" in r for r in rules)
 
 
 def test_collector_config_is_a_configmap_with_valid_collector_yaml():
-    if not (ROOT / "templates/tekton-otel/collector-config.yaml").exists():
-        pytest.skip("tekton-otel templates not present")
     cm = yaml.safe_load((ROOT / "templates/tekton-otel/collector-config.yaml").read_text())
     assert cm["kind"] == "ConfigMap"
     assert "tail_sampling" in yaml.safe_load(cm["data"]["collector.yaml"])["processors"]
@@ -56,3 +61,8 @@ def test_collector_config_is_a_configmap_with_valid_collector_yaml():
 @pytest.mark.parametrize("path", sorted((SKILLS / "platform-engineering").glob("*/examples/*.json")))
 def test_example_json_parses(path):
     json.loads(path.read_text())
+
+
+def test_all_seven_skills_are_discovered():
+    # Guard: a skill that drops its link must not silently leave the checks above.
+    assert {Path(n).name for n in LISTED} >= {Path(n).name for n in EXPECTED}
