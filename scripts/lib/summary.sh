@@ -44,21 +44,6 @@ print_access_summary() {
   echo "   Password:     kubectl -n ${ARGO_NS} get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d"
   echo ""
 
-  # Jenkins
-  if kubectl get namespace jenkins > /dev/null 2>&1; then
-    echo "🔷 Jenkins (CI/CD)"
-    local jenkins_host
-    jenkins_host=$(kubectl get ingress -n jenkins jenkins -o jsonpath='{.spec.rules[0].host}' 2> /dev/null || echo "")
-    if [[ -n "$jenkins_host" ]]; then
-      echo "   External URL: https://$jenkins_host"
-    fi
-    echo "   Local URL:    http://localhost:8081"
-    echo "   Port Forward: kubectl -n jenkins port-forward svc/jenkins 8081:8080"
-    echo "   Username:     admin"
-    echo "   Password:     kubectl -n jenkins get secret jenkins -o jsonpath='{.data.jenkins-admin-password}' | base64 -d"
-    echo ""
-  fi
-
   # Backstage
   if kubectl get namespace backstage > /dev/null 2>&1 || kubectl get deployment -n fawkes backstage > /dev/null 2>&1; then
     local backstage_ns="backstage"

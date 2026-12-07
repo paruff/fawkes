@@ -241,7 +241,7 @@ test-e2e-all: test-e2e-argocd test-e2e-integration ## Run all E2E tests
 
 # Meta-targets for validation groups
 validate-e0: validate-at-e0-001 validate-at-e0-002 ## Run all Epic 0 validations
-validate-e1: validate-plane-cluster validate-plane-gitops validate-plane-portal validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-platform-e2e ## Run all Epic 1 validations (E1-004 Jenkins retired)
+validate-e1: validate-plane-cluster validate-plane-gitops validate-plane-portal validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-platform-e2e ## Run all Epic 1 validations (E1-004 is Tekton, not Jenkins)
 validate-e2: validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 ## Run all Epic 2 validations
 validate-e3: validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 ## Run all Epic 3 validations
 validate-all: validate-e0 validate-e1 validate-e2 validate-e3 validate-epic-3-final validate-discovery-metrics ## Run all acceptance validations
@@ -261,8 +261,8 @@ validate-plane-gitops: ## Run AT-E1-002 acceptance test validation for GitOps/Ar
 validate-plane-portal: ## Run AT-E1-003 acceptance test validation for Backstage Developer Portal
 	@./scripts/validate-plane-portal.sh --namespace $(PLATFORM_NAMESPACE)
 
-validate-at-e1-004: ## Run AT-E1-004 acceptance test validation for Jenkins CI/CD
-	@./scripts/validate-at-e1-004.sh --namespace $(PLATFORM_NAMESPACE)
+validate-at-e1-004: ## Run AT-E1-004 acceptance test validation for Tekton CI/CD (replaced Jenkins)
+	@./scripts/validate-golden-path-pipeline.sh --namespace $(PLATFORM_NAMESPACE)
 
 validate-plane-devsecops: ## Run AT-E1-005 acceptance test validation for DevSecOps Security Scanning
 	@./scripts/validate-plane-devsecops.sh --namespace $(PLATFORM_NAMESPACE)

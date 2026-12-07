@@ -27,7 +27,7 @@
 
 **Key Responsibilities**:
 
-- Design and maintain internal developer platform (Kubernetes, ArgoCD, Jenkins)
+- Design and maintain internal developer platform (Kubernetes, ArgoCD, Tekton)
 - Ensure platform reliability, scalability, and security
 - Support application teams with platform onboarding and troubleshooting
 - Implement observability and monitoring solutions
@@ -109,7 +109,7 @@
 
 - **Development**: VS Code, Vim (for quick edits), iTerm2
 - **Version Control**: Git, GitHub
-- **CI/CD**: Jenkins (legacy), migrating to ArgoCD
+- **CI/CD**: Tekton (current), previously Jenkins
 - **Infrastructure**: Terraform, Helm, Kubernetes
 - **Monitoring**: Prometheus, Grafana, Alertmanager, ELK Stack
 - **Communication**: Mattermost, Zoom, Confluence
@@ -144,7 +144,7 @@
 - **Cloud Platforms**: AWS (Advanced), Azure (Intermediate)
 - **Containers & Orchestration**: Docker (Expert), Kubernetes (Expert)
 - **Infrastructure as Code**: Terraform (Advanced), Helm (Advanced)
-- **CI/CD Tools**: Jenkins (Advanced), ArgoCD (Advanced), GitHub Actions (Intermediate)
+- **CI/CD Tools**: Tekton (Advanced), ArgoCD (Advanced), GitHub Actions (Intermediate)
 - **Observability**: Prometheus (Expert), Grafana (Advanced), OpenTelemetry (Intermediate)
 
 **Learning Style**: Hands-on experimentation, reads documentation thoroughly, contributes to open-source projects

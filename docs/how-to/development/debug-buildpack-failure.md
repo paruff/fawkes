@@ -13,7 +13,7 @@ Identify and resolve failures when building container images using Cloud Native 
 
 Before you begin, ensure you have:
 
-- [ ] Access to the CI/CD system (Jenkins) where the build failed
+- [ ] Access to the CI/CD system (Tekton) where the build failed
 - [ ] Build logs from the failed buildpack execution
 - [ ] Source code repository access
 - [ ] `pack` CLI installed locally (optional, for local testing)
@@ -23,24 +23,24 @@ Before you begin, ensure you have:
 
 ### 1. Locate the Build Failure
 
-#### Access Jenkins Build Logs
+#### Access Tekton PipelineRun Logs
 
 ```bash
-# Get Jenkins URL
-echo "https://jenkins.127.0.0.1.nip.io"
+# Get Tekton PipelineRun URL
+echo "https://tekton.127.0.0.1.nip.io"
 
 # Navigate to the failed build
 # Jobs → Your Pipeline → Build #XX → Console Output
 ```
 
-Or using Jenkins CLI:
+Or using Tekton CLI (tkn):
 
 ```bash
-# Download Jenkins CLI
-wget http://jenkins.127.0.0.1.nip.io/jnlpJars/jenkins-cli.jar
+# Download Tekton CLI (tkn)
+wget https://github.com/tektoncd/cli/releases/download/v0.40.0/tkn_0.40.0_Linux_x86_64.tar.gz
 
 # Get build log
-java -jar jenkins-cli.jar -s http://jenkins.127.0.0.1.nip.io \
+tkn pipelinerun logs -n tekton-pipelines \
   -auth admin:password \
   console my-pipeline 123  # build number
 ```
@@ -306,7 +306,7 @@ ERROR: layer restoration failed
 
 #### Fix: Clear Build Cache
 
-In Jenkins pipeline:
+In Tekton PipelineRun:
 
 ```groovy
 stage('Build with Buildpack') {
@@ -421,7 +421,7 @@ curl http://localhost:8080/health
 ### 1. Verify Build Succeeds
 
 ```bash
-# Re-run Jenkins build
+# Re-run Tekton PipelineRun
 # Or build locally
 pack build my-app:verified \
   --builder paketobuildpacks/builder:base \
@@ -467,7 +467,7 @@ pack inspect my-app:verified
 ### 4. Verify in CI/CD Pipeline
 
 ```bash
-# Trigger Jenkins build
+# Trigger Tekton PipelineRun
 # Navigate to Console Output
 
 # Verify all stages pass:
@@ -523,7 +523,7 @@ echo "registry=https://registry.npmjs.org" > .npmrc
 **Solution:**
 
 ```groovy
-// Increase memory in Jenkins pipeline
+// Increase memory in Tekton PipelineRun
 stage('Build') {
     environment {
         PACK_MEMORY_LIMIT = '4G'

@@ -271,7 +271,7 @@ Note: Performance is inverted because higher performance is better, while higher
 When a deployment completes, optionally prompt for NASA-TLX assessment:
 
 ```yaml
-# In Jenkins pipeline
+# In Tekton PipelineRun
 post {
   always {
     script {

@@ -3,7 +3,7 @@
 We are using the prometheus-operator from CoreOs which deploys (Prometheus, AlertMgr, and Grafana).
 
 Currently, in additional to gathering metics/statistics on the overall cluster, an example is provided for pulling/scraping metrics from an application endpoint.
-To that end Jenkins has been updated with the Prometheus plugin and a Scrape Configuration job was added to Prometheus to pull the available metrics from Jenkins.
+To that end the Tekton Pipelines controller is scraped via a ServiceMonitor (`platform/apps/tekton/tekton-servicemonitor.yaml`), and application endpoints are scraped the same way.
 
 The technical solution for achieving this was not intuitive. See prometheums-values.yaml.
 Note: This is not the prometheus.yaml but rather the config for the prometheums operator itself--which indirectly generates the prometheus configuration.

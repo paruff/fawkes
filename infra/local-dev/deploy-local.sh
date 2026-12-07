@@ -114,36 +114,6 @@ EOF
     echo "🌐 Access via: kubectl port-forward -n argocd svc/argocd-server 8080:443"
     ;;
 
-  jenkins)
-    echo "🏗️  Deploying Jenkins CI/CD..."
-
-    # Check if Jenkins manifests exist
-    JENKINS_MANIFESTS="$REPO_ROOT/infra/kubernetes/jenkins"
-    if [ ! -d "$JENKINS_MANIFESTS" ]; then
-      echo "⚠️  Jenkins manifests not found at $JENKINS_MANIFESTS"
-      echo "📥 Installing via Helm..."
-
-      add_helm_repo jenkins https://charts.jenkins.io
-
-      helm upgrade --install jenkins jenkins/jenkins \
-        --set controller.serviceType=NodePort \
-        --set controller.nodePort=30008 \
-        --set controller.resources.requests.cpu=100m \
-        --set controller.resources.requests.memory=512Mi \
-        --set controller.resources.limits.cpu=1000m \
-        --set controller.resources.limits.memory=1Gi \
-        -n "$NAMESPACE" \
-        --wait --timeout 5m \
-        --create-namespace
-    else
-      kubectl apply -n "$NAMESPACE" -f "$JENKINS_MANIFESTS"
-    fi
-
-    echo "✅ Jenkins deployed!"
-    echo "🔑 Get admin password: kubectl exec -n $NAMESPACE -it svc/jenkins -c jenkins -- /bin/cat /run/secrets/chart-admin-password"
-    echo "🌐 Access via: kubectl port-forward -n $NAMESPACE svc/jenkins 8080:8080"
-    ;;
-
   mattermost)
     echo "💬 Deploying Mattermost..."
 
@@ -208,7 +178,6 @@ EOF
     "$0" "$NAMESPACE" postgresql
     "$0" "$NAMESPACE" backstage
     "$0" "$NAMESPACE" argocd
-    "$0" "$NAMESPACE" jenkins
     "$0" "$NAMESPACE" mattermost
 
     echo ""
@@ -219,7 +188,6 @@ EOF
     echo "📋 Quick Access Commands:"
     echo "  Backstage:  kubectl port-forward -n $NAMESPACE svc/backstage 7007:7007"
     echo "  ArgoCD:     kubectl port-forward -n argocd svc/argocd-server 8080:443"
-    echo "  Jenkins:    kubectl port-forward -n $NAMESPACE svc/jenkins 8080:8080"
     echo "  Mattermost: kubectl port-forward -n $NAMESPACE svc/mattermost 8065:8065"
     echo ""
     echo "🔍 Check status: kubectl get pods -n $NAMESPACE"
@@ -231,7 +199,6 @@ EOF
     echo "Available components:"
     echo "  - backstage"
     echo "  - argocd"
-    echo "  - jenkins"
     echo "  - mattermost"
     echo "  - postgresql"
     echo "  - all"

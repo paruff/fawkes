@@ -174,7 +174,7 @@ async def test_a_rejected_alert_does_not_raise() -> None:
         ("http_error_rate", "error rate", "high-error-rate"),
         ("container_cpu_usage", "exhaustion", "resource-exhaustion"),
         ("http_request_latency", "Downstream", "high-latency"),
-        ("jenkins_job_total", "Build configuration", "build-failures"),
+        ("tekton_pipelinerun_total", "Build configuration", "build-failures"),
     ],
 )
 def test_causes_and_runbooks_follow_the_kind_of_metric(metric: str, cause: str, runbook: str) -> None:

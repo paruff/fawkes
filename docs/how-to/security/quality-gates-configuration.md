@@ -113,7 +113,7 @@ To customize the quality gate for a specific project:
          runSecurityScan = false  // Requires justification!
      }
      ```
-   - Add detailed comment in Jenkinsfile explaining the exception
+   - Add detailed comment in PipelineRun explaining the exception
    - Schedule full security review for next sprint
 
 **Note**: The `runSecurityScan = false` option disables the entire Security Scan stage, including SonarQube, Trivy, and secrets scanning. There is no way to disable only the SonarQube quality gate check. This is intentional - if you need to bypass quality gates, you must do so consciously for all security scanning.
@@ -394,13 +394,13 @@ The Fawkes platform uses defense-in-depth with multiple quality gates:
 
 1. **Pipeline stops immediately** at the failing stage
 2. **Notification sent** to team via Mattermost
-3. **Detailed report** available in Jenkins artifacts
+3. **Detailed report** available in PipelineRun artifacts
 4. **SonarQube/Harbor link** provided for analysis
 5. **Metrics recorded** for DORA change failure rate
 
 **Developer workflow**:
 
-1. Review failure details in Jenkins build log
+1. Review failure details in PipelineRun log
 2. Access detailed report (SonarQube UI or Trivy JSON)
 3. Fix the identified issues
 4. Commit and push changes
@@ -411,7 +411,7 @@ The Fawkes platform uses defense-in-depth with multiple quality gates:
 ### Java Example
 
 ```groovy
-// Jenkinsfile
+// PipelineRun
 @Library('fawkes-pipeline-library') _
 goldenPathPipeline {
     appName = 'user-service'
@@ -439,7 +439,7 @@ goldenPathPipeline {
 ### Python Example
 
 ```groovy
-// Jenkinsfile
+// PipelineRun
 @Library('fawkes-pipeline-library') _
 goldenPathPipeline {
     appName = 'analytics-api'
@@ -464,7 +464,7 @@ sonar.python.version=3.11
 ### Node.js Example
 
 ```groovy
-// Jenkinsfile
+// PipelineRun
 @Library('fawkes-pipeline-library') _
 goldenPathPipeline {
     appName = 'web-frontend'
@@ -495,7 +495,7 @@ module.exports = {
 ### Go Example
 
 ```groovy
-// Jenkinsfile
+// PipelineRun
 @Library('fawkes-pipeline-library') _
 goldenPathPipeline {
     appName = 'event-processor'
@@ -681,7 +681,7 @@ For questions or assistance:
 - [Trivy Container Scanning](../../../platform/apps/trivy/README.md)
 - [Secrets Management](./secrets-management.md)
 - [Golden Path Pipeline Usage](../../golden-path-usage.md)
-- [Jenkins Configuration as Code](../jenkins-casc-configuration.md)
+- [Tekton Pipeline Configuration](../tekton-pipeline-configuration.md)
 
 ---
 

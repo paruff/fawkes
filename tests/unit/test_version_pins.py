@@ -324,14 +324,14 @@ def test_guard_ignores_build_stages_and_reads_commented_versions() -> None:
 
 def test_guard_sees_installs_with_no_version() -> None:
     files = {
-        "infra/a.sh": "helm upgrade --install jenkins jenkins/jenkins \\\n  --namespace x\n"
+        "infra/a.sh": "helm upgrade --install example example/example \\\n  --namespace x\n"
         'helm upgrade --install backstage backstage/backstage --version "1.0.0"\n'
         'helm upgrade --install local "$ROOT/charts/local"\n'
         "kubectl apply -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml\n",
         "infra/b.yaml": '          image: "docker.com/paruff/fawkesproxy"\n',
     }
     assert violations(collect_pins(files)) == {
-        "chart:jenkins": [""],
+        "chart:example": [""],
         "url:argoproj/argo-cd": ["stable"],
         "image:docker.com/paruff/fawkesproxy": [""],
     }

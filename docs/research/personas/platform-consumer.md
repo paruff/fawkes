@@ -150,7 +150,7 @@
 - **Cloud Platforms**: Understands AWS/Azure concepts at high level, not hands-on
 - **Containers & Orchestration**: Knows what Kubernetes is, understands container benefits, not operational
 - **Infrastructure as Code**: Conceptual understanding only
-- **CI/CD Tools**: Understands CI/CD value, basic Jenkins/ArgoCD navigation
+- **CI/CD Tools**: Understands CI/CD value, basic Tekton/ArgoCD navigation
 - **Observability**: Can read Grafana dashboards, understands key metrics (latency, error rate, throughput)
 
 **Learning Style**: Visual learner, prefers dashboards and summaries over detailed technical documentation

@@ -39,7 +39,7 @@
 
 - [ ] Backstage (Developer Portal)
 - [ ] ArgoCD (GitOps)
-- [ ] Jenkins (CI/CD)
+- [ ] Tekton (CI/CD)
 - [ ] Observability Stack (Prometheus, Grafana, Tempo)
 - [ ] Security Scanning (SonarQube, Trivy)
 - [ ] Vault (Secrets Management)

@@ -342,9 +342,9 @@ Monitor health and performance of Fawkes platform components.
 
 #### Panels
 
-- **Component Status**: Health indicators for ArgoCD, Jenkins, Backstage, Harbor, PostgreSQL, OpenTelemetry
+- **Component Status**: Health indicators for ArgoCD, Tekton, Backstage, Harbor, PostgreSQL, OpenTelemetry
 - **ArgoCD Applications**: Sync status, health status, out-of-sync count
-- **Jenkins Metrics**: Job success rate, executor usage, queue length
+- **Tekton Metrics**: Controller health, PipelineRun duration (P95)
 - **Container Registry**: Harbor projects, repositories, storage usage, scan rate
 - **Observability Stack**: Prometheus targets, TSDB size, trace ingestion
 - **Component Response Times**: P95 latency for platform services
@@ -353,14 +353,13 @@ Monitor health and performance of Fawkes platform components.
 
 ```promql
 # Component health
-up{job=~"argocd-server-metrics|jenkins-metrics|backstage-metrics"}
+up{job=~"argocd-server-metrics|tekton-pipelines-controller|backstage-metrics"}
 
 # ArgoCD applications
 argocd_app_info{sync_status="Synced",health_status="Healthy"}
 
-# Jenkins metrics
-jenkins_job_success_total
-jenkins_executor_in_use_total
+# Tekton metrics
+tekton_pipelines_controller_pipelinerun_duration_seconds_bucket
 
 # Harbor metrics
 harbor_project_total
@@ -391,7 +390,7 @@ Track DORA (DevOps Research and Assessment) four key metrics.
 
 1. Follow the [DORA Metrics Implementation Playbook](../../../../docs/playbooks/dora-metrics-implementation.md)
 2. Configure deployment event collection from ArgoCD
-3. Configure Jenkins pipeline metrics integration
+3. Tekton PipelineRun metrics are scraped via `platform/apps/tekton/tekton-servicemonitor.yaml`
 4. Set up incident tracking for MTTR
 5. Wait 2-4 weeks for baseline data collection
 

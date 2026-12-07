@@ -80,7 +80,7 @@ def submit(ctx, rating, category, comment, email, page_url, feedback_type, inter
       fawkes-feedback submit -i
 
       # Bug report
-      fawkes-feedback submit -t bug_report -r 2 -c "Jenkins" -m "Build failing on main branch"
+      fawkes-feedback submit -t bug_report -r 2 -c "Tekton" -m "Build failing on main branch"
     """
     client = get_client(ctx)
     config_manager = ctx.obj["config_manager"]

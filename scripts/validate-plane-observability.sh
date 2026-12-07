@@ -78,7 +78,7 @@ ACCEPTANCE CRITERIA:
     - kube-prometheus-stack deployed via ArgoCD
     - Prometheus scraping metrics from platform components
     - Grafana accessible with default dashboards
-    - ServiceMonitors configured for ArgoCD, Jenkins, PostgreSQL, etc.
+    - ServiceMonitors configured for ArgoCD, Tekton, PostgreSQL, etc.
     - Alertmanager configured with routing rules
     - Node exporter and kube-state-metrics running
     - Persistent storage configured for Prometheus and Alertmanager
@@ -252,7 +252,7 @@ validate_servicemonitors() {
   log_info "Validating ServiceMonitors..."
 
   # ServiceMonitors the prometheus-stack/ArgoCD charts create in the monitoring namespace
-  # (Jenkins is retired; postgresql/otel have none). Names verified on fawkes-dev-aks.
+  # (postgresql/otel have none). Names verified on fawkes-dev-aks.
   local servicemonitors=("argocd-server" "argocd-repo-server" "argocd-application-controller" "prometheus-stack-grafana")
   local all_found=true
   local found_count=0

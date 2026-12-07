@@ -152,7 +152,7 @@ The bot automatically categorizes feedback based on keywords:
 | **UI**                   | interface, design, layout, visual, button, menu, navigation |
 | **Performance**          | slow, fast, speed, lag, loading, responsive, timeout        |
 | **Documentation**        | docs, guide, tutorial, help, readme, instructions           |
-| **CI/CD**                | build, deploy, pipeline, jenkins, argocd                    |
+| **CI/CD**                | build, deploy, pipeline, tekton, argocd                    |
 | **Security**             | security, vulnerability, auth, permission, access           |
 | **API**                  | api, endpoint, rest, graphql, request, response             |
 | **Feature Request**      | want, wish, need, could, should, feature, add               |
@@ -333,7 +333,7 @@ Thank you for helping us improve Fawkes! 🎯
 Input:
 
 ```
-/feedback The Jenkins builds are extremely slow, taking over 25 minutes to complete. This is blocking our deployments.
+/feedback The Tekton PipelineRuns are extremely slow, taking over 25 minutes to complete. This is blocking our deployments.
 ```
 
 Response:
@@ -342,7 +342,7 @@ Response:
 ✅ Feedback submitted successfully!
 
 Your feedback:
-> The Jenkins builds are extremely slow, taking over 25 minutes...
+> The Tekton PipelineRuns are extremely slow, taking over 25 minutes...
 
 My analysis:
 • Sentiment: Negative 😞

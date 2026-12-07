@@ -109,7 +109,7 @@
 
 - **Development**: IntelliJ IDEA, Postman, Docker Desktop
 - **Version Control**: Git, GitHub (uses GitHub Desktop sometimes)
-- **CI/CD**: Jenkins (triggered by PR merge)
+- **CI/CD**: Tekton (triggered by PR merge)
 - **Monitoring**: Grafana (rarely), Kibana for logs (when necessary)
 - **Communication**: Mattermost, Jira, Confluence
 
@@ -127,7 +127,7 @@
 
 **Platform Interaction Points**:
 
-- Deploys to dev/staging multiple times per day (automatic via Jenkins)
+- Deploys to dev/staging multiple times per day (automatic via Tekton)
 - Deploys to production 2-3 times per sprint (manual trigger)
 - Checks logs when investigating bugs (weekly)
 - Rarely uses monitoring dashboards (only during incidents)
@@ -144,7 +144,7 @@
 - **Cloud Platforms**: AWS (Beginner - knows EC2, S3, RDS basics)
 - **Containers & Orchestration**: Docker (Intermediate), Kubernetes (Beginner - knows basics, not comfortable with kubectl)
 - **Infrastructure as Code**: Not familiar with Terraform
-- **CI/CD Tools**: Jenkins (Basic usage - triggers builds, views logs), Git (Intermediate)
+- **CI/CD Tools**: Tekton (Basic usage - triggers PipelineRuns, views logs), Git (Intermediate)
 - **Observability**: Kibana for logs (Basic), Grafana (Beginner - can view dashboards but not create)
 
 **Learning Style**: Prefers learning by doing, likes video tutorials and step-by-step guides, asks teammates for help
@@ -212,7 +212,7 @@
 
 **Onboarding**: Needs guided tutorials and examples, watches over-the-shoulder demos
 
-**Daily Use**: Deploys code, checks Jenkins build status, occasionally views logs
+**Daily Use**: Deploys code, checks Tekton PipelineRun status, occasionally views logs
 
 **Troubleshooting**: Searches docs, asks teammates, escalates to platform team
 

@@ -14,7 +14,7 @@ Continuous Delivery (CD) is a software development practice where code changes a
 | Principle                                                                       | Description                                     | Implementation                  |
 | ------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------- |
 | ![](../assets/images/icons/trunk.png){ width="24" } **Trunk-Based Development** | Work in small batches with short-lived branches | Git workflow with feature flags |
-| ![](../assets/images/icons/automation.png){ width="24" } **Automation**         | Automate build, test, and deployment processes  | Jenkins, GitHub Actions         |
+| ![](../assets/images/icons/automation.png){ width="24" } **Automation**         | Automate build, test, and deployment processes  | Tekton, GitHub Actions         |
 | ![](../assets/images/icons/testing.png){ width="24" } **Comprehensive Testing** | Implement automated testing at all levels       | Selenium, JUnit, Cypress        |
 | ![](../assets/images/icons/gitops.png){ width="24" } **GitOps**                 | Use Git as single source of truth               | ArgoCD, Flux                    |
 
@@ -34,7 +34,7 @@ git push origin feature/small-change
 ### 2. Deployment Pipeline
 
 ```yaml
-# Example Jenkins Pipeline
+# Example Tekton PipelineRun
 pipeline {
 agent any
 stages {
@@ -137,7 +137,7 @@ spec:
 
 | Category        | Tools                   | Purpose                |
 | --------------- | ----------------------- | ---------------------- |
-| CI/CD           | Jenkins, GitHub Actions | Pipeline automation    |
+| CI/CD           | Tekton, GitHub Actions | Pipeline automation    |
 | Version Control | Git                     | Source code management |
 | Testing         | Selenium, JUnit         | Automated testing      |
 | Deployment      | ArgoCD, Argo Rollouts   | Deployment automation  |

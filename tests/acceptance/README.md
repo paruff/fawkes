@@ -17,7 +17,7 @@ This directory contains acceptance test runners for Fawkes platform validation.
 | AT-E1-001 | Infrastructure   | Local 4-node K8s cluster deployed      | ✅ Implemented |
 | AT-E1-002 | GitOps           | ArgoCD manages all platform components | ✅ Implemented |
 | AT-E1-003 | Developer Portal | Backstage with 3 templates functional  | ✅ Implemented |
-| AT-E1-004 | CI/CD            | Jenkins pipelines build/test/deploy    | ✅ Implemented |
+| AT-E1-004 | CI/CD            | Tekton pipeline builds/tests/deploys   | ✅ Implemented |
 | AT-E1-005 | Security         | DevSecOps scanning integrated          | ✅ Implemented |
 | AT-E1-006 | Observability    | Prometheus/Grafana stack deployed      | 🚧 Pending     |
 | AT-E1-008 | Templates        | 3 golden paths work end-to-end         | 🚧 Pending     |
@@ -335,39 +335,29 @@ kubectl get applications -n argocd -o json | \
   jq -s 'length'
 ```
 
-## AT-E1-004: Jenkins CI/CD
+## AT-E1-004: Tekton CI/CD
+
+Jenkins was retired in favour of Tekton (ADR-036). This acceptance test now
+validates the golden-path Tekton pipeline that replaced it.
 
 ### Acceptance Criteria
 
-- [x] Jenkins deployed with Kubernetes plugin
-- [x] Jenkins Configuration as Code (JCasC) working
-- [x] 3 golden path Jenkinsfiles in shared library:
-  - Java (Maven/Gradle)
-  - Python (pytest)
-  - Node.js (npm)
-- [x] Dynamic agent provisioning on K8s pods
-- [x] SonarQube integrated for code scanning
-- [x] Trivy integrated for container scanning
+- [x] Tekton Pipelines and Triggers controllers healthy
+- [x] Golden-path PipelineRun builds, tests, scans and pushes an image
+- [x] SonarCloud quality gate and Trivy image scan run in the pipeline
+- [x] Cosign signing and GitOps promotion
 - [x] Pipeline success rate >95% (synthetic runs)
 - [x] Build time P95 <10 minutes
 
 ### Test Components
 
-1. **Comprehensive Validation** (`scripts/validate-at-e1-004.sh`)
+1. **Comprehensive Validation** (`scripts/validate-golden-path-pipeline.sh`)
 
    - Checks prerequisites (kubectl, cluster access)
-   - Validates namespace exists
-   - Verifies Jenkins deployment and pods
-   - Checks Jenkins service
-   - Validates JCasC configuration (ConfigMap and files)
-   - Verifies 3 golden path Jenkinsfiles in shared library
-   - Checks Kubernetes plugin configuration
-   - Validates agent templates (jnlp-agent, maven-agent, python-agent, node-agent)
-   - Verifies SonarQube integration
-   - Checks Trivy integration
-   - Tests Jenkins API accessibility
-   - Validates ingress configuration
-   - Checks admin credentials secret
+   - Finds the latest `python-fawkes-path-pipeline` PipelineRun
+   - Verifies the run completed successfully
+   - Checks every expected task (`fetch-source`, `lint-and-test`, `sonar-scan`, `build-and-push`, `scan-image`, `gitops-promote`)
+   - Confirms the built image was pushed to GHCR
 
 2. **BDD Tests** (`tests/bdd/features/golden-path-tekton.feature`)
    - Golden Path CI/CD pipeline tests against the current Tekton-based pipeline
@@ -377,22 +367,17 @@ kubectl get applications -n argocd -o json | \
 Test reports are generated in JSON format at:
 
 ```
-reports/at-e1-004-validation-YYYYMMDD-HHMMSS.json
+reports/golden-path-pipeline-validation-YYYYMMDD-HHMMSS.json
 ```
 
 ### Validation Commands
 
-Manual validation commands from the issue:
-
 ```bash
-# Check Jenkins API
-curl -f http://jenkins.local/api/json
+# Run the validator
+make validate-at-e1-004
 
-# List jobs and count golden-path jobs (must be 3)
-jenkins-cli list-jobs | grep -c golden-path
-
-# Run synthetic pipeline
-jenkins-cli build golden-path-java -s -v
+# Inspect the latest pipeline run
+kubectl get pipelinerun -n fawkes -l tekton.dev/pipeline=python-fawkes-path-pipeline
 ```
 
 ## AT-E1-009: Harbor Container Registry
@@ -465,8 +450,8 @@ docker push harbor.127.0.0.1.nip.io/library/hello-world:test
 - [x] Final test report generated
 - [x] Synthetic user scenario:
   1. Developer scaffolds app via Backstage
-  2. Code pushed to Git triggers Jenkins build
-  3. Jenkins builds, tests, scans, pushes to Harbor
+  2. Code pushed to Git triggers a Tekton PipelineRun
+  3. Tekton builds, tests, scans, pushes to GHCR
   4. ArgoCD detects new image and deploys
   5. App accessible via ingress
   6. DORA metrics updated
@@ -546,7 +531,7 @@ The AT-E1-012 test validates the following phases:
 2. **Synthetic User Scenario**
 
    - Step 1: Verifies Backstage templates (≥3 templates)
-   - Step 2: Validates Jenkins CI/CD pipeline configuration
+   - Step 2: Validates Tekton CI/CD pipeline configuration
    - Step 3: Checks security scanning integration (SonarQube, Trivy, secrets)
    - Step 4: Verifies ArgoCD auto-sync capability
    - Step 5: Confirms ingress controller deployment
@@ -556,14 +541,14 @@ The AT-E1-012 test validates the following phases:
 3. **Automation Verification**
 
    - ArgoCD auto-sync enabled
-   - Jenkins SCM automation
+   - Tekton webhook automation
    - Pre-commit hooks configured
    - GitOps app-of-apps pattern
 
 4. **Component Health Checks**
 
    - Backstage deployment
-   - Jenkins controller
+   - Tekton controller
    - ArgoCD server
    - Prometheus
    - Grafana
@@ -594,7 +579,7 @@ The AT-E1-012 test validates the following phases:
   - Kubernetes cluster (AT-E1-001)
   - ArgoCD (AT-E1-002)
   - Backstage (AT-E1-003)
-  - Jenkins (AT-E1-004)
+  - Tekton CI/CD (AT-E1-004)
   - Security scanning (AT-E1-005)
   - Observability stack (AT-E1-006)
   - Harbor (AT-E1-009)
@@ -645,7 +630,7 @@ AT-E1-012 orchestrates and validates:
 - AT-E1-001: Infrastructure
 - AT-E1-002: GitOps/ArgoCD
 - AT-E1-003: Backstage
-- AT-E1-004: Jenkins CI/CD
+- AT-E1-004: Tekton CI/CD
 - AT-E1-005: Security Scanning
 - AT-E1-006: Observability
 - AT-E1-009: Harbor Registry
@@ -658,7 +643,7 @@ as separate test executions.
 
 ### Acceptance Criteria
 
-- [x] SonarQube deployed and integrated with Jenkins
+- [x] SonarCloud quality gate integrated in the Tekton pipeline
 - [x] Trivy scanning all container images
 - [x] git-secrets or Gitleaks in pipelines
 - [x] Quality gates enforced (fail on high/critical)
@@ -674,10 +659,10 @@ as separate test executions.
    - Validates SonarQube deployment and database
    - Checks SonarQube accessibility and API
    - Verifies Trivy integration in Harbor
-   - Checks Trivy integration in Jenkins shared library
+   - Checks Trivy integration in the Tekton pipeline
    - Validates secrets scanning (Gitleaks) integration
    - Verifies quality gates configuration
-   - Checks Jenkins security scanning integration
+   - Checks Tekton security scanning integration
    - Validates security documentation
    - Checks SBOM generation capability
    - Verifies security policy-as-code deployment (optional)
@@ -755,7 +740,7 @@ make validate-plane-devsecops
 - kubectl with cluster access
 - SonarQube deployed in cluster
 - Harbor with Trivy scanner deployed
-- Jenkins with shared library configured
+- Tekton Pipelines with the golden-path pipeline configured
 - curl (for API testing)
 - jq (optional, for JSON processing)
 - trivy CLI (for image scanning)
@@ -781,10 +766,10 @@ brew install aquasecurity/trivy/trivy  # macOS
 curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
 ```
 
-**Jenkins shared library not found:**
+**Tekton pipeline not found:**
 
-- Ensure repository is cloned completely with submodules
-- Check `jenkins-shared-library/vars/` directory exists
+- Check the `tekton` ArgoCD Application is `Synced`/`Healthy`
+- Check `kubectl get pipeline -n fawkes python-fawkes-path-pipeline` exists
 
 ## Adding New Acceptance Tests
 

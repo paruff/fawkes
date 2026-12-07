@@ -277,7 +277,7 @@ def main():
             logger.info("  2. Navigate to Projects > Robot Accounts")
             logger.info("  3. Recreate the robot account to get a new token")
             logger.info("OR use Harbor API to retrieve/regenerate the token")
-            logger.info("Use this token in Jenkins credentials or GitLab CI/CD variables")
+            logger.info("Use this token in Tekton credentials or GitLab CI/CD variables")
             logger.info(f"{'=' * 60}\n")
 
             robot_count += 1

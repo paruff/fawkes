@@ -75,7 +75,7 @@ Feature: SPACE Metrics Collection
   Scenario: Friction logging works
     When I log a friction incident
       | title       | Slow CI builds                    |
-      | description | Jenkins builds taking 30+ minutes |
+      | description | Tekton builds taking 30+ minutes |
       | severity    | high                              |
     Then the friction incident should be logged
     And I should receive a success confirmation

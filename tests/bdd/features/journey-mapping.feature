@@ -43,7 +43,7 @@ Feature: Journey Mapping Validation
     Given all 5 journey maps exist
     When I check for platform touchpoint references
     Then journey maps should reference "Backstage"
-    And journey maps should reference "Jenkins"
+    And journey maps should reference "Tekton"
     And journey maps should reference "ArgoCD"
     And journey maps should reference "Grafana"
     And journey maps should reference "Mattermost"

@@ -49,7 +49,7 @@ Infrastructure-as-code tool that extends Kubernetes to manage cloud resources us
 
 ### DevLake (Apache DevLake)
 
-Data platform for collecting and analyzing DORA metrics from multiple sources (Jenkins, GitHub, etc.).
+Data platform for collecting and analyzing DORA metrics from multiple sources (Tekton, GitHub, etc.).
 
 ### Devfile
 
@@ -105,9 +105,10 @@ Bootstrap script (`ignite.sh`) for initializing the Fawkes platform in a new env
 
 ## J
 
-### JCasC (Jenkins Configuration as Code)
+### JCasC (Jenkins Configuration as Code) — *Historical*
 
 Plugin allowing Jenkins configuration to be defined in YAML rather than manual UI setup.
+Replaced by Tekton Pipeline/Task YAML definitions.
 
 ## K
 
@@ -204,7 +205,7 @@ Human-readable data serialization language used throughout Kubernetes and Fawkes
 | DORA    | DevOps Research and Assessment               |
 | IaC     | Infrastructure as Code                       |
 | IDP     | Internal Developer Platform                  |
-| JCasC   | Jenkins Configuration as Code                |
+| JCasC   | Jenkins Configuration as Code (historical)   |
 | K8s     | Kubernetes                                   |
 | MTTR    | Mean Time To Restore                         |
 | NPS     | Net Promoter Score                           |

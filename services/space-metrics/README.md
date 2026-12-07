@@ -14,7 +14,7 @@ The SPACE Metrics Service implements the SPACE framework for measuring developer
 
 ## Features
 
-- **Automated Data Collection**: Pulls metrics from multiple sources (GitHub, Jenkins, Prometheus, Mattermost)
+- **Automated Data Collection**: Pulls metrics from multiple sources (GitHub, Tekton, Prometheus, Mattermost)
 - **Survey Integration**: Integrates with NPS and pulse survey services
 - **Privacy-Compliant**: Aggregates data, never exposes individual developer metrics
 - **REST API**: Comprehensive API for accessing SPACE metrics

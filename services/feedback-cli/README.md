@@ -57,7 +57,7 @@ fawkes-feedback submit -i
 **Bug report:**
 
 ```bash
-fawkes-feedback submit -t bug_report -r 2 -c "Jenkins" -m "Build failing on main branch"
+fawkes-feedback submit -t bug_report -r 2 -c "Tekton" -m "Build failing on main branch"
 ```
 
 ## Commands
@@ -253,7 +253,7 @@ Common categories you can use:
 - `Features` - Feature requests or suggestions
 - `CI/CD` - Continuous integration and deployment
 - `Backstage` - Developer portal feedback
-- `Jenkins` - CI/CD pipeline feedback
+- `Tekton` - CI/CD pipeline feedback
 - `Security` - Security-related feedback
 - `Bug Report` - Bug reports
 - `Other` - General feedback

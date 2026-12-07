@@ -6,10 +6,10 @@ Trivy provides comprehensive vulnerability scanning for container images, filesy
 
 ## Integration Status
 
-✅ **Jenkins Pipelines**: Fully integrated via Golden Path shared library
+✅ **Tekton PipelineRuns**: Fully integrated via golden-path `scan-image` task
 ✅ **Harbor Registry**: Automatic scanning on image push
 ✅ **Security Quality Gates**: HIGH/CRITICAL vulnerabilities block deployments
-✅ **Scan Reports**: Archived in Jenkins and visible in Harbor UI
+✅ **Scan Reports**: Archived in PipelineRun artifacts and visible in Harbor UI
 📊 **Grafana Dashboard**: Available at Grafana → Security → Trivy Container Security Scanning
 
 ## Key Features
@@ -56,63 +56,46 @@ trivy config infra/terraform/
 trivy config platform/apps/
 ```
 
-## Integration with Jenkins
+## Integration with Tekton
 
-Trivy is fully integrated into the Golden Path CI/CD pipeline via the shared library (`goldenPathPipeline.groovy` and `securityScan.groovy`).
+Trivy is fully integrated into the golden-path Tekton pipeline via the `scan-image` task in `platform/apps/tekton/golden-path-pipeline.yaml`.
 
 ### Automatic Integration
 
-When you use the Golden Path pipeline, Trivy scanning is automatically included:
+When you use the golden-path pipeline, Trivy scanning is automatically included:
 
-```groovy
-@Library('fawkes-pipeline-library') _
-goldenPathPipeline {
-    appName = 'my-service'
-    language = 'java'
-    dockerImage = 'harbor.127.0.0.1.nip.io/fawkes/my-service'
-    // Trivy scanning is automatically enabled
-}
+```yaml
+# scan-image task runs automatically after build-and-push
+- name: scan-image
+  runAfter: [build-and-push]
+  params:
+    - name: image
+      value: $(params.image-name)@$(tasks.build-and-push.results.digest)
 ```
 
 ### Manual Integration
 
-For custom pipelines, use the `securityScan` step:
+For custom pipelines, add the `scan-image` task:
 
-```groovy
-@Library('fawkes-pipeline-library') _
-
-pipeline {
-    agent any
-    stages {
-        stage('Build Image') {
-            steps {
-                script {
-                    docker.build("myapp:${BUILD_NUMBER}")
-                }
-            }
-        }
-
-        stage('Security Scan') {
-            steps {
-                script {
-                    securityScan {
-                        image = "myapp:${BUILD_NUMBER}"
-                        trivySeverity = 'HIGH,CRITICAL'
-                        failOnVulnerabilities = true
-                    }
-                }
-            }
-        }
-    }
-}
+```yaml
+- name: scan-image
+  params:
+    - name: image
+      value: myapp:latest
+  taskSpec:
+    steps:
+      - name: trivy-scan
+        image: docker.io/aquasec/trivy:0.74.0
+        script: |
+          trivy image --severity HIGH,CRITICAL --exit-code 1 $(params.image)
 ```
 
 ### Pipeline Behavior
 
-The Golden Path pipeline includes a dedicated **Container Security Scan** stage that:
+The golden-path pipeline includes a dedicated **Container Security Scan** task that:
 
 1. Runs after Docker image is built
-2. Uses a Trivy sidecar container in the Jenkins pod
+2. Uses a Trivy sidecar container in the PipelineRun pod
 3. Scans for HIGH and CRITICAL vulnerabilities
 4. Generates both table and JSON format reports
 5. Archives reports as build artifacts
@@ -226,7 +209,7 @@ trivy version --format json | jq .VulnerabilityDB
 
 The Trivy database is automatically updated:
 
-- **Jenkins**: Database updated at the start of each pipeline run
+- **Tekton**: Database updated at the start of each PipelineRun
 - **Harbor**: Database updated every 12 hours via cronjob
 - **Update Time**: < 1 minute for typical updates
 - **Storage**: ~200MB compressed database
@@ -368,10 +351,10 @@ Expected metrics (to be implemented):
 trivy_vulnerabilities_total{severity="critical|high|medium|low", image="..."}
 
 # Scan metrics
-trivy_scan_total{source="jenkins|harbor"}
-trivy_scan_success_total{source="jenkins|harbor"}
-trivy_scan_failure_total{source="jenkins|harbor"}
-trivy_scan_duration_seconds{source="jenkins|harbor"}
+trivy_scan_total{source="tekton|harbor"}
+trivy_scan_success_total{source="tekton|harbor"}
+trivy_scan_failure_total{source="tekton|harbor"}
+trivy_scan_duration_seconds{source="tekton|harbor"}
 
 # Image tracking
 trivy_scan_timestamp{image="..."}
@@ -390,7 +373,7 @@ A comprehensive Trivy security dashboard is available:
 - Scan success rate
 - Vulnerability trends (7 days)
 - Top 10 vulnerable images
-- Scan activity by source (Jenkins vs Harbor)
+- Scan activity by source (Tekton vs Harbor)
 - Average scan duration
 - Failed scans (24h)
 
@@ -429,10 +412,10 @@ Here's the end-to-end Trivy integration workflow:
 
 ```mermaid
 graph TD
-    A[Developer commits code] --> B[Jenkins pipeline triggered]
+    A[Developer commits code] --> B[Tekton PipelineRun triggered]
     B --> C[Build & test application]
     C --> D[Build Docker image]
-    D --> E[Trivy scan in Jenkins]
+    D --> E[Trivy scan in Tekton]
     E -->|Vulnerabilities found| F[Pipeline fails]
     E -->|Clean scan| G[Push to Harbor]
     F --> H[Developer notified]
@@ -451,21 +434,21 @@ graph TD
 1. **Code Commit** (Developer)
 
    - Developer pushes code to main branch
-   - GitHub webhook triggers Jenkins
+   - GitHub webhook triggers Tekton
 
-2. **Build Stage** (Jenkins)
+2. **Build Stage** (Tekton)
 
    - Application code compiled
    - Unit tests executed
    - Build artifacts created
 
-3. **Image Build** (Jenkins)
+3. **Image Build** (Tekton)
 
    - Dockerfile used to build container
    - Image tagged with Git SHA
-   - Image available in Jenkins workspace
+   - Image available in PipelineRun workspace
 
-4. **Container Scan** (Jenkins + Trivy)
+4. **Container Scan** (Tekton + Trivy)
 
    - Trivy sidecar container scans image
    - Checks for OS package vulnerabilities
@@ -473,14 +456,14 @@ graph TD
    - Severity filter: HIGH,CRITICAL
    - Exit code 1 on vulnerabilities found
 
-5. **Quality Gate** (Jenkins)
+5. **Quality Gate** (Tekton)
 
    - If CRITICAL/HIGH found → Pipeline fails
    - If MEDIUM/LOW only → Pipeline continues
    - Scan reports archived as artifacts
    - SonarQube link added to build description
 
-6. **Push to Registry** (Jenkins → Harbor)
+6. **Push to Registry** (Tekton → Harbor)
 
    - Clean images pushed to Harbor
    - Tagged with both SHA and 'latest'
@@ -495,7 +478,7 @@ graph TD
 
 8. **Visibility** (Metrics & Dashboards)
 
-   - Jenkins publishes scan metrics
+   - Tekton publishes scan metrics
    - Harbor exports scan results
    - Prometheus collects metrics
    - Grafana displays trends and alerts
@@ -510,7 +493,7 @@ graph TD
 ### Failure Scenario
 
 ```
-Developer commits → Jenkins builds → Docker image created
+Developer commits → Tekton PipelineRun → Docker image created
 → Trivy scans → **3 CRITICAL vulnerabilities found**
 → Pipeline FAILS → Mattermost notification sent
 → Developer reviews scan report → Updates dependencies
@@ -525,8 +508,8 @@ Comprehensive BDD tests are available: `tests/bdd/features/trivy-integration.fea
 
 **Test Scenarios**:
 
-- ✅ Trivy integrated in Jenkins Golden Path pipeline
-- ✅ Trivy scan generates reports in Jenkins
+- ✅ Trivy integrated in Tekton golden-path pipeline
+- ✅ Trivy scan generates reports in PipelineRun artifacts
 - ✅ Trivy scan enforces security quality gate
 - ✅ Harbor automatically scans images on push
 - ✅ Trivy scanner pod running in Harbor
@@ -546,21 +529,21 @@ behave features/trivy-integration.feature \
   -n "Container Security Scan stage executes"
 
 # Run with tags
-behave --tags=jenkins features/trivy-integration.feature
+behave --tags=tekton features/trivy-integration.feature
 behave --tags=harbor features/trivy-integration.feature
 ```
 
 ### Manual Testing
 
-**Test Jenkins Integration**:
+**Test Tekton Integration**:
 
 ```bash
 # Trigger a test build
-curl -X POST http://jenkins.fawkes.local/job/test-pipeline/build \
+tkn pipelinerun start test-pipeline -n tekton-pipelines \
   --user admin:password
 
 # Check scan results
-curl http://jenkins.fawkes.local/job/test-pipeline/lastBuild/artifact/trivy-report.json
+tkn pipelinerun logs test-pipeline -n tekton-pipelines | grep trivy-report
 ```
 
 **Test Harbor Integration**:
@@ -583,7 +566,7 @@ curl -u admin:Harbor12345 \
 
 ### Fawkes Platform
 
-- [Jenkins Golden Path Pipeline](../jenkins/README.md)
+- [Tekton Golden Path Pipeline](../tekton/README.md)
 - [Harbor Container Registry](../harbor/README.md)
 - [Security Scanning (SonarQube)](../sonarqube/README.md)
 - [Grafana Dashboards](../grafana/dashboards/README.md)
@@ -598,8 +581,8 @@ curl -u admin:Harbor12345 \
 
 ### CI/CD Integration
 
-- [Jenkins Shared Library - securityScan.groovy](../../../jenkins-shared-library/vars/securityScan.groovy)
-- [Jenkins Shared Library - goldenPathPipeline.groovy](../../../jenkins-shared-library/vars/goldenPathPipeline.groovy)
+- [Tekton Security Scan Task](../../platform/apps/tekton/scan-image-task.yaml)
+- [Tekton Golden Path Pipeline](../tekton/golden-path-pipeline.yaml)
 - [BDD Tests - Trivy Integration](../../../tests/bdd/features/trivy-integration.feature)
 - [BDD Tests - Golden Path](../../../tests/bdd/features/golden-path-tekton.feature)
 
@@ -699,7 +682,7 @@ For issues with Trivy integration:
 
    ```bash
    kubectl logs -n fawkes -l component=trivy
-   kubectl logs -n fawkes -l app=jenkins
+   kubectl logs -n tekton-pipelines -l app=tekton-pipelines-controller
    ```
 
 2. **Check Status**:
@@ -709,7 +692,7 @@ For issues with Trivy integration:
    kubectl describe pod -n fawkes <trivy-pod-name>
    ```
 
-3. **Review Scan Reports**: Check Jenkins build artifacts
+3. **Review Scan Reports**: Check PipelineRun artifacts
 
 4. **Open GitHub Issue**: [paruff/fawkes/issues](https://github.com/paruff/fawkes/issues)
 

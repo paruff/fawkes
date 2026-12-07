@@ -14,7 +14,7 @@ stability, and identify areas for improvement.
 In Fawkes, we follow a GitOps pattern where:
 
 - **ArgoCD** performs the actual deployments to Kubernetes
-- **Jenkins** handles CI (build, test, scan) and updates the GitOps repository
+- **Tekton** handles CI (build, test, scan) and updates the GitOps repository
 - **GitHub** provides commit and PR data
 - **Observability** provides incident data
 
@@ -28,7 +28,7 @@ This architecture affects where DORA metrics are sourced:
 | MTTR                    | **Observability + ArgoCD** | Incident creation → restore deployment  |
 | Operational Performance | **Prometheus**             | SLO/SLI adherence metrics               |
 
-**Jenkins provides complementary CI metrics:**
+**Tekton provides complementary CI metrics:**
 
 - Build success/failure rates
 - Test coverage and flakiness
@@ -43,10 +43,10 @@ This architecture affects where DORA metrics are sourced:
 
 **Primary Data Source**: **ArgoCD sync events**
 
-In a GitOps architecture, Jenkins does not deploy directly. Instead:
+In a GitOps architecture, Tekton does not deploy directly. Instead:
 
-1. Jenkins builds and tests code
-2. Jenkins updates the GitOps repository with new image tags
+1. Tekton builds and tests code
+2. Tekton updates the GitOps repository with new image tags
 3. ArgoCD detects the change and syncs to Kubernetes
 4. The ArgoCD sync is the actual deployment event
 
@@ -92,7 +92,7 @@ The lead time includes:
 
 1. **Development Time**: Time spent coding
 2. **Review Time**: Time in code review/PR process
-3. **CI Time**: Jenkins build and test execution
+3. **CI Time**: Tekton build and test execution
 4. **GitOps Sync Time**: ArgoCD reconciliation
 
 **Performance Levels**:
@@ -228,9 +228,9 @@ SLO Adherence = Time within SLO / Total Time × 100%
 
 ---
 
-## Jenkins CI/Rework Metrics
+## Tekton CI/Rework Metrics
 
-While DORA metrics focus on deployment and production, Jenkins provides valuable
+While DORA metrics focus on deployment and production, Tekton provides valuable
 CI quality metrics:
 
 ### Build Success Rate
@@ -269,7 +269,7 @@ Identifies non-deterministic test failures.
 
 Tracks average and P95 build durations over time.
 
-**Example Jenkins Pipeline Usage**:
+**Example Tekton PipelineRun Usage**:
 
 ```groovy
 @Library('fawkes-pipeline-library') _
@@ -311,7 +311,7 @@ doraMetrics.recordPipelineComplete(service: 'my-service')
 │                        Data Sources                              │
 │                                                                   │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐          │
-│  │   GitHub     │  │   ArgoCD     │  │   Jenkins    │          │
+│  │   GitHub     │  │   ArgoCD     │  │   Tekton     │          │
 │  │              │  │  (PRIMARY)   │  │   (CI/QA)    │          │
 │  │ • Commits    │  │              │  │              │          │
 │  │ • PRs        │  │ • Syncs      │  │ • Builds     │          │
@@ -335,7 +335,7 @@ doraMetrics.recordPipelineComplete(service: 'my-service')
 │                                                                   │
 │  ┌────────────────────────────────────────────────────────────┐ │
 │  │                     Collectors                              │ │
-│  │  GitHub   │  ArgoCD     │  Jenkins   │  Webhook            │ │
+│  │  GitHub   │  ArgoCD     │  Tekton   │  Webhook            │ │
 │  │  Plugin   │  Plugin     │  Plugin    │  Plugin             │ │
 │  └────────────────────────────────────────────────────────────┘ │
 │                              │                                    │
@@ -346,7 +346,7 @@ doraMetrics.recordPipelineComplete(service: 'my-service')
 │  │  • ArgoCD Sync Frequency (Deployment Frequency)            │ │
 │  │  • Sync Failures + Incidents (CFR)                         │ │
 │  │  • Incident → Restore Sync (MTTR)                          │ │
-│  │  • Jenkins Build Metrics (Rework)                          │ │
+│  │  • Tekton Build Metrics (Rework)                          │ │
 │  └────────────────────────────────────────────────────────────┘ │
 │                              │                                    │
 │                              ▼                                    │
@@ -400,7 +400,7 @@ Access the DevLake configuration UI at:
 - **URL**: `http://devlake.127.0.0.1.nip.io`
 - Configure data sources and projects
 
-### Jenkins Pipeline
+### Tekton PipelineRun
 
 View DORA metrics summary in pipeline output:
 
@@ -447,7 +447,7 @@ doraMetrics.getMetricsSummary('my-service')
 **Solutions**:
 
 1. Verify data source connections in DevLake UI
-2. Check that Jenkins is sending deployment events
+2. Check that Tekton is sending deployment events
 3. Ensure GitHub collector is configured correctly
 4. Run a manual data collection in DevLake
 

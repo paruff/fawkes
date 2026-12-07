@@ -438,7 +438,7 @@ Manually verify components:
 # Component health
 make validate-plane-gitops  # ArgoCD
 make validate-plane-portal  # Backstage
-make validate-at-e1-004  # Jenkins
+make validate-at-e1-004  # Tekton CI/CD
 make validate-plane-observability  # Observability
 
 # Integration points

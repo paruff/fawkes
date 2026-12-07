@@ -170,7 +170,7 @@ curl http://friction-bot.fawkes.svc.cluster.local:8000/metrics
 ### Example 1: CI/CD Issue
 
 ```
-/friction Jenkins pipeline timeout | Pipeline times out after 60 minutes | CI/CD | high
+/friction Tekton PipelineRun timeout | Pipeline times out after 60 minutes | CI/CD | high
 ```
 
 Response:
@@ -178,7 +178,7 @@ Response:
 ```
 ✅ Friction point logged!
 
-Title: Jenkins pipeline timeout
+Title: Tekton PipelineRun timeout
 Category: CI/CD
 Priority: high
 ID: 123

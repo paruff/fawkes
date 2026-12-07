@@ -199,7 +199,7 @@ npm run test:bdd  # BDD tests
 
 ## CI/CD Pipeline
 
-Each app includes a `Jenkinsfile` that defines the CI/CD pipeline:
+Each app includes a `PipelineRun` that defines the CI/CD pipeline:
 
 1. **Build**: Compile and package the application
 2. **Test**: Run unit and BDD tests with coverage
