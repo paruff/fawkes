@@ -17,7 +17,6 @@ platform/apps/
 ├── devlake/                          # DORA metrics collection
 ├── eclipse-che/                       # Cloud development environments
 ├── external-secrets/                  # Cloud secrets integration
-├── fluent-bit/                       # Log collection
 ├── focalboard/                       # Project management
 ├── grafana/                          # Metrics visualization
 ├── harbor/                           # Container registry
@@ -72,7 +71,6 @@ platform/apps/
 | [Grafana](grafana/)             | Metrics visualization           | `monitoring` |
 | [OpenTelemetry](opentelemetry/) | Telemetry data pipeline         | `monitoring` |
 | [Loki](loki/)                   | Log aggregation and search      | `logging`    |
-| [Fluent Bit](fluent-bit/)       | Log collection                  | `logging`    |
 | [Tempo](tempo/)                 | Distributed tracing             | `monitoring` |
 
 ### Security
