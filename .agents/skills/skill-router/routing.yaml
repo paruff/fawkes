@@ -131,12 +131,6 @@ skills:
     subsumes: []
     cost_class: light
 
-  - name: cross-agent-coordination
-    handles:
-      - "defining skill ordering, retry rules, escalation rules, or parallelization rules"
-    subsumes: []
-    cost_class: light
-
   - name: cross-cluster-detection
     handles:
       - "comparing cluster metrics, detecting correlated failures"
@@ -635,22 +629,6 @@ skills:
     subsumes: []
     cost_class: medium
 
-  - name: skill-dependency-graph
-    handles:
-      - "building skill graphs, validating no circular dependencies"
-      - "providing orchestration hints"
-    subsumes:
-      - skill-graph-validation
-      - cross-agent-coordination
-    cost_class: light
-
-  - name: skill-graph-validation
-    handles:
-      - "parsing SKILL.md files, building dependency graphs"
-      - "detecting cycles, or validating ordering"
-    subsumes: []
-    cost_class: light
-
   - name: skill-router
     handles:
       - "before any agent task begins, to select the correct skill"
@@ -825,14 +803,6 @@ ambiguities:
   - pair: [pipeline-spec-enforcement, stage-contract-validation]
     rule: "pipeline-spec-enforcement subsumes stage-contract-validation as broader scope"
     prefer: pipeline-spec-enforcement
-
-  - pair: [skill-dependency-graph, skill-graph-validation]
-    rule: "skill-dependency-graph subsumes skill-graph-validation as broader scope"
-    prefer: skill-dependency-graph
-
-  - pair: [skill-dependency-graph, cross-agent-coordination]
-    rule: "skill-dependency-graph subsumes cross-agent-coordination as broader scope"
-    prefer: skill-dependency-graph
 
   - pair: [reusable-workflow-builder, workflow-security-audit]
     rule: "prefer builder when authoring workflows; audit when reviewing"

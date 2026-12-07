@@ -19,10 +19,10 @@
 # OR OTHER DEALINGS IN THE SOFTWARE.
 
 # Skill Router Test Cases
-# 15 cases: 9 ambiguity resolutions, 4 unambiguous, 2 NO_SKILL
+# 13 cases: 7 ambiguity resolutions, 4 unambiguous, 2 NO_SKILL
 
 test_cases:
-  # --- Ambiguity Resolution Cases (9) ---
+  # --- Ambiguity Resolution Cases (7) ---
   - id: ambiguity-01
     request: "compare pipeline-spec to golden version and detect missing stages"
     expected_skill: template-drift-detection
@@ -68,22 +68,6 @@ test_cases:
     expected_resolution: "pipeline-spec-enforcement subsumes stage-contract-validation as broader scope"
     matched_phrases:
       - "validating pipeline structure, required stages, or stage ordering"
-
-  - id: ambiguity-07
-    request: "build the skill dependency graph and check for circular dependencies"
-    expected_skill: skill-dependency-graph
-    expected_resolution: "skill-dependency-graph subsumes skill-graph-validation as broader scope"
-    matched_phrases:
-      - "building skill graphs, validating no circular dependencies"
-      - "providing orchestration hints"
-
-  - id: ambiguity-08
-    request: "define retry rules and escalation rules for cross-agent coordination"
-    expected_skill: skill-dependency-graph
-    expected_resolution: "skill-dependency-graph subsumes cross-agent-coordination as broader scope"
-    matched_phrases:
-      - "building skill graphs, validating no circular dependencies"
-      - "providing orchestration hints"
 
   - id: ambiguity-10
     request: "create a new reusable workflow for the CI pipeline"
