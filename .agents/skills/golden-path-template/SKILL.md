@@ -1,6 +1,21 @@
 ---
 name: golden-path-template
 description: "Scaffold a new service from the Fawkes golden-path template: Backstage, Tekton, ArgoCD, Helm, ServiceMonitor and docs"
+when_to_use:
+- creating a new service from the golden-path template
+- onboarding a team to the platform
+when_not_to_use:
+- editing an existing service's manifests (use kubernetes-manifests)
+- adding a Helm chart audit (use helm-chart-audit)
+inputs:
+  service:
+    type: object
+    description: name, owner, repo, language, port, environment
+outputs:
+  scaffold:
+    type: files
+    description: Generated service repo from templates/python-service/skeleton
+escalation: If name, owner, port, environment or repo fail validation, stop, name the field and render nothing
 ---
 
 # Skill: golden-path-template
@@ -9,29 +24,11 @@ description: "Scaffold a new service from the Fawkes golden-path template: Backs
 
 Scaffold new services from the Fawkes golden-path template. Generates Backstage component.yaml, Tekton pipeline, ArgoCD Application, Helm chart, ServiceMonitor, and documentation.
 
-## When to Use
-
-- Creating a new microservice
-- Onboarding a team to the platform
-- Standardizing service structure across org
-- Migrating legacy services to golden path
-
-## Capabilities
-
-1. **Template Discovery** — Read golden-path templates from `platform/apps/golden-paths/` and `templates/`
-2. **Parameter Injection** — Service name, owner, repo, language, framework, ports, dependencies
-3. **Multi-file Generation** — Component.yaml, Pipeline, Application, Chart, ServiceMonitor, README
-4. **Git Integration** — Create repo, push initial commit, configure branch protection
-5. **Platform Registration** — Register in Backstage, ArgoCD, configure secrets
-
 ## Template Sources
 
-- `templates/backstage-component.yaml` — Backstage Component entity
-- `templates/tekton-pipeline.yaml` — Tekton Pipeline (fetch, build, test, deploy)
-- `templates/argocd-application.yaml` — ArgoCD Application (dev/staging/prod overlays)
-- `templates/helm-chart/` — Helm chart with values.yaml, templates/
-- `templates/servicemonitor.yaml` — Prometheus ServiceMonitor
-- `platform/apps/golden-paths/` — Reference implementations
+- [`templates/python-service/`](../../../templates/python-service/) — Backstage `template.yaml` and `skeleton/` (catalog-info, Tekton pipeline, k8s, score.yaml, docs, CI workflow); kept in sync with the reference by `tests/unit/test_python_template_matches_reference.py`
+- [`templates/golden-path-service/`](../../../templates/golden-path-service/) — SCORE workload and k8s reference manifests
+- `platform/apps/golden-paths/<name>/config.yaml` — per-path onboarding config
 
 ## MCP Tools Used
 
@@ -39,6 +36,19 @@ Scaffold new services from the Fawkes golden-path template. Generates Backstage 
 - `argocd-mcp`: Create/sync Application
 - `github` (if available): Create repo, branch protection
 - `backstage` (if available): Register component
+
+## Process
+
+1. Collect input parameters (interactive or from file). Validate before rendering: `name`, `owner` match `^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`; `port` is 1-65535; `environment` is `dev|staging|prod`; `repo` is `github.com/<org>/<name>`. On any mismatch, stop and report the field; render nothing.
+2. Read `templates/python-service/` (`template.yaml` and `skeleton/`), see Template Sources
+3. Render each template with parameters
+4. Write files to target directory
+5. Initialize git repo, commit
+6. Create GitHub repo (if gh CLI available)
+7. Push to GitHub, configure branch protection
+8. Apply ArgoCD Application (dev overlay)
+9. Register in Backstage (catalog-info.yaml)
+10. Output next steps for developer
 
 ## Prompt Template
 
@@ -63,60 +73,11 @@ service:
   environment: "dev"  # dev/staging/prod
 ```
 
-### Generated Files
+### Generated Files and Variables
 
-```
-payment-service/
-├── catalog-info.yaml              # Backstage Component
-├── .tekton/
-│   └── pipeline.yaml              # Tekton Pipeline
-├── charts/
-│   └── payment-service/
-│       ├── Chart.yaml
-│       ├── values.yaml
-│       ├── values-dev.yaml
-│       ├── values-staging.yaml
-│       ├── values-prod.yaml
-│       └── templates/
-│           ├── deployment.yaml
-│           ├── service.yaml
-│           ├── ingress.yaml
-│           ├── servicemonitor.yaml
-│           ├── pdb.yaml
-│           └── networkpolicy.yaml
-├── argocd/
-│   ├── base/
-│   │   ├── kustomization.yaml
-│   │   └── application.yaml
-│   └── overlays/
-│       ├── dev/
-│       ├── staging/
-│       └── prod/
-├── .github/
-│   └── workflows/
-│       └── ci.yaml
-├── Dockerfile
-├── README.md
-└── .gitignore
-```
-
-### Template Variables
-
-| Variable | Source | Example |
-|----------|--------|---------|
-| `{{SERVICE_NAME}}` | input | payment-service |
-| `{{DISPLAY_NAME}}` | input | Payment Service |
-| `{{OWNER}}` | input | team-platform |
-| `{{REPO_URL}}` | input | github.com/acme/payment-service |
-| `{{LANGUAGE}}` | input | python |
-| `{{FRAMEWORK}}` | input | fastapi |
-| `{{PORT}}` | input | 8080 |
-| `{{HEALTH_PATH}}` | input | /health |
-| `{{DEPENDENCIES}}` | input | postgresql,redis |
-| `{{NAMESPACE_DEV}}` | derived | fawkes-dev |
-| `{{NAMESPACE_STAGING}}` | derived | fawkes-staging |
-| `{{NAMESPACE_PROD}}` | derived | fawkes |
-| `{{ARGOCD_PROJECT}}` | constant | fawkes |
+The skeleton under `templates/python-service/skeleton/` is the single source of truth for the generated
+file tree and the `${{ values.* }}` variables (`name`, `owner`, `description`, `port`, `version`,
+`imageTag`, `repoUrl`). Do not restate them here.
 
 ### Platform Standards Enforced
 
@@ -130,39 +91,22 @@ payment-service/
 - [ ] NetworkPolicy: deny-all ingress, allow egress to deps
 - [ ] ArgoCD: auto-sync, prune, self-heal, sync-wave
 
-### Workflow
-
-1. Collect input parameters (interactive or from file). Validate before rendering: `name`, `owner` match `^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`; `port` is 1-65535; `environment` is `dev|staging|prod`; `repo` is `github.com/<org>/<name>`. On any mismatch, stop and report the field; render nothing.
-2. Read template files from `templates/` and `platform/apps/golden-paths/`
-3. Render each template with parameters
-4. Write files to target directory
-5. Initialize git repo, commit
-6. Create GitHub repo (if gh CLI available)
-7. Push to GitHub, configure branch protection
-8. Apply ArgoCD Application (dev overlay)
-9. Register in Backstage (catalog-info.yaml)
-10. Output next steps for developer
-
 ### Output Format
 
 ```
 ## Golden Path Scaffold: payment-service
 
 ### Generated
-- catalog-info.yaml → Backstage component
-- .tekton/pipeline.yaml → Tekton pipeline
-- charts/payment-service/ → Helm chart (4 env values)
-- argocd/overlays/dev|staging|prod/ → ArgoCD apps
-- .github/workflows/ci.yaml → CI pipeline
+- every file in `templates/python-service/skeleton/`, rendered with the input values
 
 ### Next Steps
 1. cd payment-service
 2. Review generated files
 3. git push origin main
-4. ArgoCD will sync dev overlay automatically
-4. Visit Backstage → Components → payment-service
-5. Configure secrets in OpenBao (see argocd/overlays/dev/externalsecret.yaml)
-6. Run `/tekton-pipeline-debug` on first PipelineRun
+4. ArgoCD will sync the dev overlay once the golden-path config PR is merged
+5. Visit Backstage → Components → payment-service
+6. Configure secrets in OpenBao
+7. Run `/tekton-pipeline-debug` on first PipelineRun
 
 ### Platform Registration
 - Backstage: Component registered (catalog-info.yaml)
