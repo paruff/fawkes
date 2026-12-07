@@ -16,4 +16,3 @@ services/feedback-cli 6
 services/experimentation 4
 services/anomaly-detection 4
 services/discovery-metrics 3
-extensions/data-platform 3
