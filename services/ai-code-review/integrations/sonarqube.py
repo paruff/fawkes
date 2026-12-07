@@ -59,7 +59,7 @@ class SonarQubeIntegration:
             url = f"{self.sonarqube_url}/api/issues/search"
 
             # Parameters for pull request branch
-            params = {
+            params: dict[str, str | int] = {
                 "componentKeys": project_key,
                 "pullRequest": str(pr_number),
                 "resolved": "false",

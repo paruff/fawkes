@@ -52,8 +52,14 @@ class ReviewEngine:
         pr_number = pr_data.get("number")
         repo_full_name = repo_data.get("full_name")
 
+        # These should always be present for PR webhook events
+        assert pr_number is not None
+        assert repo_full_name is not None
+
         # Fetch PR diff
-        diff = await self._fetch_pr_diff(pr_data.get("diff_url"))
+        diff_url = pr_data.get("diff_url")
+        assert diff_url is not None
+        diff = await self._fetch_pr_diff(diff_url)
 
         # Fetch PR files
         files = await self._fetch_pr_files(repo_full_name, pr_number)
