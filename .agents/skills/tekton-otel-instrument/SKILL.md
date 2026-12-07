@@ -7,7 +7,7 @@ when_to_use:
 - measuring pipeline stage durations or queue time
 when_not_to_use:
 - debugging a failed PipelineRun (use tekton-pipeline-debug)
-- instrumenting an application service (use opentelemetry)
+- instrumenting an application service (use observability)
 inputs:
   pipeline:
     type: string

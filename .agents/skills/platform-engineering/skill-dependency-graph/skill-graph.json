@@ -115,7 +115,7 @@
       "version": "1.0.0"
     },
     {
-      "id": "obs-bootstrap",
+      "id": "observability",
       "level": "domain",
       "status": "stable",
       "version": "1.0.0"
@@ -1017,23 +1017,23 @@
   ],
   "edges_list": [
     {
-      "from": "obs-bootstrap",
+      "from": "observability",
       "to": "agent-observability"
     },
     {
-      "from": "obs-bootstrap",
+      "from": "observability",
       "to": "agent-observability/invocation-tracking"
     },
     {
-      "from": "obs-bootstrap",
+      "from": "observability",
       "to": "agent-observability/skill-load-events"
     },
     {
-      "from": "obs-bootstrap",
+      "from": "observability",
       "to": "agent-observability/finding-quality"
     },
     {
-      "from": "obs-bootstrap",
+      "from": "observability",
       "to": "agent-observability/decision-logging"
     },
     {
@@ -1465,23 +1465,23 @@
       "to": "load-testing/registry-load"
     },
     {
-      "from": "obs-bootstrap",
+      "from": "observability",
       "to": "observability-testing"
     },
     {
-      "from": "obs-bootstrap",
+      "from": "observability",
       "to": "observability-testing/log-schema-validation"
     },
     {
-      "from": "obs-bootstrap",
+      "from": "observability",
       "to": "observability-testing/metrics-validation"
     },
     {
-      "from": "obs-bootstrap",
+      "from": "observability",
       "to": "observability-testing/trace-propagation"
     },
     {
-      "from": "obs-bootstrap",
+      "from": "observability",
       "to": "observability-testing/observability-health"
     },
     {
@@ -1749,47 +1749,47 @@
       "to": "review/gitops-overlay"
     },
     {
-      "from": "obs-bootstrap",
+      "from": "observability",
       "to": "runtime-operations"
     },
     {
-      "from": "obs-bootstrap",
+      "from": "observability",
       "to": "runtime-operations/health-monitoring"
     },
     {
-      "from": "obs-bootstrap",
+      "from": "observability",
       "to": "runtime-operations/incident-detection"
     },
     {
-      "from": "obs-bootstrap",
+      "from": "observability",
       "to": "runtime-operations/incident-triage"
     },
     {
-      "from": "obs-bootstrap",
+      "from": "observability",
       "to": "runtime-operations/incident-correlation"
     },
     {
-      "from": "obs-bootstrap",
+      "from": "observability",
       "to": "runtime-operations/runbook-automation"
     },
     {
-      "from": "obs-bootstrap",
+      "from": "observability",
       "to": "runtime-operations/auto-remediation"
     },
     {
-      "from": "obs-bootstrap",
+      "from": "observability",
       "to": "runtime-operations/drift-detection"
     },
     {
-      "from": "obs-bootstrap",
+      "from": "observability",
       "to": "runtime-operations/slo-management"
     },
     {
-      "from": "obs-bootstrap",
+      "from": "observability",
       "to": "runtime-operations/capacity-management"
     },
     {
-      "from": "obs-bootstrap",
+      "from": "observability",
       "to": "runtime-operations/multi-cluster-ops"
     },
     {
@@ -1911,7 +1911,7 @@
   ],
   "topological_order": [
     "adr-writer",
-    "obs-bootstrap",
+    "observability",
     "agent-observability",
     "agent-observability/decision-logging",
     "agent-observability/finding-quality",

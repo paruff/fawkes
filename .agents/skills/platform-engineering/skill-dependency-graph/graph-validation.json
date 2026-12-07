@@ -8,7 +8,7 @@
   "cycle_count": 0,
   "topological_order": [
     "adr-writer",
-    "obs-bootstrap",
+    "observability",
     "agent-observability",
     "agent-observability/decision-logging",
     "agent-observability/finding-quality",

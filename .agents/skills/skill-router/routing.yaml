@@ -390,14 +390,6 @@ skills:
     subsumes: []
     cost_class: medium
 
-  - name: obs-bootstrap
-    handles:
-      - "adding observability to a service"
-      - "SDK init patterns for TypeScript, Python, Go"
-      - "DORA metric spans, Grafana dashboard spec"
-    subsumes: []
-    cost_class: medium
-
   - name: obs-gitops-load-testing
     handles:
       - "triggering many image/tag updates"
@@ -456,13 +448,6 @@ skills:
       - "validate sampling rules"
     subsumes: []
     cost_class: medium
-  - name: opentelemetry
-    handles:
-      - "instrumenting services"
-      - "Python packages, FastAPI instrumentor, gen_ai spans, metric naming"
-    subsumes: []
-    cost_class: light
-
   - name: pipeline-bootstrap
     handles:
       - "setting up CI/CD for a new service"

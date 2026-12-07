@@ -11,7 +11,7 @@ when_to_use:
 - adding Go CI gates or tests
 when_not_to_use:
 - working on Python code (use lang-python)
-- instrumenting with OpenTelemetry (use opentelemetry)
+- instrumenting with OpenTelemetry (use observability)
 inputs:
   go_module:
     type: path
