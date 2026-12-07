@@ -19,4 +19,3 @@ services/discovery-metrics 3
 extensions/data-platform 3
 services/nps 2
 services/dora-metrics 2
-services/feedback-bot 1
