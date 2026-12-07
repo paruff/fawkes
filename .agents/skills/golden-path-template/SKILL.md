@@ -26,12 +26,9 @@ Scaffold new services from the Fawkes golden-path template. Generates Backstage 
 
 ## Template Sources
 
-- `templates/backstage-component.yaml` — Backstage Component entity
-- `templates/tekton-pipeline.yaml` — Tekton Pipeline (fetch, build, test, deploy)
-- `templates/argocd-application.yaml` — ArgoCD Application (dev/staging/prod overlays)
-- `templates/helm-chart/` — Helm chart with values.yaml, templates/
-- `templates/servicemonitor.yaml` — Prometheus ServiceMonitor
-- `platform/apps/golden-paths/` — Reference implementations
+- [`templates/python-service/`](../../../templates/python-service/) — Backstage `template.yaml` and `skeleton/` (catalog-info, Tekton pipeline, k8s, score.yaml, docs, CI workflow); kept in sync with the reference by `tests/unit/test_python_template_matches_reference.py`
+- [`templates/golden-path-service/`](../../../templates/golden-path-service/) — SCORE workload and k8s reference manifests
+- `platform/apps/golden-paths/<name>/config.yaml` — per-path onboarding config
 
 ## MCP Tools Used
 
@@ -63,60 +60,11 @@ service:
   environment: "dev"  # dev/staging/prod
 ```
 
-### Generated Files
+### Generated Files and Variables
 
-```
-payment-service/
-├── catalog-info.yaml              # Backstage Component
-├── .tekton/
-│   └── pipeline.yaml              # Tekton Pipeline
-├── charts/
-│   └── payment-service/
-│       ├── Chart.yaml
-│       ├── values.yaml
-│       ├── values-dev.yaml
-│       ├── values-staging.yaml
-│       ├── values-prod.yaml
-│       └── templates/
-│           ├── deployment.yaml
-│           ├── service.yaml
-│           ├── ingress.yaml
-│           ├── servicemonitor.yaml
-│           ├── pdb.yaml
-│           └── networkpolicy.yaml
-├── argocd/
-│   ├── base/
-│   │   ├── kustomization.yaml
-│   │   └── application.yaml
-│   └── overlays/
-│       ├── dev/
-│       ├── staging/
-│       └── prod/
-├── .github/
-│   └── workflows/
-│       └── ci.yaml
-├── Dockerfile
-├── README.md
-└── .gitignore
-```
-
-### Template Variables
-
-| Variable | Source | Example |
-|----------|--------|---------|
-| `{{SERVICE_NAME}}` | input | payment-service |
-| `{{DISPLAY_NAME}}` | input | Payment Service |
-| `{{OWNER}}` | input | team-platform |
-| `{{REPO_URL}}` | input | github.com/acme/payment-service |
-| `{{LANGUAGE}}` | input | python |
-| `{{FRAMEWORK}}` | input | fastapi |
-| `{{PORT}}` | input | 8080 |
-| `{{HEALTH_PATH}}` | input | /health |
-| `{{DEPENDENCIES}}` | input | postgresql,redis |
-| `{{NAMESPACE_DEV}}` | derived | fawkes-dev |
-| `{{NAMESPACE_STAGING}}` | derived | fawkes-staging |
-| `{{NAMESPACE_PROD}}` | derived | fawkes |
-| `{{ARGOCD_PROJECT}}` | constant | fawkes |
+The skeleton under `templates/python-service/skeleton/` is the single source of truth for the generated
+file tree and the `${{ values.* }}` variables (`name`, `owner`, `description`, `port`, `version`,
+`imageTag`, `repoUrl`). Do not restate them here.
 
 ### Platform Standards Enforced
 

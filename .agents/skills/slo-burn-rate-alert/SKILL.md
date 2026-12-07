@@ -69,62 +69,8 @@ Burn Rate = (Error Rate / (1 - Target)) / Window Hours
 
 ### Generated Alert Rules (PrometheusRule)
 
-```yaml
-groups:
-- name: payment-api-slo-burn-rate
-  rules:
-  # Fast burn (page) - 2% budget in 1h
-  - alert: PaymentAPIHighBurnRate1h
-    expr: |
-      (
-        sum(rate(http_requests_total{job="payment-api",status=~"5.."}[5m]))
-        /
-        sum(rate(http_requests_total{job="payment-api"}[5m]))
-      ) > (1 - 0.999) * 14.4
-    for: 2m
-    labels:
-      severity: critical
-      slo: payment-api
-      burn_rate: "14.4x"
-      window: "1h"
-    annotations:
-      summary: "Payment API burning 2% error budget in 1h (14.4x)"
-      runbook: "https://runbooks.example.com/payment-api-high-burn-rate"
-
-  # Medium burn (ticket) - 10% budget in 6h
-  - alert: PaymentAPIHighBurnRate6h
-    expr: |
-      (
-        sum(rate(http_requests_total{job="payment-api",status=~"5.."}[15m]))
-        /
-        sum(rate(http_requests_total{job="payment-api"}[15m]))
-      ) > (1 - 0.999) * 6
-    for: 15m
-    labels:
-      severity: warning
-      slo: payment-api
-      burn_rate: "6x"
-      window: "6h"
-    annotations:
-      summary: "Payment API burning 10% error budget in 6h (6x)"
-
-  # Slow burn (info) - 10% budget in 3d
-  - alert: PaymentAPIHighBurnRate3d
-    expr: |
-      (
-        sum(rate(http_requests_total{job="payment-api",status=~"5.."}[1h]))
-        /
-        sum(rate(http_requests_total{job="payment-api"}[1h]))
-      ) > (1 - 0.999) * 1
-    for: 1h
-    labels:
-      severity: info
-      slo: payment-api
-      burn_rate: "1x"
-      window: "3d"
-    annotations:
-      summary: "Payment API burning error budget faster than expected (3d window)"
-```
+Source: [`templates/slo/burn-rate-rules.yaml`](../../../templates/slo/burn-rate-rules.yaml) (fast 1h/page, medium 6h/ticket, slow 3d/info for `payment-api`;
+checked by `tests/unit/test_skill_templates.py`). Copy it and substitute service, job, target and burn rates.
 
 ### Multi-Window Implementation (Google SRE Style)
 
