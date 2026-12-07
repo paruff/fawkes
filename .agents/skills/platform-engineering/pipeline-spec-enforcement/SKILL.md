@@ -1,11 +1,28 @@
 ---
 name: pipeline-spec-enforcement
-description: "Ensure every Fawkes project adheres to pipeline-spec.yaml, guaranteeing consistency across all services. Use when validating pipeline structure, required stages, or stage ordering."
+description: Ensure a Fawkes project adheres to pipeline-spec.yaml: required stages, stage order, artifacts and environments
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- validating pipeline structure, required stages or stage ordering
+when_not_to_use:
+- editing CI workflows (use github-actions)
+inputs:
+  pipeline_spec:
+    type: path
+    description: pipeline-spec.yaml of the project
+outputs:
+  pipeline_spec_report:
+    type: json
+    description: pipeline-spec-report.json
+  missing_stages:
+    type: text
+    description: missing-stages.txt
+escalation: If the input is missing or ambiguous, stop and ask instead of guessing
+
 ---
 
 # Skill: Pipeline Spec Enforcement
@@ -70,6 +87,13 @@ Example output: [`examples/pipeline-spec-enforcement.json`](examples/pipeline-sp
 
 - No missing or invalid stages
 - No schema violations
+
+## Process
+
+1. Validate the schema of pipeline-spec.yaml.
+2. Check required stages are present and in order.
+3. Run Artifact and Stage Contract validation (see sub-skills.md).
+4. Write pipeline-spec-report.json and missing-stages.txt.
 
 ## Sub-skills
 
