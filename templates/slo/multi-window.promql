@@ -1,3 +1,4 @@
+# Illustrative pseudo-PromQL: error_rate_* and target stand for your recording rules and SLO target; not runnable as-is.
 # Page alert: 2% budget in 1h OR 5% budget in 6h
 (
   # 1h window, 2% budget

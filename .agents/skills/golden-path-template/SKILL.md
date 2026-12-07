@@ -81,7 +81,7 @@ file tree and the `${{ values.* }}` variables (`name`, `owner`, `description`, `
 ### Process
 
 1. Collect input parameters (interactive or from file). Validate before rendering: `name`, `owner` match `^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`; `port` is 1-65535; `environment` is `dev|staging|prod`; `repo` is `github.com/<org>/<name>`. On any mismatch, stop and report the field; render nothing.
-2. Read template files from `templates/` and `platform/apps/golden-paths/`
+2. Read `templates/python-service/` (`template.yaml` and `skeleton/`), see Template Sources
 3. Render each template with parameters
 4. Write files to target directory
 5. Initialize git repo, commit
@@ -97,20 +97,16 @@ file tree and the `${{ values.* }}` variables (`name`, `owner`, `description`, `
 ## Golden Path Scaffold: payment-service
 
 ### Generated
-- catalog-info.yaml → Backstage component
-- .tekton/pipeline.yaml → Tekton pipeline
-- charts/payment-service/ → Helm chart (4 env values)
-- argocd/overlays/dev|staging|prod/ → ArgoCD apps
-- .github/workflows/ci.yaml → CI pipeline
+- every file in `templates/python-service/skeleton/`, rendered with the input values
 
 ### Next Steps
 1. cd payment-service
 2. Review generated files
 3. git push origin main
-4. ArgoCD will sync dev overlay automatically
-4. Visit Backstage → Components → payment-service
-5. Configure secrets in OpenBao (see argocd/overlays/dev/externalsecret.yaml)
-6. Run `/tekton-pipeline-debug` on first PipelineRun
+4. ArgoCD will sync the dev overlay once the golden-path config PR is merged
+5. Visit Backstage → Components → payment-service
+6. Configure secrets in OpenBao
+7. Run `/tekton-pipeline-debug` on first PipelineRun
 
 ### Platform Registration
 - Backstage: Component registered (catalog-info.yaml)
