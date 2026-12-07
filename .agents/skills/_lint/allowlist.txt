@@ -49,7 +49,6 @@ metrics-validation
 multi-cluster-ops
 network
 node-failure
-obs-bootstrap
 obs-gitops-load
 observability-health
 openbao-secret-sync
