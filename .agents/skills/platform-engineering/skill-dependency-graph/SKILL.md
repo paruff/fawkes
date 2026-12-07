@@ -1,11 +1,26 @@
 ---
 name: skill-dependency-graph
-description: "Define and validate the dependency graph between all Fawkes skills to enable intelligent agent orchestration. Use when building skill graphs, validating no circular dependencies, or providing orchestration hints."
+description: Validate Fawkes skill ordering and dependencies, detect cycles and coordinate skills across agents
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- validating skill ordering or dependencies
+- checking for dependency cycles between skills
+when_not_to_use:
+- adding a new skill (use skill-creator)
+inputs:
+  skill_graph:
+    type: path
+    description: skill-graph.json
+outputs:
+  graph_validation:
+    type: json
+    description: skill-graph-validation.json
+escalation: If the input is missing or ambiguous, stop and ask instead of guessing
+
 ---
 
 # Skill: Skill Dependency Graph & Cross-Agent Coordination
@@ -69,6 +84,12 @@ Example output: [`examples/skill-dependency-graph.json`](examples/skill-dependen
 - Valid dependency graph
 - No cycles
 - Clear orchestration order
+
+## Process
+
+1. Load the skill graph and the Skill Order.
+2. Validate dependencies and detect cycles (see sub-skills.md).
+3. Write the validation report.
 
 ## Sub-skills
 
