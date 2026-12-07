@@ -37,13 +37,6 @@ escalation: If the target is not between 0 and 1 or a window is missing, stop an
 
 Generate SLO-based burn rate alerts (Google SRE workbook style) for Prometheus/Grafana. Creates multi-window, multi-burn-rate alerting rules from SLO definitions.
 
-## When to Use
-
-- Defining SLOs for new services
-- Converting error budgets to alert rules
-- Tuning alert sensitivity (avoid fatigue, catch real incidents)
-- Migrating from static thresholds to SLO-based alerts
-
 ## Capabilities
 
 1. **SLO Definition Parsing** — Service, SLI (latency/availability), target, window
@@ -102,23 +95,7 @@ checked by `tests/unit/test_skill_templates.py`). Copy it and substitute service
 
 ### Multi-Window Implementation (Google SRE Style)
 
-For each alert, use multiple sub-expressions with different windows:
-```promql
-# Page alert: 2% budget in 1h OR 5% budget in 6h
-(
-  # 1h window, 2% budget
-  (error_rate_5m / (1-target)) > 14.4
-  AND
-  (error_rate_5m / (1-target)) > 14.4 * 0.5  # 5m sub-window
-)
-OR
-(
-  # 6h window, 5% budget
-  (error_rate_15m / (1-target)) > 6
-  AND
-  (error_rate_15m / (1-target)) > 6 * 0.25  # 15m sub-window
-)
-```
+For each alert, combine sub-expressions over different windows: [`templates/slo/multi-window.promql`](../../../templates/slo/multi-window.promql).
 
 ### Grafana Dashboard
 

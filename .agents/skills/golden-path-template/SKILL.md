@@ -24,21 +24,6 @@ escalation: If name, owner, port, environment or repo fail validation, stop, nam
 
 Scaffold new services from the Fawkes golden-path template. Generates Backstage component.yaml, Tekton pipeline, ArgoCD Application, Helm chart, ServiceMonitor, and documentation.
 
-## When to Use
-
-- Creating a new microservice
-- Onboarding a team to the platform
-- Standardizing service structure across org
-- Migrating legacy services to golden path
-
-## Capabilities
-
-1. **Template Discovery** — Read golden-path templates from `platform/apps/golden-paths/` and `templates/`
-2. **Parameter Injection** — Service name, owner, repo, language, framework, ports, dependencies
-3. **Multi-file Generation** — Component.yaml, Pipeline, Application, Chart, ServiceMonitor, README
-4. **Git Integration** — Create repo, push initial commit, configure branch protection
-5. **Platform Registration** — Register in Backstage, ArgoCD, configure secrets
-
 ## Template Sources
 
 - [`templates/python-service/`](../../../templates/python-service/) — Backstage `template.yaml` and `skeleton/` (catalog-info, Tekton pipeline, k8s, score.yaml, docs, CI workflow); kept in sync with the reference by `tests/unit/test_python_template_matches_reference.py`

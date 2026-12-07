@@ -1,0 +1,14 @@
+# Page alert: 2% budget in 1h OR 5% budget in 6h
+(
+  # 1h window, 2% budget
+  (error_rate_5m / (1-target)) > 14.4
+  AND
+  (error_rate_5m / (1-target)) > 14.4 * 0.5  # 5m sub-window
+)
+OR
+(
+  # 6h window, 5% budget
+  (error_rate_15m / (1-target)) > 6
+  AND
+  (error_rate_15m / (1-target)) > 6 * 0.25  # 15m sub-window
+)
