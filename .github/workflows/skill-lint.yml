@@ -38,6 +38,21 @@ jobs:
       - name: Check skill router data
         run: python .agents/skills/_lint/check_router.py
 
+      - name: Ratchet - changed skills must leave the allowlist
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          stuck=0
+          while IFS= read -r f; do
+            [ -f "$f" ] || continue  # deleted skill
+            name=$(basename "$(dirname "$f")")
+            if grep -qxF "$name" .agents/skills/_lint/allowlist.txt; then
+              echo "::error file=$f::$name is on the skill-lint allowlist. Fix it to pass the schema and remove it from allowlist.txt in this PR."
+              stuck=1
+            fi
+          done < <(git diff --name-only "$BASE_SHA"...HEAD -- '.agents/skills/*/SKILL.md' '.agents/skills/*/skill.md')
+          exit "$stuck"
+
       - name: Run skill lint check
         id: lint
         run: |

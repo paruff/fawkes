@@ -192,3 +192,18 @@ def test_main_fails_when_allowlist_names_a_removed_skill(tmp_path, monkeypatch, 
     write_skill(tmp_path, "good", {**GOOD_FM, "name": "good"})
     assert run_main(tmp_path, monkeypatch, "ghost\n") == 1
     assert "removed skills" in capsys.readouterr().out
+
+
+# --- pip pin rule ---------------------------------------------------------------
+
+
+def pip_errors(body: str) -> list[str]:
+    return [e for e in skill_check.validate_body(body, {}, PATH) if "pip install" in e]
+
+
+def test_unpinned_pip_install_is_an_error():
+    assert pip_errors(GOOD_BODY + "\n`pip install foo`\n")
+
+
+def test_pinned_pip_install_passes():
+    assert pip_errors(GOOD_BODY + "\n`pip install foo==1.2`\n") == []

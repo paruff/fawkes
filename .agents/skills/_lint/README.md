@@ -21,7 +21,7 @@ Every `SKILL.md` **must** have:
 - `process:` section with **numbered steps (≥ 2)**
 - ≤ 500 lines total
 - No secrets (regex: `(?i)(password|token|secret|api[_-]?key)\s*[:=]`)
-- No `pip install` without pinned version (`==` required)
+- No `pip install` without pinned version (`==` required; `-e`/`-r` exempt) — an error
 
 ## Allowlist
 
@@ -56,3 +56,7 @@ Exit codes:
 ## Router check
 
 `python .agents/skills/_lint/check_router.py` verifies `skill-router` data: every routed skill has a `SKILL.md` or is subsumed by a parent, ambiguity `prefer` is in its pair, and each test-case phrase appears in the expected skill's `handles`. Runs in the Skill Lint workflow; tests in `tests/unit/test_skill_router_check.py`.
+
+## Ratchet
+
+A PR that changes a `SKILL.md` still listed in `allowlist.txt` fails the Skill Lint job: fix the skill and remove it from the list in the same PR. Strict mode (`TODO(strict)` in `skill-lint.yml`) turns on once the allowlist is empty (#2741).
