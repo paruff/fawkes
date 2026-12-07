@@ -10,6 +10,8 @@ local-only:
     reason: skill-lint.yml runs check_router.py, the allowlist ratchet and check.py on every PR
   - id: skill-router-data
     reason: skill-lint.yml runs check_router.py on every PR
+  - id: pytest-unit
+    reason: code-quality.yml runs pytest tests/unit/ on every PR
   - id: design-token-sync
     reason: design-system/src/tokens/suiteTokens.test.ts runs the same script in code-quality.yml's TypeScript job
   - id: conventional-commit-msg
