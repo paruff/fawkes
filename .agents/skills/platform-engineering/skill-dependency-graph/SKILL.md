@@ -1,11 +1,26 @@
 ---
 name: skill-dependency-graph
-description: "Define and validate the dependency graph between all Fawkes skills to enable intelligent agent orchestration. Use when building skill graphs, validating no circular dependencies, or providing orchestration hints."
+description: Validate Fawkes skill ordering and dependencies, detect cycles and coordinate skills across agents
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- validating skill ordering or dependencies
+- checking for dependency cycles between skills
+when_not_to_use:
+- adding a new skill (use skill-creator)
+inputs:
+  skill_graph:
+    type: path
+    description: skill-graph.json
+outputs:
+  graph_validation:
+    type: json
+    description: skill-graph-validation.json
+escalation: If the input is missing or ambiguous, stop and ask instead of guessing
+
 ---
 
 # Skill: Skill Dependency Graph & Cross-Agent Coordination
@@ -62,16 +77,7 @@ spec → design → plan → build → test → security → build-review → re
 
 ## Output Format
 
-```json
-{
-  "skill": "skill-dependency-graph",
-  "status": "valid | invalid",
-  "total_skills": 20,
-  "edges": 15,
-  "cycles": [],
-  "topological_order": ["spec", "design", "plan", "build", "test", "review", "release", "deploy"]
-}
-```
+Example output: [`examples/skill-dependency-graph.json`](examples/skill-dependency-graph.json)
 
 ## Success Criteria
 
@@ -79,151 +85,12 @@ spec → design → plan → build → test → security → build-review → re
 - No cycles
 - Clear orchestration order
 
-## Sub-skill: Skill Graph Validation
+## Process
 
-> **Load trigger:** `"load skill-graph-validation skill"` > **DORA:** Cap 3 (AI-Accessible Internal Data)
-> **Token cost:** Low
+1. Load the skill graph and the Skill Order.
+2. Validate dependencies and detect cycles (see sub-skills.md).
+3. Write the validation report.
 
-### Purpose
+## Sub-skills
 
-Ensure the skill dependency graph is valid and acyclic.
-
-### Responsibilities
-
-- Parse all SKILL.md files
-- Build dependency graph
-- Detect cycles
-- Validate ordering
-
-### Inputs
-
-- Skills directory
-
-### Outputs
-
-- `graph-validation.json`
-
-### Validation Rules
-
-- [ ] All skills parsed
-- [ ] Dependencies extracted correctly
-- [ ] No circular dependencies
-- [ ] Topological sort valid
-- [ ] All edges valid
-
-### Cycle Detection
-
-```
-DFS-based cycle detection:
-1. Mark all nodes unvisited
-2. For each unvisited node, run DFS
-3. If we visit a node already in current DFS stack → cycle
-4. Report cycle path
-```
-
-### Output Format
-
-```json
-{
-  "skill": "skill-graph-validation",
-  "status": "valid | invalid",
-  "nodes": 20,
-  "edges": 15,
-  "cycles": [],
-  "topological_order": ["spec", "design", "plan", "build"],
-  "issues": []
-}
-```
-
-### Success Criteria
-
-- No cycles in dependency graph
-- Valid topological ordering
-
-## Sub-skill: Cross-Agent Coordination
-
-> **Load trigger:** `"load cross-agent-coordination skill"` > **DORA:** Cap 3 (AI-Accessible Internal Data)
-> **Token cost:** Low
-
-### Purpose
-
-Define how Fawkes agents coordinate across skills.
-
-### Responsibilities
-
-- Define skill ordering
-- Define retry rules
-- Define escalation rules
-- Define parallelization rules
-
-### Inputs
-
-- `skill-graph.json`
-
-### Outputs
-
-- `coordination-rules.json`
-
-### Coordination Rules
-
-#### Ordering
-
-| Rule       | Description                                      |
-| ---------- | ------------------------------------------------ |
-| Sequential | `spec` → `design` → `plan` (must be ordered)     |
-| Parallel   | `test-execution` + `security` (can run together) |
-| Gate       | `build-review` requires all prior passing        |
-
-#### Retry
-
-| Failure Type        | Retry | Max Retries | Escalate    |
-| ------------------- | ----- | ----------- | ----------- |
-| Transient (network) | Yes   | 3           | After 3     |
-| Flaky test          | Yes   | 2           | After 2     |
-| Policy violation    | No    | 0           | Immediately |
-| Security finding    | No    | 0           | Immediately |
-
-#### Escalation
-
-| Level    | Trigger            | Action             |
-| -------- | ------------------ | ------------------ |
-| Warning  | Non-blocking issue | Log, continue      |
-| Block    | Policy violation   | Stop, notify human |
-| Critical | Security finding   | Stop, block merge  |
-
-#### Parallelization
-
-| Skills                        | Can Parallelize            |
-| ----------------------------- | -------------------------- |
-| `test-execution` + `security` | Yes                        |
-| `unit-test` + `lint`          | Yes                        |
-| `build` + `test-execution`    | No (test depends on build) |
-
-### Output Format
-
-```json
-{
-  "skill": "cross-agent-coordination",
-  "rules": {
-    "sequential": [["spec", "design", "plan"]],
-    "parallel": [["test-execution", "security"]],
-    "gates": ["build-review"]
-  },
-  "retry": {
-    "transient": { "retry": true, "max": 3 },
-    "flaky": { "retry": true, "max": 2 },
-    "policy": { "retry": false, "escalate": true }
-  },
-  "escalation": {
-    "warning": "log",
-    "block": "notify_human",
-    "critical": "stop_merge"
-  }
-}
-```
-
-### Success Criteria
-
-- Clear orchestration rules
-- All failure modes handled
-- Parallelization defined
+[`sub-skills.md`](sub-skills.md) holds: Skill Graph Validation, Cross-Agent Coordination. Load it when the task names one of them.
