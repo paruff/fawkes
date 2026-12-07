@@ -744,14 +744,6 @@ skills:
     subsumes: []
     cost_class: light
 
-  - name: test-generation
-    handles:
-      - "writing tests, increasing coverage"
-      - "implementing test-driven development"
-      - "TypeScript/Jest, Python/pytest, and Go"
-    subsumes: []
-    cost_class: medium
-
   - name: trace-propagation-testing
     handles:
       - "validating trace_id continuity, span structure"
