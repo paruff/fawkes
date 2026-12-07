@@ -410,10 +410,13 @@ skills:
 
   - name: observability
     handles:
+      - "adding observability to a service"
+      - "instrumenting services"
+      - "Python packages, FastAPI instrumentor, gen_ai spans, metric naming"
+      - "DORA metric spans, Grafana dashboard spec"
       - "adding observability to any agent"
-      - "tracking agent performance"
     subsumes: []
-    cost_class: light
+    cost_class: medium
 
   - name: observability-health
     handles:
