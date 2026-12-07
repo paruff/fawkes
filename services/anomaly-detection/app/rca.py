@@ -371,7 +371,7 @@ def _generate_rule_based_suggestions(
         remediation.append("Check for network issues")
 
     # Build-related
-    if "jenkins" in metric_lower or "build" in metric_lower:
+    if "tekton" in metric_lower or "build" in metric_lower:
         causes.append("Build configuration change or dependency issue")
         causes.append("Test suite instability or new failing tests")
         remediation.append("Review recent build configuration changes")
@@ -423,7 +423,7 @@ def _find_runbooks(anomaly) -> list[str]:
         runbooks.append("Runbook: High Latency Troubleshooting")
         runbooks.append("https://fawkes.example.com/runbooks/high-latency")
 
-    if "jenkins" in metric_lower or "build" in metric_lower:
+    if "tekton" in metric_lower or "build" in metric_lower:
         runbooks.append("Runbook: Build Failure Investigation")
         runbooks.append("https://fawkes.example.com/runbooks/build-failures")
 

@@ -290,7 +290,7 @@ graph TB
 **Touchpoints**:
 
 - Confluence (documentation)
-- Jenkins (CI pipeline status)
+- Tekton (CI pipeline status)
 - GitHub (code review)
 - Mattermost (team communication)
 
@@ -395,8 +395,8 @@ graph TB
 
 1. Updates production manifests (careful copy-paste from staging)
 2. Posts in team channel: "Deploying to production, standby"
-3. Triggers production deployment manually via Jenkins job
-4. Watches Jenkins logs anxiously
+3. Triggers production deployment manually via Tekton PipelineRun
+4. Watches Tekton logs anxiously
 5. Deployment appears successful but has no traffic yet
 6. Updates DNS/ingress rules to route traffic to new service
 7. Watches Grafana for error rates (refreshing every 30 seconds)
@@ -415,7 +415,7 @@ graph TB
 
 **Pain Points**:
 
-- Manual Jenkins job triggering (why not automatic from merge to main?)
+- Manual Tekton PipelineRun triggering (why not automatic from merge to main?)
 - No gradual rollout or traffic shifting (all-or-nothing deployment)
 - Unclear when it's safe to stop monitoring
 - No automatic rollback if errors spike
@@ -431,7 +431,7 @@ graph TB
 
 **Touchpoints**:
 
-- Jenkins (deployment trigger)
+- Tekton (deployment trigger)
 - Kubernetes (deployment status)
 - Grafana (monitoring metrics)
 - Mattermost (team communication)

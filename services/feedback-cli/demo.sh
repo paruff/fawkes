@@ -34,7 +34,7 @@ echo
 
 echo "5. Submit a bug report"
 echo "----------------------"
-fawkes-feedback submit -r 2 -c "Jenkins" -m "Build failing on main branch" -t bug_report
+fawkes-feedback submit -r 2 -c "Tekton" -m "Build failing on main branch" -t bug_report
 echo
 
 echo "6. Check queue status"

@@ -16,7 +16,7 @@ The component library sync ensures that:
 ```
 ┌─────────────┐       ┌──────────────┐       ┌─────────────┐
 │   Penpot    │──────►│  Sync Service│──────►│   Design    │
-│   Designs   │       │  (Jenkins)   │       │   System    │
+│   Designs   │       │  (Tekton)   │       │   System    │
 └─────────────┘       └──────────────┘       └─────────────┘
        │                      │                      │
        │                      ▼                      │
@@ -47,10 +47,10 @@ The component library sync ensures that:
 3. Extract all components and their properties
 4. Build component inventory
 
-**Jenkins Job**: `penpot-component-discovery`
+**Tekton Task**: `penpot-component-discovery`
 
 ```groovy
-// Jenkinsfile for discovery
+// Tekton Task for discovery
 pipeline {
     agent any
     triggers {
@@ -317,7 +317,7 @@ sync_report:
         {
           "type": "button",
           "text": "View Full Report",
-          "url": "https://jenkins.fawkes.local/job/penpot-sync/lastBuild"
+          "url": "https://tekton.fawkes.local/pipelineruns/penpot-sync"
         }
       ]
     }
@@ -329,7 +329,7 @@ sync_report:
 
 ### Sync Schedule
 
-Configure sync frequency in Jenkins:
+Configure sync frequency in Tekton:
 
 ```groovy
 triggers {
@@ -397,9 +397,9 @@ validation:
 Trigger sync manually:
 
 ```bash
-# Via Jenkins
-curl -X POST https://jenkins.fawkes.local/job/penpot-sync/build \
-  --user $JENKINS_USER:$JENKINS_TOKEN
+# Via Tekton
+tkn pipelinerun start penpot-sync -n tekton-pipelines \
+
 
 # Via kubectl (run sync job)
 kubectl create job --from=cronjob/penpot-sync penpot-sync-manual -n fawkes
@@ -471,7 +471,7 @@ validation:
 - [Penpot API Documentation](https://penpot.app/api/doc)
 - [Design System Guide](../design/design-system.md)
 - [Component Mapping Config](../../platform/apps/backstage/plugins/penpot-viewer.yaml)
-- [Sync Job Definition](../../platform/apps/jenkins/jobs/penpot-sync.groovy)
+- [Sync Task Definition](../../platform/apps/tekton/penpot-sync-task.yaml)
 
 ## Support
 

@@ -143,7 +143,7 @@ services/feedback-cli/
 fawkes-feedback submit -r 5 -c "Performance" -m "Builds are super fast!"
 
 # Bug report
-fawkes-feedback submit -t bug_report -r 2 -c "Jenkins" -m "Build failing" -e "dev@company.com"
+fawkes-feedback submit -t bug_report -r 2 -c "Tekton" -m "Build failing" -e "dev@company.com"
 
 # Feature request with URL
 fawkes-feedback submit -t feature_request -r 4 -c "Backstage" -m "Add dark mode" -u "https://backstage.fawkes.io"

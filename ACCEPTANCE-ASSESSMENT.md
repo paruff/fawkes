@@ -58,7 +58,7 @@ Based on `Makefile` and documentation:
 | **AT-E1-001** | `validate-plane-cluster.sh` | AKS cluster: 4+ nodes healthy, metrics, StorageClass, ingress, resource limits → **AC-BETA-01** (cluster prerequisite), **AC-BETA-03** (infra) |
 | **AT-E1-002** | `validate-plane-gitops.sh` | ArgoCD: deployed, app-of-apps, auto-sync, rollback, UI accessible → **AC-BETA-01** (GitOps), **AC-BETA-02** (golden paths sync) |
 | **AT-E1-003** | `validate-plane-portal.sh` | Backstage: deployed, catalog, scaffolder, templates → **AC-BETA-01** (portal), **AC-BETA-02** (templates), **AC-BETA-04** (SSO prerequisite) |
-| **AT-E1-004** | `validate-at-e1-004.sh` | Jenkins CI/CD (retired, see KL-20) → N/A |
+| **AT-E1-004** | `validate-golden-path-pipeline.sh` | Tekton golden-path CI/CD (Jenkins retired, ADR-036) → **AC-BETA-02** (golden paths) |
 | **AT-E1-005** | `validate-plane-devsecops.sh` | DevSecOps: Trivy, Grype, SBOM, signed images, Sealed Secrets → **AC-BETA-01** (scan/sign/SBOM), **AC-BETA-06** (secrets) |
 | **AT-E1-006** | `validate-plane-observability.sh` | Observability: kube-prometheus-stack, Prometheus scraping, Grafana dashboards → **AC-BETA-05** (metrics source), **AC-BETA-01** (observability) |
 | **AT-E1-009** | `validate-plane-registry.sh` | Harbor container registry → **AC-BETA-01** (registry) |

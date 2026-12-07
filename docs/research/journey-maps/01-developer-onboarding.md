@@ -133,7 +133,7 @@
 
 1. Reads through "Platform Architecture" doc - many unfamiliar terms
 2. Watches recorded demo of platform features (45 minutes, info-dense)
-3. Explores Jenkins - unclear which pipelines are relevant
+3. Explores Tekton - unclear which pipelines are relevant
 4. Looks at ArgoCD - confusing visualization, doesn't understand GitOps yet
 5. Attends "Platform 101" training session (3 hours)
 6. Takes notes but struggles to connect concepts to actual work
@@ -142,7 +142,7 @@
 
 **Thoughts**:
 
-- "What's the difference between ArgoCD and Jenkins?"
+- "What's the difference between ArgoCD and Tekton?"
 - "Why do we need both Kubernetes and Helm?"
 - "I understand the concepts but not how to apply them"
 - "Watching someone do it is way more helpful than reading"
@@ -172,7 +172,7 @@
 **Touchpoints**:
 
 - Backstage (documentation)
-- Jenkins (CI/CD exploration)
+- Tekton (CI/CD exploration)
 - ArgoCD (GitOps exploration)
 - Zoom (training session)
 - Colleague shadowing (pair learning)
@@ -189,7 +189,7 @@
 4. Discovers config in multiple places (env vars, ConfigMap, secrets)
 5. Makes change and creates PR
 6. CI pipeline runs - all tests pass
-7. Deploys to dev environment via Jenkins
+7. Deploys to dev environment via Tekton
 8. Verifies change in dev - works!
 9. Gets code review from tech lead - learns about platform conventions
 10. Deploys to staging and production with guidance
@@ -228,7 +228,7 @@
 
 - Backstage (service catalog)
 - GitHub (code and PR)
-- Jenkins (CI/CD)
+- Tekton (CI/CD)
 - ArgoCD (deployment status)
 - Code review (learning conventions)
 - Grafana (verification)
@@ -277,7 +277,7 @@
 
 - Daily development workflow
 - Backstage (regular use)
-- Jenkins, ArgoCD (confident usage)
+- Tekton, ArgoCD (confident usage)
 - Platform team (occasional questions)
 - Documentation (reference and contribution)
 

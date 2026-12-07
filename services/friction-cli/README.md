@@ -163,11 +163,11 @@ export FRICTION_AUTHOR="Your Name"
 
 ```bash
 friction log \
-  -t "Jenkins pipeline timeout" \
+  -t "Tekton PipelineRun timeout" \
   -d "Pipeline times out after 60 minutes during integration tests" \
   -c "CI/CD" \
   -p high \
-  -T jenkins \
+  -T tekton \
   -T timeout \
   -T integration-tests
 ```

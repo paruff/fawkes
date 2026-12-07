@@ -7,7 +7,7 @@ description: Understanding why Fawkes uses ArgoCD and the App-of-Apps pattern fo
 
 ## Context
 
-In traditional CI/CD pipelines, your build system (like Jenkins) has credentials to your production Kubernetes cluster and **pushes** changes directly. This "push-based" model has been the norm for decades, but it carries significant security and operational risks in cloud-native environments.
+In traditional CI/CD pipelines, your build system (like Tekton) has credentials to your production Kubernetes cluster and **pushes** changes directly. This "push-based" model has been the norm for decades, but it carries significant security and operational risks in cloud-native environments.
 
 GitOps inverts this model: instead of CI pushing to production, production **pulls** its desired state from Git. The cluster itself watches a Git repository and continuously reconciles reality with the declared state. This seemingly small shift has profound implications for security, auditability, and reliability.
 
@@ -21,14 +21,14 @@ Fawkes adopted GitOps as a **core architectural principle** because it directly 
 
 ```mermaid
 graph LR
-    A[Jenkins] -->|Has K8s credentials| B[Production Cluster]
+    A[Tekton] -->|Has K8s credentials| B[Production Cluster]
     C[Developer] -->|Triggers Build| A
     style A fill:#ff6b6b
 ```
 
 In push-based CI/CD:
 
-- **Jenkins holds production credentials** - If Jenkins is compromised, so is production
+- **Tekton holds production credentials** - If Tekton is compromised, so is production
 - **Credentials must be distributed** - Every build agent needs cluster access
 - **Blast radius is massive** - A CI security breach means production breach
 - **Credential rotation is painful** - Update all CI configs when rotating
@@ -55,8 +55,8 @@ kubectl set env deployment/api LOG_LEVEL=debug
 Push-based deployments create an audit gap:
 
 - Git shows code changes
-- Jenkins shows build execution
-- But the actual deployment? Often just a line in Jenkins logs
+- Tekton shows build execution
+- But the actual deployment? Often just a line in PipelineRun logs
 - **Question**: "Who changed the replica count from 3 to 5?"
 - **Answer**: ¯\\_(ツ)_/¯ "Could be anyone with kubectl access"
 
@@ -64,7 +64,7 @@ Push-based deployments create an audit gap:
 
 When a bad deployment hits production in a push model:
 
-1. Find the previous good version (search through Jenkins jobs)
+1. Find the previous good version (search through Tekton PipelineRuns)
 2. Trigger a rebuild (hope dependencies haven't changed)
 3. Push again (cross fingers)
 4. Repeat if it fails again
@@ -82,7 +82,7 @@ graph TB
     B -->|Watches & Syncs| D[Staging Cluster]
     B -->|Watches & Syncs| E[Dev Cluster]
     F[Developer] -->|Git Commit| A
-    G[Jenkins CI] -->|Builds Image, Updates Manifest| A
+    G[Tekton CI] -->|Builds Image, Updates Manifest| A
 
     style A fill:#4CAF50
     style B fill:#2196F3
@@ -145,7 +145,7 @@ spec:
 
 1. Install ArgoCD itself (one-time manual step)
 2. Create the root App-of-Apps
-3. Everything else (Jenkins, Backstage, Prometheus) deploys automatically
+3. Everything else (Tekton, Backstage, Prometheus) deploys automatically
 4. **Never touch `kubectl` again** (well, rarely)
 
 ### Security Model Shift
@@ -164,7 +164,7 @@ CI System → Updates Git → ArgoCD (running IN cluster) syncs
 
 **Benefits:**
 
-- ✅ **No credentials in CI** - Jenkins doesn't need cluster access
+- ✅ **No credentials in CI** - Tekton doesn't need cluster access
 - ✅ **Credentials never leave cluster** - ArgoCD uses in-cluster service account
 - ✅ **Reduced attack surface** - Compromise CI ≠ Compromise Production
 - ✅ **Easier credential rotation** - Only ArgoCD service account to manage
@@ -200,7 +200,7 @@ GitOps requires a mindset change:
 | ------------------------------------------------ | ------------------------------------------------------ |
 | "I'll just `kubectl edit` this quickly"          | "I'll open a PR with the change"                       |
 | "Let me SSH and debug in prod"                   | "I'll check Git to see the config"                     |
-| "The deployment failed, let me retry in Jenkins" | "The sync failed, let me check ArgoCD UI for the diff" |
+| "The deployment failed, let me retry in Tekton" | "The sync failed, let me check ArgoCD UI for the diff" |
 | "What's running in production?"                  | "What's in the `main` branch?"                         |
 
 **This is a feature, not a bug.** Forcing changes through Git creates the paper trail that auditors love and future-you will thank.
@@ -213,7 +213,7 @@ When Fawkes was designed, we evaluated:
 
 - **Flux CD** - CNCF Graduated, excellent tool, more modular
 - **Spinnaker** - Formerly used by Fawkes, powerful but heavyweight
-- **Jenkins X** - Opinionated, too tightly coupled to Jenkins
+- **Jenkins X** - Opinionated, too tightly coupled to CI systems (historical)
 - **Helm alone** - Not GitOps, manual processes
 
 ### Why ArgoCD Won
@@ -298,17 +298,17 @@ Spinnaker is phenomenal if you're deploying to VMs, cloud functions, AND Kuberne
 
 ### For Consultants
 
-When a client asks **"Why can't we just use Jenkins for deployments?"**:
+When a client asks **"Why can't we just use Tekton for deployments?"**:
 
 1. **Security**: Show the credential diagram (push vs. pull)
 2. **Audit Trail**: Demonstrate Git commit history as deployment log
-3. **Rollback Speed**: `git revert` vs. "search Jenkins for old build"
+3. **Rollback Speed**: `git revert` vs. "search Tekton for old PipelineRun"
 4. **Drift Prevention**: Show how GitOps auto-corrects manual changes
 5. **DORA Alignment**: GitOps directly improves all four key metrics
 
 **Objection Handling:**
 
-- "But we have Jenkins already!" → _Jenkins still does CI (build/test), ArgoCD does CD (deploy). Separation of concerns._
+- "But we have Tekton already!" → _Tekton still does CI (build/test), ArgoCD does CD (deploy). Separation of concerns._
 - "GitOps is too slow!" → _Webhooks give instant sync. Plus, slow and safe beats fast and fragile._
 - "We need manual approval for production!" → _ArgoCD supports manual sync policies. Automation doesn't mean no governance._
 

@@ -119,7 +119,7 @@ run_step() {
 confirm_and_cleanup() {
   local context typed=""
   context=$(kubectl config current-context) || error_exit "No current kubectl context"
-  echo "⚠️  Cleanup deletes the argocd, fawkes and jenkins namespaces and the Argo CD CRDs on context '$context'."
+  echo "⚠️  Cleanup deletes the argocd and fawkes namespaces and the Argo CD CRDs on context '$context'."
   if [[ ${DRY_RUN:-0} -eq 1 ]]; then
     echo "[DRY-RUN] Nothing deleted"
     return 0
@@ -134,7 +134,6 @@ cleanup_resources() {
   echo "🧹 Cleaning up ArgoCD and Fawkes namespaces..."
   kubectl delete namespace argocd --wait --ignore-not-found || true
   kubectl delete namespace fawkes --wait --ignore-not-found || true
-  kubectl delete namespace jenkins --wait --ignore-not-found || true
 
   echo "🧹 Cleaning up Argo CD cluster-scoped resources (may be absent)..."
   local CRDS

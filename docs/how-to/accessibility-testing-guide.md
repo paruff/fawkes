@@ -145,7 +145,7 @@ Accessibility tests run automatically on:
 
 **Workflow:** `.github/workflows/accessibility-testing.yml`
 
-### Jenkins Pipeline
+### Tekton Pipeline
 
 For services using the Golden Path pipeline, add accessibility testing:
 
@@ -435,13 +435,13 @@ wcag_aa_compliance_status
 4. Ensure Node version is compatible
 5. Re-run workflow after fixes
 
-### Jenkins Pipeline Hanging
+### Tekton Pipeline Hanging
 
 **Cause**: Lighthouse might be waiting for user input or timing out.
 
 **Solution**:
 
-1. Check Jenkins console output
+1. Check PipelineRun logs
 2. Increase timeout in `lighthouserc.json`:
    ```json
    {
@@ -452,7 +452,7 @@ wcag_aa_compliance_status
      }
    }
    ```
-3. Use headless mode in Jenkins agent
+3. Use headless mode in Tekton task
 
 ## Resources
 

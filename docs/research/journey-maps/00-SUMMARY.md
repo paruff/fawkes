@@ -30,7 +30,7 @@ This document provides a summary of the 5 critical user journey maps created to 
 
 ✅ **Pain points identified** - Each journey map includes prioritized pain points with severity and frequency
 
-✅ **Touchpoints mapped** - All platform touchpoints documented for each stage (Backstage, Jenkins, ArgoCD, Grafana, Mattermost, etc.)
+✅ **Touchpoints mapped** - All platform touchpoints documented for each stage (Backstage, Tekton, ArgoCD, Grafana, Mattermost, etc.)
 
 ✅ **Opportunities documented** - Quick wins and strategic improvements identified for each journey
 

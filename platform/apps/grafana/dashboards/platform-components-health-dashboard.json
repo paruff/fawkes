@@ -166,6 +166,36 @@
         }
       },
       {
+        "id": 27,
+        "title": "Tekton Status",
+        "type": "stat",
+        "gridPos": { "x": 4, "y": 1, "w": 4, "h": 4 },
+        "description": "Tekton Pipelines controller health",
+        "targets": [
+          {
+            "expr": "up{job=\"tekton-pipelines-controller\"}",
+            "refId": "A",
+            "datasource": { "type": "prometheus", "uid": "prometheus" }
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "mappings": [
+              { "type": "value", "value": "1", "text": "UP" },
+              { "type": "value", "value": "0", "text": "DOWN" }
+            ],
+            "color": { "mode": "thresholds" },
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                { "color": "red", "value": null },
+                { "color": "green", "value": 1 }
+              ]
+            }
+          }
+        }
+      },
+      {
         "id": 8,
         "title": "ArgoCD Applications",
         "type": "row",
@@ -486,6 +516,45 @@
                 { "color": "green", "value": null },
                 { "color": "yellow", "value": 1 },
                 { "color": "red", "value": 3 }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 28,
+        "title": "CI/CD (Tekton)",
+        "type": "row",
+        "gridPos": { "x": 0, "y": 41, "w": 24, "h": 1 },
+        "collapsed": false
+      },
+      {
+        "id": 29,
+        "title": "PipelineRun Duration (P95)",
+        "type": "timeseries",
+        "gridPos": { "x": 0, "y": 42, "w": 12, "h": 6 },
+        "description": "P95 duration of successful Tekton PipelineRuns",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, sum by (le, pipeline) (rate(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status=\"success\"}[5m])))",
+            "refId": "A",
+            "legendFormat": "{{pipeline}}",
+            "datasource": { "type": "prometheus", "uid": "prometheus" }
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "s",
+            "color": { "mode": "palette-classic" },
+            "custom": {
+              "drawStyle": "line",
+              "lineInterpolation": "smooth",
+              "fillOpacity": 10
+            },
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                { "color": "green", "value": null }
               ]
             }
           }

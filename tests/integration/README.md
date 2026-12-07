@@ -34,7 +34,7 @@ The AT-E1-006 integration test validates the complete observability stack deploy
 - **Alertmanager**: Deployed and configured
 - **Node Exporter**: DaemonSet running on all nodes
 - **Kube State Metrics**: Collecting cluster metrics
-- **ServiceMonitors**: Configured for platform components (ArgoCD, Jenkins, PostgreSQL, OpenTelemetry)
+- **ServiceMonitors**: Configured for platform components (ArgoCD, Tekton, PostgreSQL, OpenTelemetry)
 - **Ingress**: Configured for Grafana and Prometheus
 - **Resource Limits**: All components have resource requests/limits
 - **Pod Health**: All pods in monitoring namespace are healthy

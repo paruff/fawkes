@@ -20,7 +20,7 @@
 
 # ==============================================================================
 # FILE: extensions/data-platform/datahub/ingestion/cronjob-git-ci-ingestion.yaml
-# PURPOSE: Kubernetes CronJob for automated GitHub and Jenkins metadata ingestion
+# PURPOSE: Kubernetes CronJob for automated GitHub metadata ingestion
 # SCHEDULE: Every 6 hours
 # ==============================================================================
 apiVersion: v1
@@ -98,63 +98,6 @@ data:
         enabled: true
         remove_stale_metadata: true
 
-  jenkins.yaml: |
-    # Jenkins CI/CD jobs ingestion recipe
-    source:
-      type: jenkins
-      config:
-        jenkins_url: "http://jenkins.fawkes.svc.cluster.local:8080"
-        username: "${JENKINS_USER}"
-        password: "${JENKINS_TOKEN}"
-
-        extract_jobs: true
-        extract_builds: true
-        extract_pipelines: true
-
-        build_extraction:
-          max_builds_per_job: 50
-          max_build_age_days: 90
-          extract_parameters: true
-          extract_test_results: true
-
-        pipeline_extraction:
-          extract_jenkinsfile: true
-          extract_stages: true
-
-        job_pattern:
-          allow:
-            - ".*"
-          deny:
-            - ".*-test-.*"
-
-        extract_folders: true
-
-    sink:
-      type: datahub-rest
-      config:
-        server: "http://datahub-datahub-gms.fawkes.svc:8080"
-        timeout_sec: 60
-        max_retries: 5
-
-    transformers:
-      - type: simple_add_dataset_tags
-        config:
-          tag_urns:
-            - "urn:li:tag:Jenkins"
-            - "urn:li:tag:CICD"
-      - type: simple_add_dataset_ownership
-        config:
-          owner_urns:
-            - "urn:li:corpuser:platform-team"
-          ownership_type: "TECHNICAL_OWNER"
-
-    datahub:
-      report_to_datahub: true
-      pipeline_name: "jenkins-6hourly-ingestion"
-      stateful_ingestion:
-        enabled: true
-        remove_stale_metadata: true
-
 ---
 apiVersion: v1
 kind: Secret
@@ -170,11 +113,6 @@ stringData:
   # GitHub personal access token (needs repo scope)
   # Generate at: https://github.com/settings/tokens
   GITHUB_TOKEN: "REPLACE_WITH_GITHUB_TOKEN"
-
-  # Jenkins credentials (use API token, not password)
-  # Generate at: http://jenkins.fawkes.svc/user/{username}/configure
-  JENKINS_USER: "admin"
-  JENKINS_TOKEN: "REPLACE_WITH_JENKINS_TOKEN"
 
 ---
 apiVersion: batch/v1
@@ -225,7 +163,7 @@ spec:
                 - -c
                 - |
                   set -e
-                  echo "Starting GitHub and Jenkins metadata ingestion..."
+                  echo "Starting GitHub metadata ingestion..."
 
                   # Verify DataHub is accessible
                   if ! curl -f -s http://datahub-datahub-gms.fawkes.svc:8080/health > /dev/null; then
@@ -244,16 +182,7 @@ spec:
                     echo "WARNING: GitHub token not configured, skipping GitHub ingestion"
                   fi
 
-                  # Ingest Jenkins jobs
-                  echo "Ingesting Jenkins jobs..."
-                  if [ -n "$JENKINS_TOKEN" ] && [ "$JENKINS_TOKEN" != "REPLACE_WITH_JENKINS_TOKEN" ]; then
-                    datahub ingest -c /config/jenkins.yaml
-                    echo "Jenkins ingestion completed"
-                  else
-                    echo "WARNING: Jenkins token not configured, skipping Jenkins ingestion"
-                  fi
-
-                  echo "Git/CI metadata ingestion completed successfully"
+                  echo "GitHub metadata ingestion completed successfully"
 
               env:
                 - name: GITHUB_TOKEN
@@ -262,17 +191,6 @@ spec:
                       name: datahub-git-ci-ingestion-credentials
                       key: GITHUB_TOKEN
 
-                - name: JENKINS_USER
-                  valueFrom:
-                    secretKeyRef:
-                      name: datahub-git-ci-ingestion-credentials
-                      key: JENKINS_USER
-
-                - name: JENKINS_TOKEN
-                  valueFrom:
-                    secretKeyRef:
-                      name: datahub-git-ci-ingestion-credentials
-                      key: JENKINS_TOKEN
 
               volumeMounts:
                 - name: config

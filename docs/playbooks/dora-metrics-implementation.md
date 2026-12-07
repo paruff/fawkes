@@ -62,7 +62,7 @@ This section lists required Fawkes components, versions, and environment specifi
 | Kubernetes | 1.28+           | ✅          | See [Getting Started](../getting-started.md)                               |
 | Prometheus | 2.47+           | ✅          | See [Prometheus Tool](../tools/prometheus.md)                              |
 | Grafana    | 10.2+           | ✅          | See [Observability](../observability/dora-metrics-guide.md)                |
-| Jenkins    | 2.426+          | ✅          | See [Jenkins Tool](../tools/jenkins.md)                                    |
+| Tekton     | 0.60+           | ✅          | See [Tekton Tool](../tools/tekton.md)                                    |
 | ArgoCD     | 2.9+            | ✅          | See [GitOps Module](https://github.com/paruff/uFawkesDojo/blob/main/modules/green-belt/module-09-gitops-argocd.md) |
 | DevLake    | 0.19+           | ⬜ Optional | See [DevLake ADR](../adr/ADR-016%20devlake-dora-strategy.md)               |
 
@@ -84,12 +84,12 @@ external_access: required for dashboards
 
 - [ ] Cluster admin access to Kubernetes
 - [ ] Git repository webhook configuration rights
-- [ ] Jenkins admin access for plugin installation
+- [ ] Tekton admin access for config
 - [ ] ArgoCD admin access for webhook configuration
 
 ### Pre-Implementation Checklist
 
-- [ ] CI/CD pipeline (Jenkins) is operational
+- [ ] CI/CD pipeline (Tekton) is operational
 - [ ] GitOps (ArgoCD) is deployed and managing applications
 - [ ] Prometheus and Grafana are running in the cluster
 - [ ] At least one application is being deployed via GitOps
@@ -131,8 +131,8 @@ data:
         metrics:
           - deployment_frequency
           - lead_time_for_changes
-      - type: jenkins
-        webhook_path: /webhooks/jenkins
+      - type: tekton
+        webhook_path: /webhooks/tekton
         metrics:
           - build_time
           - pipeline_success_rate
@@ -246,16 +246,16 @@ kubectl apply -f argocd-notifications-cm.yaml
 
 **Verification**: Trigger a deployment and check for webhook delivery.
 
-### Step 3: Configure Jenkins Pipeline Metrics
+### Step 3: Configure Tekton PipelineRun Metrics
 
-**Objective**: Capture build and pipeline metrics from Jenkins.
+**Objective**: Capture build and pipeline metrics from Tekton.
 
 **Estimated Time**: 45 minutes
 
-1. Install the Prometheus metrics plugin in Jenkins:
+1. Install Tekton metrics (ServiceMonitor already configured):
 
 ```groovy
-// In Jenkins shared library
+// In Tekton shared library
 // vars/doraMetrics.groovy
 def recordDeployment(Map config) {
     def startTime = config.startTime ?: currentBuild.startTimeInMillis
@@ -292,7 +292,7 @@ def recordFailure(Map config) {
 2. Update pipelines to emit DORA metrics:
 
 ```groovy
-// Example Jenkinsfile integration
+// Example PipelineRun integration
 @Library('fawkes-shared-library') _
 
 pipeline {
@@ -331,7 +331,7 @@ pipeline {
 **Verification**: Run a pipeline and verify metrics are being collected.
 
 !!! warning "Common Pitfall"
-Ensure the Jenkins service account has network access to the dora-collector service. If using network policies, create appropriate rules.
+Ensure the Tekton service account has network access to the dora-collector service. If using network policies, create appropriate rules.
 
 ### Step 4: Configure Incident Tracking for MTTR
 
@@ -602,7 +602,7 @@ With baseline metrics established, the next step is to identify your primary bot
 
 | Issue                 | Possible Cause          | Resolution                                    |
 | --------------------- | ----------------------- | --------------------------------------------- |
-| Metrics not appearing | Webhook not configured  | Verify ArgoCD/Jenkins webhook settings        |
+| Metrics not appearing | Webhook not configured  | Verify ArgoCD/Tekton webhook settings        |
 | Dashboard empty       | Prometheus not scraping | Check Prometheus targets and scrape config    |
 | Incorrect lead time   | Clock skew              | Ensure NTP sync across nodes                  |
 | Missing deployments   | Network policy blocking | Add network policy for dora-metrics namespace |

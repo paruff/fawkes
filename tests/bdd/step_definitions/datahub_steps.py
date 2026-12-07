@@ -474,7 +474,7 @@ def step_then_k8s_searchable():
 @when("the Git/CI ingestion job runs")
 def step_when_git_ci_job():
     """Verify the Git/CI ingestion job."""
-    assert (_DATAHUB / "ingestion" / "github-jenkins.yaml").exists() or "git" in _cronjobs()
+    assert (_DATAHUB / "ingestion" / "github.yaml").exists() or "git" in _cronjobs()
 
 
 @then("GitHub repositories must be ingested with branches and commits")

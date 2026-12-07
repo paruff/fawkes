@@ -40,7 +40,7 @@ async def run_continuous_detection():
                 # Deployment failures (error rate spikes)
                 'rate(http_requests_total{status=~"5.."}[5m])',
                 # Build time anomalies
-                "jenkins_job_duration_seconds",
+                "tekton_pipelinerun_duration_seconds",
                 # Resource usage spikes (CPU)
                 "rate(container_cpu_usage_seconds_total[5m])",
                 # Resource usage spikes (Memory)
