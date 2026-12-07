@@ -1,6 +1,34 @@
 ---
 name: slo-burn-rate-alert
 description: "Generate multi-window, multi-burn-rate SLO alert rules for Prometheus and Grafana from SLO definitions"
+when_to_use:
+- defining SLOs for a new service
+- converting error budgets to alert rules
+- moving from static thresholds to SLO-based alerts
+when_not_to_use:
+- validating existing PromQL rules (use promql-rule-audit)
+- computing DORA metrics (use dora-metrics)
+inputs:
+  service:
+    type: string
+    description: Service the SLO covers
+  sli:
+    type: string
+    description: latency or availability
+  target:
+    type: number
+    description: SLO target, for example 0.999
+  windows:
+    type: list
+    description: Burn-rate windows such as 1h, 6h, 3d
+outputs:
+  alert_rules:
+    type: yaml
+    description: Prometheus rule group with fast, medium and slow burn alerts
+  dashboard:
+    type: json
+    description: Grafana error-budget dashboard
+escalation: If the target is not between 0 and 1 or a window is missing, stop and ask instead of guessing a burn rate
 ---
 
 # Skill: slo-burn-rate-alert
@@ -8,13 +36,6 @@ description: "Generate multi-window, multi-burn-rate SLO alert rules for Prometh
 ## Purpose
 
 Generate SLO-based burn rate alerts (Google SRE workbook style) for Prometheus/Grafana. Creates multi-window, multi-burn-rate alerting rules from SLO definitions.
-
-## When to Use
-
-- Defining SLOs for new services
-- Converting error budgets to alert rules
-- Tuning alert sensitivity (avoid fatigue, catch real incidents)
-- Migrating from static thresholds to SLO-based alerts
 
 ## Capabilities
 
@@ -28,6 +49,15 @@ Generate SLO-based burn rate alerts (Google SRE workbook style) for Prometheus/G
 
 - `prometheus-mcp`: Query SLI metrics, test rule expressions
 - `grafana` (mcp-grafana): Create/update dashboard
+
+## Process
+
+1. Collect SLO definition (service, SLI, target, windows)
+2. Calculate burn rate thresholds for each window
+3. Generate PrometheusRule with multi-window alerts
+4. Generate Grafana dashboard JSON
+5. Test expressions with `prometheus-mcp` against live data
+6. Write files to `platform/apps/prometheus/rules/` and `platform/apps/grafana/dashboards/`
 
 ## Prompt Template
 
@@ -69,82 +99,12 @@ Burn Rate = (Error Rate / (1 - Target)) / Window Hours
 
 ### Generated Alert Rules (PrometheusRule)
 
-```yaml
-groups:
-- name: payment-api-slo-burn-rate
-  rules:
-  # Fast burn (page) - 2% budget in 1h
-  - alert: PaymentAPIHighBurnRate1h
-    expr: |
-      (
-        sum(rate(http_requests_total{job="payment-api",status=~"5.."}[5m]))
-        /
-        sum(rate(http_requests_total{job="payment-api"}[5m]))
-      ) > (1 - 0.999) * 14.4
-    for: 2m
-    labels:
-      severity: critical
-      slo: payment-api
-      burn_rate: "14.4x"
-      window: "1h"
-    annotations:
-      summary: "Payment API burning 2% error budget in 1h (14.4x)"
-      runbook: "https://runbooks.example.com/payment-api-high-burn-rate"
-
-  # Medium burn (ticket) - 10% budget in 6h
-  - alert: PaymentAPIHighBurnRate6h
-    expr: |
-      (
-        sum(rate(http_requests_total{job="payment-api",status=~"5.."}[15m]))
-        /
-        sum(rate(http_requests_total{job="payment-api"}[15m]))
-      ) > (1 - 0.999) * 6
-    for: 15m
-    labels:
-      severity: warning
-      slo: payment-api
-      burn_rate: "6x"
-      window: "6h"
-    annotations:
-      summary: "Payment API burning 10% error budget in 6h (6x)"
-
-  # Slow burn (info) - 10% budget in 3d
-  - alert: PaymentAPIHighBurnRate3d
-    expr: |
-      (
-        sum(rate(http_requests_total{job="payment-api",status=~"5.."}[1h]))
-        /
-        sum(rate(http_requests_total{job="payment-api"}[1h]))
-      ) > (1 - 0.999) * 1
-    for: 1h
-    labels:
-      severity: info
-      slo: payment-api
-      burn_rate: "1x"
-      window: "3d"
-    annotations:
-      summary: "Payment API burning error budget faster than expected (3d window)"
-```
+Source: [`templates/slo/burn-rate-rules.yaml`](../../../templates/slo/burn-rate-rules.yaml) (fast 1h/page, medium 6h/ticket, slow 3d/info for `payment-api`;
+checked by `tests/unit/test_skill_templates.py`). Copy it and substitute service, job, target and burn rates.
 
 ### Multi-Window Implementation (Google SRE Style)
 
-For each alert, use multiple sub-expressions with different windows:
-```promql
-# Page alert: 2% budget in 1h OR 5% budget in 6h
-(
-  # 1h window, 2% budget
-  (error_rate_5m / (1-target)) > 14.4
-  AND
-  (error_rate_5m / (1-target)) > 14.4 * 0.5  # 5m sub-window
-)
-OR
-(
-  # 6h window, 5% budget
-  (error_rate_15m / (1-target)) > 6
-  AND
-  (error_rate_15m / (1-target)) > 6 * 0.25  # 15m sub-window
-)
-```
+For each alert, combine sub-expressions over different windows: [`templates/slo/multi-window.promql`](../../../templates/slo/multi-window.promql).
 
 ### Grafana Dashboard
 
@@ -177,15 +137,6 @@ OR
 - platform/apps/prometheus/rules/slo-payment-api.yaml
 - platform/apps/grafana/dashboards/slo-payment-api.json
 ```
-
-## Workflow
-
-1. Collect SLO definition (service, SLI, target, windows)
-2. Calculate burn rate thresholds for each window
-3. Generate PrometheusRule with multi-window alerts
-4. Generate Grafana dashboard JSON
-5. Test expressions with `prometheus-mcp` against live data
-6. Write files to `platform/apps/prometheus/rules/` and `platform/apps/grafana/dashboards/`
 
 ## Example Usage
 
