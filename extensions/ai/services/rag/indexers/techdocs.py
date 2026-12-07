@@ -98,7 +98,7 @@ class BackstageIndexer:
             self.session.headers.update({"Authorization": f"Bearer {auth_token}"})
 
         # Weaviate client
-        self.weaviate_client = None
+        self.weaviate_client: weaviate.Client | None = None
         if not dry_run:
             self._connect_weaviate()
 
@@ -384,6 +384,7 @@ class BackstageIndexer:
         timestamp = datetime.now(timezone.utc).isoformat() + "Z"
 
         try:
+            assert self.weaviate_client is not None
             with self.weaviate_client.batch as batch:
                 batch.batch_size = 10
 
@@ -426,6 +427,7 @@ class BackstageIndexer:
 
     def _needs_reindex(self, filepath: str, content_hash: str) -> bool:
         """Check if content needs re-indexing."""
+        assert self.weaviate_client is not None
         try:
             result = (
                 self.weaviate_client.query.get(SCHEMA_NAME, ["fileHash"])
@@ -452,6 +454,7 @@ class BackstageIndexer:
 
     def _delete_existing_chunks(self, filepath: str) -> int:
         """Delete existing chunks for a filepath."""
+        assert self.weaviate_client is not None
         try:
             result = (
                 self.weaviate_client.query.get(SCHEMA_NAME, ["filepath"])
@@ -473,6 +476,7 @@ class BackstageIndexer:
             for doc in documents:
                 doc_id = doc.get("_additional", {}).get("id")
                 if doc_id:
+                    assert self.weaviate_client is not None
                     self.weaviate_client.data_object.delete(doc_id, class_name=SCHEMA_NAME)
                     deleted_count += 1
 
