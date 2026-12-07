@@ -52,7 +52,7 @@ Scaffold new services from the Fawkes golden-path template. Generates Backstage 
 
 ## Prompt Template
 
-```
+````
 You are a golden-path scaffolder. Generate a new service from templates:
 
 ### Input Parameters
@@ -77,9 +77,12 @@ service:
 
 The skeleton under `templates/python-service/skeleton/` is the single source of truth for the generated
 file tree and the `${{ values.* }}` variables (`name`, `owner`, `description`, `port`, `version`,
-`imageTag`, `repoUrl`). Do not restate them here.
+`imageTag`, `repoUrl`). Do not restate them here. Inputs outside those (language, framework,
+healthPath, dependencies) are not used by the python skeleton; report gaps instead of inventing files.
 
 ### Platform Standards Enforced
+
+Checked against the skeleton; items it does not ship (PDB, NetworkPolicy, ServiceMonitor) are reported as gaps.
 
 - [ ] Labels: app.kubernetes.io/name, instance, version, managed-by, component
 - [ ] Annotations: argocd.argoproj.io/sync-wave, checksum/config
@@ -110,14 +113,13 @@ file tree and the `${{ values.* }}` variables (`name`, `owner`, `description`, `
 
 ### Platform Registration
 - Backstage: Component registered (catalog-info.yaml)
-- ArgoCD: Application created (dev overlay synced)
-- OpenBao: ExternalSecret templates created
-- Prometheus: ServiceMonitor will be picked up
+- ArgoCD: Application created once the golden-path config PR is merged
+- OpenBao / Prometheus: only what the skeleton ships (check `skeleton/k8s/`)
 - Grafana: Dashboard auto-provisioned from labels
-```
-```
+````
 
 ## Example Usage
+
 ```
 /golden-path-template --interactive
 /golden-path-template --file new-service.yaml
