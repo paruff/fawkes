@@ -2,7 +2,7 @@
 Pytest configuration and fixtures for Fawkes platform testing.
 
 This file provides:
-- Shared fixtures for all tests (Kubernetes, Jenkins, GitHub, etc.)
+- Shared fixtures for all tests (Kubernetes, Tekton, GitHub, etc.)
 - Custom pytest markers for categorization
 - Test collection hooks for auto-tagging
 - Report generation hooks for DORA metrics
@@ -10,7 +10,7 @@ This file provides:
 Usage:
     Import fixtures in test files:
 
-    def test_something(kubernetes_client, jenkins_api):
+    def test_something(kubernetes_client, github_client):
         # fixtures are automatically available
 
     Use markers to categorize:
@@ -295,52 +295,6 @@ def clean_namespace(kubernetes_client, test_namespace) -> Generator[str, None, N
             logger.info(f"Deleted test namespace: {namespace}")
         except Exception as e:
             logger.warning(f"Failed to delete namespace {namespace}: {e}")
-
-
-# ============================================================================
-# JENKINS FIXTURES
-# ============================================================================
-
-
-@pytest.fixture(scope="session")
-def jenkins_url() -> str:
-    """
-    Jenkins server URL.
-
-    Returns:
-        str: Jenkins URL from env or default
-    """
-    return os.getenv("JENKINS_URL", "http://jenkins.fawkes-platform.svc:8080")
-
-
-@pytest.fixture(scope="session")
-def jenkins_client(jenkins_url):
-    """
-    Jenkins API client.
-
-    Returns:
-        jenkinsapi.jenkins.Jenkins: Authenticated Jenkins client
-
-    Raises:
-        pytest.skip: If Jenkins is not available
-    """
-    try:
-        from jenkinsapi.jenkins import Jenkins
-
-        username = os.getenv("JENKINS_USER", "robot-account")
-        token = os.getenv("JENKINS_TOKEN")
-
-        if not token:
-            pytest.skip("JENKINS_TOKEN not set")
-
-        client = Jenkins(jenkins_url, username=username, password=token)
-
-        # Verify connection
-        client.get_version()
-
-        return client
-    except Exception as e:
-        pytest.skip(f"Jenkins not available: {e}")
 
 
 # ============================================================================

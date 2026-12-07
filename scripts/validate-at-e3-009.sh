@@ -247,16 +247,17 @@ validate_eslint_jsx_a11y() {
   fi
 }
 
-validate_jenkins_pipeline() {
-  log_info "Validating Jenkins accessibility testing stage..."
+validate_tekton_pipeline() {
+  log_info "Validating Tekton accessibility test coverage..."
 
-  # Check for Jenkins shared library accessibility test
-  local jenkins_a11y="jenkins-shared-library/vars/accessibilityTest.groovy"
+  # Jenkins was retired in favour of Tekton (ADR-036); a11y checks run in the
+  # golden-path pipeline's lint-and-test task.
+  local pipeline="platform/apps/tekton/golden-path-pipeline.yaml"
 
-  if [ -f "$jenkins_a11y" ]; then
-    record_test_result "jenkins_a11y_stage" "PASS" "Jenkins accessibility test stage exists"
+  if [ -f "$pipeline" ] && grep -q "name: lint-and-test" "$pipeline"; then
+    record_test_result "tekton_a11y_stage" "PASS" "Tekton golden-path pipeline has a lint-and-test task"
   else
-    record_test_result "jenkins_a11y_stage" "FAIL" "Jenkins accessibility test stage not found"
+    record_test_result "tekton_a11y_stage" "FAIL" "Tekton golden-path pipeline with lint-and-test task not found"
   fi
 
   # Check for accessibility testing in golden path templates
@@ -265,7 +266,7 @@ validate_jenkins_pipeline() {
 
   for template_dir in "${template_dirs[@]}"; do
     if [ -d "$template_dir" ]; then
-      if find "$template_dir" -name "Jenkinsfile" -exec grep -l "accessibilityTest\|a11y" {} \; 2> /dev/null | grep -q .; then
+      if grep -rqi "accessibility\|a11y\|jest-axe" "$template_dir" 2> /dev/null; then
         templates_with_a11y=$((templates_with_a11y + 1))
       fi
     fi
@@ -516,7 +517,7 @@ main() {
   validate_lighthouse_ci
   validate_accessibility_tests
   validate_eslint_jsx_a11y
-  validate_jenkins_pipeline
+  validate_tekton_pipeline
   validate_bdd_features
   validate_grafana_dashboard
   validate_documentation

@@ -81,7 +81,7 @@ Feature: Mattermost Feedback Bot
 
   @local @feedback-bot
   Scenario: Auto-categorization works for multiple categories
-    When I send feedback about "The Jenkins build is slow"
+    When I send feedback about "The Tekton build is slow"
     Then it should be categorized as "CI/CD" or "Performance"
     When I send feedback about "Need better API documentation"
     Then it should be categorized as "Documentation" or "API"

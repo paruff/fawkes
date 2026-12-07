@@ -246,7 +246,7 @@ RECIPE_DIR="$(dirname "$0")"
 RECIPES=(
   "$RECIPE_DIR/postgres.yaml:PostgreSQL recipe"
   "$RECIPE_DIR/kubernetes.yaml:Kubernetes recipe"
-  "$RECIPE_DIR/github-jenkins.yaml:GitHub/Jenkins recipe"
+  "$RECIPE_DIR/github.yaml:GitHub recipe"
 )
 
 for recipe_info in "${RECIPES[@]}"; do

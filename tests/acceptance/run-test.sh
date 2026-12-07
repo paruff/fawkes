@@ -44,7 +44,7 @@ Supported Test IDs:
   AT-E1-001    Infrastructure - Local 4-node K8s cluster deployed
   AT-E1-002    GitOps - ArgoCD manages all platform components
   AT-E1-003    Developer Portal - Backstage with 3 templates functional
-  AT-E1-004    CI/CD - Jenkins pipelines build/test/deploy
+  AT-E1-004    CI/CD - Tekton golden-path pipeline build/test/deploy
   AT-E1-005    Security - DevSecOps scanning integrated
   AT-E1-006    Observability - Prometheus/Grafana stack deployed
   AT-E1-008    Templates - 3 golden paths work end-to-end
@@ -175,18 +175,19 @@ run_at_e1_003() {
 }
 
 run_at_e1_004() {
-  log_info "Running AT-E1-004: Jenkins CI/CD validation"
+  log_info "Running AT-E1-004: Tekton CI/CD validation"
   echo ""
 
-  # Run the comprehensive validation script
+  # Jenkins was retired in favour of Tekton (ADR-036); AT-E1-004 now validates
+  # the golden-path Tekton pipeline that replaced it.
   log_info "Step 1: Running comprehensive validation..."
-  if [ -f "$ROOT_DIR/scripts/validate-at-e1-004.sh" ]; then
-    if ! "$ROOT_DIR/scripts/validate-at-e1-004.sh"; then
+  if [ -f "$ROOT_DIR/scripts/validate-golden-path-pipeline.sh" ]; then
+    if ! "$ROOT_DIR/scripts/validate-golden-path-pipeline.sh"; then
       log_error "Comprehensive validation failed"
       return 1
     fi
   else
-    log_error "AT-E1-004 validation script not found at $ROOT_DIR/scripts/validate-at-e1-004.sh"
+    log_error "AT-E1-004 validation script not found at $ROOT_DIR/scripts/validate-golden-path-pipeline.sh"
     return 1
   fi
 
@@ -196,14 +197,12 @@ run_at_e1_004() {
 
   # Check if pytest is available
   if command -v pytest &> /dev/null; then
-    # Run Jenkins BDD tests
-    if [ -d "tests/bdd/features/jenkins" ]; then
-      log_info "Running Jenkins BDD tests..."
-      # Run Jenkins-related tests
-      if pytest tests/bdd/features/jenkins/ -v --tb=short -m "smoke or local or jenkins" 2> /dev/null; then
+    if [ -f "tests/bdd/features/golden-path-tekton.feature" ]; then
+      log_info "Running Tekton golden path BDD tests..."
+      if pytest tests/bdd/features/golden-path-tekton.feature -v --tb=short -m "smoke or local" 2> /dev/null; then
         log_success "BDD tests passed"
       else
-        log_warning "Some BDD tests failed or were skipped (may require cluster with Jenkins deployed)"
+        log_warning "Some BDD tests failed or were skipped (may require cluster with Tekton deployed)"
       fi
     fi
   else

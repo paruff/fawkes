@@ -51,9 +51,6 @@
 - component: "tool:golangci-lint"
   versions: ["v2.12.2", "v2.15.0"]
   issue: "#2385"
-- component: "chart:jenkins"
-  versions: [""]
-  issue: "#2394"
 - component: "chart:mattermost-team-edition"
   versions: [""]
   issue: "#2394"
