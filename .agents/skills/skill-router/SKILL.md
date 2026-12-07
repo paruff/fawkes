@@ -1,6 +1,6 @@
 ---
 name: skill-router
-description: "Deterministic router that picks exactly ONE primary skill per user request, or returns NO_SKILL. Load before any agent task to route to the correct skill."
+description: "Pick one primary skill, or NO_SKILL, when several .agents skills could apply to a request, using routing.yaml's phrases and ambiguity rules"
 license: MIT
 compatibility: opencode
 ---

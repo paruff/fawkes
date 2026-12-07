@@ -77,7 +77,7 @@ Guide the user through creating a new skill that passes schema validation on fir
 6. **Ask for outputs schema** — Prompt: "Define typed output fields as JSON object."
 7. **Ask for escalation** — Prompt: "What should the skill do on invalid/ambiguous input? (e.g. 'refuse and ask user to clarify')"
 8. **Check overlap** — Compute Jaccard similarity between new `when_to_use` phrases and all existing skills' `when_to_use`. If any overlap > 60%, **refuse** and say: "Overlaps >60% with <skill-name>. Extend that skill or file a router ambiguity rule instead."
-9. **Generate SKILL.md** — Render `.agents/skills/_template/SKILL.md` with collected answers.
+9. **Generate SKILL.md** — Render `.agents/skills/_template/SKILL.template.md` with collected answers.
 10. **Run lint locally** — Execute `python .agents/skills/_lint/check.py`. If FAIL, show errors and offer to fix. If PASS, commit the new skill.
 
 ## Escalation
