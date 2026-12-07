@@ -29,27 +29,23 @@ Default credentials:
 - Username: `admin`
 - Password: `admin` (change on first login!)
 
-## Integration with Jenkins
+## Integration with Tekton
 
-SonarQube is integrated into the Golden Path pipeline:
+SonarQube is integrated into the golden-path Tekton pipeline via the
+`sonar-scan` task in `platform/apps/tekton/golden-path-pipeline.yaml`:
 
-```groovy
-stage('Code Quality') {
-    steps {
-        withSonarQubeEnv('SonarQube') {
-            sh 'mvn sonar:sonar'
-        }
-    }
-}
-
-stage('Quality Gate') {
-    steps {
-        timeout(time: 5, unit: 'MINUTES') {
-            waitForQualityGate abortPipeline: true
-        }
-    }
-}
+```yaml
+- name: sonar-scan
+  runAfter: [lint-and-test, lint-and-test-java]
+  params:
+    - name: sonar-host-url
+      value: $(params.sonar-host-url)
+    - name: sonar-project-key
+      value: $(params.repo-url)
 ```
+
+The task runs `sonar-scanner` with `sonar.qualitygate.wait=true`, so a
+failing quality gate stops the PipelineRun before promotion.
 
 ## Quality Gate
 
@@ -147,14 +143,11 @@ curl -u admin:${SONAR_PASSWORD} \
 
 ### Analysis Timeout
 
-Increase timeout in Jenkins:
+Increase the `sonar-scan` task timeout:
 
-```groovy
-timeout(time: 30, unit: 'MINUTES') {
-    withSonarQubeEnv('SonarQube') {
-        sh 'mvn sonar:sonar'
-    }
-}
+```yaml
+- name: sonar-scan
+  timeout: 30m
 ```
 
 ### Database Issues

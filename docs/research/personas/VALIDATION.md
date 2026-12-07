@@ -202,7 +202,7 @@ All quotes in the persona document are sourced from:
 | User Segment           | Daily Active Users | Most Used Features                 | Support Tickets/Week |
 | ---------------------- | ------------------ | ---------------------------------- | -------------------- |
 | Platform Engineers     | 8 (100%)           | Grafana, K8s Dashboard, ArgoCD     | 18-22                |
-| Application Developers | 42 (85%)           | Jenkins, Git, Backstage Catalog    | 8-12                 |
+| Application Developers | 42 (85%)           | Tekton, Git, Backstage Catalog    | 8-12                 |
 | Product Managers       | 5 (83%)            | Backstage (weekly), DORA Dashboard | 2-3                  |
 
 ### Support Ticket Analysis

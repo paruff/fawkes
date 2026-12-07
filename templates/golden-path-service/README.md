@@ -8,7 +8,7 @@ The Golden Path Service Template provides a complete, production-ready foundatio
 
 - **SCORE Workload Specification** (`score.yaml`) - Platform-agnostic service definition
 - **Kubernetes Manifests** (`k8s-manifests/`) - Generated from SCORE (reference examples)
-- **CI/CD Integration** - Ready for Jenkins Golden Path pipeline
+- **CI/CD Integration** - Ready for Tekton golden-path pipeline
 - **Security Best Practices** - Non-root containers, security contexts, network policies
 - **Observability** - Prometheus metrics, health checks, distributed tracing
 - **Resource Management** - Databases, caches, secrets, persistent storage

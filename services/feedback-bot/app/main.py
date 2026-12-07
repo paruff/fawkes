@@ -53,7 +53,7 @@ CATEGORY_KEYWORDS = {
     "UI": ["interface", "ui", "design", "layout", "visual", "button", "menu", "navigation", "display"],
     "Performance": ["slow", "fast", "speed", "performance", "lag", "loading", "responsive", "timeout"],
     "Documentation": ["docs", "documentation", "guide", "tutorial", "help", "readme", "instructions"],
-    "CI/CD": ["build", "deploy", "pipeline", "jenkins", "argocd", "ci", "cd", "deployment"],
+    "CI/CD": ["build", "deploy", "pipeline", "tekton", "argocd", "ci", "cd", "deployment"],
     "Security": ["security", "vulnerability", "auth", "authentication", "permission", "access", "secure"],
     "API": ["api", "endpoint", "rest", "graphql", "request", "response", "integration"],
     "Feature Request": ["want", "wish", "need", "could", "should", "feature", "add", "new"],

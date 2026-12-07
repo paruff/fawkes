@@ -124,7 +124,7 @@ catalog:
 
 ### Option B: Post-Deployment Trigger
 
-Add to Jenkins shared library pipeline:
+Add to Tekton shared library pipeline:
 
 ```groovy
 // In vars/deployPipeline.groovy

@@ -305,7 +305,7 @@ Create ArgoCD Application for this.
 - Depends on: #1
 
 ## Blocks
-#9 (Backstage DB), #14 (Jenkins), #19 (SonarQube)
+#9 (Backstage DB), #14 (Tekton CI/CD), #19 (SonarQube)
 
 ## Definition of Done
 - [ ] StorageClass available

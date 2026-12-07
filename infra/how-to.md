@@ -1,6 +1,6 @@
 # Fawkes Infrastructure Setup Guide
 
-This guide provides step-by-step instructions for setting up the Fawkes infrastructure, configuring AWS, deploying the CI/CD pipeline, and integrating tools like Jenkins and SonarQube.
+This guide provides step-by-step instructions for setting up the Fawkes infrastructure, configuring AWS, deploying the CI/CD pipeline, and integrating tools like Tekton and SonarQube.
 
 ---
 
@@ -10,7 +10,7 @@ This guide provides step-by-step instructions for setting up the Fawkes infrastr
 2. [Retrieve AWS Access and Secret Keys](#retrieve-aws-access-and-secret-keys)
 3. [Configure AWS CLI](#configure-aws-cli)
 4. [Deploy the CI/CD Pipeline](#deploy-the-cicd-pipeline)
-5. [Configure Jenkins](#configure-jenkins)
+5. [Configure Tekton](#configure-tekton)
 6. [Configure SonarQube](#configure-sonarqube)
 7. [Common Issues and Solutions](#common-issues-and-solutions)
 8. [Helpful Resources](#helpful-resources)
@@ -101,20 +101,12 @@ This guide provides step-by-step instructions for setting up the Fawkes infrastr
 
 ---
 
-## Configure Jenkins
+## Configure Tekton
 
-1. Log in to Jenkins using the admin credentials.
-2. Configure the following settings:
-   - **Jenkins URL**: Set the base URL for Jenkins.
-   - **GitHub Integration**: Add your GitHub credentials and configure repositories.
-   - **DockerHub Integration**: Add your DockerHub credentials.
-   - **Authentication**: Set up GitHub authentication and group permissions.
-   - **Slack Integration**: (Optional) Configure Slack notifications.
-   - **SMTP Server**: Configure email notifications.
-3. Create a job organization to pull repositories:
-   ```plaintext
-   unisys/{project}-.*
-   ```
+Tekton Pipelines and Triggers are deployed via ArgoCD Application
+`platform/apps/tekton-application.yaml`. The controllers run in the
+`tekton-pipelines` namespace and the golden-path pipelines are defined in
+`platform/apps/tekton/`.
 
 ---
 
@@ -159,7 +151,7 @@ aws configure
 - [AWS CLI Documentation](https://docs.aws.amazon.com/cli/latest/userguide/cli-chap-welcome.html)
 - [Terraform AWS Provider](https://registry.terraform.io/providers/hashicorp/aws/latest/docs)
 - [Docker Compose Documentation](https://docs.docker.com/compose/)
-- [Jenkins Documentation](https://www.jenkins.io/doc/)
+- [Tekton Documentation](https://tekton.dev/docs/)
 - [SonarQube Documentation](https://docs.sonarqube.org/)
 
 ---
