@@ -302,7 +302,7 @@ See the [examples directory](../examples/) for complete usage examples:
 
 | Name | Version |
 | ---- | ------- |
-| <a name="provider_aws"></a> [aws](#provider_aws) | 6.73.0 |
+| <a name="provider_aws"></a> [aws](#provider_aws) | 6.75.0 |
 | <a name="provider_random"></a> [random](#provider_random) | 3.9.1 |
 
 ## Resources
