@@ -221,6 +221,6 @@
 
 ## Related Resources
 
-- [Journey Map: Platform Engineering Workflow](../journey-maps/platform-engineering.md)
-- [Interview Transcripts](../interviews/platform-engineers/)
-- [Research Insights](../insights/platform-pain-points.md)
+- [Journey Maps](../journey-maps/README.md)
+- [Interview Guide](../interviews/platform-engineer-interview-guide.md)
+- [Research Insights](../insights/README.md)

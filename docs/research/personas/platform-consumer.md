@@ -228,7 +228,6 @@
 
 ## Related Resources
 
-- [Journey Map: Product Management Workflow](../journey-maps/product-management.md)
-- [Interview Transcripts](../interviews/product-managers/)
-- [Research Insights](../insights/platform-visibility.md)
-- [Business Value Mapping](../insights/platform-roi.md)
+- [Journey Maps](../journey-maps/README.md)
+- [Interview Guide](../interviews/stakeholder-interview-guide.md)
+- [Research Insights](../insights/README.md)

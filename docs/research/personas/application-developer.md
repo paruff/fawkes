@@ -222,6 +222,6 @@
 
 ## Related Resources
 
-- [Journey Map: Application Development Workflow](../journey-maps/application-development.md)
-- [Interview Transcripts](../interviews/application-developers/)
-- [Research Insights](../insights/deployment-anxiety.md)
+- [Journey Maps](../journey-maps/README.md)
+- [Interview Guide](../interviews/application-developer-interview-guide.md)
+- [Research Insights](../insights/README.md)

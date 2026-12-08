@@ -543,8 +543,8 @@ This journey map aligns with:
 - [Platform Developer Persona](../personas/platform-developer.md)
 - [Requesting Platform Feature Journey Map](04-requesting-platform-feature.md)
 - [CONTRIBUTING.md](../../../CONTRIBUTING.md)
-- [Platform Contribution Guide](../../how-to/contribute-to-platform.md)
-- [Template Creation Guide](../../how-to/create-template.md)
+- [Platform Contribution Guide](../../contributing.md)
+- [Golden Path Template Tutorial](../../tutorials/5-create-golden-path-template.md)
 
 ---
 

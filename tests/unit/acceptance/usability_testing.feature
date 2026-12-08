@@ -25,6 +25,5 @@ Feature: Usability Testing
     Then it asks for explicit consent to participate and to record
     And it points to the consent form
 
-  @known-gap-2880
   Scenario: Every link in the guide and templates leads somewhere
     Then every relative link in the usability guide and templates resolves

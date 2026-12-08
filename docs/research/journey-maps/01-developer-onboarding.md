@@ -452,7 +452,7 @@ This journey map aligns with:
 - [Platform Developer Persona](../personas/platform-developer.md)
 - [Developer Onboarding Interview Guide](../interviews/application-developer-interview-guide.md)
 - [Fawkes Dojo Learning Modules](https://github.com/paruff/uFawkesDojo)
-- [Backstage Developer Portal](../../architecture.md#developer-experience-layer)
+- [Backstage Developer Portal](../../ARCHITECTURE.md#developer-experience-layer)
 
 ---
 
