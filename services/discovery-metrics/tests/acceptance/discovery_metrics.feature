@@ -46,7 +46,6 @@ Feature: Discovery Metrics
     Given completed experiments with returns of 120, 80 and 150 percent
     Then the exported average experiment return is about 116.67 percent
 
-  @known-gap-2867
   Scenario: Discovery velocity is calculated for a team
     When "Platform Team" records 8 insights over the 4 weeks from 2025-12-01
     Then the team's discovery velocity is 2 insights per week

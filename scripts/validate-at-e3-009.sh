@@ -280,30 +280,15 @@ validate_tekton_pipeline() {
 }
 
 validate_bdd_features() {
-  log_info "Validating BDD features for accessibility..."
+  log_info "Validating accessibility tests..."
 
-  local a11y_feature="tests/bdd/features/accessibility-testing.feature"
+  # The BDD feature was replaced by axe checks over every Storybook story (KL-19)
+  local a11y_tests="design-system/src/stories.a11y.test.tsx"
 
-  if [ -f "$a11y_feature" ]; then
-    record_test_result "bdd_feature_exists" "PASS" "Accessibility testing BDD feature exists"
-
-    # Check for WCAG scenarios
-    if grep -q "WCAG 2.1 AA" "$a11y_feature"; then
-      record_test_result "wcag_scenarios" "PASS" "WCAG 2.1 AA scenarios defined"
-    else
-      record_test_result "wcag_scenarios" "FAIL" "WCAG 2.1 AA scenarios not found"
-    fi
+  if [ -f "$a11y_tests" ]; then
+    record_test_result "a11y_tests_exist" "PASS" "Accessibility tests exist ($a11y_tests)"
   else
-    record_test_result "bdd_feature_exists" "FAIL" "Accessibility testing BDD feature not found"
-  fi
-
-  # Check for step definitions
-  local step_defs="tests/bdd/step_definitions/test_accessibility.py"
-
-  if [ -f "$step_defs" ]; then
-    record_test_result "bdd_step_defs" "PASS" "Accessibility step definitions exist"
-  else
-    record_test_result "bdd_step_defs" "FAIL" "Accessibility step definitions not found"
+    record_test_result "a11y_tests_exist" "FAIL" "Accessibility tests not found ($a11y_tests)"
   fi
 }
 

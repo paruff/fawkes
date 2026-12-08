@@ -54,7 +54,10 @@ Feature: Feedback-to-Issue Automation
     Then 1 GitHub issues are filed and linked to their feedback, which is now "in_progress"
     And nothing is posted to Mattermost
 
-  @known-gap-2870
   Scenario: Urgent feedback alerts the team as soon as it is submitted
     Given a "bug_report" rated 1 in "Deploy" saying "Urgent blocker, production is down"
     Then Mattermost is alerted to a "P0" feedback
+
+  Scenario: Praise does not page anyone
+    Given a "feedback" rated 5 in "Docs" saying "The new docs are lovely"
+    Then nothing is posted to Mattermost

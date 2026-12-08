@@ -1238,13 +1238,25 @@ async def submit_nasa_tlx(assessment: NASATLXRequest, user_id: str = Query(..., 
                 # Update Prometheus metrics
                 survey_responses.labels(type="nasa_tlx").inc()
                 nasa_tlx_submissions.labels(task_type=assessment.task_type).inc()
-                nasa_tlx_overall_workload.labels(task_type=assessment.task_type).set(overall_workload)
-                nasa_tlx_mental_demand.labels(task_type=assessment.task_type).set(assessment.mental_demand)
-                nasa_tlx_physical_demand.labels(task_type=assessment.task_type).set(assessment.physical_demand)
-                nasa_tlx_temporal_demand.labels(task_type=assessment.task_type).set(assessment.temporal_demand)
-                nasa_tlx_effort.labels(task_type=assessment.task_type).set(assessment.effort)
-                nasa_tlx_frustration.labels(task_type=assessment.task_type).set(assessment.frustration)
-                nasa_tlx_performance.labels(task_type=assessment.task_type).set(assessment.performance)
+                # The gauges are the average per task type, over every stored assessment
+                gauges = {
+                    nasa_tlx_overall_workload: NASATLXAssessment.overall_workload,
+                    nasa_tlx_mental_demand: NASATLXAssessment.mental_demand,
+                    nasa_tlx_physical_demand: NASATLXAssessment.physical_demand,
+                    nasa_tlx_temporal_demand: NASATLXAssessment.temporal_demand,
+                    nasa_tlx_effort: NASATLXAssessment.effort,
+                    nasa_tlx_frustration: NASATLXAssessment.frustration,
+                    nasa_tlx_performance: NASATLXAssessment.performance,
+                }
+                averages = (
+                    await session.execute(
+                        select(*(func.avg(column) for column in gauges.values())).where(
+                            NASATLXAssessment.task_type == assessment.task_type
+                        )
+                    )
+                ).one()
+                for gauge, average in zip(gauges, averages, strict=True):
+                    gauge.labels(task_type=assessment.task_type).set(float(average))
 
                 logger.info(
                     f"✅ NASA-TLX assessment submitted by {user_id} for task {assessment.task_type} (workload: {overall_workload:.1f})"
