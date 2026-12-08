@@ -283,7 +283,7 @@ kubectl create job storage-test-job \
 ```bash
 # Run BDD tests with pytest-bdd
 cd /home/runner/work/fawkes/fawkes
-pytest tests/bdd/features/azure_storage.feature -v
+pytest tests/smoke/test_azure_storage.py -v
 ```
 
 ## Test Scenarios

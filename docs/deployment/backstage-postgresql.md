@@ -261,7 +261,7 @@ curl http://localhost:7007/healthcheck
 
 ```bash
 # Run Backstage deployment tests
-behave tests/bdd/features/backstage-deployment.feature
+pytest tests/smoke/test_backstage.py -v
 ```
 
 ## Troubleshooting

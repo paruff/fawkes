@@ -239,7 +239,7 @@ tracking issue rather than silently skipping them.
 - [ ] Tests exist and are green before adding new ones
 - [ ] Module is single-purpose (< 200 lines, one responsibility)
 - [ ] Clear, contextual error messages — no bare `raise Exception("error")`
-- [ ] Covered by at least one BDD scenario in `tests/bdd/features/`
+- [ ] Behaviour stakeholders read is covered by Gherkin next to the service (`tests/acceptance/README.md`)
 
 ## Linters That Must Pass
 

@@ -128,13 +128,11 @@ The existing BDD feature file includes scenarios for AT-E1-001 validation.
 **Run BDD tests:**
 
 ```bash
-pytest tests/bdd/features/azure_aks_provisioning.feature -v -k "AT-E1-001"
+pytest tests/smoke/test_aks.py -v
 ```
 
 **Or with behave:**
 
-```bash
-behave tests/bdd/features/azure_aks_provisioning.feature --tags=AT-E1-001
 ```
 
 ### Method 4: Using InSpec
@@ -353,7 +351,7 @@ stage('AT-E1-001 Validation') {
 
 - [Azure AKS Setup](azure-aks-setup.md)
 - [Azure AKS Validation Checklist](azure-aks-validation-checklist.md)
-- [BDD Feature: Azure AKS Provisioning](../../tests/bdd/features/azure_aks_provisioning.feature)
+- [AKS live checks](../../tests/smoke/test_aks.py)
 - [InSpec Controls](../../infra/azure/inspec/controls/aks.rb)
 
 ## Support

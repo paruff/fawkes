@@ -12,7 +12,6 @@ on:
       - "platform/apps/storage/**"
       - "platform/apps-deferred/friction-bot/**"
       - "infra/kubernetes/**"
-      - "tests/bdd/**"
       - "tests/smoke/**"
       - "tests/conftest.py"
       - "pyproject.toml"

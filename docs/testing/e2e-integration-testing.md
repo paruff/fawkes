@@ -587,8 +587,8 @@ E2E tests are compatible with:
 
 To contribute E2E tests:
 
-1. **Create feature file** in `tests/bdd/features/`
-2. **Implement step definitions** in `tests/bdd/step_definitions/`
+1. **Create the feature file** next to the service, in `services/<svc>/tests/acceptance/` (index it in `tests/acceptance/README.md`)
+2. **Implement the steps** in `test_<feature>.py` beside it
 3. **Update orchestration script** if adding new phases
 4. **Document the test** in this guide
 5. **Submit PR** with test examples
