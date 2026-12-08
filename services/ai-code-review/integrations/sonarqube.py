@@ -161,7 +161,8 @@ class SonarQubeIntegration:
 
         return sorted_findings
 
-    def deduplicate_with_ai_findings(self, ai_findings: list[dict], sonarqube_findings: list[dict]) -> list[dict]:
+    @staticmethod
+    def deduplicate_with_ai_findings(ai_findings: list[dict], sonarqube_findings: list[dict]) -> list[dict]:
         """
         Deduplicate findings between AI and SonarQube.
 
