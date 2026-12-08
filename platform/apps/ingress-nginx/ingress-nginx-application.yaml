@@ -60,6 +60,26 @@ spec:
               cpu: 500m
               memory: 256Mi
 
+          # AppArmor Unconfined: on Ubuntu 26.04 / kernel 7.0 nodes (k3s-lan) the default
+          # profile blocks the controller signalling nginx, so every reload fails with
+          # "kill(16, 1) failed (13: Permission denied)". Setting this replaces the chart's
+          # whole default context, so its hardening is restated in full.
+          containerSecurityContext:
+            runAsNonRoot: true
+            runAsUser: 101
+            runAsGroup: 82
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            seccompProfile:
+              type: RuntimeDefault
+            appArmorProfile:
+              type: Unconfined
+            capabilities:
+              drop:
+                - ALL
+              add:
+                - NET_BIND_SERVICE
+
           # Affinity for spreading across nodes
           affinity:
             podAntiAffinity:

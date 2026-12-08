@@ -22,3 +22,7 @@ profile after a reboot.
 - ingress-nginx's default backend (`defaultbackend-amd64`) pins `kubernetes.io/arch: amd64`:
   `tests/unit/test_ingress_default_backend_amd64.py`, written first and red. On k3s-lan, after sync, the
   default-backend pod runs on an amd64 node and `ingress-nginx` reads Healthy.
+- ingress-nginx's controller runs AppArmor `Unconfined` and restates the chart's hardening:
+  `tests/unit/test_ingress_controller_apparmor.py`, written first and red; `helm template` (chart 4.15.1)
+  renders the same context as the hand-patched pods that work. On k3s-lan, after sync, both controller
+  pods are Ready, nginx reloads without `Permission denied`, and `ingress-nginx` reads Healthy.
