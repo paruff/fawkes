@@ -56,7 +56,7 @@ paruff/fawkes#1858, unused volume claim: the same unit test, then on AKS the
 
 paruff/fawkes#1808, crash-loop chat notification:
 `tests/unit/test_alertmanager_chat_webhook.py`, then on AKS
-`crashloop-notification.feature` with the webhook Secret created, and a real chat
+`make test-live` (`tests/smoke/test_prometheus_stack.py`) with the webhook Secret created, and a real chat
 message from a crash-looping test pod.
 
 paruff/fawkes#1808, Argo CD metrics: `tests/unit/test_argocd_metrics_scraped.py`,
