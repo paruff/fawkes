@@ -28,9 +28,9 @@ START_TIME=$(date +%s)
 MAX_TIME=1200 # 20 minutes in seconds
 
 # Test state tracking
-TESTS_TOTAL=0
-TESTS_PASSED=0
-TESTS_FAILED=0
+TESTS_TOTAL=0  # test groups (one per test function)
+TESTS_PASSED=0 # checks passed (log_success)
+TESTS_FAILED=0 # checks failed (log_error)
 # AT-E1-004 now validates Tekton (Jenkins retired per ADR-036); see Makefile validate-e1.
 # AT id:plane; the plane names the make target validate-plane-<plane>.
 EPIC_TESTS=("AT-E1-001:cluster" "AT-E1-002:gitops" "AT-E1-003:portal" "AT-E1-005:devsecops" "AT-E1-006:observability" "AT-E1-009:registry")
@@ -587,10 +587,11 @@ generate_final_report() {
   "duration_formatted": "${duration_min}m ${duration_sec}s",
   "time_limit_met": $([ $duration -le $MAX_TIME ] && echo "true" || echo "false"),
   "results": {
-    "total_tests": $TESTS_TOTAL,
+    "test_groups": $TESTS_TOTAL,
+    "total_tests": $((TESTS_PASSED + TESTS_FAILED)),
     "passed": $TESTS_PASSED,
     "failed": $TESTS_FAILED,
-    "success_rate": $([ $TESTS_TOTAL -gt 0 ] && awk "BEGIN {printf \"%.2f\", ($TESTS_PASSED * 100.0 / $TESTS_TOTAL)}" || echo "0")
+    "success_rate": $([ $((TESTS_PASSED + TESTS_FAILED)) -gt 0 ] && awk "BEGIN {printf \"%.2f\", ($TESTS_PASSED * 100.0 / ($TESTS_PASSED + $TESTS_FAILED))}" || echo "0")
   },
   "acceptance_criteria": {
     "full_cycle_under_20min": $([ $duration -le $MAX_TIME ] && echo "true" || echo "false"),
@@ -616,9 +617,10 @@ EOF
   echo "=============================================="
   echo ""
   echo "Execution Time: ${duration_min}m ${duration_sec}s (limit: 20m)"
-  echo "Total Tests:    $TESTS_TOTAL"
-  echo "Passed:         $TESTS_PASSED"
-  echo "Failed:         $TESTS_FAILED"
+  # passed/failed count check lines (log_success/log_error), not the $TESTS_TOTAL test groups
+  echo "Test groups:    $TESTS_TOTAL"
+  echo "Checks passed:  $TESTS_PASSED"
+  echo "Checks failed:  $TESTS_FAILED"
   echo ""
 
   if [ $TESTS_FAILED -eq 0 ] && [ $duration -le $MAX_TIME ]; then
@@ -640,7 +642,7 @@ EOF
       echo "⚠️  Time limit exceeded (${duration_min}m > 20m)"
     fi
     if [ $TESTS_FAILED -gt 0 ]; then
-      echo "⚠️  Some tests failed ($TESTS_FAILED failures)"
+      echo "⚠️  Some checks failed ($TESTS_FAILED failures)"
     fi
     echo ""
     echo "Report saved to: $REPORT_FILE"
