@@ -17,7 +17,9 @@ TAG_PREFIX = "backstage-image-v"
 
 def test_image_extends_the_pinned_upstream_backstage_image() -> None:
     text = DOCKERFILE.read_text()
-    base = re.search(r"^FROM\s+(\S+)", text, re.MULTILINE).group(1)
+    match = re.search(r"^FROM\s+(\S+)", text, re.MULTILINE)
+    assert match, "the Dockerfile has no FROM line"
+    base = match.group(1)
     assert base.startswith("ghcr.io/backstage/backstage:")
     assert base.split(":", 1)[1] not in {"latest", "main"}
 
