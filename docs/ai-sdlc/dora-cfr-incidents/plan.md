@@ -33,3 +33,10 @@ follows in its own PR.
   (the canary rollback proof): `python-fawkes-path` reads 1 two minutes in (0 while the alert
   was pending), and every other app reads 0.
 - After sync: `dora:change_failure_rate:incident_ratio30d` returns a series.
+
+## Dashboard (follow-up PR)
+
+The "Change Failure Rate (%)" stat panel shows both rates, failed syncs and incidents after
+deploys, and the per-service panel plots both per app. Verified by
+`test_change_failure_rate_panel_shows_the_rate_from_incidents` and the per-app rule test, both
+failing before the panel change.
