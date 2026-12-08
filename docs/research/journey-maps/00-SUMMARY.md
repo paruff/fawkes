@@ -277,7 +277,7 @@ All journey maps validated with:
 
 ### Platform Documentation
 
-- [Architecture Overview](../../architecture.md)
+- [Architecture Overview](../../ARCHITECTURE.md)
 
 ---
 
