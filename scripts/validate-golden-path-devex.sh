@@ -6,6 +6,10 @@
 #          the platform's developer-facing surface - a catalog-info.yaml
 #          exists, Backstage is deployed, and the component is actually
 #          registered in its catalog - not just that Backstage is Running.
+#          It also reports whether the component's TechDocs and pipeline status
+#          are viewable in Backstage (#1950, #1805). Until those exist they are
+#          PENDING: in the report, so the plane is not green, but not a failure
+#          unless DEVEX_PORTAL_GATE=1.
 # Usage: ./scripts/validate-golden-path-devex.sh [--namespace NS]
 # Exit Codes: 0=success, 1=validation failed
 # =============================================================================
@@ -28,10 +32,15 @@ CATALOG_INFO_PATH="catalog-info.yaml"
 REPORT_FILE="reports/golden-path-devex-validation-$(date +%Y%m%d-%H%M%S).json"
 REPORT_DIR="reports"
 PF_PID=""
+WORK_DIR="${TMPDIR:-/tmp}"
+CATALOG_RESP="$WORK_DIR/backstage-catalog-resp.json"
+BACKSTAGE_TOKEN=""
+PORTAL_GATE="${DEVEX_PORTAL_GATE:-0}"
 
 TOTAL_TESTS=0
 PASSED_TESTS=0
 FAILED_TESTS=0
+PENDING_TESTS=0
 declare -a TEST_RESULTS=()
 
 log_info() { echo -e "${BLUE}[INFO]${NC} $1"; }
@@ -49,6 +58,9 @@ is deployed, and the component is actually registered in its catalog.
 OPTIONS:
     -n, --namespace NAMESPACE   Workload namespace (default: $NAMESPACE)
     -h, --help                  Show this help message
+
+ENVIRONMENT:
+    DEVEX_PORTAL_GATE=1         Fail the plane on PENDING checks (TechDocs, pipeline status)
 EOF
 }
 
@@ -58,6 +70,9 @@ record_test() {
   if [ "$status" = "PASS" ]; then
     PASSED_TESTS=$((PASSED_TESTS + 1))
     log_success "$test_name: $message"
+  elif [ "$status" = "PENDING" ]; then
+    PENDING_TESTS=$((PENDING_TESTS + 1))
+    log_warning "$test_name: PENDING - $message"
   else
     FAILED_TESTS=$((FAILED_TESTS + 1))
     log_error "$test_name: $message"
@@ -100,29 +115,53 @@ check_backstage_deployed() {
 
 check_component_registered() {
   log_info "Checking python-fawkes-path is registered in the Backstage catalog..."
-  kubectl port-forward -n "$NAMESPACE" svc/backstage 17007:7007 &> /tmp/backstage-pf.log &
+  kubectl port-forward -n "$NAMESPACE" svc/backstage 17007:7007 &> "$WORK_DIR/backstage-pf.log" &
   PF_PID=$!
   wait_for_http "http://localhost:17007/api/catalog/entities" 20 > /dev/null || true
 
   # Backstage answers 401 without a credential: send the plane's catalog-read token.
-  local status_code token="${BACKSTAGE_PLANE_TOKEN:-}"
-  if [ -z "$token" ]; then
-    token=$(kubectl get secret backstage-plane-token -n "$NAMESPACE" -o jsonpath='{.data.token}' 2> /dev/null | base64 -d 2> /dev/null || true)
+  local status_code
+  BACKSTAGE_TOKEN="${BACKSTAGE_PLANE_TOKEN:-}"
+  if [ -z "$BACKSTAGE_TOKEN" ]; then
+    BACKSTAGE_TOKEN=$(kubectl get secret backstage-plane-token -n "$NAMESPACE" -o jsonpath='{.data.token}' 2> /dev/null | base64 -d 2> /dev/null || true)
   fi
-  status_code=$(curl -s -o /tmp/backstage-catalog-resp.json -w "%{http_code}" --connect-timeout 5 \
-    -H "Authorization: Bearer ${token}" \
+  status_code=$(curl -s -o "$CATALOG_RESP" -w "%{http_code}" --connect-timeout 5 \
+    -H "Authorization: Bearer ${BACKSTAGE_TOKEN}" \
     "http://localhost:17007/api/catalog/entities/by-name/component/default/${SERVICE_NAME}" 2> /dev/null || true)
   status_code="${status_code:-000}"
-  kill "$PF_PID" &> /dev/null || true
-  PF_PID=""
 
   if [ "$status_code" = "200" ]; then
     record_test "Component Registered" "PASS" "Backstage catalog returned the '$SERVICE_NAME' component"
+    return 0
   elif [ "$status_code" = "404" ]; then
     record_test "Component Registered" "FAIL" "Backstage catalog does not have a '$SERVICE_NAME' component registered (404)"
   else
     record_test "Component Registered" "FAIL" "Could not query Backstage catalog API (HTTP $status_code)"
   fi
+  return 1
+}
+
+check_techdocs_viewable() {
+  log_info "Checking $SERVICE_NAME's TechDocs render in Backstage..."
+  local ref status_code
+  ref=$(jq -r '.metadata.annotations["backstage.io/techdocs-ref"] // empty' "$CATALOG_RESP" 2> /dev/null || true)
+  if [ -z "$ref" ]; then
+    record_test "TechDocs Viewable" "PENDING" "catalog entry has no backstage.io/techdocs-ref annotation, so Backstage has no docs to show"
+    return 0
+  fi
+  status_code=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 5 \
+    -H "Authorization: Bearer ${BACKSTAGE_TOKEN}" \
+    "http://localhost:17007/api/techdocs/static/docs/default/component/${SERVICE_NAME}/index.html" 2> /dev/null || true)
+  case "${status_code:-000}" in
+    200) record_test "TechDocs Viewable" "PASS" "TechDocs index.html served for '$SERVICE_NAME' (techdocs-ref: $ref)" ;;
+    401 | 403) record_test "TechDocs Viewable" "PENDING" "the plane token cannot read TechDocs (HTTP $status_code): its scope is catalog.entity.read only" ;;
+    *) record_test "TechDocs Viewable" "FAIL" "techdocs-ref is set ($ref) but TechDocs returned HTTP ${status_code:-000}: the docs site was not built or published" ;;
+  esac
+}
+
+check_pipeline_status_viewable() {
+  # No CI/CD plugin is in the deployed Backstage image yet (#1949). Report it, never skip it.
+  record_test "Pipeline Status Viewable" "PENDING" "Backstage has no pipeline-status plugin for '$SERVICE_NAME' yet (#1949)"
 }
 
 generate_report() {
@@ -141,8 +180,9 @@ generate_report() {
     --arg timestamp "$timestamp" \
     --arg service "$SERVICE_NAME" \
     --argjson total "$TOTAL_TESTS" --argjson passed "$PASSED_TESTS" --argjson failed "$FAILED_TESTS" \
+    --argjson pending "$PENDING_TESTS" \
     --arg pass_rate "${pass_rate}%" --argjson results "$results_json" \
-    '{plane:$plane,test_name:$test_name,timestamp:$timestamp,service:$service,summary:{total:$total,passed:$passed,failed:$failed,pass_rate:$pass_rate},results:$results}' \
+    '{plane:$plane,test_name:$test_name,timestamp:$timestamp,service:$service,summary:{total:$total,passed:$passed,failed:$failed,pending:$pending,pass_rate:$pass_rate},results:$results}' \
     > "$REPORT_FILE"
   log_info "Report saved to: $REPORT_FILE"
 }
@@ -152,9 +192,12 @@ print_summary() {
   echo "=========================================="
   echo "Golden Path - DevEx Plane Summary"
   echo "=========================================="
-  echo "Total: $TOTAL_TESTS  Passed: $PASSED_TESTS  Failed: $FAILED_TESTS"
-  if [ $FAILED_TESTS -eq 0 ]; then
+  echo "Total: $TOTAL_TESTS  Passed: $PASSED_TESTS  Failed: $FAILED_TESTS  Pending: $PENDING_TESTS"
+  if [ $FAILED_TESTS -eq 0 ] && [ $PENDING_TESTS -eq 0 ]; then
     log_success "DevEx plane verified ✅"
+    return 0
+  elif [ $FAILED_TESTS -eq 0 ] && [ "$PORTAL_GATE" != "1" ]; then
+    log_warning "DevEx core checks pass; $PENDING_TESTS portal check(s) pending (set DEVEX_PORTAL_GATE=1 to fail on them)"
     return 0
   else
     log_error "DevEx plane has failures ❌"
@@ -188,7 +231,14 @@ main() {
     print_summary
     exit 1
   }
-  check_component_registered
+  if check_component_registered; then
+    check_techdocs_viewable
+  else
+    record_test "TechDocs Viewable" "FAIL" "not checked: the component is not in the catalog"
+  fi
+  kill "$PF_PID" &> /dev/null || true
+  PF_PID=""
+  check_pipeline_status_viewable
   generate_report
   print_summary
 }
