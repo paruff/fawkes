@@ -363,6 +363,9 @@ async def update_feature(feature_id: int, feature_data: FeatureValidationUpdate,
 async def create_team_performance(team_data: TeamPerformanceCreate, db: Session = Depends(get_db)):
     """Create team performance record."""
     team = TeamPerformance(**team_data.model_dump())
+    weeks = (team_data.period_end - team_data.period_start).days / 7
+    if team.discovery_velocity is None and weeks > 0:
+        team.discovery_velocity = round(team_data.insights_generated / weeks, 2)  # insights per week
     db.add(team)
     db.commit()
     db.refresh(team)
