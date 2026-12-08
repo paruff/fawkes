@@ -19,6 +19,7 @@ BY_HAND = {
     ("fawkes", "backstage-plane-token"),
     ("fawkes", "backstage-scaffolder-token"),
     ("fawkes", "backstage-github-credentials"),
+    ("monitoring", "alertmanager-slack-webhook"),
 }
 
 

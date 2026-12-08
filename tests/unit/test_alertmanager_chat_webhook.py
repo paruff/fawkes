@@ -38,7 +38,8 @@ def test_every_webhook_file_is_mounted_from_the_documented_secret() -> None:
         assert secret["secretName"] == "alertmanager-slack-webhook"
         # Alertmanager must still start on a cluster that has no webhook yet.
         assert secret["optional"] is True
-        assert f"--from-literal={path.name}=" in README.read_text()
+        # OpenBao holds the URL, so a rebuilt cluster gets it back (#1808).
+        assert f"put-secret.sh monitoring alertmanager-slack-webhook {path.name}=-" in README.read_text()
 
 
 def test_always_firing_alerts_stay_out_of_chat() -> None:

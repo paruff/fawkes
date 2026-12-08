@@ -90,11 +90,12 @@ kubectl apply -f platform/apps/prometheus/golden-signals-dashboard.yaml
 
 ### Configure Alertmanager Slack Integration
 
+Put the Slack incoming webhook URL into OpenBao. External Secrets creates the
+`alertmanager-slack-webhook` Secret from it within the hour, and creates it again
+on a rebuilt cluster. `=-` reads the URL from stdin, so it stays out of shell history:
+
 ```bash
-# Create secret with Slack webhook URL
-kubectl create secret generic alertmanager-slack-webhook \
-  --namespace monitoring \
-  --from-literal=slack-webhook-url=https://hooks.slack.com/services/YOUR/WEBHOOK/URL
+./scripts/put-secret.sh monitoring alertmanager-slack-webhook slack-webhook-url=-
 ```
 
 Alertmanager mounts the Secret and picks it up within a minute or two, with no
