@@ -13,7 +13,7 @@ All platform components are deployed using GitOps with ArgoCD. The general patte
 1. **Update secrets** - Replace placeholder values in `platform/apps/*/secrets.yaml`
 2. **Apply bootstrap** - `kubectl apply -f platform/bootstrap/app-of-apps.yaml`
 3. **Monitor deployment** - `argocd app list` and `kubectl get pods -n fawkes`
-4. **Verify** - Run BDD tests with `behave tests/bdd/features/`
+4. **Verify** - Run the cluster acceptance tests with `make test-live`
 
 ## Prerequisites
 

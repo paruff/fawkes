@@ -642,7 +642,7 @@ deploys OpenBao through Argo CD; no Terraform module provisions it.
 | -------------------- | -------------------- | -------------- | ----------------------------------------------------------- |
 | Bash unit tests      | `tests/bats/unit/`   | bats-core      | `scripts/lib/` modules (common, flags, validation, prereqs) |
 | Python unit tests    | `tests/unit/`        | pytest         | Isolated Python utility functions                           |
-| BDD scenarios        | `tests/bdd/`         | pytest-bdd     | Platform acceptance criteria in business language           |
+| Product Gherkin      | next to each service (index: `tests/acceptance/README.md`) | pytest-bdd | Product and UX acceptance criteria in business language |
 | Integration tests    | `tests/integration/` | pytest / bash  | Cross-component API and platform checks                     |
 | Infrastructure tests | `tests/terratest/`   | Go / Terratest | Terraform module validation                                 |
 | E2E tests            | `tests/e2e/`         | bash           | Full platform smoke tests (requires live cluster)           |

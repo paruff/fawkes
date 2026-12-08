@@ -502,35 +502,12 @@ Developer commits → Tekton PipelineRun → Docker image created
 
 ## Testing
 
-### BDD Acceptance Tests
+### Automated Tests
 
-Comprehensive BDD tests are available: `tests/bdd/features/trivy-integration.feature`
-
-**Test Scenarios**:
-
-- ✅ Trivy integrated in Tekton golden-path pipeline
-- ✅ Trivy scan generates reports in PipelineRun artifacts
-- ✅ Trivy scan enforces security quality gate
-- ✅ Harbor automatically scans images on push
-- ✅ Trivy scanner pod running in Harbor
-- ✅ Query scan results via Harbor API
-- ✅ Pipeline fails on vulnerabilities based on severity
-- ✅ Complete end-to-end workflow validation
-
-**Run Tests**:
+The pipeline and Harbor wiring is checked by `tests/unit/test_quality_gates_wiring.py` (runs in CI):
 
 ```bash
-# Run all Trivy integration tests
-cd tests/bdd
-behave features/trivy-integration.feature
-
-# Run specific scenario
-behave features/trivy-integration.feature \
-  -n "Container Security Scan stage executes"
-
-# Run with tags
-behave --tags=tekton features/trivy-integration.feature
-behave --tags=harbor features/trivy-integration.feature
+pytest tests/unit/test_quality_gates_wiring.py -v
 ```
 
 ### Manual Testing
@@ -583,7 +560,7 @@ curl -u admin:Harbor12345 \
 
 - [Tekton Security Scan Task](../../platform/apps/tekton/scan-image-task.yaml)
 - [Tekton Golden Path Pipeline](../tekton/golden-path-pipeline.yaml)
-- [BDD Tests - Trivy Integration](../../../tests/bdd/features/trivy-integration.feature)
+- [Quality gate tests](../../../tests/unit/test_quality_gates_wiring.py)
 - [Pipeline scan gate tests](../../../tests/unit/test_quality_gates_wiring.py)
 
 ### Container Security Best Practices
