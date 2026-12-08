@@ -542,16 +542,8 @@ run_at_e2_007() {
 
   # Check if pytest is available
   if command -v pytest &> /dev/null; then
-    # Run AI code review BDD tests
-    if [ -f "tests/bdd/features/ai-code-review.feature" ]; then
-      log_info "Running AI code review BDD tests..."
-      # Run AI code review-related tests
-      if pytest tests/bdd -k "ai_code_review or code_review" -v --tb=short -m "ai or acceptance or AT-E2-007" 2> /dev/null; then
-        log_success "BDD tests passed"
-      else
-        log_warning "Some BDD tests failed or were skipped (may require cluster with AI code review deployed)"
-      fi
-    fi
+    # AI code review behaviour moved to the service's own tests (KL-19)
+    (cd services/ai-code-review && pytest tests -q --tb=short) || log_warning "AI code review service tests failed"
   else
     log_warning "pytest not available, skipping BDD tests"
   fi
