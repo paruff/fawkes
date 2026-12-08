@@ -7,7 +7,7 @@ import pytest
 from app import github_integration
 from app import main as service
 from fastapi.testclient import TestClient
-from testcontainers.postgres import PostgresContainer
+from testcontainers.community.postgres import PostgresContainer
 
 ADMIN_TOKEN = "acceptance-admin-token"  # pragma: allowlist secret
 ADMIN = {"Authorization": f"Bearer {ADMIN_TOKEN}"}
