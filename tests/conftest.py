@@ -39,11 +39,8 @@ logger = logging.getLogger(__name__)
 # PYTEST PLUGINS
 # ============================================================================
 
-# BDD step-definition modules are collected directly by
-# tests/bdd/pytest.ini's `python_files = *_steps.py` (see the comment in that
-# file), so no global pytest_plugins registration is needed here. Keeping
-# pytest-bdd plugins out of the root conftest prevents them being imported
-# (and failing) for unrelated test trees such as tests/integration/.
+# Kept product Gherkin (KL-19) registers its scenarios in its own test modules,
+# so no global pytest_plugins registration is needed here.
 pytest_plugins = ()
 
 

@@ -15,7 +15,7 @@
 | **Infrastructure** | 123 Terraform files (AWS + Azure)        | No remote state (KL-01)                   |
 | **Kubernetes**     | Helm chart + platform manifests          | ArgoCD configured, not deployed           |
 | **Local Dev**      | `make dev-up` works                      | k3d cluster + Helm repos                  |
-| **Testing**        | 53 test files                            | 45 BDD features without step defs (KL-05) |
+| **Testing**        | 53 test files                            | — |
 | **Scripts**        | 83 shell scripts                         | Validation + dev tooling                  |
 | **Documentation**  | ARCHITECTURE, API_SURFACE, BACKLOG, etc. | 8 months stale until Jun 8                |
 
@@ -59,7 +59,6 @@ None are deployed to a live cluster.
 | ----- | ---------------------------------------- | ------------------------------------------------- |
 | KL-01 | No Terraform remote state                | Can't collaborate on infra, state corruption risk |
 | KL-02 | Weaviate required for RAG                | Knowledge graph service blocked                   |
-| KL-05 | 45 BDD features with no step definitions | False sense of test coverage                      |
 | KL-06 | No E2E testing framework                 | Can't validate tracer bullet end-to-end           |
 | KL-07 | No ArgoCD local dev workflow             | Can't test GitOps locally                         |
 | KL-08 | OTEL pipeline for AI metrics incomplete  | Dashboard exists, no data                         |

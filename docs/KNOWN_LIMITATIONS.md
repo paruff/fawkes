@@ -40,10 +40,8 @@ Weaviate deployed.
 - Developers without a Weaviate instance cannot run the RAG service locally.
 - Integration tests that exercise the RAG path are skipped or fail in environments
   without Weaviate.
-- The `tests/bdd/` scenarios that cover RAG features have no executable step definitions
-  when Weaviate is absent (see also KL-05).
 
-**Tracking:** No dedicated issue yet — see KL-05 for related BDD gap.
+**Tracking:** No dedicated issue yet.
 
 ---
 
@@ -81,26 +79,6 @@ The two have diverged in variable naming, output schemas, and resource organizat
 - `infra/azure/` remains the only deployable configuration today; `infra/terraform/modules/azure/` is not production-wired.
 
 **Tracking:** BUG-8 — Migrate from `infra/azure/` to `infra/terraform/modules/azure/` as the single source of truth. Requires: (1) wire modules into a root configuration, (2) import existing state, (3) CI-gated `terraform apply` (#2126), (4) validate on live cluster.
-
----
-
-## KL-05 — BDD Features Without Step Definitions (STALE, superseded by KL-19)
-
-**Description:** There are approximately 45 Gherkin feature files under `tests/bdd/features/`
-whose scenarios have no corresponding step-definition implementations. Running
-`behave tests/bdd/features` for these scenarios results in `NotImplementedError` or
-`Undefined` step failures.
-
-**Impact:**
-
-- These scenarios cannot be used to gate a PR or deployment — they provide no automated
-  signal.
-- The BDD suite gives a false sense of coverage completeness.
-- New engineers may assume these features are tested when they are not.
-
-**Update:** Most features now have pytest-bdd step definitions and three
-(security plane, secrets scanning, quality gates) gate PRs in `code-quality.yml`.
-The remaining gap is tracked by KL-19, which retires the suite in phases.
 
 ---
 
@@ -382,20 +360,6 @@ Pattern analysis first ruled out a node-wide network problem: only `argocd-repo-
 - One OpenBao replica per cluster, unsealed by the built-in static seal; no agent injector or CSI driver
 
 **Tracking:** Completed 2026-12-01 (#2380). `platform/apps/openbao/` deploys the chart through Argo CD and `platform/apps/openbao-secrets/` holds the `ClusterSecretStore` and `ExternalSecrets`. There is no Terraform module or provider — `infra/` does not deploy OpenBao. Verified on AKS v1.37.1; see the [plan](ai-sdlc/openbao/plan.md) and the OpenBao row in the [version inventory](ai-sdlc/version-currency/inventory.md).
-
----
-
-## KL-19 — BDD/Gherkin Suite Being Retired in Phases (IN PROGRESS)
-
-**Description:** `tests/bdd/` holds ~57 Gherkin features and ~21k lines of `pytest-bdd` step definitions, much of it checking repo files with shell/kubectl calls that plain pytest, bats, terratest or policy tools do better. The suite is retired slice by slice so CI coverage never drops.
-
-**Plan:**
-1. Move non-Gherkin tests out (`tests/smoke/`). Done.
-2. Port the three CI-gated scenarios to plain pytest in `tests/unit/` or `tests/integration/`: secrets scanning done (`test_secrets_scanning_wiring.py`); security plane (4 features) and quality gates remain.
-3. Port or drop the remaining features, then delete `tests/bdd/`, `pytest-bdd`/`behave` from `requirements-dev.txt`, and `make test-bdd`.
-4. Optionally keep a few stakeholder-readable features for the `validate-plane-*` acceptance tests.
-
-**Tracking:** Each slice is its own PR; remove this entry when step 3 lands.
 
 ---
 
