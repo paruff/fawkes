@@ -1,4 +1,4 @@
-.PHONY: hooks-doctor lint-go test-policies test-coverage test-coverage-services test-infra test-live test-live-lan test-fullclean doctor terraform-clean help deploy-local test-bdd validate validate-cluster sync pre-commit-setup format format-check lint lint-base lint-lang lint-tool lint-platform validate-research-structure validate-at-e0-001 validate-at-e0-002 validate-plane-cluster validate-plane-gitops validate-plane-portal validate-at-e1-004 validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-registry-harbor validate-plane-platform-e2e validate-at-beta-04 validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 validate-epic-3-final validate-discovery-metrics test-e2e-argocd test-e2e-integration test-e2e-integration-verbose test-e2e-integration-dry-run test-e2e-all terraform-test terraform-test-integration terraform-test-e2e terraform-test-cost terraform-test-all dev-up dev-down dev-status check-deps dojo-validate
+.PHONY: hooks-doctor lint-go test-policies test-coverage test-coverage-services test-infra test-live test-live-lan test-fullclean doctor terraform-clean help deploy-local validate validate-cluster sync pre-commit-setup format format-check lint lint-base lint-lang lint-tool lint-platform validate-research-structure validate-at-e0-001 validate-at-e0-002 validate-plane-cluster validate-plane-gitops validate-plane-portal validate-at-e1-004 validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-registry-harbor validate-plane-platform-e2e validate-at-beta-04 validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 validate-epic-3-final validate-discovery-metrics test-e2e-argocd test-e2e-integration test-e2e-integration-verbose test-e2e-integration-dry-run test-e2e-all terraform-test terraform-test-integration terraform-test-e2e terraform-test-cost terraform-test-all dev-up dev-down dev-status check-deps dojo-validate
 
 # Variables
 NAMESPACE ?= fawkes-local
@@ -56,10 +56,6 @@ dev-status: ## Print service URLs and credentials for the local environment
 
 deploy-local: ## Deploy component to local K8s (COMPONENT=backstage|argocd|all)
 	@./infra/local-dev/deploy-local.sh $(NAMESPACE) $(COMPONENT)
-
-test-bdd: ## Run BDD acceptance tests (DEPRECATED - tests/bdd/ removed, see KL-19)
-	@echo "BDD tests deprecated - use pytest tests/integration instead"
-	@exit 1
 
 validate: ## The local gate: every pre-commit hook on all files; needs no cluster
 	@pre-commit run --all-files
@@ -398,14 +394,14 @@ docs-build: ## Build documentation
 	@mkdocs build
 
 # Development workflow
-dev-loop: deploy-local test-bdd ## Quick development loop: deploy + test
+dev-loop: deploy-local test-live ## Quick development loop: deploy + test
 
 vibe-start: ## Start vibe coding session
 	@echo "🚀 Starting Fawkes vibe coding session..."
-	@echo "1. Write BDD feature: vim tests/bdd/features/my-feature.feature"
+	@echo "1. Write the acceptance test (see tests/acceptance/README.md)"
 	@echo "2. Generate code: Open Copilot Chat (Ctrl+Shift+I)"
 	@echo "3. Deploy local: make deploy-local COMPONENT=my-component"
-	@echo "4. Test: make test-bdd"
+	@echo "4. Test: make test-live"
 	@echo "5. Iterate: Edit → Deploy → Test"
 	@echo "6. Sync: make sync ENVIRONMENT=dev"
 

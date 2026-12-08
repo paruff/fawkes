@@ -632,7 +632,7 @@ validate_documentation() {
 
   # Check BDD features
   local bdd_features=(
-    "tests/bdd/features/user-personas.feature"
+    "tests/unit/acceptance/user_personas.feature"
     "services/insights/tests/acceptance/research_insights_dashboard.feature"
   )
 
