@@ -14,6 +14,8 @@ CI. Every step checks the real service, dashboard or config.
 | [Journey Mapping](../unit/acceptance/journey_mapping.feature) | docs (unit job) | AT-E3-005 |
 | [User Personas](../unit/acceptance/user_personas.feature) | docs (unit job) | — |
 | [Usability Testing](../unit/acceptance/usability_testing.feature) | docs (unit job) | — |
+| [Feedback Widget](../../services/feedback/tests/acceptance/feedback_widget.feature) | feedback | AT-E3-003 |
+| [Feedback-to-Issue Automation](../../services/feedback/tests/acceptance/feedback_automation.feature) | feedback | AT-E3-003 |
 
 ## Test IDs and Coverage
 

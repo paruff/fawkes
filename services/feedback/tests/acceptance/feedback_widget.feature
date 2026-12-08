@@ -14,6 +14,12 @@ Feature: Feedback Widget in Backstage
     Then the feedback is accepted as "open" with a positive sentiment
     And the submission is counted for "UI/UX" with rating 5
 
+  @known-gap-2871
+  Scenario: Average sentiment per category is exported
+    When I submit a rating of 5 in "UI/UX" saying "The catalog search is great"
+    And an admin refreshes the metrics
+    Then a positive average sentiment is exported for "UI/UX"
+
   Scenario: A rating must be between 1 and 5
     When I submit a rating of 6 in "UI/UX" saying "Off the scale"
     Then the feedback is refused because the rating must be between 1 and 5

@@ -68,6 +68,16 @@ def counted(ctx: Context, category: str, rating: int) -> None:
     assert submitted("feedback_submissions_total", category=category, rating=str(rating)) == ctx["before"] + 1
 
 
+@when("an admin refreshes the metrics")
+def refresh_metrics(client: TestClient) -> None:
+    assert client.post("/api/v1/metrics/refresh", headers=ADMIN).status_code == 200
+
+
+@then(parsers.parse('a positive average sentiment is exported for "{category}"'))
+def sentiment_exported(category: str) -> None:
+    assert submitted("feedback_sentiment_score", category=category, sentiment="positive") > 0
+
+
 @then("the feedback is refused because the rating must be between 1 and 5")
 def refused_rating(ctx: Context) -> None:
     response = ctx["response"]
