@@ -118,22 +118,14 @@ def test_readme_documents_the_required_configuration() -> None:
         assert var in readme
 
 
-IMPORT_BUG = (
-    "reviewer.py imports ..prompts.loader and ..integrations.sonarqube, beyond the top-level `app` package, so every "
-    "review raises ImportError (logged and counted as status=error) and SonarQube findings are always empty (#2840)."
-)
-
-
-@pytest.mark.xfail(strict=True, raises=ImportError, reason=IMPORT_BUG)
 async def test_a_pull_request_review_posts_its_high_confidence_findings() -> None:
     apis = FakeApis([{"filename": "a.py", "patch": "+query(f'...{x}')", "status": "modified"}])
     pr = {"number": 7, "diff_url": "https://github.com/o/r/pull/7.diff"}
     result = await engine(apis).review_pull_request(pr, {"full_name": "o/r"})
-    assert result.total_issues == 4  # four categories x one finding above the 0.6 confidence bar
-    assert len(apis.sent("https://api.github.com/repos/o/r/pulls/7/reviews")[0]["comments"]) == 4
+    assert result.total_issues == 5  # five categories x one finding above the 0.6 confidence bar
+    assert len(apis.sent("https://api.github.com/repos/o/r/pulls/7/reviews")[0]["comments"]) == 5
 
 
-@pytest.mark.xfail(strict=True, raises=ImportError, reason=IMPORT_BUG)
 async def test_large_pull_requests_review_only_the_first_files() -> None:
     from app.reviewer import MAX_FILES_TO_REVIEW
 
@@ -144,20 +136,12 @@ async def test_large_pull_requests_review_only_the_first_files() -> None:
     assert reviewed == {f"f{i}.py" for i in range(MAX_FILES_TO_REVIEW)}
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="prompts/test_coverage.txt exists but the engine only reviews security, performance, best_practices and "
-    "documentation, so no test-coverage review is ever produced (#2840).",
-)
-def test_test_coverage_is_one_of_the_reviewed_categories() -> None:
-    assert '"test_coverage"' in (ROOT / "app/reviewer.py").read_text()
+async def test_test_coverage_is_one_of_the_reviewed_categories() -> None:
+    apis = FakeApis([{"filename": "a.py", "patch": "+def f(): ...", "status": "modified"}])
+    result = await engine(apis).review_pull_request({"number": 7, "diff_url": "https://x/7.diff"}, {"full_name": "o/r"})
+    assert "test_coverage" in {c.category for c in result.comments}
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="_merge_with_sonarqube appends both sources without deduplicating; SonarQubeIntegration has "
-    "deduplicate_with_ai_findings but the engine never calls it (#2840).",
-)
 def test_a_sonarqube_finding_duplicating_an_ai_comment_is_dropped() -> None:
     ai = comment(0.9)
     ai.line, ai.body = 3, "SQL injection"

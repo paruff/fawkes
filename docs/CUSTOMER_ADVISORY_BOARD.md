@@ -504,16 +504,16 @@ A: Yes, we can invite "guest advisors" for specific expertise without full CAB m
 
 ### Related Documents
 
-- [Governance](GOVERNACE.md) - Overall project governance
+- [Governance](GOVERNANCE.md) - Overall project governance
 - [Charter](CHARTER.md) - Project vision and mission
 - [User Research](research/README.md) - Research practices and templates
 
 ### Templates
 
-- **CAB Nomination Template**: `docs/research/templates/cab-nomination.md`
-- **Welcome Packet Template**: `docs/research/data/cab-welcome-packet.md`
-- **Meeting Agenda Template**: `docs/research/templates/cab-meeting-agenda.md`
-- **Feedback Form Template**: `docs/research/templates/cab-feedback-form.md`
+- [CAB Nomination Template](research/templates/cab-nomination.md)
+- [Welcome Packet Template](research/data/cab-welcome-packet.md)
+- [Meeting Agenda Template](research/templates/cab-meeting-agenda.md)
+- [Feedback Form Template](research/templates/cab-feedback-form.md)
 
 ### Change Log
 
