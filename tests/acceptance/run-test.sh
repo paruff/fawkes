@@ -118,22 +118,19 @@ run_at_e1_002() {
   fi
 
   echo ""
-  log_info "Step 3: Running BDD tests..."
+  log_info "Step 3: Running Argo CD smoke tests..."
   cd "$ROOT_DIR"
 
   # Check if pytest is available
   if command -v pytest &> /dev/null; then
-    # Run ArgoCD bootstrap tests
-    if [ -f "tests/bdd/test_argocd_bootstrap.py" ]; then
-      log_info "Running ArgoCD bootstrap BDD tests..."
-      if pytest tests/bdd/test_argocd_bootstrap.py -v -m "smoke or local or gitops" --tb=short 2> /dev/null; then
-        log_success "BDD tests passed"
-      else
-        log_warning "Some BDD tests failed or were skipped (may require cluster)"
-      fi
+    log_info "Running Argo CD smoke tests..."
+    if pytest tests/smoke/test_argocd.py -v --tb=short 2> /dev/null; then
+      log_success "Argo CD smoke tests passed"
+    else
+      log_warning "Some Argo CD smoke tests failed or were skipped (may require cluster)"
     fi
   else
-    log_warning "pytest not available, skipping BDD tests"
+    log_warning "pytest not available, skipping Argo CD smoke tests"
   fi
 
   echo ""
@@ -158,7 +155,7 @@ run_at_e1_003() {
   fi
 
   echo ""
-  log_info "Step 2: Running BDD tests..."
+  log_info "Step 2: Running acceptance tests..."
   cd "$ROOT_DIR"
 
   # Check if pytest is available
@@ -166,7 +163,7 @@ run_at_e1_003() {
     # Backstage checks moved to tests/unit/test_backstage_values.py and tests/smoke/test_backstage.py (KL-19)
     pytest tests/unit/test_backstage_values.py -q --tb=short || log_warning "Backstage config checks failed"
   else
-    log_warning "pytest not available, skipping BDD tests"
+    log_warning "pytest not available, skipping acceptance tests"
   fi
 
   echo ""
@@ -192,7 +189,7 @@ run_at_e1_004() {
   fi
 
   echo ""
-  log_info "Step 2: Running BDD tests..."
+  log_info "Step 2: Running acceptance tests..."
   cd "$ROOT_DIR"
 
   # Check if pytest is available
@@ -200,7 +197,7 @@ run_at_e1_004() {
     # Golden-path live checks moved to tests/smoke/test_tekton.py (KL-19)
     pytest tests/smoke/test_tekton.py -m smoke -q --tb=short || log_warning "Tekton smoke tests failed"
   else
-    log_warning "pytest not available, skipping BDD tests"
+    log_warning "pytest not available, skipping acceptance tests"
   fi
 
   echo ""
@@ -238,20 +235,19 @@ run_at_e1_005() {
   fi
 
   echo ""
-  log_info "Step 3: Running BDD tests..."
+  log_info "Step 3: Running Argo CD smoke tests..."
   cd "$ROOT_DIR"
 
   # Check if pytest is available
   if command -v pytest &> /dev/null; then
-    # Run security-related BDD tests
-    log_info "Running security scanning BDD tests..."
-    if pytest tests/bdd -k "security or quality" -v --tb=short -m "smoke or local or security" 2> /dev/null; then
-      log_success "BDD tests passed"
+    log_info "Running security scanning tests..."
+    if pytest tests/unit/test_security_plane_wiring.py tests/unit/test_quality_gates_wiring.py tests/unit/test_secrets_scanning_wiring.py -v --tb=short 2> /dev/null; then
+      log_success "security scanning tests passed"
     else
-      log_warning "Some BDD tests failed or were skipped (may require cluster)"
+      log_warning "Some security scanning tests failed"
     fi
   else
-    log_warning "pytest not available, skipping BDD tests"
+    log_warning "pytest not available, skipping security scanning tests"
   fi
 
   echo ""
@@ -276,24 +272,10 @@ run_at_e1_009() {
   fi
 
   echo ""
-  log_info "Step 2: Running BDD tests..."
+  log_info "Step 2: Running acceptance tests..."
   cd "$ROOT_DIR"
 
-  # Check if pytest is available
-  if command -v pytest &> /dev/null; then
-    # Run Harbor BDD tests
-    if [ -f "tests/bdd/features/harbor-deployment.feature" ]; then
-      log_info "Running Harbor deployment BDD tests..."
-      # Run Harbor-related tests
-      if pytest tests/bdd -k "harbor" -v --tb=short -m "smoke or local or harbor" 2> /dev/null; then
-        log_success "BDD tests passed"
-      else
-        log_warning "Some BDD tests failed or were skipped (may require cluster with Harbor deployed)"
-      fi
-    fi
-  else
-    log_warning "pytest not available, skipping BDD tests"
-  fi
+  log_info "No repository test for Harbor; its acceptance runs on a cluster (see tests/acceptance/README.md)"
 
   echo ""
   log_success "AT-E1-009 validation completed!"
@@ -361,7 +343,7 @@ run_at_e2_002() {
   fi
 
   echo ""
-  log_info "Step 2: Running BDD tests..."
+  log_info "Step 2: Running acceptance tests..."
   if ! cd "$ROOT_DIR"; then
     log_error "Failed to change to root directory: $ROOT_DIR"
     return 1
@@ -372,7 +354,7 @@ run_at_e2_002() {
     # RAG manifest checks moved to tests/unit/test_rag_service_manifests.py (KL-19)
     pytest tests/unit/test_rag_service_manifests.py -q --tb=short || log_warning "RAG manifest checks failed"
   else
-    log_warning "pytest not available, skipping BDD tests"
+    log_warning "pytest not available, skipping acceptance tests"
   fi
 
   echo ""
@@ -398,7 +380,7 @@ run_at_e2_003() {
   fi
 
   echo ""
-  log_info "Step 2: Running BDD tests..."
+  log_info "Step 2: Running acceptance tests..."
   if ! cd "$ROOT_DIR"; then
     log_error "Failed to change to root directory: $ROOT_DIR"
     return 1
@@ -406,18 +388,14 @@ run_at_e2_003() {
 
   # Check if pytest is available
   if command -v pytest &> /dev/null; then
-    # Run DataHub BDD tests
-    if [ -f "tests/bdd/features/datahub-deployment.feature" ]; then
-      log_info "Running DataHub deployment BDD tests..."
-      # Run DataHub-related tests
-      if pytest tests/bdd -k "datahub" -v --tb=short -m "datahub or data-catalog or AT-E2-003" 2> /dev/null; then
-        log_success "BDD tests passed"
-      else
-        log_warning "Some BDD tests failed or were skipped (may require cluster with DataHub deployed)"
-      fi
+    log_info "Running DataHub tests..."
+    if pytest tests/unit/test_datahub_manifests.py -v --tb=short 2> /dev/null; then
+      log_success "DataHub tests passed"
+    else
+      log_warning "Some DataHub tests failed"
     fi
   else
-    log_warning "pytest not available, skipping BDD tests"
+    log_warning "pytest not available, skipping DataHub tests"
   fi
 
   echo ""
@@ -443,27 +421,13 @@ run_at_e2_004() {
   fi
 
   echo ""
-  log_info "Step 2: Running BDD tests..."
+  log_info "Step 2: Running acceptance tests..."
   if ! cd "$ROOT_DIR"; then
     log_error "Failed to change to root directory: $ROOT_DIR"
     return 1
   fi
 
-  # Check if pytest is available
-  if command -v pytest &> /dev/null; then
-    # Run data quality BDD tests
-    if [ -d "tests/bdd/features" ]; then
-      log_info "Running data quality BDD tests..."
-      # Run data quality-related tests
-      if pytest tests/bdd -k "data_quality or great_expectations" -v --tb=short 2> /dev/null; then
-        log_success "BDD tests passed"
-      else
-        log_warning "Some BDD tests failed or were skipped (may require cluster with Great Expectations deployed)"
-      fi
-    fi
-  else
-    log_warning "pytest not available, skipping BDD tests"
-  fi
+  log_info "No repository test for data quality; its acceptance runs on a cluster (see tests/acceptance/README.md)"
 
   echo ""
   log_success "AT-E2-004 validation completed!"
@@ -488,28 +452,13 @@ run_at_e2_005() {
   fi
 
   echo ""
-  log_info "Step 2: Running BDD tests..."
+  log_info "Step 2: Running acceptance tests..."
   if ! cd "$ROOT_DIR"; then
     log_error "Failed to change to root directory: $ROOT_DIR"
     return 1
   fi
 
-  # Check if pytest is available
-  if command -v pytest &> /dev/null; then
-    # Run VSM BDD tests
-    if [ -d "tests/bdd/features" ]; then
-      log_info "Running VSM BDD tests..."
-      # Run VSM-related tests
-      if pytest tests/bdd -k "vsm or value_stream" -v --tb=short 2>&1 | tee /tmp/vsm-bdd-tests.log | tail -20; then
-        log_success "BDD tests passed"
-      else
-        log_warning "Some BDD tests failed or were skipped (may require cluster with VSM deployed)"
-        log_info "Full test output saved to /tmp/vsm-bdd-tests.log"
-      fi
-    fi
-  else
-    log_warning "pytest not available, skipping BDD tests"
-  fi
+  log_info "No repository test for VSM; its acceptance runs on a cluster (see tests/acceptance/README.md)"
 
   echo ""
   log_success "AT-E2-005 validation completed!"
@@ -534,7 +483,7 @@ run_at_e2_007() {
   fi
 
   echo ""
-  log_info "Step 2: Running BDD tests..."
+  log_info "Step 2: Running acceptance tests..."
   if ! cd "$ROOT_DIR"; then
     log_error "Failed to change to root directory: $ROOT_DIR"
     return 1
@@ -545,7 +494,7 @@ run_at_e2_007() {
     # AI code review behaviour moved to the service's own tests (KL-19)
     (cd services/ai-code-review && pytest tests -q --tb=short) || log_warning "AI code review service tests failed"
   else
-    log_warning "pytest not available, skipping BDD tests"
+    log_warning "pytest not available, skipping acceptance tests"
   fi
 
   echo ""
@@ -608,7 +557,7 @@ run_at_e2_009() {
   fi
 
   echo ""
-  log_info "Step 2: Running BDD tests..."
+  log_info "Step 2: Running acceptance tests..."
   if ! cd "$ROOT_DIR"; then
     log_error "Failed to change to root directory: $ROOT_DIR"
     return 1
@@ -616,18 +565,14 @@ run_at_e2_009() {
 
   # Check if pytest is available
   if command -v pytest &> /dev/null; then
-    # Run AI observability BDD tests
-    if [ -f "tests/bdd/features/ai-observability-dashboard.feature" ]; then
-      log_info "Running AI observability dashboard BDD tests..."
-      # Run AI observability-related tests
-      if pytest tests/bdd -k "ai_observability or observability_dashboard" -v --tb=short -m "ai or acceptance or at-e2-009" 2> /dev/null; then
-        log_success "BDD tests passed"
-      else
-        log_warning "Some BDD tests failed or were skipped (may require cluster with AI observability deployed)"
-      fi
+    log_info "Running AI observability dashboard tests..."
+    if pytest tests/unit/test_ai_observability_dashboard.py -v --tb=short 2> /dev/null; then
+      log_success "AI observability dashboard tests passed"
+    else
+      log_warning "Some AI observability dashboard tests failed"
     fi
   else
-    log_warning "pytest not available, skipping BDD tests"
+    log_warning "pytest not available, skipping AI observability dashboard tests"
   fi
 
   echo ""
@@ -653,7 +598,7 @@ run_at_e2_010() {
   fi
 
   echo ""
-  log_info "Step 2: Running BDD tests..."
+  log_info "Step 2: Running acceptance tests..."
   if ! cd "$ROOT_DIR"; then
     log_error "Failed to change to root directory: $ROOT_DIR"
     return 1
@@ -661,18 +606,14 @@ run_at_e2_010() {
 
   # Check if pytest is available
   if command -v pytest &> /dev/null; then
-    # Run feedback BDD tests
-    if [ -f "tests/bdd/features/feedback-widget.feature" ]; then
-      log_info "Running feedback widget BDD tests..."
-      # Run feedback-related tests
-      if pytest tests/bdd -k "feedback" -v --tb=short -m "feedback or acceptance or AT-E2-010" 2> /dev/null; then
-        log_success "BDD tests passed"
-      else
-        log_warning "Some BDD tests failed or were skipped (may require cluster with feedback service deployed)"
-      fi
+    log_info "Running multi-channel feedback tests..."
+    if pytest tests/unit/acceptance/test_multi_channel_feedback.py -v --tb=short 2> /dev/null; then
+      log_success "multi-channel feedback tests passed"
+    else
+      log_warning "Some multi-channel feedback tests failed"
     fi
   else
-    log_warning "pytest not available, skipping BDD tests"
+    log_warning "pytest not available, skipping multi-channel feedback tests"
   fi
 
   echo ""
@@ -698,7 +639,7 @@ run_at_e3_006() {
   fi
 
   echo ""
-  log_info "Step 2: Running BDD tests..."
+  log_info "Step 2: Running acceptance tests..."
   if ! cd "$ROOT_DIR"; then
     log_error "Failed to change to root directory: $ROOT_DIR"
     return 1
@@ -709,7 +650,7 @@ run_at_e3_006() {
     # Unleash manifest checks moved to tests/unit/test_unleash_manifests.py (KL-19)
     pytest tests/unit/test_unleash_manifests.py -q --tb=short || log_warning "Unleash manifest checks failed"
   else
-    log_warning "pytest not available, skipping BDD tests"
+    log_warning "pytest not available, skipping acceptance tests"
   fi
 
   echo ""
@@ -735,7 +676,7 @@ run_at_e3_007() {
   fi
 
   echo ""
-  log_info "Step 2: Running BDD tests..."
+  log_info "Step 2: Running acceptance tests..."
   if ! cd "$ROOT_DIR"; then
     log_error "Failed to change to root directory: $ROOT_DIR"
     return 1
@@ -746,7 +687,7 @@ run_at_e3_007() {
     # Event tracking is covered by the design system's Jest tests (KL-19)
     (cd design-system && npx jest src/analytics --ci) || log_warning "Event tracking tests failed"
   else
-    log_warning "pytest not available, skipping BDD tests"
+    log_warning "pytest not available, skipping acceptance tests"
   fi
 
   echo ""

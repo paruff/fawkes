@@ -422,9 +422,9 @@ fi
 # Test 20: BDD tests exist for feedback system
 log_info "Test 20: Checking if BDD tests exist for feedback system..."
 BDD_TESTS_FOUND=0
-[ -f "tests/bdd/features/feedback-widget.feature" ] && ((BDD_TESTS_FOUND++))
-[ -f "tests/bdd/features/feedback-bot.feature" ] && ((BDD_TESTS_FOUND++))
-[ -f "tests/bdd/features/feedback-automation.feature" ] && ((BDD_TESTS_FOUND++))
+[ -f "services/feedback/tests/acceptance/feedback_widget.feature" ] && ((BDD_TESTS_FOUND++))
+[ -f "services/feedback-bot/tests/acceptance/feedback_bot.feature" ] && ((BDD_TESTS_FOUND++))
+[ -f "services/feedback/tests/acceptance/feedback_automation.feature" ] && ((BDD_TESTS_FOUND++))
 
 if [ $BDD_TESTS_FOUND -ge 2 ]; then
   record_test_result "BDD Test Coverage" "PASS" "BDD tests exist for feedback system ($BDD_TESTS_FOUND tests)"
