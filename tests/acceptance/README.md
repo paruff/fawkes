@@ -2,6 +2,16 @@
 
 This directory contains acceptance test runners for Fawkes platform validation.
 
+## Product and UX features (Gherkin)
+
+Product and UX behaviour is written as Gherkin so stakeholders can read it (KL-19). Each feature lives next to the
+service it describes and runs in that service's CI job (`service-python-tests.yml`), so breaking the behaviour fails
+CI. Every step checks the real service, dashboard or config.
+
+| Feature | Service | Covers |
+| ------- | ------- | ------ |
+| [Research Insights Dashboard](../../services/insights/tests/acceptance/research_insights_dashboard.feature) | insights | AT-E3-001 |
+
 ## Test IDs and Coverage
 
 ### Epic 0: Code Quality Standards
