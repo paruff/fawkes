@@ -106,7 +106,7 @@ scanning, log aggregation, DORA metrics, and enterprise collaboration.
 │  │  CI/CD Layer                                              │  │
 │  │  ┌────────────────────┐  ┌──────────────────────────┐    │  │
 │  │  │ Tekton (CI only)   │  │ Container Registry       │    │  │
-│  │  │ build/test/scan    │  │ (Harbor / ECR)           │    │  │
+│  │  │ build/test/scan    │  │ (any OCI, ADR-042)       │    │  │
 │  │  │ SBOM/sign/promote  │  │                          │    │  │
 │  │  └────────────────────┘  └──────────────────────────┘    │  │
 │  │                                                            │  │
@@ -151,7 +151,7 @@ scanning, log aggregation, DORA metrics, and enterprise collaboration.
 | Tekton CI/CD                      | —      | ✅     |
 | SonarQube (SAST)                  | —      | ✅     |
 | Trivy (container scanning)        | —      | ✅     |
-| Container registry (Harbor / ECR) | —      | ✅     |
+| Container registry (any OCI)      | —      | ✅     |
 | Loki (logs)                       | —      | ✅     |
 | Grafana Tempo (traces)            | —      | ✅     |
 | External Secrets Operator         | —      | ✅     |
