@@ -197,14 +197,8 @@ run_at_e1_004() {
 
   # Check if pytest is available
   if command -v pytest &> /dev/null; then
-    if [ -f "tests/bdd/features/golden-path-tekton.feature" ]; then
-      log_info "Running Tekton golden path BDD tests..."
-      if pytest tests/bdd/features/golden-path-tekton.feature -v --tb=short -m "smoke or local" 2> /dev/null; then
-        log_success "BDD tests passed"
-      else
-        log_warning "Some BDD tests failed or were skipped (may require cluster with Tekton deployed)"
-      fi
-    fi
+    # Golden-path live checks moved to tests/smoke/test_tekton.py (KL-19)
+    pytest tests/smoke/test_tekton.py -m smoke -q --tb=short || log_warning "Tekton smoke tests failed"
   else
     log_warning "pytest not available, skipping BDD tests"
   fi

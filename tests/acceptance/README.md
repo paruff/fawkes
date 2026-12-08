@@ -359,8 +359,8 @@ validates the golden-path Tekton pipeline that replaced it.
    - Checks every expected task (`fetch-source`, `lint-and-test`, `sonar-scan`, `build-and-push`, `scan-image`, `gitops-promote`)
    - Confirms the built image was pushed to GHCR
 
-2. **BDD Tests** (`tests/bdd/features/golden-path-tekton.feature`)
-   - Golden Path CI/CD pipeline tests against the current Tekton-based pipeline
+2. **Smoke tests** (`tests/smoke/test_tekton.py`)
+   - Controllers, the live Pipeline matching the repo, the latest build, and the webhook rejecting forged pushes
 
 ### Test Reports
 

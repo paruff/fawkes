@@ -61,6 +61,11 @@ def test_trivy_fails_the_run_on_critical_and_high() -> None:
     assert "|| true" not in script
 
 
+def test_trivy_step_has_a_timeout() -> None:
+    steps = {s["name"]: s for s in _tasks()["scan-image"]["taskSpec"]["steps"]}
+    assert steps["trivy-scan"]["timeout"]  # a stalled scan would otherwise hang the PipelineRun
+
+
 def test_trivy_scans_the_image_that_was_built_and_gates_signing() -> None:
     assert _tasks()["scan-image"]["runAfter"] == ["build-and-push"]
     assert "@$(tasks.build-and-push.results.digest)" in _tasks()["scan-image"]["params"][0]["value"]
