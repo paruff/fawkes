@@ -9,7 +9,7 @@ import {
   formatEventName,
   Event,
 } from './eventSchema';
-import { EventTracker } from './eventTracker';
+import { EventTracker, MAX_QUEUED_EVENTS } from './eventTracker';
 import {
   MiddlewareChain,
   deduplicationMiddleware,
@@ -114,14 +114,23 @@ describe('Plausible tracker', () => {
     ]);
   });
 
-  // Known gap (#2862): setEnabled(true) marks the tracker initialised before initialize() runs, which then returns
-  // early, so events queued while disabled are never sent. it.failing fails once this is fixed: make it a plain it.
-  it.failing('sends events queued while disabled once re-enabled', () => {
+  it('sends events queued while disabled once re-enabled', () => {
     const t = tracker();
     t.setEnabled(false);
     t.trackPredefined(PredefinedEvents.VIEW_DOCS);
     t.setEnabled(true);
     expect(plausible()).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps only the newest events while disabled', () => {
+    const t = tracker();
+    t.setEnabled(false);
+    for (let i = 0; i < MAX_QUEUED_EVENTS + 5; i++)
+      t.track({ category: 'catalog', action: 'view', label: `e${i}` });
+    expect(t.getStatus().queueSize).toBe(MAX_QUEUED_EVENTS);
+    t.setEnabled(true);
+    expect(plausible()).toHaveBeenCalledTimes(MAX_QUEUED_EVENTS);
+    expect(JSON.stringify(plausible().mock.calls[0])).toContain('"e5"');
   });
 });
 
