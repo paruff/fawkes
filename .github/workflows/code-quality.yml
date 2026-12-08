@@ -657,7 +657,7 @@ jobs:
         run: |
           # Run bandit at HIGH severity only (-lll) to catch critical security issues
           bandit -r services/ tests/ -lll \
-            -x tests/bats,tests/e2e,tests/performance,tests/chaos,tests/bdd \
+            -x tests/bats,tests/e2e,tests/performance,tests/chaos \
             -f json -o bandit-report.json || BANDIT_EXIT=$?
           # Summarise findings for the CI log
           python - <<'PYEOF'

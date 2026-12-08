@@ -266,7 +266,7 @@ Pipeline, GitOps, Observability, DORA, Security, Resources, DevEx.
 |-------|-----------|----------------|
 | `mimo` (opencode) | Python, YAML, docs, config edits, test writing | #1693, #1797, #1578, #1936, #1947 |
 | `infra-gitops` | Terraform, Helm, ArgoCD, K8s manifests | #1153, #1842, #1939 |
-| `test-engineer` | pytest, behave BDD, BATS, acceptance tests | #1581, #1936, #1947 |
+| `test-engineer` | pytest, pytest-bdd Gherkin, BATS, acceptance tests | #1581, #1936, #1947 |
 | `docs-writer` | README, ADRs, runbooks, API docs | #1573, #1948, #1943 |
 | **Human only** | Git history rewrite, cluster debugging, architecture decisions | #684, #1959, #1855 |
 
@@ -280,7 +280,6 @@ Pipeline, GitOps, Observability, DORA, Security, Resources, DevEx.
 | KL-02 | Weaviate required for RAG (no local fallback) | RAG service can't run locally | — |
 | KL-03 | Focalboard integration degraded | DORA CFR incomplete | Post-MVP |
 | KL-04 | Azure module duplication | Maintenance burden | — |
-| KL-05 | 45 BDD features with no step definitions | False test coverage | #1796 |
 | KL-06 | DevLake ArgoCD plugin manual config | DORA breaks after reinstall | — |
 | KL-10 | SonarCloud default branch mismatch | Quality gate can't wait | #1934 |
 
