@@ -153,7 +153,7 @@ GitOps deployment with:
 
 #### 6. BDD Tests
 
-**Location**: `services/analytics-dashboard/tests/acceptance/analytics_dashboards.feature` (run with the service's tests; `@known-gap-2857` scenarios are strict xfails)
+**Location**: `services/analytics-dashboard/tests/acceptance/analytics_dashboards.feature` (run with the service's tests)
 
 Comprehensive test coverage with 30+ scenarios:
 

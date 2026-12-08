@@ -58,18 +58,34 @@ def fresh_cache(client: TestClient) -> None:
 )
 def plausible_totals(upstream: dict[str, Handler], visitors: int, views: int, bounce: int, duration: int) -> None:
     stats = {"visitors": visitors, "pageviews": views, "bounce_rate": bounce, "visit_duration": duration}
-    upstream["http://plausible"] = lambda _: httpx.Response(200, json=stats)
+    upstream["http://plausible"] = plausible(stats, {})
+
+
+def plausible(stats: dict[str, int], breakdowns: dict[str, list[dict]]) -> Handler:
+    """Plausible's Stats API v1: aggregate wraps each metric in {"value": ...}; breakdowns are flat result lists."""
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        params = request.url.params
+        assert params["site_id"], "Plausible needs site_id"
+        if request.url.path == "/api/v1/stats/aggregate":
+            return httpx.Response(200, json={"results": {k: {"value": v} for k, v in stats.items()}})
+        assert request.url.path == "/api/v1/stats/breakdown", request.url
+        return httpx.Response(200, json={"results": breakdowns.get(params["property"], [])})
+
+    return answer
 
 
 @given(parsers.parse('Plausible reports "{page}" as the top page with {views:d} views'))
 def plausible_top_page(upstream: dict[str, Handler], page: str, views: int) -> None:
     previous = upstream["http://plausible"]
+    pages = [{"page": page, "pageviews": views}, {"page": "/docs", "pageviews": views // 2}]
+    with_pages = plausible({}, {"event:page": pages})
 
-    def with_pages(request: httpx.Request) -> httpx.Response:
-        stats = previous(request).json()
-        return httpx.Response(200, json={**stats, "top_pages": {page: views, "/docs": views // 2}, "sources": {}})
+    def answer(request: httpx.Request) -> httpx.Response:
+        page_breakdown = request.url.params.get("property") == "event:page"
+        return with_pages(request) if page_breakdown else previous(request)
 
-    upstream["http://plausible"] = with_pages
+    upstream["http://plausible"] = answer
 
 
 @given("Plausible is unreachable")
@@ -90,12 +106,54 @@ def experiment_listed(upstream: dict[str, Handler], name: str, first: str, secon
         "stopped_at": None,
     }  # fmt: skip
     listing = {"experiments": [experiment], "total": 1, "skip": 0, "limit": 100}
-    upstream["http://experimentation"] = lambda _: httpx.Response(200, json=listing)
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/stats"):  # no assignments yet
+            return httpx.Response(404, json={"detail": "Experiment not found or insufficient data"})
+        return httpx.Response(200, json=listing)
+
+    upstream["http://experimentation"] = answer
 
 
-@given("no feature usage has been recorded")
-def no_feature_usage(upstream: dict[str, Handler]) -> None:
-    """No event source is mapped, so nothing has been recorded."""
+@given(parsers.parse("Plausible reports {visitors:d} visitors and no feature goals"))
+def no_feature_usage(upstream: dict[str, Handler], visitors: int) -> None:
+    upstream["http://plausible"] = plausible({"visitors": visitors}, {"event:goal": []})
+
+
+@given(
+    parsers.parse(
+        'Plausible reports {visitors:d} visitors, {users:d} of whom completed the "{goal}" goal {uses:d} times'
+    )
+)
+def feature_goal(upstream: dict[str, Handler], visitors: int, users: int, goal: str, uses: int) -> None:
+    goals = [{"goal": goal, "visitors": users, "events": uses}]
+    upstream["http://plausible"] = plausible({"visitors": visitors}, {"event:goal": goals})
+
+
+@given(
+    parsers.parse(
+        "its statistics show {a} converting {ca:d} of {na:d} and {b} {cb:d} of {nb:d}, with {winner} the significant winner"
+    )
+)
+def experiment_stats(
+    upstream: dict[str, Handler], a: str, ca: int, na: int, b: str, cb: int, nb: int, winner: str
+) -> None:
+    listing = upstream["http://experimentation"]
+    variants = [
+        {"variant": name, "sample_size": n, "conversions": c, "conversion_rate": c / n, "mean_value": c / n,
+         "std_dev": 0.1, "confidence_interval": [c / n - 0.04, c / n + 0.04]}
+        for name, c, n in ((a, ca, na), (b, cb, nb))
+    ]  # fmt: skip
+    stats = {
+        "experiment_id": "exp-1", "experiment_name": "x", "status": "running", "variants": variants,
+        "control_variant": a, "winner": winner, "statistical_significance": True, "p_value": 0.003,
+        "confidence_level": 0.95, "effect_size": 0.4, "recommendation": f"Deploy {winner}", "sample_size_per_variant": na,
+    }  # fmt: skip
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=stats) if request.url.path.endswith("/stats") else listing(request)
+
+    upstream["http://experimentation"] = answer
 
 
 @when("I check the dashboard service health", target_fixture="response")
@@ -165,3 +223,18 @@ def shows_experiment(response: httpx.Response, name: str, first: str, second: st
 @then("the dashboard shows no adopted features")
 def no_features(response: httpx.Response) -> None:
     assert response.json()["total_features"] == 0
+
+
+@then(parsers.parse('"{feature}" is adopted by {rate:d} percent of users with {uses:d} uses'))
+def adopted(response: httpx.Response, feature: str, rate: int, uses: int) -> None:
+    body = response.json()
+    [usage] = body["features"]
+    assert (usage["feature_name"], usage["adoption_rate"], usage["total_uses"]) == (feature, rate, uses)
+    assert body["most_adopted"] == body["least_adopted"] == feature
+
+
+@then(parsers.parse("{variant} converts at {rate:g} and is the significant winner"))
+def winner(response: httpx.Response, variant: str, rate: float) -> None:
+    (experiment,) = response.json()
+    rates = {v["name"]: v["conversion_rate"] for v in experiment["variants"]}
+    assert (rates[variant], experiment["winner"], experiment["is_significant"]) == (rate, variant, True)
