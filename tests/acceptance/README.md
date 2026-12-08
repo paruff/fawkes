@@ -11,6 +11,7 @@ CI. Every step checks the real service, dashboard or config.
 | Feature | Service | Covers |
 | ------- | ------- | ------ |
 | [Research Insights Dashboard](../../services/insights/tests/acceptance/research_insights_dashboard.feature) | insights | AT-E3-001 |
+| [Discovery Metrics](../../services/discovery-metrics/tests/acceptance/discovery_metrics.feature) | discovery-metrics | Issue #105 |
 
 ## Test IDs and Coverage
 
