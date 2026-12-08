@@ -17,20 +17,28 @@ Feature: Analytics Dashboards
     And "/catalog" is the top page with 900 views
     And the usage numbers are exported for Prometheus
 
-  @known-gap-2857
   Scenario: An analytics outage is shown, not hidden behind invented numbers
     Given Plausible is unreachable
     When I open the usage trends
     Then the dashboard says usage data is unavailable
 
-  @known-gap-2857
   Scenario: Experiment results come from the experimentation service
     Given the experimentation service lists a running experiment "New Onboarding Flow" with variants control and variant-a
     When I open the experiment results
     Then the dashboard shows "New Onboarding Flow" as running with variants control and variant-a
 
-  @known-gap-2857
   Scenario: Feature adoption reflects recorded usage
-    Given no feature usage has been recorded
+    Given Plausible reports 300 visitors and no feature goals
     When I open feature adoption
     Then the dashboard shows no adopted features
+
+  Scenario: Feature adoption is the share of users who completed each feature's goal
+    Given Plausible reports 200 visitors, 50 of whom completed the "Deploy Application" goal 80 times
+    When I open feature adoption
+    Then "Deploy Application" is adopted by 25 percent of users with 80 uses
+
+  Scenario: Experiment conversions come from the experiment's statistics
+    Given the experimentation service lists a running experiment "New Onboarding Flow" with variants control and variant-a
+    And its statistics show control converting 25 of 100 and variant-a 35 of 100, with variant-a the significant winner
+    When I open the experiment results
+    Then variant-a converts at 0.35 and is the significant winner
