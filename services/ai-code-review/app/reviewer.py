@@ -149,7 +149,7 @@ class ReviewEngine:
         """Fetch SonarQube analysis findings."""
         try:
             # Lazy import to avoid loading unless needed
-            from ..integrations.sonarqube import SonarQubeIntegration
+            from integrations.sonarqube import SonarQubeIntegration
 
             integration = SonarQubeIntegration(
                 sonarqube_url=self.sonarqube_url, sonarqube_token=self.sonarqube_token, http_client=self.http_client
@@ -167,7 +167,7 @@ class ReviewEngine:
         comments = []
 
         # Load prompts (lazy import to avoid circular dependency)
-        from ..prompts.loader import PromptLoader
+        from prompts.loader import PromptLoader
 
         prompt_loader = PromptLoader()
 
@@ -184,7 +184,7 @@ class ReviewEngine:
                 continue
 
             # Generate comments for different categories
-            categories = ["security", "performance", "best_practices", "documentation"]
+            categories = ["security", "performance", "best_practices", "documentation", "test_coverage"]
 
             for category in categories:
                 try:
@@ -293,11 +293,13 @@ Provide review comments in JSON format:
     def _merge_with_sonarqube(
         self, ai_comments: list[ReviewComment], sonarqube_findings: list[dict]
     ) -> list[ReviewComment]:
-        """Merge AI comments with SonarQube findings, deduplicating."""
-        # For now, just add both (deduplication logic can be added later)
+        """Merge AI comments with SonarQube findings, dropping SonarQube findings that repeat an AI comment."""
+        from integrations.sonarqube import SonarQubeIntegration
+
+        ai = [c.model_dump() for c in ai_comments]
         merged = list(ai_comments)
 
-        for finding in sonarqube_findings:
+        for finding in SonarQubeIntegration.deduplicate_with_ai_findings(ai, sonarqube_findings)[len(ai) :]:
             # Convert SonarQube finding to ReviewComment
             comment = ReviewComment(
                 path=finding.get("file", ""),
