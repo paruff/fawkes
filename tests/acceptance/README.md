@@ -2228,7 +2228,7 @@ The event tracking infrastructure consists of:
    - Plausible integration configuration
    - Documentation completeness
 
-2. **BDD Tests** (`tests/bdd/features/event-tracking.feature`)
+2. **Jest tests** (`design-system/src/analytics/analytics.test.ts`)
    - Event schema defined and accessible
    - Tracking library deployed and functional
    - 60+ predefined events available
@@ -2419,9 +2419,9 @@ curl http://localhost:8000/api/health
 ### Related Documentation
 
 - [Event Tracking Implementation Summary](../../EVENT_TRACKING_IMPLEMENTATION.md)
-- [Event Schema Source](../../design-system/backstage-plugin/src/lib/eventSchema.ts)
-- [Event Tracker Source](../../design-system/backstage-plugin/src/lib/eventTracker.ts)
-- [BDD Feature File](../bdd/features/event-tracking.feature)
+- [Event Schema Source](../../design-system/src/analytics/eventSchema.ts)
+- [Event Tracker Source](../../design-system/src/analytics/eventTracker.ts)
+- [Tests](../../design-system/src/analytics/analytics.test.ts)
 
 ## AT-E3-008: Continuous Discovery Process
 
