@@ -64,6 +64,11 @@ and `tests/unit/test_alertmanager_chat_webhook.py`, then on AKS, after
 `scripts/put-secret.sh monitoring alertmanager-slack-webhook slack-webhook-url=-`,
 the Secret exists and the Alertmanager log shows no `slack-webhook-url: no such file`.
 
+paruff/fawkes#1857, restart count in the crash-loop message:
+`tests/unit/test_alertmanager_chat_webhook.py`, the rendered rule through
+`promtool test rules`, then on AKS a crash-looping test pod's Slack message gives
+its restart count.
+
 paruff/fawkes#1808, Argo CD metrics: `tests/unit/test_argocd_metrics_scraped.py`,
 then on AKS `argocd_app_sync_total` returns a series and
 `dora:deployment_frequency:rate30d` has a value.

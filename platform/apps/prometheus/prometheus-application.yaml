@@ -609,6 +609,14 @@ spec:
             nodeExporterRecording: true
             prometheus: true
             prometheusOperator: true
+          # The chart's crash-loop text names the pod but not how often it restarted (#1857).
+          additionalRuleAnnotations:
+            KubePodCrashLooping:
+              description: >-
+                Pod {{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }}) is in
+                CrashLoopBackOff and has restarted
+                {{ with printf `kube_pod_container_status_restarts_total{namespace="%s",pod="%s",container="%s"}` $labels.namespace $labels.pod $labels.container | query }}{{ . | first | value | printf "%.0f" }}{{ else }}an unknown number of{{ end }}
+                times.
 
   destination:
     server: https://kubernetes.default.svc
