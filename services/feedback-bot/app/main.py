@@ -56,7 +56,18 @@ CATEGORY_KEYWORDS = {
     "CI/CD": ["build", "deploy", "pipeline", "tekton", "argocd", "ci", "cd", "deployment"],
     "Security": ["security", "vulnerability", "auth", "authentication", "permission", "access", "secure"],
     "API": ["api", "endpoint", "rest", "graphql", "request", "response", "integration"],
-    "Feature Request": ["want", "wish", "need", "could", "should", "feature", "add", "new"],
+    "Feature Request": [
+        "want",
+        "wish",
+        "need",
+        "could",
+        "should",
+        "feature",
+        "add",
+        "new",
+        "would be great",
+        "would love",
+    ],
     "Bug": ["bug", "error", "issue", "problem", "broken", "crash", "fail", "wrong"],
     "Observability": ["metrics", "logs", "traces", "monitoring", "grafana", "prometheus", "alert"],
     "Developer Experience": ["dx", "experience", "workflow", "productivity", "friction", "ease"],
@@ -100,7 +111,8 @@ def auto_categorize(text: str) -> str:
     # Count matches for each category
     category_scores = {}
     for category, keywords in CATEGORY_KEYWORDS.items():
-        score = sum(1 for keyword in keywords if keyword in text_lower)
+        # whole words (a plural counts), so "ui" does not match inside "builds"
+        score = sum(1 for keyword in keywords if re.search(rf"\b{re.escape(keyword)}s?\b", text_lower))
         if score > 0:
             category_scores[category] = score
 
@@ -221,7 +233,7 @@ async def mattermost_slash_feedback(
     user_name: str = Form(...),
     user_id: str = Form(...),
     channel_id: str = Form(...),
-    text: str = Form(...),
+    text: str = Form(""),  # Mattermost sends an empty text for a bare /feedback
 ):
     """
     Handle /feedback slash command from Mattermost.
