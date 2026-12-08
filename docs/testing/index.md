@@ -22,9 +22,9 @@ Fawkes implements comprehensive testing at all levels to ensure platform reliabi
 
 - Run E2E tests with: `make test-e2e-all`
 
-### BDD/Acceptance Testing
+### Acceptance Testing
 
-- Run BDD tests with: `make test-bdd` or `pytest -c tests/bdd/pytest.ini tests/bdd/step_definitions/`
+- Product Gherkin runs with each service's tests or the unit job; see `tests/acceptance/README.md`. Cluster checks: `make test-live`.
 
 ## User Experience Testing
 
@@ -58,7 +58,7 @@ make test-all
 # Run specific test types
 make test-unit          # Unit tests
 make test-integration   # Integration tests
-make test-bdd          # BDD/acceptance tests
+make test-live         # Cluster acceptance (smoke) tests
 make test-e2e-all      # All E2E tests
 
 # Run specific validation tests

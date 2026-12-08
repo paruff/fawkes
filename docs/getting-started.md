@@ -183,8 +183,8 @@ kubectl get pods -A
 # Get service URLs
 kubectl get ingress -n fawkes-platform
 
-# Run acceptance tests
-make test-bdd
+# Run the cluster acceptance (smoke) tests
+make test-live
 ```
 
 ### Next steps after Path B

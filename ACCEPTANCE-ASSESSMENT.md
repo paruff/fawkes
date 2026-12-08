@@ -12,7 +12,7 @@ Based on `Makefile` and documentation:
 
 | Command | Description | Status |
 |---------|-------------|--------|
-| `make test-bdd` | **DEPRECATED** — `tests/bdd/` removed (KL-19) | ❌ Deprecated |
+| `make test-bdd` | **Removed** — product Gherkin runs with each service (KL-19, `tests/acceptance/README.md`) | ❌ Removed |
 | `make test-e2e-all` | `test-e2e-argocd` + `test-e2e-integration` | ✅ Active |
 | `make validate-e0` | All Epic 0 validations (AT-E0-001, AT-E0-002) | ✅ Active |
 | `make validate-e1` | All Epic 1 validations (AT-E1-001, 002, 003, 005, 006, 009, 012) | ✅ Active |

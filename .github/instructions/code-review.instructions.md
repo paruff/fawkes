@@ -11,7 +11,7 @@ cite the exact file and line. Prefer inline suggestions over prose-only comments
 
 ## Stack context
 
-- **Python**: FastAPI services in `services/`, pytest + behave tests
+- **Python**: FastAPI services in `services/`, pytest (pytest-bdd for kept product Gherkin)
 - **Infrastructure**: Terraform in `infra/`, Helm charts in `charts/`
 - **CI/CD**: GitHub Actions in `.github/workflows/`
 - **Observability**: OpenTelemetry, Prometheus, Grafana — `platform/apps/`
@@ -31,7 +31,7 @@ cite the exact file and line. Prefer inline suggestions over prose-only comments
 ### 2. Tests
 
 - [ ] Is there a new or updated pytest test for every changed function?
-- [ ] Do BDD feature files in `tests/bdd/` cover the acceptance criteria?
+- [ ] Do the tests (Gherkin next to the service where stakeholders read it, plain pytest otherwise) cover the acceptance criteria?
 - [ ] Are mocks scoped correctly — not patching too broadly?
 - [ ] Does `pytest --cov` show ≥80% coverage on changed modules?
 

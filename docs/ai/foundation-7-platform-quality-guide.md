@@ -117,7 +117,7 @@ Without it, every new engineer must reconstruct the workflow from multiple sourc
 
 1. Prerequisites: tools, access, environment setup
 2. Feature development loop: BDD first → implement → deploy locally → test → iterate
-3. Golden path commands: `make deploy-local`, `make test-bdd`, `make lint`, `make sync`
+3. Golden path commands: `make deploy-local`, `make test-live`, `make lint`, `make sync`
 4. PR checklist with DORA CI logging requirements
 5. Definition of "ready to merge" with links to specific CI gates
 
@@ -184,7 +184,7 @@ set -euo pipefail
 #   - type_hint_coverage: % of public functions with return type hints
 #   - docstring_coverage: % of public functions with docstrings
 #   - test_coverage: 1 if tests/unit/test_<service>*.py exists
-#   - bdd_coverage: 1 if tests/bdd/features/<service>*.feature exists
+#   - bdd_coverage: 1 if services/<service>/tests/acceptance/*.feature exists
 
 for service in services/*/; do
     name=$(basename "$service")
@@ -193,7 +193,7 @@ for service in services/*/; do
     typed=$(grep -rn "^\s*\(async \)\?def " "$service/app/" 2>/dev/null | grep -c ") ->" || echo 0)
     # Check tests
     test_exists=$(ls tests/unit/test_*"${name}"*.py 2>/dev/null | wc -l || echo 0)
-    bdd_exists=$(ls tests/bdd/features/*"${name}"*.feature 2>/dev/null | wc -l || echo 0)
+    bdd_exists=$(ls services/"${name}"/tests/acceptance/*.feature 2>/dev/null | wc -l || echo 0)
     echo "| $name | $typed/$total typed | ${test_exists}+ unit tests | ${bdd_exists}+ BDD |"
 done
 ```
@@ -270,7 +270,7 @@ metrics. Without a metrics tracking file, Foundation 7 progress is invisible.
 | -------------------------------- | -------------------------- | ------------------------------------------- | ------ |
 | Rework rate (AI PRs)             | < 10%                      | PRs needing > 1 round of review / total PRs |
 | Type-hint coverage (`services/`) | > 95%                      | `scripts/check-ai-readiness.sh` output      |
-| BDD scenario coverage            | ≥ 1 per service capability | `ls tests/bdd/features/                     | wc -l` |
+| BDD scenario coverage            | ≥ 1 per service capability | `ls services/*/tests/acceptance/*.feature \| wc -l` |
 | Paved-path adoption              | > 80% of services          | Services using golden-path template         |
 | PR size (median)                 | < 200 lines                | GitHub Insights → Pull Requests             |
 | CI pass rate (first attempt)     | > 90%                      | GitHub Actions → Workflow runs              |
