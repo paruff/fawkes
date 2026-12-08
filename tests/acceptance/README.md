@@ -11,6 +11,9 @@ CI. Every step checks the real service, dashboard or config.
 | Feature | Service | Covers |
 | ------- | ------- | ------ |
 | [Research Insights Dashboard](../../services/insights/tests/acceptance/research_insights_dashboard.feature) | insights | AT-E3-001 |
+| [Journey Mapping](../unit/acceptance/journey_mapping.feature) | docs (unit job) | AT-E3-005 |
+| [User Personas](../unit/acceptance/user_personas.feature) | docs (unit job) | — |
+| [Usability Testing](../unit/acceptance/usability_testing.feature) | docs (unit job) | — |
 
 ## Test IDs and Coverage
 
