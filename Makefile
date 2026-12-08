@@ -10,6 +10,14 @@ ARGO_NAMESPACE ?= argocd
 PLATFORM_NAMESPACE ?= fawkes
 # fawkes-dev-aks is 1 system + 1 user node (infra/azure/terraform.tfvars); raise for prod.
 AKS_MIN_NODES ?= 2
+# KUBE_CONTEXT=<context>: run cluster targets against that context only, through a
+# one-context kubeconfig, so a script can never switch the caller's context (#2903).
+ifdef KUBE_CONTEXT
+export KUBECONFIG := $(shell f=$$(mktemp -t fawkes-kubeconfig.XXXXXX) && kubectl config view --minify --flatten --context '$(KUBE_CONTEXT)' > $$f 2> /dev/null && echo $$f)
+ifeq ($(KUBECONFIG),)
+$(error KUBE_CONTEXT=$(KUBE_CONTEXT): no such kube context)
+endif
+endif
 # promtool from the same Prometheus 3.5.4 image the rules are tested against; never a host install.
 PROMTOOL_IMAGE ?= prom/prometheus:v3.5.4@sha256:a75c5a35bc21d7afe69551eefa3cb1e1fb1775fe759408007a66b54ec3de1f29
 # Kyverno CLI = appVersion of the chart platform/apps/kyverno deploys (3.9.2 -> v1.19.2); run in Docker, never installed.
