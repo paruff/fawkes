@@ -42,8 +42,8 @@ class AlertCorrelator:
         # Convert alerts to dict if needed
         alert_dicts = []
         for alert in alerts:
-            if hasattr(alert, "dict"):
-                alert_dicts.append(alert.dict())
+            if hasattr(alert, "model_dump"):
+                alert_dicts.append(alert.model_dump(mode="json"))  # JSON-safe: groups are stored in Redis
             else:
                 alert_dicts.append(alert)
 

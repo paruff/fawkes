@@ -83,20 +83,7 @@ def test_every_queried_metric_is_emitted_by_a_service() -> None:
 
 @pytest.mark.parametrize(
     ("metric", "label"),
-    [
-        pytest.param(
-            m,
-            label,
-            marks=pytest.mark.xfail(
-                strict=True,
-                reason="'Alert Groups by Service' groups smart_alerting_grouped_total by `service`, but the counter "
-                "has no labels, so the pie can only show one unlabeled slice (#2841).",
-            ),
-        )
-        if (m, label) == ("smart_alerting_grouped_total", "service")
-        else (m, label)
-        for m, label in sorted(label_uses())
-    ],
+    sorted(label_uses()),
 )
 def test_every_label_the_dashboard_uses_is_emitted(metric: str, label: str) -> None:
     assert label in emitted()[metric] | TARGET_LABELS
@@ -109,10 +96,6 @@ def test_timeline_calls_an_endpoint_the_service_has() -> None:
     assert paths and paths <= routes
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="services/anomaly-detection/ui/timeline.html is not copied into the image or served by any route, so "
-    "the standalone timeline interface does not exist at runtime (#2841).",
-)
 def test_timeline_ui_ships_in_the_image() -> None:
-    assert "COPY ui" in (ROOT / "services/anomaly-detection/Dockerfile").read_text()
+    # served at /timeline (services/anomaly-detection/tests/unit/test_main.py checks the route)
+    assert "COPY ui ./ui" in (ROOT / "services/anomaly-detection/Dockerfile").read_text()
