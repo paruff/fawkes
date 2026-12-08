@@ -743,15 +743,8 @@ run_at_e3_007() {
 
   # Check if pytest is available
   if command -v pytest &> /dev/null; then
-    # Run event tracking BDD tests
-    if [ -f "tests/bdd/features/event-tracking.feature" ]; then
-      log_info "Running event tracking BDD tests..."
-      if pytest tests/bdd -k "event.tracking or AT-E3-007" -v --tb=short 2> /dev/null; then
-        log_success "BDD tests passed"
-      else
-        log_warning "Some BDD tests failed or were skipped (may require cluster with event tracking deployed)"
-      fi
-    fi
+    # Event tracking is covered by the design system's Jest tests (KL-19)
+    (cd design-system && npx jest src/analytics --ci) || log_warning "Event tracking tests failed"
   else
     log_warning "pytest not available, skipping BDD tests"
   fi
