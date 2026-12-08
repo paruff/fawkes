@@ -106,8 +106,8 @@ A pod in `CrashLoopBackOff` notifies the chat within about 16 minutes: the chart
 `KubePodCrashLooping` rule waits 15 minutes, then Alertmanager waits 30 seconds
 (`group_wait`). If the same group has already notified, it can take 5 more
 minutes (`group_interval`). On a running cluster,
-`tests/bdd/features/crashloop-notification.feature` checks that the rule exists
-and the webhook file is mounted; it does not send a message.
+`make test-live` (`tests/smoke/test_prometheus_stack.py`) checks that the rule
+exists and the webhook file is mounted; it does not send a message.
 
 ## Accessing the Services
 

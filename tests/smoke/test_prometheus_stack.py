@@ -1,7 +1,7 @@
 """The Prometheus stack is running, scraping and not exposed, on the cluster kubectl points at (read-only).
 
-Replaces tests/bdd/features/prometheus-stack-deployment.feature. Prometheus and Alertmanager are queried through the
-Kubernetes API-server service proxy, so no port-forward or credentials are needed. Run with `make test-live`.
+Replaces tests/bdd/features/prometheus-stack-deployment.feature and crashloop-notification.feature. Prometheus and
+Alertmanager are queried through the Kubernetes API-server service proxy, so no port-forward or credentials are needed. Run with `make test-live`.
 Grafana login, datasource and dashboard checks need the admin password and are not ported.
 """
 
@@ -147,3 +147,23 @@ def test_one_node_exporter_pod_per_node() -> None:
 @pytest.mark.parametrize("metric", ["kube_pod_info", "kube_deployment_status_replicas", "kube_node_info"])
 def test_kube_state_metrics_are_collected(metric: str) -> None:
     assert query(metric)
+
+
+def test_crash_loop_alert_rule_is_loaded() -> None:
+    rules = [
+        r for i in kubectl("-n", NS, "get", "prometheusrules")["items"] for g in i["spec"]["groups"] for r in g["rules"]
+    ]
+    assert any(r.get("alert") == "KubePodCrashLooping" for r in rules)
+
+
+def test_alertmanager_can_read_the_chat_webhook_file() -> None:
+    def run(*args: str) -> int:
+        return subprocess.run(["kubectl", "-n", NS, *args], check=False, capture_output=True, timeout=60).returncode
+
+    if run("get", "secret", "alertmanager-slack-webhook") != 0:
+        pytest.skip(
+            "Secret alertmanager-slack-webhook not created; a person supplies it (platform/apps/prometheus/README.md)"
+        )
+    # test -s keeps the webhook URL itself out of the test output (#1808).
+    exec_ = ["exec", "alertmanager-prometheus-alertmanager-0", "-c", "alertmanager", "--"]
+    assert run(*exec_, "test", "-s", "/etc/alertmanager/secrets/slack-webhook-url") == 0
