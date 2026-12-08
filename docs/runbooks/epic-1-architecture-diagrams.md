@@ -306,8 +306,7 @@ Key Principles:
 │  Observability Applications:                                 │
 │  ├── prometheus-stack                                        │
 │  ├── grafana                                                 │
-│  ├── opentelemetry-collector                                │
-│  └── fluent-bit                                              │
+│  └── opentelemetry-collector                                │
 │                                                               │
 │  DORA & Registry Applications:                               │
 │  ├── devlake                                                 │
