@@ -241,7 +241,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "Percentage of production deployments that resulted in failures or incidents (30d).\n\n**DORA 2026 Performance Bands:**\n- Elite: 0-5%\n- High: 5-15%\n- Medium: 15-30%\n- Low: > 30%",
+          "description": "Percentage of production deployments that resulted in failures or incidents (30d).\n\n- **Failed syncs:** Argo CD syncs that failed, over all syncs.\n- **Incidents after deploys:** ArgoCDAppDegraded incidents that began within 70 minutes of a successful sync, over successful syncs (#1805).\n\n**DORA 2026 Performance Bands:**\n- Elite: 0-5%\n- High: 5-15%\n- Medium: 15-30%\n- Low: > 30%",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -304,8 +304,18 @@ data:
               },
               "expr": "dora:change_failure_rate:ratio30d",
               "instant": true,
-              "legendFormat": "Change Failure Rate (30d)",
+              "legendFormat": "Failed syncs (30d)",
               "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "dora:change_failure_rate:incident_ratio30d",
+              "instant": true,
+              "legendFormat": "Incidents after deploys (30d)",
+              "refId": "B"
             }
           ],
           "title": "Change Failure Rate (%)",
@@ -1648,8 +1658,13 @@ data:
           "targets": [
             {
               "expr": "dora:change_failure_rate:ratio30d_by_app{name=~\"$app\"}",
-              "legendFormat": "{{name}}",
+              "legendFormat": "{{name}} failed syncs",
               "refId": "A"
+            },
+            {
+              "expr": "dora:change_failure_rate:incident_ratio30d_by_app{name=~\"$app\"}",
+              "legendFormat": "{{name}} incidents after deploys",
+              "refId": "B"
             }
           ]
         },
