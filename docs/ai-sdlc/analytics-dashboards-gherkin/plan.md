@@ -11,7 +11,7 @@ the real service and its upstreams faked at their HTTP APIs (`httpx.MockTranspor
 
 - passes now: health; usage trends are Plausible's numbers (users, page views, bounce rate, session length, top page)
   and are exported for Prometheus.
-- `@known-gap`, run as strict xfails via a `pytest_bdd_apply_tag` hook (paruff/fawkes#2857): an outage is reported,
+- `@known-gap-2857`, run as strict xfails via a `pytest_bdd_apply_tag` hook (paruff/fawkes#2857): an outage is reported,
   not hidden; experiment results come from the experimentation service's real response; feature adoption reflects
   recorded usage. Run with `--runxfail`, each fails on its own assertion (200 with invented numbers, 500, 5 constant
   features).

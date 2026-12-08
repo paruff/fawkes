@@ -17,19 +17,19 @@ Feature: Analytics Dashboards
     And "/catalog" is the top page with 900 views
     And the usage numbers are exported for Prometheus
 
-  @known-gap
+  @known-gap-2857
   Scenario: An analytics outage is shown, not hidden behind invented numbers
     Given Plausible is unreachable
     When I open the usage trends
     Then the dashboard says usage data is unavailable
 
-  @known-gap
+  @known-gap-2857
   Scenario: Experiment results come from the experimentation service
     Given the experimentation service lists a running experiment "New Onboarding Flow" with variants control and variant-a
     When I open the experiment results
     Then the dashboard shows "New Onboarding Flow" as running with variants control and variant-a
 
-  @known-gap
+  @known-gap-2857
   Scenario: Feature adoption reflects recorded usage
     Given no feature usage has been recorded
     When I open feature adoption
