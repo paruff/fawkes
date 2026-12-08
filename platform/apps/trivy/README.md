@@ -584,7 +584,7 @@ curl -u admin:Harbor12345 \
 - [Tekton Security Scan Task](../../platform/apps/tekton/scan-image-task.yaml)
 - [Tekton Golden Path Pipeline](../tekton/golden-path-pipeline.yaml)
 - [BDD Tests - Trivy Integration](../../../tests/bdd/features/trivy-integration.feature)
-- [BDD Tests - Golden Path](../../../tests/bdd/features/golden-path-tekton.feature)
+- [Pipeline scan gate tests](../../../tests/unit/test_quality_gates_wiring.py)
 
 ### Container Security Best Practices
 
