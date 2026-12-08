@@ -3,9 +3,8 @@
 KL-19, paruff/fawkes#2711 (first of five). Maintainer decision: product and UX features stay Gherkin; every step
 asserts something real and runs in CI. The feature (13 scenarios) had no step definitions, so it never ran.
 
-Where: `services/insights/tests/acceptance/`, so `service-python-tests.yml` runs it in the service's own pinned
-environment (with pytest-bdd from the root `requirements-dev.txt`) and editing it triggers CI; no workflow change.
-`tests/acceptance/README.md` indexes kept features for stakeholders.
+Where: `services/insights/tests/acceptance/` (pytest-bdd pinned in the service's `requirements-dev.txt`), so
+`service-python-tests.yml` runs it and editing it triggers CI. `tests/acceptance/README.md` indexes kept features.
 
 Change: rewritten in business language (6 scenarios): overview totals and 7/30-day windows, counts by status,
 validation rate and time to action per category, the most used tag, and dashboard sections reading only numbers the
