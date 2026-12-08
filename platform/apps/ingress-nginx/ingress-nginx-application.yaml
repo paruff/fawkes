@@ -126,6 +126,9 @@ spec:
         defaultBackend:
           enabled: true
           replicaCount: 1
+          # Image is defaultbackend-amd64; k3s-lan's control plane is arm64 (ADR-041).
+          nodeSelector:
+            kubernetes.io/arch: amd64
           resources:
             requests:
               cpu: 10m

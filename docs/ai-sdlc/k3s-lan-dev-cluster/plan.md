@@ -19,7 +19,6 @@ profile after a reboot.
 - Real run on the mbp18 `lan` profile: agent already running, so the install was skipped; the login item was
   rewritten (`plutil -lint` OK); `colima-lan` stayed `Ready`.
 - First fresh join: the mbp13. `kubectl --context k3s-lan get nodes` shows it `Ready` at the server's version.
-- Workloads on `ghcr.io/paruff/*` images pin `kubernetes.io/arch: amd64` (ADR-041):
-  `tests/unit/test_amd64_images_pinned.py`, written first and red for `smart-alerting`, `space-metrics`, `nps` and
-  `ai-code-review`. On k3s-lan, after sync, no `smart-alerting` or `space-metrics` pod is scheduled on
-  `lima-k3s-server`, and `release-gate-lan` runs green.
+- ingress-nginx's default backend (`defaultbackend-amd64`) pins `kubernetes.io/arch: amd64`:
+  `tests/unit/test_ingress_default_backend_amd64.py`, written first and red. On k3s-lan, after sync, the
+  default-backend pod runs on an amd64 node and `ingress-nginx` reads Healthy.
