@@ -9,11 +9,16 @@ PROM_APP = ROOT / "platform/apps/prometheus/prometheus-application.yaml"
 README = ROOT / "platform/apps/prometheus/README.md"
 
 
-def alertmanager() -> dict:
-    """The alertmanager block of the chart's Helm values."""
+def helm_values() -> dict:
+    """The chart's Helm values."""
     spec = yaml.safe_load(PROM_APP.read_text())["spec"]
     source = spec.get("source") or spec["sources"][0]
-    return yaml.safe_load(source["helm"]["values"])["alertmanager"]
+    return yaml.safe_load(source["helm"]["values"])
+
+
+def alertmanager() -> dict:
+    """The alertmanager block of the chart's Helm values."""
+    return helm_values()["alertmanager"]
 
 
 def webhook_files() -> set[str]:
@@ -54,3 +59,10 @@ def test_team_message_names_what_is_failing() -> None:
     receivers = {r["name"]: r for r in alertmanager()["config"]["receivers"]}
     # The chart's descriptions carry namespace and pod; Slack's default text is empty.
     assert ".Annotations.description" in receivers["platform-team"]["slack_configs"][0]["text"]
+
+
+def test_crash_loop_message_gives_the_restart_count() -> None:
+    """#1857 asks for pod, namespace and restart count; the chart's text has no count."""
+    note = helm_values()["defaultRules"]["additionalRuleAnnotations"]["KubePodCrashLooping"]["description"]
+    assert "$labels.namespace" in note and "$labels.pod" in note
+    assert "kube_pod_container_status_restarts_total" in note
