@@ -36,7 +36,7 @@ func copyModule(t *testing.T, src string) string {
 	entries, err := os.ReadDir(src)
 	require.NoError(t, err)
 	for _, e := range entries {
-		if e.IsDir() || !(strings.HasSuffix(e.Name(), ".tf") || e.Name() == ".terraform.lock.hcl") {
+		if e.IsDir() || (!strings.HasSuffix(e.Name(), ".tf") && e.Name() != ".terraform.lock.hcl") {
 			continue
 		}
 		data, err := os.ReadFile(filepath.Join(src, e.Name()))
