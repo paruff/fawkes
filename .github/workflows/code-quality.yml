@@ -281,7 +281,7 @@ jobs:
 
       - name: Per-service coverage table
         env:
-          FAIL_UNDER: "40"
+          FAIL_UNDER: "60"
         run: |
           mkdir -p reports
           set -o pipefail

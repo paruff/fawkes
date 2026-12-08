@@ -343,15 +343,15 @@ fi
 print_header "7. Acceptance Tests"
 
 print_check "BDD feature file exists"
-if [ -f "tests/bdd/features/usability-testing.feature" ]; then
+if [ -f "tests/unit/acceptance/usability_testing.feature" ]; then
   print_pass "Usability testing BDD feature found"
 else
   print_fail "Usability testing BDD feature not found"
 fi
 
 print_check "Feature file has comprehensive scenarios"
-if [ -f "tests/bdd/features/usability-testing.feature" ]; then
-  scenarios=$(grep -c "Scenario:" "tests/bdd/features/usability-testing.feature" || echo 0)
+if [ -f "tests/unit/acceptance/usability_testing.feature" ]; then
+  scenarios=$(grep -c "Scenario:" "tests/unit/acceptance/usability_testing.feature" || echo 0)
   if [ "$scenarios" -ge 10 ]; then
     print_pass "Feature file has $scenarios test scenarios"
   else
