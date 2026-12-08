@@ -26,6 +26,5 @@ Feature: Journey Mapping (AT-E3-005)
     When I read the journey maps README
     Then it links to the journey map template
 
-  @known-gap-2880
   Scenario: Every link in the journey maps leads somewhere
     Then every relative link in the journey maps resolves
