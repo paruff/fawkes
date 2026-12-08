@@ -7,8 +7,8 @@ gates, Unleash, DataHub, RAG), and the kept Gherkin next to each service. The se
 Gherkin next to the service where stakeholders read it.
 
 CI (maintainer approved in session): the `python-bdd-acceptance` job in `code-quality.yml` only collected
-`tests/bdd`, so it is removed with its summary rows; `idp-e2e-tests.yml` loses its `tests/bdd/**` trigger and bandit its
-`tests/bdd` exclude. The kept Gherkin already runs in the unit job and `service-python-tests.yml`. No required check
+`tests/bdd`, so it is removed with its summary rows; `idp-e2e-tests.yml` loses its `tests/bdd/**` trigger. Bandit keeps its `tests/bdd` exclude until the
+deletion PR removes the directory (an old step file uses `shell=True`). The kept Gherkin already runs in the unit job and `service-python-tests.yml`. No required check
 depends on the removed job.
 
 Left as history: `docs/archive/`, `docs/ai-sdlc/`, the changelog and audit notes.
