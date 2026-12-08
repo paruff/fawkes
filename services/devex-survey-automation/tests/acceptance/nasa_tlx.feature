@@ -43,7 +43,6 @@ Feature: NASA-TLX Cognitive Load Assessment
     Given "dev-1" rates a "deployment" task with an overall workload of 60
     Then every metric on the NASA-TLX dashboard is exported by the service
 
-  @known-gap-2878
   Scenario: The exported workload for a task type is its average
     Given "dev-1" rates a "deployment" task with an overall workload of 60
     And "dev-2" rates a "deployment" task with an overall workload of 40
