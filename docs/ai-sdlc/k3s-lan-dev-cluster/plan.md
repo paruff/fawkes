@@ -19,3 +19,6 @@ profile after a reboot.
 - Real run on the mbp18 `lan` profile: agent already running, so the install was skipped; the login item was
   rewritten (`plutil -lint` OK); `colima-lan` stayed `Ready`.
 - First fresh join: the mbp13. `kubectl --context k3s-lan get nodes` shows it `Ready` at the server's version.
+- ingress-nginx's default backend (`defaultbackend-amd64`) pins `kubernetes.io/arch: amd64`:
+  `tests/unit/test_ingress_default_backend_amd64.py`, written first and red. On k3s-lan, after sync, the
+  default-backend pod runs on an amd64 node and `ingress-nginx` reads Healthy.
