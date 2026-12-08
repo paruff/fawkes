@@ -31,6 +31,7 @@ COPY --from=build /usr/local/bin /usr/local/bin
 # Copy application code
 COPY app ./app
 COPY models ./models
+COPY ui ./ui
 
 # Change ownership
 # 65534 is the base image's nobody:nogroup

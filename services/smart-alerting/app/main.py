@@ -165,7 +165,7 @@ ALERTS_RECEIVED = Counter("smart_alerting_received_total", "Total alerts receive
 
 ALERTS_SUPPRESSED = Counter("smart_alerting_suppressed_total", "Total alerts suppressed", ["reason"])
 
-ALERT_GROUPS_CREATED = Counter("smart_alerting_grouped_total", "Total alert groups created")
+ALERT_GROUPS_CREATED = Counter("smart_alerting_grouped_total", "Total alert groups created", ["service"])
 
 ALERTS_ROUTED = Counter("smart_alerting_routed_total", "Total alerts routed", ["channel"])
 
@@ -517,26 +517,27 @@ async def process_alerts(alerts: list[Alert], source: str):
     try:
         # Correlate alerts
         groups = await correlator.correlate_alerts(alerts)
-        ALERT_GROUPS_CREATED.inc(len(groups))
+        for group in groups:
+            ALERT_GROUPS_CREATED.labels(service=group["grouping_key"].split(":", 1)[0]).inc()
 
         # Apply suppression rules
         for group in groups:
             suppressed, reason = await suppression_engine.should_suppress(group)
-            group.suppressed = suppressed
-            group.suppression_reason = reason
+            group["suppressed"] = suppressed
+            group["suppression_reason"] = reason
 
             if suppressed:
-                ALERTS_SUPPRESSED.labels(reason=reason).inc(len(group.alerts))
-                await redis_client.incr("stats:total_suppressed", len(group.alerts))
+                ALERTS_SUPPRESSED.labels(reason=reason).inc(len(group["alerts"]))
+                await redis_client.incr("stats:total_suppressed", len(group["alerts"]))
             else:
                 # Route non-suppressed alerts
                 channels = await router.route_alert_group(group)
-                group.routed_to = channels
+                group["routed_to"] = channels
 
                 for channel in channels:
                     ALERTS_ROUTED.labels(channel=channel).inc()
 
-                await redis_client.incr("stats:total_routed", len(group.alerts))
+                await redis_client.incr("stats:total_routed", len(group["alerts"]))
 
         await redis_client.incr("stats:total_received", len(alerts))
         await redis_client.incr("stats:total_grouped", len(groups))
