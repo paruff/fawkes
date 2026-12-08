@@ -9,10 +9,11 @@
 > "this week's work" from; its own status columns update less frequently and can lag —
 > the two disagreeing is this file's problem to fix, not `EXECUTION_QUEUE.md`'s.
 >
-> **Last Updated:** 2026-12-05
-> **Current State:** Phase 1 (Alpha) — Alpha is not shipped
-> ([#1808](https://github.com/paruff/fawkes/issues/1808)); Beta and Production are
-> not built. DORA has native PromQL rules for all five keys and Alpha verifies two
+> **Last Updated:** 2026-12-08
+> **Current State:** Phase 1 (Alpha) shipped 2026-12-08
+> ([#1808](https://github.com/paruff/fawkes/issues/1808),
+> [verification run](https://github.com/paruff/fawkes/actions/runs/48161210740));
+> Beta and Production are not built. DORA has native PromQL rules for all five keys and Alpha verifies two
 > of them on `fawkes-dev-aks` (Azure). `mac-mini-k3s` deprioritized 2026-09-16
 > (root-caused to one unreliable node, not k3s itself) — see
 > `EXECUTION_QUEUE.md`'s header note.
@@ -103,9 +104,16 @@ Phase 1 (Alpha)     Phase 2 (Beta)      Phase 3 (Production)
 | CI/CD Orchestration | Build → scan → sign → SBOM → GHCR push | ✅ Live |
 | Deployment Management | GitOps PR + auto-merge → ArgoCD sync | ✅ Live |
 | Observability | OTel collector + Prometheus + Grafana | ✅ Live |
-| DORA (2-key) | Deployment Frequency + Lead Time in Grafana | 🟡 Needs verification |
+| DORA (2-key) | Deployment Frequency + Lead Time in Grafana | 🟢 **Done 2026-12-08**: per-service values for `python-fawkes-path` on `fawkes-dev-aks`; dora plane of [golden-path-verification run 48161210740](https://github.com/paruff/fawkes/actions/runs/48161210740) |
 
-**Remaining tasks (audited 2026-09-12 against actual GitHub issue state):**
+**Status 2026-12-08: shipped.** Closed on a green
+[golden-path-verification run](https://github.com/paruff/fawkes/actions/runs/48161210740)
+(8 planes, 52 checks); the #1804 criteria check is on
+[#1808](https://github.com/paruff/fawkes/issues/1808#issuecomment-7530791365).
+Of the tasks below, #1569 (remote Terraform state) is Production scope and #1578 (an
+AWS IRSA role) is not on the AKS Alpha path; both stay open outside Alpha.
+
+**Remaining tasks (audited 2026-09-12 against actual GitHub issue state; see the status line above):**
 - #1572 — Confirm DORA metrics queryable in Grafana (P0)
 - #1569 — Terraform remote state backend (P0)
 - #1855 — DevLake GitHub GraphQL collector fix (P0)

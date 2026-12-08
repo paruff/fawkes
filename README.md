@@ -2,7 +2,7 @@
 
 > **🎓 Learn platform engineering while building a delivery platform**
 
-> **Status**: Pre-alpha — Alpha is **not shipped** ([#1808](https://github.com/paruff/fawkes/issues/1808)). Beta and Production are **not built**. See [What Alpha covers](#what-alpha-covers) and [Known Limitations](docs/KNOWN_LIMITATIONS.md).
+> **Status**: Alpha — shipped 2026-12-08 on `fawkes-dev-aks` ([#1808](https://github.com/paruff/fawkes/issues/1808), [verification run](https://github.com/paruff/fawkes/actions/runs/48161210740)). Beta and Production are **not built**. See [What Alpha covers](#what-alpha-covers) and [Known Limitations](docs/KNOWN_LIMITATIONS.md).
 
 > **Scope**: Fawkes is the core IDP (platform orchestration). It is **not** the Dojo curriculum (now at [uFawkesDojo](https://github.com/paruff/uFawkesDojo)) and **not** a CI SaaS — composable stacks ([uFawkesObs / Pipe / DevX](#ufawkes-stack-ecosystem)) cover observability, delivery, and developer experience.
 
@@ -44,14 +44,19 @@
 ## What Alpha covers
 
 Alpha is one thing: an example service goes from a commit to staging in a single
-run, and two of its DORA metrics can be read. It is claimed only once
-[#1804](https://github.com/paruff/fawkes/issues/1804) links the runs; until then,
-treat these as the target.
+run, and two of its DORA metrics can be read. It was verified on `fawkes-dev-aks`
+(Azure) on 2026-12-08 by
+[golden-path-verification run 48161210740](https://github.com/paruff/fawkes/actions/runs/48161210740):
+eight planes, 52 checks, none failing. The evidence is on
+[#1808](https://github.com/paruff/fawkes/issues/1808).
 
 - A push to `main` runs a Tekton pipeline: lint, test, SonarCloud gate, build,
-  Trivy scan, GitOps pull request, Argo CD sync to staging.
+  Trivy scan, cosign signature and CycloneDX SBOM, GitOps pull request, Argo CD
+  sync to staging.
 - Deployment Frequency and Lead Time for Changes appear in Grafana from native
   PromQL. Lead time is measured as pipeline duration, a proxy.
+- A crash-looping pod sends a Slack message naming the pod, its namespace and
+  its restart count.
 - No credential is committed under `platform/apps/`.
 
 **Not yet built:**
