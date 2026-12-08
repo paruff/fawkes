@@ -11,6 +11,7 @@ CI. Every step checks the real service, dashboard or config.
 | Feature | Service | Covers |
 | ------- | ------- | ------ |
 | [Research Insights Dashboard](../../services/insights/tests/acceptance/research_insights_dashboard.feature) | insights | AT-E3-001 |
+| [Mattermost Feedback Bot](../../services/feedback-bot/tests/acceptance/feedback_bot.feature) | feedback-bot | AT-E3-003 |
 
 ## Test IDs and Coverage
 
