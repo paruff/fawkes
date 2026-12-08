@@ -188,6 +188,12 @@ The service exposes the following metrics on `/metrics`:
 Environment variables:
 
 - `PLAUSIBLE_URL` - Plausible Analytics URL (default: `http://plausible.fawkes.svc:8000`)
+- `PLAUSIBLE_SITE_ID` - the site's domain in Plausible (default: `backstage.fawkes.idp`)
+- `PLAUSIBLE_API_KEY` - Plausible Stats API key, sent as a Bearer token (optional; required by Plausible's API)
+
+If Plausible or the experimentation service can't answer, the endpoints that need it return **503** naming the
+source; they never fall back to sample numbers. Feature adoption is the share of visitors who completed each
+Plausible goal (one goal per feature). User segments and funnels are still fixed sample data (#2857).
 - `EXPERIMENTATION_URL` - Experimentation Service URL (default: `http://experimentation.fawkes.svc:8000`)
 - `FEEDBACK_URL` - Feedback Service URL (default: `http://feedback-service.fawkes.svc:8000`)
 - `REFRESH_INTERVAL` - Background refresh interval in seconds (default: `300`)
