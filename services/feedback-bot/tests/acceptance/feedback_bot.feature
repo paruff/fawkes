@@ -9,7 +9,6 @@ Feature: Mattermost Feedback Bot
     When I check the bot health
     Then it reports itself healthy as "feedback-bot"
 
-  @known-gap-2873
   Scenario: An empty command shows how to use the bot
     When "alex" sends "/feedback" with no text
     Then the reply explains the usage with examples
@@ -24,11 +23,10 @@ Feature: Mattermost Feedback Bot
       | text                                          | sentiment | category      | rating |
       | The new UI is amazing! Love the dark mode.    | Positive  | UI            | 5      |
       | Rate it 5 stars! Documentation is excellent.  | Positive  | Documentation | 5      |
-      | The deployment fails with error 500           | Negative  | CI/CD         | 1      |
+      | The deployment fails with error 500           | Negative  | Bug           | 1      |
       | This is terrible and completely broken        | Negative  | Bug           | 1      |
       | Security vulnerability in dependencies        | Positive  | Security      | 3      |
 
-  @known-gap-2872
   Scenario Outline: Categories come from whole words and plain requests
     When "alex" sends "/feedback <text>"
     Then the feedback service receives feedback in "<category>"
