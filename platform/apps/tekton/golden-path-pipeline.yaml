@@ -302,13 +302,10 @@ spec:
           - name: sonar-scan
             image: docker.io/sonarsource/sonar-scanner-cli:11.2
             workingDir: $(workspaces.source.path)
-            # PVC fsGroup=0 (in eventlistener-github-skeleton.yaml) ensures all
-            # containers in the pod can read/write the shared workspace.
-            # This fixes the "AccessDeniedException: /workspace/source/.scannerwork"
-            # that occurred when fetch-source/lint-and-test (running as root)
-            # wrote the workspace, and sonar-scanner-cli (non-root UID) couldn't
-            # access it. The fsGroup approach is the proper fix; the previous
-            # securityContext.runAsUser: 0 was a workaround.
+            # fetch-source clones as root and this image runs as a non-root user,
+            # so the scanner cannot create .scannerwork in the source: it keeps its
+            # working directory in /tmp and only reads the source. (A PVC has no
+            # fsGroup field, so #2617's fsGroup was dropped and every run failed here.)
             env:
               - name: SONAR_TOKEN
                 valueFrom:
@@ -352,6 +349,7 @@ spec:
                 -Dsonar.tests="${TESTS}" \
                 ${LANG_ARGS} \
                 -Dsonar.branch.name=main \
+                -Dsonar.working.directory=/tmp/.scannerwork \
                 -Dsonar.qualitygate.wait=true
 
     # ------------------------------------------------------------------
