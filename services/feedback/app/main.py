@@ -851,12 +851,18 @@ async def automate_validated_feedback(
     try:
         async with db_pool.acquire() as conn:
             # Build query to fetch validated feedback
-            query_parts = ["SELECT * FROM feedback WHERE status = 'open' AND github_issue_url IS NULL"]
+            query_parts = [
+                (
+                    "SELECT id, rating, category, comment, email, page_url, sentiment_compound,"
+                    " feedback_type, browser_info, user_agent"
+                    " FROM feedback WHERE status = 'open' AND github_issue_url IS NULL"
+                )
+            ]
             params: list[Any] = []
             param_idx = 1
 
             if min_rating:
-                query_parts.append(f"AND rating <= ${param_idx}")
+                query_parts.append(f"AND rating >= ${param_idx}")
                 params.append(min_rating)
                 param_idx += 1
 
