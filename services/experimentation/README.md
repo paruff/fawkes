@@ -66,7 +66,9 @@ A/B testing framework with statistical analysis, variant assignment, and results
 
 ### Variant Assignment & Tracking
 
-- `POST /api/v1/experiments/{id}/assign` - Assign variant to user
+- `POST /api/v1/experiments/{id}/assign` - Assign variant to user. A `variant` of `null`
+  (with `assigned_at` also `null`) means the user is not in the experiment's traffic share:
+  treat it as "not in the experiment", not an error. An unknown or non-running experiment is a 404.
 - `POST /api/v1/experiments/{id}/track` - Track event
 - `GET /api/v1/experiments/{id}/stats` - Get statistical analysis
 

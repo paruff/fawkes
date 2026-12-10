@@ -99,7 +99,10 @@ async def create_experiment(
     _: bool = Depends(verify_admin_token),
 ):
     """Create a new A/B test experiment"""
-    return manager.create_experiment(experiment)
+    try:
+        return manager.create_experiment(experiment)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
 
 
 @app.get("/api/v1/experiments", response_model=ExperimentList)
@@ -157,9 +160,14 @@ async def assign_variant(
 ):
     """Assign a variant to a user for an experiment"""
     assignment = manager.assign_variant(experiment_id, user_id, context or {})
-    if not assignment:
+    if assignment:
+        return assignment
+    # The manager returns None both for an unknown/stopped experiment and for a
+    # user outside the traffic share; only the latter is a normal answer.
+    experiment = manager.get_experiment(experiment_id)
+    if not experiment or experiment.status != "running":
         raise HTTPException(status_code=404, detail="Experiment not found")
-    return assignment
+    return VariantAssignment(experiment_id=experiment_id, user_id=user_id, variant=None, assigned_at=None)
 
 
 @app.post("/api/v1/experiments/{experiment_id}/track")
