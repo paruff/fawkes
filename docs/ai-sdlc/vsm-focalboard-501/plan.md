@@ -13,8 +13,9 @@ behaviour (`test_sync_board_endpoint`, `test_sync_work_item_to_focalboard`) now 
 `docs/API_SURFACE.md:55` still lists the board sync route as "Trigger manual sync with Focalboard
 board". It is outside this issue's boundaries, so it is left alone and noted here.
 
-This branch is stacked on `fix/2927-vsm-flow-metrics-queries` (#2927, which the issue says blocks
-it); rebase onto `main` once that merges.
+The issue names #2927 as blocking, but that change is in `app/main.py` and this one is in
+`integrations/focalboard.py` and two docs, with no overlap. Stacked on it the branch counted 473
+lines against `main`, over the 400-line gate, so it is cut from `main` and merges after #2949.
 
 ## Verification Strategy
 
