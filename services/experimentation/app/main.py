@@ -99,7 +99,10 @@ async def create_experiment(
     _: bool = Depends(verify_admin_token),
 ):
     """Create a new A/B test experiment"""
-    return manager.create_experiment(experiment)
+    try:
+        return manager.create_experiment(experiment)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
 
 
 @app.get("/api/v1/experiments", response_model=ExperimentList)
