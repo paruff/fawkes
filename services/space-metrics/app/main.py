@@ -5,12 +5,14 @@ FastAPI-based service for collecting and exposing SPACE framework metrics
 for Developer Experience measurement.
 """
 
+import hmac
 import logging
+import os
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Literal, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import PlainTextResponse
 
 from .collectors import (
@@ -41,6 +43,9 @@ from .schemas import (
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+# No default: without it the write routes refuse every request.
+API_TOKEN = os.getenv("SPACE_METRICS_TOKEN", "")
 
 
 @asynccontextmanager
@@ -88,6 +93,15 @@ def _to_naive_utc(dt: datetime) -> datetime:
     if dt.tzinfo is not None:
         return dt.astimezone(timezone.utc).replace(tzinfo=None)
     return dt
+
+
+def verify_api_token(authorization: str | None = Header(None)) -> None:
+    """Require the shared bearer token on the routes that store data."""
+    if not API_TOKEN:
+        logger.error("SPACE_METRICS_TOKEN is not configured, refusing writes")
+        raise HTTPException(status_code=503, detail="API token is not configured")
+    if not hmac.compare_digest((authorization or "").encode(), f"Bearer {API_TOKEN}".encode()):
+        raise HTTPException(status_code=401, detail="Missing or invalid API token")
 
 
 @app.get("/health")
@@ -223,7 +237,7 @@ async def get_efficiency_metrics(time_range: TimeRange = "30d"):
         raise HTTPException(status_code=500, detail=INTERNAL_ERROR)
 
 
-@app.post("/api/v1/friction/log")
+@app.post("/api/v1/friction/log", dependencies=[Depends(verify_api_token)])
 async def log_friction_incident(request: FrictionLogRequest):
     """Log a friction incident"""
     try:
@@ -247,7 +261,7 @@ async def log_friction_incident(request: FrictionLogRequest):
         raise HTTPException(status_code=500, detail=INTERNAL_ERROR)
 
 
-@app.post("/api/v1/surveys/pulse/submit")
+@app.post("/api/v1/surveys/pulse/submit", dependencies=[Depends(verify_api_token)])
 async def submit_pulse_survey(request: PulseSurveyRequest):
     """Submit pulse survey response"""
     try:

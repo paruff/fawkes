@@ -23,6 +23,7 @@ class Settings(BaseSettings):
 
     # Integrations
     space_metrics_url: str = os.getenv("SPACE_METRICS_URL", "http://space-metrics.fawkes.svc:8000")
+    space_metrics_token: str | None = os.getenv("SPACE_METRICS_TOKEN")
     nps_service_url: str = os.getenv("NPS_SERVICE_URL", "http://nps-service.fawkes.svc:8000")
 
     # Mattermost

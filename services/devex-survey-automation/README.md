@@ -129,6 +129,7 @@ DATABASE_URL=postgresql://user:pass@host:5432/devex_surveys
 
 # Integrations
 SPACE_METRICS_URL=http://space-metrics.fawkes.svc:8000
+SPACE_METRICS_TOKEN=...  # space-metrics refuses pulse answers without it
 NPS_SERVICE_URL=http://nps-service.fawkes.svc:8000
 
 # Mattermost
