@@ -87,7 +87,7 @@ def calculate_devex_health_score(
         eff_components.append(efficiency.valuable_work_percentage)
     if efficiency.flow_state_days is not None:
         # 5 days/week = 100, 3 days = 60, 1 day = 20
-        eff_components.append((efficiency.flow_state_days / 5) * 100)
+        eff_components.append(min(100, (efficiency.flow_state_days / 5) * 100))
     if efficiency.cognitive_load_avg is not None:
         # 1-2 = 100, 3 = 60, 4-5 = 20
         eff_components.append(max(20, 120 - (efficiency.cognitive_load_avg * 20)))
