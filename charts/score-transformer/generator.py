@@ -46,7 +46,8 @@ class ScoreGenerator:
             raise FileNotFoundError(f"SCORE file not found: {self.score_file}")
 
         with open(self.score_file, "r") as f:
-            self.score_data = yaml.safe_load(f)
+            # Substituting here covers every field the templates read, not just the ingress host.
+            self.score_data = yaml.safe_load(f.read().replace("${ENVIRONMENT}", self.environment))
 
         # Basic validation
         if "apiVersion" not in self.score_data:
