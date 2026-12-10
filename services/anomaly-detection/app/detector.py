@@ -28,8 +28,9 @@ async def run_continuous_detection():
     """
     logger.info(f"Starting continuous anomaly detection (interval: {DETECTION_INTERVAL_SECONDS}s)")
 
+    from models import detector
+
     from .main import ANOMALIES_DETECTED, FALSE_POSITIVE_RATE_GAUGE, http_client, recent_anomalies
-    from .models import detector
 
     while True:
         try:
