@@ -101,7 +101,7 @@ async def lifespan(app: FastAPI):
 
     # Initialize ML models
     try:
-        from .models import detector
+        from models import detector
 
         detector.initialize_models()
         logger.info("✅ ML models initialized successfully")
@@ -182,7 +182,7 @@ async def health() -> HealthResponse:
         logger.debug("Prometheus health check failed", exc_info=True)
 
     try:
-        from .models import detector
+        from models import detector
 
         models_loaded = detector.models_initialized
     except Exception:
@@ -210,7 +210,7 @@ async def ready():
         raise HTTPException(status_code=503, detail=f"Prometheus not ready: {e!s}")
 
     try:
-        from .models import detector
+        from models import detector
 
         if not detector.models_initialized:
             raise HTTPException(status_code=503, detail="ML models not loaded")
@@ -280,7 +280,7 @@ async def trigger_rca(anomaly_id: str, background_tasks: BackgroundTasks):
 async def get_models():
     """Get information about loaded ML models."""
     try:
-        from .models import detector
+        from models import detector
 
         return {"models_loaded": detector.models_initialized, "models": detector.get_model_info()}
     except Exception as e:
