@@ -172,22 +172,15 @@ def test_sync_board_endpoint():
     sync_request = {"board_id": "test-board-123"}
 
     response = client.post("/api/v1/focalboard/sync", json=sync_request)
-    # Should return 200 with sync results or error
-    assert response.status_code in [200, 500, 503]
-
-    if response.status_code == 200:
-        data = response.json()
-        assert "status" in data
-        assert "synced_count" in data
-        assert "failed_count" in data
+    # The Focalboard API calls do not exist yet, so the route must not claim to have synced.
+    assert response.status_code == 501
 
 
 def test_sync_work_item_to_focalboard():
     """Test syncing a VSM work item to Focalboard."""
-    # Test with non-existent work item
-    response = client.get("/api/v1/focalboard/work-items/99999/sync-to-focalboard")
-    # Should return 404 or DB error (503) if database not available
-    assert response.status_code in [404, 500, 503]
+    # A write is a POST; it reports "not implemented" until the Focalboard API calls exist.
+    response = client.post("/api/v1/focalboard/work-items/99999/sync-to-focalboard")
+    assert response.status_code == 501
 
 
 def test_focalboard_endpoints_in_root():

@@ -297,55 +297,8 @@ async def _handle_card_deleted(card: FocalboardCard, db: Session):
 
 @router.post("/sync", response_model=FocalboardSyncResponse)
 async def sync_focalboard_board(request: FocalboardSyncRequest, db: Session = Depends(get_db)):
-    """
-    Manually sync a Focalboard board to VSM.
-
-    This endpoint allows manual synchronization of all cards from a
-    Focalboard board to VSM work items.
-
-    Args:
-        request: Sync request with board ID
-        db: Database session
-
-    Returns:
-        Sync status and statistics
-    """
-    try:
-        logger.info(f"Starting manual sync for Focalboard board: {request.board_id}")
-
-        # Fetch cards from Focalboard API
-        cards = await _fetch_focalboard_cards(request.board_id)
-
-        synced_count = 0
-        failed_count = 0
-        details = []
-
-        for card_data in cards:
-            try:
-                card = FocalboardCard(**card_data)
-
-                # Check if work item already exists
-                existing = db.query(WorkItem).filter(WorkItem.title == card.title).first()
-
-                if existing:
-                    details.append(f"Card '{card.title}' already exists as work item {existing.id}")
-                else:
-                    await _handle_card_created(card, db)
-                    synced_count += 1
-                    details.append(f"Created work item for card '{card.title}'")
-
-            except Exception as e:
-                failed_count += 1
-                details.append("Failed to sync card")
-                logger.error(f"Failed to sync card: {e}", exc_info=True)
-
-        return FocalboardSyncResponse(
-            status="completed", synced_count=synced_count, failed_count=failed_count, details=details
-        )
-
-    except Exception as e:
-        logger.error(f"Failed to sync Focalboard board: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail="Sync failed")
+    """Report that board sync is not implemented: the Focalboard API calls do not exist yet."""
+    raise HTTPException(status_code=501, detail="Focalboard board sync is not implemented")
 
 
 async def _fetch_focalboard_cards(board_id: str) -> list[dict[str, Any]]:
@@ -379,71 +332,10 @@ async def _fetch_focalboard_cards(board_id: str) -> list[dict[str, Any]]:
     return []
 
 
-@router.get("/work-items/{work_item_id}/sync-to-focalboard")
-async def sync_work_item_to_focalboard(work_item_id: int, db: Session = Depends(get_db)):
-    """
-    Sync a VSM work item to Focalboard.
-
-    This endpoint pushes a VSM work item's current state to Focalboard,
-    creating or updating the corresponding card.
-
-    Args:
-        work_item_id: VSM work item ID
-        db: Database session
-
-    Returns:
-        Sync status
-    """
-    try:
-        # Verify work item exists
-        work_item = db.query(WorkItem).filter(WorkItem.id == work_item_id).first()
-        if not work_item:
-            raise HTTPException(status_code=404, detail=f"Work item {work_item_id} not found")
-
-        # Get current stage
-        current_transition = (
-            db.query(StageTransition)
-            .filter(StageTransition.work_item_id == work_item_id)
-            .order_by(StageTransition.timestamp.desc())
-            .first()
-        )
-
-        stage_name = None
-        if current_transition:
-            stage = db.query(Stage).filter(Stage.id == current_transition.to_stage_id).first()
-            if stage:
-                stage_name = stage.name
-
-        # Map stage to Focalboard column
-        column_name = FocalboardColumnStageMapping.get_column(stage_name) if stage_name else "Backlog"
-
-        # TODO: Implement actual Focalboard API push using httpx
-        # This should:
-        # 1. Find or create card in Focalboard for this work item
-        # 2. Update card properties (title, status/column, custom fields)
-        # 3. Handle API authentication and error cases
-        # Example:
-        #   async with httpx.AsyncClient() as client:
-        #       await client.patch(
-        #           f"{FOCALBOARD_API_URL}/cards/{card_id}",
-        #           json={"properties": {"status": column_name}},
-        #           headers={"Authorization": f"Bearer {api_token}"}
-        #       )
-
-        # PLACEHOLDER: Return success without actual API call
-        logger.info(f"Would sync work item {work_item_id} to Focalboard column '{column_name}'")
-
-        return {
-            "status": "success",
-            "work_item_id": work_item_id,
-            "focalboard_column": column_name,
-            "message": "Sync to Focalboard (placeholder - API integration not fully implemented)",
-        }
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Failed to sync work item to Focalboard: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail="Sync failed")
+@router.post("/work-items/{work_item_id}/sync-to-focalboard")
+def sync_work_item_to_focalboard(work_item_id: int, db: Session = Depends(get_db)):
+    """Report that the card write is not implemented: the Focalboard API calls do not exist yet."""
+    raise HTTPException(status_code=501, detail="Focalboard card sync is not implemented")
 
 
 @router.get("/stages/mapping")

@@ -64,13 +64,8 @@ curl http://vsm-service.fawkes.svc:8000/api/v1/focalboard/stages/mapping
 
 ## Manual Board Sync
 
-Sync entire Focalboard board:
-
-```bash
-curl -X POST http://vsm-service.fawkes.svc:8000/api/v1/focalboard/sync \
-  -H "Content-Type: application/json" \
-  -d '{"board_id": "your-board-id"}'
-```
+Not implemented yet: the Focalboard API calls do not exist, so the route answers `501` rather than
+reporting a sync that did not happen.
 
 ## Installing the VSM Metrics Widget
 
@@ -194,7 +189,7 @@ Receives Focalboard webhook events.
 
 **POST** `/api/v1/focalboard/sync`
 
-Manually sync a Focalboard board.
+Reports that board sync is not implemented yet.
 
 **Request Body**:
 
@@ -204,33 +199,16 @@ Manually sync a Focalboard board.
 }
 ```
 
-**Response**:
-
-```json
-{
-  "status": "completed",
-  "synced_count": 10,
-  "failed_count": 0,
-  "details": ["..."]
-}
-```
+**Response**: `501 Not Implemented`
 
 ### Sync Work Item to Focalboard
 
-**GET** `/api/v1/focalboard/work-items/{work_item_id}/sync-to-focalboard`
+**POST** `/api/v1/focalboard/work-items/{work_item_id}/sync-to-focalboard`
 
-Push a VSM work item to Focalboard.
+Push a VSM work item to Focalboard. It writes, so it is a POST, and it reports that the card write
+is not implemented yet.
 
-**Response**:
-
-```json
-{
-  "status": "success",
-  "work_item_id": 123,
-  "focalboard_column": "Development",
-  "message": "..."
-}
-```
+**Response**: `501 Not Implemented`
 
 ### Get Stage Mapping
 
