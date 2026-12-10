@@ -101,8 +101,7 @@ def verify_slack_signature(timestamp: str, body: bytes, signature_header: str) -
     See https://api.slack.com/authentication/verifying-requests-from-slack
     """
     if not SLACK_SIGNING_SECRET:
-        logger.warning("Slack signing secret not configured, skipping verification")
-        return True
+        return False
 
     if not timestamp or not signature_header:
         return False
@@ -116,11 +115,10 @@ def verify_slack_signature(timestamp: str, body: bytes, signature_header: str) -
     if abs(time.time() - request_timestamp) > SLACK_TIMESTAMP_TOLERANCE_SECONDS:
         return False
 
-    basestring = f"v0:{timestamp}:{body.decode()}"
-    computed_signature = (
-        "v0=" + hmac.new(SLACK_SIGNING_SECRET.encode(), basestring.encode(), hashlib.sha256).hexdigest()
-    )
-    return hmac.compare_digest(computed_signature, signature_header)
+    # All on bytes: the body may not be UTF-8, and compare_digest raises on non-ASCII str
+    basestring = f"v0:{timestamp}:".encode() + body
+    computed_signature = "v0=" + hmac.new(SLACK_SIGNING_SECRET.encode(), basestring, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(computed_signature.encode(), signature_header.encode())
 
 
 def parse_friction_command(text: str) -> dict[str, str]:
@@ -177,6 +175,10 @@ async def slack_friction_command(
     Example:
         /friction Slow CI builds | Maven builds take 20+ min | CI/CD | high
     """
+    if not SLACK_SIGNING_SECRET:
+        logger.error("SLACK_SIGNING_SECRET is not configured, refusing Slack slash commands")
+        raise HTTPException(status_code=503, detail="Slack signing secret is not configured")
+
     # Read the raw body first — signature verification needs the exact bytes
     # Slack signed, before form-decoding.
     body = await request.body()
