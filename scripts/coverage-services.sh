@@ -17,8 +17,11 @@ for dir in "$root"/services/*/; do
   [ -d "$dir/tests" ] && [ -f "$dir/requirements.txt" ] || continue
   reqs=(--with-requirements requirements.txt)
   [ -f "$dir/requirements-dev.txt" ] && reqs+=(--with-requirements requirements-dev.txt)
+  # pytest-cov still prints the TOTAL line when tests fail, so the exit status is what
+  # separates "tests passed" from "coverage of a failing run".
+  pytest_rc=0
   out="$(cd "$dir" && uv run --no-project --python "$py" "${reqs[@]}" --with pytest-cov python -m pytest tests -q \
-    --cov=. --cov-config=/dev/null --cov-report=term -p no:cacheprovider 2>&1 || true)"
+    --cov=. --cov-config=/dev/null --cov-report=term -p no:cacheprovider 2>&1)" || pytest_rc=$?
   line="$(grep -E '^TOTAL' <<< "$out" || true)"
   if [ -z "$line" ]; then
     echo "| $svc | - | NO RESULT (tests failed to run) |"
@@ -27,6 +30,11 @@ for dir in "$root"/services/*/; do
   fi
   stmts="$(awk '{print $2}' <<< "$line")"
   pct="$(awk '{print $NF}' <<< "$line" | tr -d '%')"
+  if [ "$pytest_rc" -ne 0 ]; then
+    echo "| $svc | $stmts | TESTS FAILED (coverage ${pct}%) |"
+    rc=1
+    continue
+  fi
   echo "| $svc | $stmts | ${pct}% |"
   [ "${pct%.*}" -ge "$fail_under" ] || rc=1
 done

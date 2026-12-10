@@ -20,6 +20,7 @@ SUITES=(
   scripts/test-check-pr-size.sh
   scripts/test-hooks-doctor.sh
   scripts/test-dojo-feedback-intent.sh
+  scripts/test-coverage-services.sh
 )
 
 failed=0
