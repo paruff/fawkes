@@ -338,8 +338,8 @@ spec:
             # ============================================================
             memory_limiter:
               check_interval: 5s
-              limit_mib: 800
-              spike_limit_mib: 200
+              limit_mib: 614
+              spike_limit_mib: 154
 
             # ============================================================
             # Resource Detection for Kubernetes Attributes
