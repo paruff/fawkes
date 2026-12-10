@@ -69,7 +69,7 @@ spec:
 
       containers:
         - name: space-metrics
-          image: ghcr.io/paruff/fawkes-space-metrics:ee44c687
+          image: ghcr.io/paruff/fawkes-space-metrics:70dcb58a
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

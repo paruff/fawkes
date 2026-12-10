@@ -20,3 +20,4 @@ missing or wrong token, 503 when the service has none. The read routes are uncha
 - Green: space-metrics `69 passed`, survey unit tests `26 passed`, `test_store_secrets.bats` 8 of 8.
 - `scripts/smoke-service-image.sh space-metrics <image>` passes on an image built from this branch, against Postgres.
 - After rollout: a `POST` without a token to each route answers 401.
+- Image `70dcb58a` (amd64, built from the #2961 merge commit) passes `scripts/smoke-service-image.sh space-metrics`.
