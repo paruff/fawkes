@@ -9,7 +9,7 @@ Slack/Mattermost bot for logging developer friction points in real-time.
 - 🔗 **Insights API Integration**: Direct logging to Fawkes Insights database
 - 📊 **Prometheus Metrics**: Tracking of friction logs and command usage
 - 🏥 **Health Checks**: Kubernetes-ready health endpoints
-- 🔐 **Token Authentication**: Optional token validation for slash commands
+- 🔐 **Token Authentication**: Required token for Mattermost slash commands
 - 📝 **Rich Responses**: Formatted messages with success/error feedback
 
 ## Quick Start
@@ -134,7 +134,7 @@ is skipped (with a warning logged) — do not leave it unset in production.
 ### 2. Get Token
 
 1. After creating the command, copy the Token
-2. Set as `BOT_TOKEN` environment variable (optional, for validation)
+2. Set as `BOT_TOKEN` environment variable (required: without it the bot answers 503)
 
 ## API Usage
 
@@ -256,7 +256,7 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```bash
 # Test Mattermost slash command
 curl -X POST http://localhost:8000/mattermost/slash/friction \
-  -F 'token=test-token' \
+  -F 'token=your-token' \
   -F 'user_name=testuser' \
   -F 'text=Test friction | This is a test | CI/CD | high' \
   -F 'team_id=test-team' \
@@ -312,7 +312,7 @@ All friction points logged via the bot:
 
 1. Set correct token in Kubernetes secret
 2. Match token in Slack/Mattermost slash command settings
-3. Or remove token validation by not setting `BOT_TOKEN`
+3. A 503 means `BOT_TOKEN` is not set
 
 ### Connection to Insights API Fails
 
@@ -364,7 +364,7 @@ All friction points logged via the bot:
 ## Security Considerations
 
 - ✅ Non-root container user (UID 10001)
-- ✅ Optional token validation for slash commands
+- ✅ Required token validation for Mattermost slash commands
 - ✅ Input validation and sanitization
 - ✅ Health checks for Kubernetes
 - ✅ Prometheus metrics for monitoring
