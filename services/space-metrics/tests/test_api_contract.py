@@ -44,17 +44,17 @@ def test_each_dimension_returns_its_fields(client, dimension):
     assert DIMENSION_FIELDS[dimension] <= response.json().keys()
 
 
-def test_logged_friction_is_counted(client):
+def test_logged_friction_is_counted(client, auth):
     incident = {"title": "Slow CI", "description": "PipelineRuns over 30 minutes", "severity": "high"}
-    assert client.post("/api/v1/friction/log", json=incident).json()["status"] == "success"
+    assert client.post("/api/v1/friction/log", json=incident, headers=auth).json()["status"] == "success"
     assert client.get("/api/v1/metrics/space/efficiency").json()["friction_incidents"] == 1
 
 
-def test_pulse_survey_is_accepted_and_validated(client):
+def test_pulse_survey_is_accepted_and_validated(client, auth):
     answer = {"valuable_work_percentage": 65.0, "flow_state_days": 3.0, "cognitive_load": 2.0}
-    assert client.post("/api/v1/surveys/pulse/submit", json=answer).json()["status"] == "success"
+    assert client.post("/api/v1/surveys/pulse/submit", json=answer, headers=auth).json()["status"] == "success"
     too_much = {**answer, "valuable_work_percentage": 150.0}
-    assert client.post("/api/v1/surveys/pulse/submit", json=too_much).status_code == 422
+    assert client.post("/api/v1/surveys/pulse/submit", json=too_much, headers=auth).status_code == 422
 
 
 def test_health_score_is_a_bounded_score_with_a_status(client):

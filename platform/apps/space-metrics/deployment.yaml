@@ -81,6 +81,11 @@ spec:
                 secretKeyRef:
                   name: db-space-metrics-credentials
                   key: uri
+            - name: SPACE_METRICS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: space-metrics-secrets
+                  key: api-token
             - name: AGGREGATION_THRESHOLD
               value: "5"
             - name: COLLECTION_INTERVAL

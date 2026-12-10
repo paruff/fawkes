@@ -249,6 +249,9 @@ The service runs background tasks to automatically collect metrics:
 
 ### Manual Data Entry
 
+Both routes need the header `Authorization: Bearer <token>`. The token is `api-token` in Secret
+`fawkes/space-metrics-secrets`. They answer 401 without it, and 503 when the service has no token.
+
 #### Pulse Survey
 
 Developers submit weekly pulse surveys via API:
