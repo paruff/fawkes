@@ -114,8 +114,8 @@ service for Slack requests. Use the modern Signing Secret instead:
 
 Every `/slack/slash/friction` request is verified against this secret using
 Slack's HMAC-SHA256 signature scheme, with a 5-minute freshness window to
-reject replayed requests. If `SLACK_SIGNING_SECRET` is left unset, verification
-is skipped (with a warning logged) — do not leave it unset in production.
+reject replayed requests. While `SLACK_SIGNING_SECRET` is unset, the bot answers
+Slack with 503.
 
 ## Mattermost Setup
 

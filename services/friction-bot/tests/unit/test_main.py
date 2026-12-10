@@ -58,18 +58,55 @@ def test_verify_slack_signature_stale_timestamp(mock_env):
     assert verify_slack_signature(stale_ts, body, sig) is False
 
 
-def test_verify_slack_signature_unconfigured_secret_allows(monkeypatch):
-    """Matches the repo's existing GitHub-webhook convention: skip verification
-    (with a warning) when the secret isn't configured, rather than hard-failing."""
-    monkeypatch.delenv("SLACK_SIGNING_SECRET", raising=False)
+def test_verify_slack_signature_unconfigured_secret_refuses(monkeypatch):
+    """Without a secret nothing can be verified, not even a signature made with the empty secret."""
     from app import main
 
-    original = main.SLACK_SIGNING_SECRET
-    try:
-        main.SLACK_SIGNING_SECRET = ""
-        assert main.verify_slack_signature("123", b"body", "bad-sig") is True
-    finally:
-        main.SLACK_SIGNING_SECRET = original
+    monkeypatch.setattr(main, "SLACK_SIGNING_SECRET", "")
+    ts = str(int(time.time()))
+
+    assert main.verify_slack_signature(ts, b"body", slack_signature("", ts, b"body")) is False
+
+
+def post_slack(monkeypatch, configured: str, body: bytes, signature: str | bytes | None):
+    """Send a slash command to a bot with the given secret; return the response and the Insights API mock."""
+    from app import main
+
+    monkeypatch.setattr(main, "SLACK_SIGNING_SECRET", configured)
+    headers: dict = {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "X-Slack-Request-Timestamp": str(int(time.time())),
+    }
+    if signature is not None:
+        headers["X-Slack-Signature"] = signature
+    with patch("app.main.send_to_insights_api", return_value={"id": "123"}) as insights:
+        response = TestClient(main.app).post("/slack/slash/friction", content=body, headers=headers)
+    return response, insights
+
+
+@pytest.mark.parametrize("signature", [None, "v0=anything"])
+def test_slack_endpoint_answers_503_until_a_secret_is_configured(monkeypatch, signature):
+    response, insights = post_slack(monkeypatch, "", b"text=Title+%7C+desc&user_name=alice", signature)
+
+    assert response.status_code == 503
+    insights.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("body", "signature"),
+    [
+        (b"text=Title", None),
+        (b"text=Title", "v0=wrong"),
+        (b"text=Title", "v0=wr\u00f6ng".encode("latin-1")),
+        (b"text=\xff", "v0=wrong"),
+    ],
+    ids=["missing", "wrong", "non-ascii signature", "non-utf8 body"],
+)
+def test_slack_endpoint_rejects_a_missing_or_wrong_signature(monkeypatch, body, signature):
+    response, insights = post_slack(monkeypatch, "s3cret", body, signature)
+
+    assert response.status_code == 401
+    insights.assert_not_called()
 
 
 def test_slack_endpoint_rejects_invalid_signature(mock_env):
