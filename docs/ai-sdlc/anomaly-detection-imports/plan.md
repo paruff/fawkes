@@ -8,8 +8,7 @@ detection loop died on start.
 The five imports now read `from models import detector`, matching the layout the Dockerfile already
 has (and the imports the tests already used). Nothing is moved. The two strict `xfail` markers and
 the `PACKAGING_BUG` text in `tests/unit/test_app.py` are gone; the third xfail there belongs to
-
-# 2716 and stays
+issue #2716 and stays.
 
 ## Verification Strategy
 
