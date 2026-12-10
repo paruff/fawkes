@@ -186,13 +186,8 @@ Supported webhook actions:
 
 ### Manual Sync
 
-Sync an entire Focalboard board to VSM:
-
-```bash
-curl -X POST http://vsm-service.fawkes.svc:8000/api/v1/focalboard/sync \
-  -H "Content-Type: application/json" \
-  -d '{"board_id": "your-board-id"}'
-```
+Board sync is not implemented yet: the Focalboard API calls do not exist, so
+`POST /api/v1/focalboard/sync` answers `501` instead of reporting a sync that did not happen.
 
 ### VSM Metrics Widget
 
@@ -213,8 +208,8 @@ A custom Focalboard widget displays real-time flow metrics directly in your boar
 **Focalboard Integration Endpoints**:
 
 - `POST /api/v1/focalboard/webhook` - Receive Focalboard webhooks
-- `POST /api/v1/focalboard/sync` - Manually sync a board
-- `GET /api/v1/focalboard/work-items/{id}/sync-to-focalboard` - Push work item to Focalboard
+- `POST /api/v1/focalboard/sync` - Board sync (501 until the Focalboard API calls exist)
+- `POST /api/v1/focalboard/work-items/{id}/sync-to-focalboard` - Push work item to Focalboard (501 for the same reason)
 - `GET /api/v1/focalboard/stages/mapping` - Get column-to-stage mapping
 
 ## Environment Variables
