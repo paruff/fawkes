@@ -6,10 +6,23 @@ from datetime import datetime, timezone
 from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.orm import DeclarativeBase, relationship
+from sqlalchemy.types import TypeDecorator
 
 
 class Base(DeclarativeBase):
     pass
+
+
+class UtcDateTime(TypeDecorator):
+    """A naive UTC column that accepts aware datetimes, which asyncpg would refuse."""
+
+    impl = DateTime
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        if value is None or value.tzinfo is None:
+            return value
+        return value.astimezone(timezone.utc).replace(tzinfo=None)
 
 
 def utcnow():
@@ -58,8 +71,8 @@ class WorkItem(Base):
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String(500), nullable=False)
     type: WorkItemType = Column(_values_enum(WorkItemType), nullable=False)  # type: ignore[var-annotated,assignment]
-    created_at = Column(DateTime, default=utcnow, nullable=False)
-    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+    created_at = Column(UtcDateTime, default=utcnow, nullable=False)
+    updated_at = Column(UtcDateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
     # Relationships
     transitions = relationship("StageTransition", back_populates="work_item", cascade="all, delete-orphan")
@@ -77,7 +90,7 @@ class Stage(Base):
     category: StageCategory | None = Column(_values_enum(StageCategory), nullable=True)  # type: ignore[var-annotated,assignment]
     wip_limit = Column(Integer, nullable=True)  # Work in progress limit, NULL means no limit
     description = Column(String(1000), nullable=True)  # Stage description
-    created_at = Column(DateTime, default=utcnow, nullable=False)
+    created_at = Column(UtcDateTime, default=utcnow, nullable=False)
 
     # Relationships
     transitions_from = relationship(
@@ -97,7 +110,7 @@ class StageTransition(Base):
     work_item_id = Column(Integer, ForeignKey("work_items.id"), nullable=False, index=True)
     from_stage_id = Column(Integer, ForeignKey("stages.id"), nullable=True)  # NULL for initial state
     to_stage_id = Column(Integer, ForeignKey("stages.id"), nullable=False)
-    timestamp = Column(DateTime, default=utcnow, nullable=False, index=True)
+    timestamp = Column(UtcDateTime, default=utcnow, nullable=False, index=True)
 
     # Relationships
     work_item = relationship("WorkItem", back_populates="transitions")
@@ -111,7 +124,7 @@ class FlowMetrics(Base):
     __tablename__ = "flow_metrics"
 
     id = Column(Integer, primary_key=True, index=True)
-    date = Column(DateTime, nullable=False, index=True)
+    date = Column(UtcDateTime, nullable=False, index=True)
     period_type = Column(String(20), nullable=False)  # 'day' or 'week'
 
     # Flow metrics
@@ -122,4 +135,4 @@ class FlowMetrics(Base):
     cycle_time_p85 = Column(Float, nullable=True)  # 85th percentile
     cycle_time_p95 = Column(Float, nullable=True)  # 95th percentile
 
-    created_at = Column(DateTime, default=utcnow, nullable=False)
+    created_at = Column(UtcDateTime, default=utcnow, nullable=False)

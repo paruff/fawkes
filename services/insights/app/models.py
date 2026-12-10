@@ -5,10 +5,23 @@ from datetime import datetime, timezone
 
 from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, String, Table, Text
 from sqlalchemy.orm import DeclarativeBase, relationship
+from sqlalchemy.types import TypeDecorator
 
 
 class Base(DeclarativeBase):
     pass
+
+
+class UtcDateTime(TypeDecorator):
+    """A naive UTC column that accepts aware datetimes, which asyncpg would refuse."""
+
+    impl = DateTime
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        if value is None or value.tzinfo is None:
+            return value
+        return value.astimezone(timezone.utc).replace(tzinfo=None)
 
 
 def utcnow():
@@ -60,9 +73,9 @@ class Insight(Base):
     status = Column(String(20), nullable=False, default="draft", index=True)
 
     # Metadata
-    created_at = Column(DateTime, default=utcnow, nullable=False, index=True)
-    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
-    published_at = Column(DateTime, nullable=True)
+    created_at = Column(UtcDateTime, default=utcnow, nullable=False, index=True)
+    updated_at = Column(UtcDateTime, default=utcnow, onupdate=utcnow, nullable=False)
+    published_at = Column(UtcDateTime, nullable=True)
 
     # Relationships
     category = relationship("Category", back_populates="insights")
@@ -90,8 +103,8 @@ class Category(Base):
     icon = Column(String(50), nullable=True)  # Icon name for UI display
 
     # Metadata
-    created_at = Column(DateTime, default=utcnow, nullable=False)
-    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+    created_at = Column(UtcDateTime, default=utcnow, nullable=False)
+    updated_at = Column(UtcDateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
     # Relationships
     parent = relationship("Category", remote_side=[id], backref="subcategories")
@@ -110,7 +123,7 @@ class Tag(Base):
     color = Column(String(7), nullable=True)  # Hex color for UI display
 
     # Metadata
-    created_at = Column(DateTime, default=utcnow, nullable=False)
+    created_at = Column(UtcDateTime, default=utcnow, nullable=False)
     usage_count = Column(Integer, default=0, nullable=False)  # Track tag popularity
 
     # Relationships
