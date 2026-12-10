@@ -10,7 +10,7 @@ expect.extend(toHaveNoViolations);
 // color-contrast needs a real browser (Lighthouse CI covers it); jsdom cannot compute it.
 const AXE_OPTIONS = { rules: { 'color-contrast': { enabled: false } } };
 // Known violations, each with its issue. test.failing fails once the story is fixed: then remove it here.
-const KNOWN_VIOLATIONS = new Set(['Button Loading']); // #2846: spinner span has aria-label without a role
+const KNOWN_VIOLATIONS = new Set<string>([]);
 
 const componentsDir = path.join(__dirname, 'components');
 const components = fs

@@ -51,7 +51,11 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         aria-busy={isLoading}
         {...props}
       >
-        {isLoading ? <span className="fawkes-button__spinner" aria-label="Loading" /> : children}
+        {isLoading ? (
+          <span className="fawkes-button__spinner" role="status" aria-label="Loading" />
+        ) : (
+          children
+        )}
       </button>
     );
   }
