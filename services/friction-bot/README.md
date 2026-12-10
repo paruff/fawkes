@@ -138,21 +138,6 @@ is skipped (with a warning logged) — do not leave it unset in production.
 
 ## API Usage
 
-### Log Friction via API
-
-```bash
-curl -X POST http://friction-bot.fawkes.svc.cluster.local:8000/api/v1/friction \
-  -H "Content-Type: application/json" \
-  -d '{
-    "title": "Slow deployments",
-    "description": "Deployments take 15+ minutes",
-    "category": "CI/CD",
-    "priority": "high",
-    "tags": ["deployment", "performance"],
-    "author": "developer@example.com"
-  }'
-```
-
 ### Health Check
 
 ```bash

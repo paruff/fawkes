@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
 import httpx
-from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi import FastAPI, Form, HTTPException
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from starlette.responses import Response
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
@@ -334,49 +334,6 @@ _Your feedback will be reviewed by the team._
             "response_type": "ephemeral",
             "text": "❌ **Error submitting feedback**\n\nSomething went wrong while processing your feedback. Please try again later.",
         }
-
-
-@app.post("/api/v1/feedback")
-async def api_submit_feedback(request: Request):
-    """
-    API endpoint for submitting feedback programmatically.
-
-    Accepts JSON with feedback text and optional metadata.
-    """
-    try:
-        data = await request.json()
-        text = data.get("text", "")
-        user_name = data.get("user_name", "unknown")
-        user_email = data.get("user_email", f"{user_name}@{EMAIL_DOMAIN}")
-
-        if not text:
-            raise HTTPException(status_code=400, detail="Text is required")
-
-        # Parse and submit feedback
-        feedback_data = parse_feedback(text, user_name, user_email)
-        result = await submit_feedback_to_api(feedback_data)
-
-        # Track metrics
-        feedback_logs_total.labels(
-            platform="api", status="success", sentiment=feedback_data["sentiment"], category=feedback_data["category"]
-        ).inc()
-
-        return {
-            "status": "success",
-            "feedback_id": result.get("id"),
-            "analysis": {
-                "sentiment": feedback_data["sentiment"],
-                "category": feedback_data["category"],
-                "rating": feedback_data["rating"],
-            },
-        }
-
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Error in API endpoint: {e}")
-        feedback_logs_total.labels(platform="api", status="error", sentiment="unknown", category="unknown").inc()
-        raise HTTPException(status_code=500, detail="Failed to submit feedback")
 
 
 if __name__ == "__main__":

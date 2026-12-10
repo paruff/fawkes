@@ -162,3 +162,13 @@ def test_mattermost_endpoint_rejects_a_missing_or_wrong_token(monkeypatch, form)
 
     assert response.status_code == 403
     insights.assert_not_called()
+
+
+def test_friction_cannot_be_logged_outside_the_slash_commands():
+    from app.main import app
+
+    with patch("app.main.send_to_insights_api", return_value={"id": "123"}) as insights:
+        response = TestClient(app).post("/api/v1/friction", json={"title": "Title", "description": "desc"})
+
+    assert response.status_code == 404
+    insights.assert_not_called()

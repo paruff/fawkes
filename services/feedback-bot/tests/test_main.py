@@ -95,5 +95,21 @@ class TestErrorResponseSanitization:
         assert "INTERNAL_SECRET_DETAIL_12345" not in response.text
 
 
+def test_feedback_cannot_be_submitted_outside_the_slash_command(monkeypatch):
+    """The bot only takes feedback from Mattermost; other clients use the feedback service."""
+    submitted = []
+
+    async def record(feedback_data):
+        submitted.append(feedback_data)
+        return {"id": 1}
+
+    monkeypatch.setattr(main, "submit_feedback_to_api", record)
+
+    response = client.post("/api/v1/feedback", json={"text": "Great platform!", "user_name": "tester"})
+
+    assert response.status_code == 404
+    assert submitted == []
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
