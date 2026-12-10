@@ -1,11 +1,14 @@
 """Database configuration and session management."""
 
+import logging
 import os
 from collections.abc import Generator
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import QueuePool
+
+logger = logging.getLogger(__name__)
 
 # Database configuration from environment variables
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://insights:insights@localhost:5432/insights")
@@ -55,4 +58,5 @@ def check_db_connection() -> bool:
             connection.execute(text("SELECT 1"))
         return True
     except Exception:
+        logger.exception("Database connection check failed")
         return False

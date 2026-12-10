@@ -1,10 +1,13 @@
 """Database connection and session management."""
 
+import logging
 import os
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
+
+logger = logging.getLogger(__name__)
 
 # Database configuration from environment variables
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://discovery:discovery@localhost:5432/discovery_metrics")
@@ -35,6 +38,6 @@ def check_db_connection():
         db.execute(text("SELECT 1"))
         db.close()
         return True
-    except Exception as e:
-        print(f"Database connection failed: {e}")
+    except Exception:
+        logger.exception("Database connection check failed")
         return False
