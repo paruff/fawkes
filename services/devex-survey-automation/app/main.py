@@ -17,6 +17,7 @@ from integrations.mattermost import mattermost_client
 from integrations.space_metrics import space_metrics_client
 from prometheus_client import Counter, Gauge, Histogram, make_asgi_app
 from sqlalchemy import and_, func, select
+from sqlalchemy.exc import IntegrityError
 
 from .config import settings
 from .database import check_database_health, close_database, get_db_session, init_database
@@ -182,7 +183,13 @@ async def distribute_survey(request: SurveyDistributionRequest):
                 # Create campaign
                 campaign = SurveyCampaign(type=request.type, period=period, year=now.year, started_at=now)
                 session.add(campaign)
-                await session.flush()
+                try:
+                    await session.flush()
+                except IntegrityError:
+                    # A parallel call won the unique (type, period, year) index.
+                    raise HTTPException(
+                        status_code=400, detail=f"Campaign for {request.type} {period} {now.year} already exists"
+                    ) from None
 
                 # Get recipients
                 recipients_list = []
