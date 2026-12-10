@@ -291,8 +291,12 @@ async def mattermost_friction_command(request: Request):
 
     logger.info(f"Received Mattermost /friction command from {user_name}: {text}")
 
-    # Validate token (if configured) using a constant-time comparison
-    if BOT_TOKEN and not hmac.compare_digest(token, BOT_TOKEN):
+    if not BOT_TOKEN:
+        logger.error("BOT_TOKEN is not configured, refusing Mattermost slash commands")
+        raise HTTPException(status_code=503, detail="Bot token is not configured")
+
+    # Constant-time comparison, on bytes because str raises on non-ASCII input
+    if not hmac.compare_digest(str(token).encode(), BOT_TOKEN.encode()):
         raise HTTPException(status_code=403, detail="Invalid token")
 
     # Parse command

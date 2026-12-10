@@ -134,3 +134,31 @@ def test_mattermost_endpoint_accepts_valid_token(mock_env):
 
     assert response.status_code == 200
     assert "Friction point logged" in response.json()["text"]
+
+
+def post_mattermost(monkeypatch, configured: str, form: dict[str, str]):
+    """Send a slash command to a bot with the given token; return the response and the Insights API mock."""
+    from app import main
+
+    monkeypatch.setattr(main, "BOT_TOKEN", configured)
+    with patch("app.main.send_to_insights_api", return_value={"id": "123"}) as insights:
+        response = TestClient(main.app).post(
+            "/mattermost/slash/friction", data={"text": "Title | desc", "user_name": "alice", **form}
+        )
+    return response, insights
+
+
+@pytest.mark.parametrize("form", [{}, {"token": ""}, {"token": "anything"}])
+def test_mattermost_endpoint_answers_503_until_a_token_is_configured(monkeypatch, form):
+    response, insights = post_mattermost(monkeypatch, "", form)
+
+    assert response.status_code == 503
+    insights.assert_not_called()
+
+
+@pytest.mark.parametrize("form", [{}, {"token": "wrong"}, {"token": "wr\u00f6ng"}])
+def test_mattermost_endpoint_rejects_a_missing_or_wrong_token(monkeypatch, form):
+    response, insights = post_mattermost(monkeypatch, "s3cret", form)
+
+    assert response.status_code == 403
+    insights.assert_not_called()
