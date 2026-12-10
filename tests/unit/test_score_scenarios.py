@@ -69,11 +69,6 @@ def test_golden_path_template_generates_deployment_service_and_ingress(tmp_path:
     assert {"deployment.yaml", "service.yaml", "ingress.yaml"} <= files.keys()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Only the ingress host has ${ENVIRONMENT} substituted. The template's container variable ENVIRONMENT: "
-    "'${ENVIRONMENT}' reaches the Deployment verbatim. Substitute in generate_deployment, then drop this marker.",
-)
 def test_no_environment_placeholder_survives_in_any_generated_manifest(tmp_path: Path) -> None:
     files = generate(tmp_path, yaml.safe_load(TEMPLATE_SCORE.read_text()), "staging")
     assert [name for name, docs in files.items() if "${ENVIRONMENT}" in yaml.safe_dump(docs)] == []
