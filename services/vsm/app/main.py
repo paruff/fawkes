@@ -457,8 +457,23 @@ async def get_flow_metrics(
                 .all()
             )
 
-            for (work_item_id,) in completed_items:
-                cycle_time = calculate_cycle_time(work_item_id, db)
+            # One query for every transition of the completed items, instead of one per item.
+            completed_ids = [work_item_id for (work_item_id,) in completed_items]
+            transitions_by_item: dict[int, list[datetime]] = {}
+            if completed_ids:
+                rows = (
+                    db.query(StageTransition.work_item_id, StageTransition.timestamp)
+                    .filter(StageTransition.work_item_id.in_(completed_ids))
+                    .order_by(StageTransition.work_item_id, StageTransition.timestamp.asc())
+                    .all()
+                )
+                for work_item_id, timestamp in rows:
+                    transitions_by_item.setdefault(work_item_id, []).append(timestamp)
+
+            for timestamps in transitions_by_item.values():
+                if len(timestamps) < 2:
+                    continue
+                cycle_time = (timestamps[-1] - timestamps[0]).total_seconds() / 3600
                 if cycle_time:
                     cycle_times.append(cycle_time)
 
