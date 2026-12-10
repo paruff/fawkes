@@ -16,8 +16,9 @@ dimensions in it, and pick the most demanding dimension in Python. No GET writes
 `scripts/validate-nasa-tlx.py`. Response schemas, `submit_nasa_tlx`, the gauges and `models.py` are
 untouched.
 
-This branch is stacked on `fix/2924-survey-campaign-unique` (which the issue says blocks it); rebase
-onto `main` once that chain merges.
+The issue names #2924 as blocking, but this change sits far from that one's region of `app/main.py`
+and the stacked branch pushed 483 lines against `main`, over the 400-line gate. This branch is
+therefore cut from `main` and merges after #2946, not on top of it.
 
 ## Verification Strategy
 
