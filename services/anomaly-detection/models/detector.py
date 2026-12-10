@@ -175,7 +175,10 @@ async def detect_anomalies(metric_query: str, http_client) -> list:
 
             # Method 4: Isolation Forest (if we have enough data)
             if len(metric_values) >= 20:
-                if_anomalies = _detect_isolation_forest(timestamps, metric_values)
+                # contamination=0.05 labels some points on any series, so a forest hit
+                # counts only where a statistical method flagged the same timestamp.
+                flagged = {a[0] for a in anomalies}
+                if_anomalies = [a for a in _detect_isolation_forest(timestamps, metric_values) if a[0] in flagged]
                 anomalies.extend(if_anomalies)
 
             # Deduplicate and create AnomalyScore objects

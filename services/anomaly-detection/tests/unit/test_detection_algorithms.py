@@ -159,11 +159,6 @@ async def test_cpu_spike_names_the_metric_and_carries_an_expected_value() -> Non
     assert "cpu" in found.metric and found.expected_value == pytest.approx(0.23, abs=0.05)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Isolation Forest (contamination=0.05, min-max scaled scores) always flags its top outlier on any series of "
-    "20+ points, so a steady metric is reported critical. Fix in the service, then drop this marker.",
-)
 async def test_a_quiet_metric_produces_no_anomaly() -> None:
     assert await detector.detect_anomalies("q", FakeProm(matrix(FLAT))) == []
 
