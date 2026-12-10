@@ -169,32 +169,6 @@ The bot can:
 
 ## API Usage
 
-### Submit Feedback via API
-
-```bash
-curl -X POST http://feedback-bot.fawkes.svc.cluster.local:8000/api/v1/feedback \
-  -H "Content-Type: application/json" \
-  -d '{
-    "text": "The new dashboard is fantastic! Much easier to navigate.",
-    "user_name": "john.doe",
-    "user_email": "john.doe@example.com"
-  }'
-```
-
-Response:
-
-```json
-{
-  "status": "success",
-  "feedback_id": 123,
-  "analysis": {
-    "sentiment": "positive",
-    "category": "UI",
-    "rating": 5
-  }
-}
-```
-
 ### Health Check
 
 ```bash
@@ -259,14 +233,6 @@ curl -X POST http://localhost:8000/mattermost/slash/feedback \
   -F 'user_id=test-user-id' \
   -F 'channel_id=test-channel-id' \
   -F 'text=This is a test feedback message'
-
-# Test API endpoint
-curl -X POST http://localhost:8000/api/v1/feedback \
-  -H "Content-Type: application/json" \
-  -d '{
-    "text": "Great platform!",
-    "user_name": "testuser"
-  }'
 ```
 
 ### Build Docker Image

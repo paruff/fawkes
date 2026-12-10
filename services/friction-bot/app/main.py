@@ -12,7 +12,7 @@ import requests
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import Response
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from app import __version__
 
@@ -42,17 +42,6 @@ app = FastAPI(
     description="Slack/Mattermost bot for logging developer friction points",
     version=__version__,
 )
-
-
-class FrictionData(BaseModel):
-    """Model for friction data."""
-
-    title: str = Field(..., description="Brief title of the friction point")
-    description: str = Field(..., description="Detailed description")
-    category: str = Field(default="Developer Experience", description="Friction category")
-    priority: str = Field(default="medium", description="Priority level")
-    tags: list[str] = Field(default_factory=list, description="Tags for categorization")
-    author: str | None = Field(None, description="User who reported the friction")
 
 
 class MattermostSlashCommand(BaseModel):
@@ -358,38 +347,6 @@ async def mattermost_friction_command(request: Request):
             "response_type": "ephemeral",
             "text": "❌ Failed to log friction due to an internal error. Please try again later.",
         }
-
-
-@app.post("/api/v1/friction")
-async def api_log_friction(friction: FrictionData):
-    """Direct API endpoint for logging friction (for testing/webhooks).
-
-    This endpoint allows friction logging via direct API calls.
-    """
-    logger.info(f"Received API friction log: {friction.title}")
-
-    insight_data = {
-        "title": friction.title,
-        "description": friction.description,
-        "content": f"# {friction.title}\n\n{friction.description}\n\n**Logged via API**",
-        "category_name": friction.category,
-        "tags": friction.tags + ["friction"],
-        "priority": friction.priority,
-        "source": "API",
-        "author": friction.author,
-        "metadata": {
-            "platform": "api",
-        },
-    }
-
-    try:
-        result = send_to_insights_api(insight_data)
-        friction_logs_total.labels(platform="api", status="success").inc()
-        return result
-    except Exception as e:
-        friction_logs_total.labels(platform="api", status="error").inc()
-        logger.error(f"Error creating insight: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
 
 
 if __name__ == "__main__":
