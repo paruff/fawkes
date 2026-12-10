@@ -78,11 +78,12 @@ class TestErrorResponseSanitization:
             raise RuntimeError("INTERNAL_SECRET_DETAIL_12345")
 
         monkeypatch.setattr(main, "submit_feedback_to_api", boom)
+        monkeypatch.setattr(main, "BOT_TOKEN", "s3cret")
 
         response = client.post(
             "/mattermost/slash/feedback",
             data={
-                "token": "",
+                "token": "s3cret",
                 "user_name": "tester",
                 "user_id": "u1",
                 "channel_id": "c1",
@@ -90,6 +91,7 @@ class TestErrorResponseSanitization:
             },
         )
         assert response.status_code == 200
+        assert "Error submitting feedback" in response.text
         assert "INTERNAL_SECRET_DETAIL_12345" not in response.text
 
 

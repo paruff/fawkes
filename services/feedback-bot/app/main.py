@@ -5,6 +5,7 @@ This bot provides a conversational interface for collecting feedback
 with natural language processing, sentiment analysis, and auto-categorization.
 """
 
+import hmac
 import logging
 import os
 import re
@@ -23,7 +24,6 @@ logger = logging.getLogger(__name__)
 
 # Configuration
 FEEDBACK_API_URL = os.getenv("FEEDBACK_API_URL", "http://feedback-service.fawkes.svc.cluster.local:8000")
-FEEDBACK_API_TOKEN = os.getenv("FEEDBACK_API_TOKEN", "")
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 MATTERMOST_URL = os.getenv("MATTERMOST_URL", "http://mattermost.fawkes.svc.cluster.local:8065")
 EMAIL_DOMAIN = os.getenv("EMAIL_DOMAIN", "fawkes.local")
@@ -248,8 +248,11 @@ async def mattermost_slash_feedback(
     """
     slash_commands_total.labels(command="feedback", platform="mattermost").inc()
 
-    # Validate token if configured
-    if BOT_TOKEN and token != BOT_TOKEN:
+    if not BOT_TOKEN:
+        logger.error("BOT_TOKEN is not configured, refusing slash commands")
+        raise HTTPException(status_code=503, detail="Bot token is not configured")
+
+    if not hmac.compare_digest((token or "").encode(), BOT_TOKEN.encode()):
         logger.warning(f"Invalid token from user {user_name}")
         return {"response_type": "ephemeral", "text": "⚠️ Invalid token"}
 

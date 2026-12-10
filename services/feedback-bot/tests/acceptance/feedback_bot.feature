@@ -53,3 +53,14 @@ Feature: Mattermost Feedback Bot
     And nothing is submitted to the feedback service
     When "alex" sends "/feedback The new UI is amazing!" with token "s3cret"
     Then the feedback service receives feedback in "UI"
+
+  Scenario: A command without a token is rejected
+    When "alex" sends "/feedback The new UI is amazing!" without a token
+    Then the reply says the token is invalid
+    And nothing is submitted to the feedback service
+
+  Scenario: The bot refuses commands until a token is configured
+    Given the bot has no token configured
+    When "alex" sends "/feedback The new UI is amazing!" to the unconfigured bot
+    Then the bot answers 503
+    And nothing is submitted to the feedback service

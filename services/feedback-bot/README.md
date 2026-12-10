@@ -85,11 +85,6 @@ Set environment variables:
 env:
   - name: FEEDBACK_API_URL
     value: "http://feedback-service.fawkes.svc.cluster.local:8000"
-  - name: FEEDBACK_API_TOKEN
-    valueFrom:
-      secretKeyRef:
-        name: feedback-bot-secret
-        key: api-token
   - name: BOT_TOKEN
     valueFrom:
       secretKeyRef:
@@ -120,7 +115,7 @@ env:
 ### 2. Get Token
 
 1. After creating the command, copy the Token
-2. Set as `BOT_TOKEN` environment variable (optional for validation)
+2. Set as `BOT_TOKEN` environment variable (required: without it the bot answers 503)
 
 ### 3. Create Bot Account (Optional)
 
@@ -259,7 +254,7 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```bash
 # Test Mattermost slash command
 curl -X POST http://localhost:8000/mattermost/slash/feedback \
-  -F 'token=test-token' \
+  -F 'token=your-token' \
   -F 'user_name=testuser' \
   -F 'user_id=test-user-id' \
   -F 'channel_id=test-channel-id' \
@@ -400,7 +395,7 @@ Thank you for helping us improve Fawkes! 🎯
 
 1. Set correct token in Kubernetes secret
 2. Match token in Mattermost slash command settings
-3. Or remove token validation by not setting `BOT_TOKEN`
+3. A 503 means `BOT_TOKEN` is not set
 
 ### Connection to Feedback API Fails
 
@@ -456,7 +451,7 @@ Thank you for helping us improve Fawkes! 🎯
 ## Security Considerations
 
 - ✅ Non-root container user (UID 10001)
-- ✅ Optional token validation for slash commands
+- ✅ Required token validation for slash commands
 - ✅ Input validation and sanitization
 - ✅ Health checks for Kubernetes
 - ✅ Prometheus metrics for monitoring

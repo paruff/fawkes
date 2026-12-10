@@ -13,6 +13,8 @@ from pytest_bdd import given, parsers, scenarios, then, when
 
 scenarios("feedback_bot.feature")
 
+TOKEN = "configured-by-default"
+
 
 @pytest.fixture
 def service() -> dict[str, Any]:
@@ -30,7 +32,7 @@ def client(service: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> Iterator
         return httpx.Response(201, json={"id": len(service["received"])})
 
     real = httpx.AsyncClient
-    monkeypatch.setattr(bot, "BOT_TOKEN", "")
+    monkeypatch.setattr(bot, "BOT_TOKEN", TOKEN)
     monkeypatch.setattr(bot.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(feedback_api), **kw))
     with TestClient(bot.app) as test_client:
         yield test_client
@@ -52,6 +54,11 @@ def token(client: TestClient, monkeypatch: pytest.MonkeyPatch, token: str) -> No
     monkeypatch.setattr(bot, "BOT_TOKEN", token)
 
 
+@given("the bot has no token configured")
+def no_token(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(bot, "BOT_TOKEN", "")
+
+
 @when("I check the bot health", target_fixture="health")
 def check_health(client: TestClient) -> dict:
     return client.get("/health").json()
@@ -62,11 +69,15 @@ def healthy(health: dict, name: str) -> None:
     assert health == {"status": "healthy", "service": name}
 
 
-def slash(client: TestClient, user: str, text: str, token: str | None = None) -> str:
+def post(client: TestClient, user: str, text: str, token: str | None) -> httpx.Response:
     form = {"user_name": user, "user_id": "u1", "channel_id": "c1", "text": text}
     if token is not None:
         form["token"] = token
-    response = client.post("/mattermost/slash/feedback", data=form)
+    return client.post("/mattermost/slash/feedback", data=form)
+
+
+def slash(client: TestClient, user: str, text: str, token: str | None = TOKEN) -> str:
+    response = post(client, user, text, token)
     assert response.status_code == 200, response.text
     assert response.json()["response_type"] == "ephemeral"
     return response.json()["text"]
@@ -80,6 +91,17 @@ def send_empty(client: TestClient, user: str) -> str:
 @when(parsers.parse('"{user}" sends "/feedback {text}" with token "{token}"'), target_fixture="reply")
 def send_with_token(client: TestClient, user: str, text: str, token: str) -> str:
     return slash(client, user, text, token)
+
+
+@when(parsers.parse('"{user}" sends "/feedback {text}" without a token'), target_fixture="reply")
+def send_without_token(client: TestClient, user: str, text: str) -> str:
+    return slash(client, user, text, None)
+
+
+@when(parsers.parse('"{user}" sends "/feedback {text}" to the unconfigured bot'), target_fixture="response")
+def send_unconfigured(client: TestClient, user: str, text: str) -> httpx.Response:
+    # an empty token equals the empty setting, so only the 503 check can stop it
+    return post(client, user, text, "")
 
 
 @when(parsers.re(r'"(?P<user>[^"]+)" sends "/feedback (?P<text>[^"]+)"$'), target_fixture="reply")
@@ -131,6 +153,11 @@ def friendly(reply: str) -> None:
 @then("the failure is counted")
 def counted(service: dict[str, Any]) -> None:
     assert errors() == service["errors_before"] + 1
+
+
+@then("the bot answers 503")
+def unavailable(response: httpx.Response) -> None:
+    assert response.status_code == 503, response.text
 
 
 @then("the reply says the token is invalid")
