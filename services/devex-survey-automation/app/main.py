@@ -629,13 +629,15 @@ def _render_deep_dive_survey(token: str) -> HTMLResponse:
 
 
 @app.post("/api/v1/survey/{token}/submit", response_model=SurveySubmissionResponse, tags=["Survey"])
-async def submit_survey(token: str = Path(..., description="Survey token"), response: PulseSurveyResponse = None):
+async def submit_survey(*, token: str = Path(..., description="Survey token"), response: PulseSurveyResponse):
     """Submit survey response"""
     with request_duration.labels(endpoint="submit_survey").time():
         try:
             async with get_db_session() as session:
-                # Get recipient
-                result = await session.execute(select(SurveyRecipient).where(SurveyRecipient.token == token))
+                # Get recipient, locking the row so parallel submits cannot both pass the check
+                result = await session.execute(
+                    select(SurveyRecipient).where(SurveyRecipient.token == token).with_for_update()
+                )
                 recipient = result.scalar_one_or_none()
 
                 if not recipient:
