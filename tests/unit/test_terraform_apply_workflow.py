@@ -1,7 +1,9 @@
-"""CI-gated apply covers the AKS Argo CD root (#2190).
+"""CI-gated apply covers the AKS Argo CD root on the self-hosted runner (#2190).
 
-infra/azure-argocd needs a kubeconfig for the Helm provider. CI has none, so the workflow
-builds one from the Azure OIDC login (kubelogin, azurecli mode) before planning and applying.
+The AKS API server only allows the owner's LAN address, so GitHub-hosted runners cannot reach
+it and the Helm provider would plan to create a release that already exists. The AKS root is
+planned and applied by dedicated jobs on the self-hosted runner `nas`. The repo is public, so
+those jobs must never run on pull_request events (fork code would run on the LAN).
 """
 
 from pathlib import Path
@@ -10,7 +12,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github/workflows/terraform-apply.yml"
-KUBECONFIG = "$HOME/.kube/fawkes-dev-aks.config"
+AKS_JOBS = ("aks-plan", "aks-apply")
+HOSTED_JOBS = ("terraform-plan", "terraform-apply")
 
 
 def _text() -> str:
@@ -21,25 +24,55 @@ def _jobs() -> dict:
     return yaml.safe_load(_text())["jobs"]
 
 
+def _runs(job: str) -> str:
+    return "\n".join(s.get("run", "") for s in _jobs()[job]["steps"])
+
+
 def test_root_selection_includes_the_aks_argocd_root() -> None:
     """Without it a change under infra/azure-argocd is never planned or applied."""
-    assert "infra/azure-argocd" in _text().split("Select changed root modules", 1)[1].split("Terraform fmt check", 1)[0]
+    block = _text().split("Select changed root modules", 1)[1].split("Terraform fmt check", 1)[0]
+    assert "infra/azure-argocd" in block
 
 
-def test_plan_and_apply_jobs_build_an_aks_kubeconfig() -> None:
-    """Both jobs need it: the plan reads the live release, the apply changes it."""
-    for job in ("terraform-plan", "terraform-apply"):
-        steps = _jobs()[job]["steps"]
-        runs = "\n".join(s.get("run", "") for s in steps)
+def test_aks_jobs_run_on_the_self_hosted_runner() -> None:
+    for job in AKS_JOBS:
+        labels = _jobs()[job]["runs-on"]
+        assert "self-hosted" in labels and "fawkes-lan" in labels, job
+
+
+def test_self_hosted_jobs_never_run_on_pull_requests() -> None:
+    """The repo is public: a fork PR must not reach the LAN runner."""
+    for job in AKS_JOBS:
+        condition = _jobs()[job]["if"]
+        assert "github.event_name == 'push'" in condition, job
+        assert "refs/heads/main" in condition, job
+
+
+def test_aks_apply_waits_for_the_approval_environment() -> None:
+    assert _jobs()["aks-apply"]["environment"] == "terraform-apply"
+    assert "aks-plan" in _jobs()["aks-apply"]["needs"]
+
+
+def test_aks_jobs_build_an_aks_kubeconfig_with_the_same_path() -> None:
+    """The saved plan records the variable, so plan and apply must agree on the path."""
+    for job in AKS_JOBS:
+        runs = _runs(job)
         assert "az aks get-credentials" in runs, job
         assert "kubelogin convert-kubeconfig -l azurecli" in runs, job
-        assert KUBECONFIG in runs, job
-
-
-def test_kubeconfig_path_reaches_terraform_as_a_variable() -> None:
-    """The plan file records the variable, so plan and apply must agree on the path."""
-    for job in ("terraform-plan", "terraform-apply"):
-        steps = _jobs()[job]["steps"]
-        runs = "\n".join(s.get("run", "") for s in steps)
-        assert f'echo "TF_VAR_kubeconfig_path={"$KC"}" >> "$GITHUB_ENV"' in runs, job
         assert 'KC="$HOME/.kube/fawkes-dev-aks.config"' in runs, job
+        assert 'echo "TF_VAR_kubeconfig_path=$KC" >> "$GITHUB_ENV"' in runs, job
+
+
+def test_hosted_jobs_do_not_plan_or_apply_the_aks_root() -> None:
+    """Hosted runners cannot reach the API server; planning there gives a false 'to add'."""
+    for job in HOSTED_JOBS:
+        assert "az aks get-credentials" not in _runs(job), job
+    assert "aks_root" in _jobs()["terraform-plan"]["outputs"]
+    select = _text().split("Select changed root modules", 1)[1].split("Terraform fmt check", 1)[0]
+    assert "aks_root=true; continue" in select
+
+
+def test_failed_aks_apply_raises_the_alert() -> None:
+    alert = _jobs()["alert-on-apply-failure"]
+    assert "aks-apply" in alert["needs"]
+    assert "needs.aks-apply.result == 'failure'" in alert["if"]
