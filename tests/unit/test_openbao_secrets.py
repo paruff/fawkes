@@ -20,6 +20,7 @@ BY_HAND = {
     ("fawkes", "backstage-scaffolder-token"),
     ("fawkes", "backstage-github-credentials"),
     ("monitoring", "alertmanager-slack-webhook"),
+    ("argocd", "argocd-github-oauth"),
 }
 
 
