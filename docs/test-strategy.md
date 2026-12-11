@@ -33,16 +33,16 @@
 
 **Current state**: Unit ✅ | Integration ✅ | Smoke ✅ | Acceptance ✅ | Load ❌ | Performance ❌
 
-### uFawkesPipe (Integration & Delivery Plane — Jenkins)
+### uFawkesPipe (Integration & Delivery Plane — Tekton)
 
-| Tier            | What to test                                                              | Tool                   | Files                                   | Pass criteria                                            |
-| --------------- | ------------------------------------------------------------------------- | ---------------------- | --------------------------------------- | -------------------------------------------------------- |
-| **Unit**        | JCasC parsing, .fawkespipe.yml contract parsing, shared library functions | pytest + Groovy tests  | `tests/unit/test_*.py`                  | All configs parse, contract fields validated             |
-| **Integration** | Docker Compose startup, Jenkins API connectivity, seed job execution      | pytest + Docker + HTTP | `tests/integration/test_*.py`           | Jenkins starts, API responds, jobs created               |
-| **Smoke**       | `docker compose up` → Jenkins healthy → pipeline created                  | docker compose + curl  | `tests/smoke/test_jenkins_health.sh`    | Jenkins UI accessible, all plugins loaded                |
-| **Acceptance**  | Full pipeline execution: checkout → build → test → scan → publish         | Jenkins API + pytest   | `tests/acceptance/test_pipeline_e2e.py` | Pipeline completes, all stages pass, artifacts published |
-| **Load**        | Concurrent pipeline execution                                             | k6 or custom script    | `tests/load/concurrent_pipelines.js`    | 10 concurrent pipelines complete without errors          |
-| **Performance** | Pipeline execution time                                                   | custom timing          | `tests/performance/pipeline_timing.js`  | Build <5min, test <3min, scan <2min                      |
+| Tier            | What to test                                                       | Tool                | Files                                        | Pass criteria                                     |
+| --------------- | ------------------------------------------------------------------ | ------------------- | -------------------------------------------- | ------------------------------------------------- |
+| **Unit**        | Pipeline YAML parses, task wiring (scans, language param, signing) | pytest              | `tests/unit/test_pipeline_*.py`              | All manifests parse, gate tasks wired in order    |
+| **Integration** | PipelineRun starts and its tasks run to completion                 | pytest + kubectl    | `tests/unit/test_watch_pipelinerun.py`       | Tasks complete, gate failures stop the run        |
+| **Smoke**       | Tekton controllers healthy                                         | kubectl             | `tests/smoke/test_tekton.py`                 | `tekton-pipelines` pods Running                   |
+| **Acceptance**  | Full pipeline execution: clone → scan → test → build → promote     | pytest              | `tests/unit/test_pipeline_signs_and_sboms.py`| Image pushed, signed, GitOps PR raised            |
+| **Load**        | Concurrent pipeline execution                                      | k6 or custom script | `tests/load/concurrent_pipelines.js`         | 10 concurrent pipelines complete without errors   |
+| **Performance** | Pipeline execution time                                            | custom timing       | `tests/performance/pipeline_timing.js`       | Build <5min, test <3min, scan <2min               |
 
 **Current state**: Unit ❌ | Integration ❌ | Smoke ❌ | Acceptance ❌ | Load ❌ | Performance ❌
 
@@ -158,7 +158,6 @@ preflight → lint → [SAST, SCA, secrets, policy] → build → tests → depl
 | Language       | Unit Testing        | Integration                | Load | Performance   |
 | -------------- | ------------------- | -------------------------- | ---- | ------------- |
 | **Python**     | pytest + pytest-cov | pytest + requests + Docker | k6   | k6            |
-| **Groovy**     | Spock / JUnit       | Jenkins Test Harness       | k6   | k6            |
 | **Go**         | go test + go cover  | Terratest                  | k6   | k6            |
 | **Shell**      | BATS                | BATS + curl                | k6   | k6            |
 | **JavaScript** | Jest / Vitest       | Playwright                 | k6   | Lighthouse CI |

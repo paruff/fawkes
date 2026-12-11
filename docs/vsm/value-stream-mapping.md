@@ -606,19 +606,6 @@ metadata:
     fawkes.io/vsm-enabled: "true"
 ```
 
-### Jenkins Integration
-
-Jenkins pipelines automatically update VSM on key events:
-
-```groovy
-// In Jenkinsfile
-post {
-    success {
-        updateVSMStage(workItemId: env.WORK_ITEM_ID, stage: 'Deploy')
-    }
-}
-```
-
 ### Prometheus/Grafana
 
 VSM exports metrics to Prometheus for dashboarding:
