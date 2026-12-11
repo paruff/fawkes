@@ -49,6 +49,8 @@ jobs:
     outputs:
       tfplan_path: ${{ steps.upload-plan.outputs.artifact-url }}
       changed_dirs: ${{ steps.find-dirs.outputs.dirs }}
+      roots: ${{ steps.select-roots.outputs.roots }}
+      changes: ${{ steps.gen-plans.outputs.changes }}
     steps:
       - name: job-start
         run: |
@@ -60,6 +62,8 @@ jobs:
 
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
@@ -88,6 +92,47 @@ jobs:
           DIRS=$(IFS=,; echo "${TF_DIRS[*]}")
           echo "dirs=$DIRS" >> "$GITHUB_OUTPUT"
           echo "Found Terraform directories: $DIRS"
+
+      # Only root modules are planned and applied, and only when something that feeds them changed:
+      # files under the root itself, or under infra/terraform/modules. Everything else is validated above.
+      - name: Select changed root modules
+        id: select-roots
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+          HAS_AWS: ${{ vars.TF_STATE_BUCKET != '' }}
+          HAS_AZURE: ${{ vars.TF_STATE_STORAGE_ACCOUNT != '' }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then base="$PR_BASE_SHA"; else base="$PUSH_BEFORE_SHA"; fi
+          if [[ -z "$base" || "$base" =~ ^0+$ ]]; then
+            echo "::error::No base commit to diff against; cannot select changed root modules"
+            exit 1
+          fi
+          mapfile -t CHANGED < <(git diff --name-only "$base" "$HEAD_SHA")
+          modules_changed=false
+          for f in "${CHANGED[@]}"; do
+            if [[ "$f" == infra/terraform/modules/* ]]; then modules_changed=true; fi
+          done
+          selected=()
+          for r in infra/azure infra/aws infra/terraform/argocd; do
+            [[ -d "$r" ]] || continue
+            if [[ "$r" == infra/azure && "$HAS_AZURE" != true ]]; then continue; fi
+            if [[ "$r" == infra/aws && "$HAS_AWS" != true ]]; then continue; fi
+            hit=$modules_changed
+            for f in "${CHANGED[@]}"; do
+              if [[ "$f" == "$r"/* ]]; then hit=true; fi
+            done
+            if [[ "$hit" == true ]]; then selected+=("$r"); fi
+          done
+          roots=""
+          if [[ ${#selected[@]} -gt 0 ]]; then roots=$(IFS=,; echo "${selected[*]}"); fi
+          echo "roots=$roots" >> "$GITHUB_OUTPUT"
+          echo "Selected root modules: ${roots:-none}"
+          echo "- Root modules selected: \`${roots:-none}\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Terraform fmt check
         run: terraform fmt -check -recursive infra/
@@ -123,7 +168,7 @@ jobs:
       # root with a backend block), so fmt/validate/tflint above are the PR gate until
       # they are configured.
       - name: Configure AWS credentials (OIDC)
-        if: ${{ github.event_name == 'pull_request' && vars.TF_STATE_BUCKET != '' }}
+        if: ${{ steps.select-roots.outputs.roots != '' && vars.TF_STATE_BUCKET != '' }}
         uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5
         with:
           role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/GitHubActionsTerraform
@@ -131,7 +176,7 @@ jobs:
           aws-region: ${{ vars.TF_STATE_REGION || 'us-east-1' }}
 
       - name: Configure Azure credentials (OIDC)
-        if: ${{ github.event_name == 'pull_request' && vars.TF_STATE_STORAGE_ACCOUNT != '' }}
+        if: ${{ steps.select-roots.outputs.roots != '' && vars.TF_STATE_STORAGE_ACCOUNT != '' }}
         uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
@@ -141,7 +186,8 @@ jobs:
       # Plans only root modules (those declaring a backend); child modules need
       # variables from their caller and are covered by validate above.
       - name: Generate Terraform plans
-        if: github.event_name == 'pull_request'
+        id: gen-plans
+        if: steps.select-roots.outputs.roots != ''
         shell: bash
         env:
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
@@ -157,8 +203,9 @@ jobs:
             echo "::notice::Terraform plan skipped: set TF_STATE_BUCKET (AWS) or TF_STATE_STORAGE_ACCOUNT (Azure) in the repository variables to enable it"
             exit 0
           fi
-          IFS=',' read -ra DIRS <<< "${{ steps.find-dirs.outputs.dirs }}"
+          IFS=',' read -ra DIRS <<< "${{ steps.select-roots.outputs.roots }}"
           mkdir -p tfplans
+          any_changes=false
           for d in "${DIRS[@]}"; do
             grep -qE '^\s*backend "' "$d"/*.tf 2>/dev/null || continue
             echo "=== Planning Terraform in $d ==="
@@ -182,11 +229,13 @@ jobs:
               exit 1
             elif [[ $plan_exit -eq 2 ]]; then
               echo "::notice::Terraform plan has changes in $d"
+              any_changes=true
             fi
           done
+          echo "changes=$any_changes" >> "$GITHUB_OUTPUT"
 
       - name: Upload plan artifacts
-        if: github.event_name == 'pull_request'
+        if: steps.gen-plans.outputs.changes == 'true'
         id: upload-plan
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -195,7 +244,7 @@ jobs:
           retention-days: 7
 
       - name: Show plan summary in PR
-        if: github.event_name == 'pull_request' && steps.find-dirs.outputs.dirs != ''
+        if: github.event_name == 'pull_request' && steps.select-roots.outputs.roots != ''
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
         with:
           script: |
@@ -208,6 +257,7 @@ jobs:
             }
             const files = fs.readdirSync(plansDir);
             let comment = '## Terraform Plan Summary\n\n';
+            comment += 'Root modules selected: `${{ steps.select-roots.outputs.roots }}`\n\n';
             comment += '| Directory | Changes | Plan File |\n';
             comment += '|-----------|---------|-----------|\n';
             for (const file of files) {
@@ -246,7 +296,7 @@ jobs:
   terraform-apply:
     name: Terraform Apply
     needs: terraform-plan
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.terraform-plan.outputs.changes == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: terraform-apply
@@ -345,6 +395,35 @@ jobs:
             terraform apply -input=false -no-color "../$plan"
             popd >/dev/null
           done
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+  alert-on-apply-failure:
+    name: Alert on failed apply
+    needs: terraform-apply
+    if: always() && needs.terraform-apply.result == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+
+      - name: Open an issue for the failed apply
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "terraform apply failed on ${GITHUB_SHA::7}" \
+            --body "The CI-gated Terraform apply failed. Run: $RUN_URL"
 
       - name: job-finish
         if: always()
