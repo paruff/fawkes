@@ -231,5 +231,5 @@ exact commands in its VERIFY block.
 | 3 (#2352) | A Python and a Java service each reach staging: PipelineRun Succeeded, ArgoCD app Synced and Healthy |
 | 4 (#2353) | A tagged release builds a cluster through CI-gated apply; a failed apply raises an alert |
 | 5 (#2354) | A service scaffolded from Backstage reaches staging (PipelineRun and ArgoCD sync linked), and `scripts/validate-golden-path-devportal.sh` passes in CI. Scaffold check service: `paruff/beta-check-fawkes-path` |
-| 6 (#2190) | The non-maintainer developer signs in and can promote to staging but not to production |
+| 6 (#2190) | The non-maintainer developer signs in and can promote to staging but not to production. Built in steps: the Argo CD module takes `extra_values_files` (`tests/unit/test_argocd_module_overrides.py`), then the AKS override (host, TLS, Dex GitHub connector, RBAC) through CI-gated apply, then Grafana and Backstage |
 | 7 (#2355) | A non-maintainer ships to production on the adopter stand-in (`uFawkes/prei`), with the run linked |
