@@ -219,3 +219,17 @@ As in the spec's table. In practice:
 - [ ] #2355 closed, with AC-BETA-01 to AC-BETA-07 each linking its evidence
 - [ ] #1805 closed
 - [ ] #2356 picked up with the adopter's transaction numbers
+
+## Verification Strategy
+
+How each Beta goal is verified, with the evidence that closes it. Each goal's issue holds the
+exact commands in its VERIFY block.
+
+| Goal | Verified by |
+| --- | --- |
+| 1 (#2953) | Two scheduled `golden-path-verification` runs in a row on `main` pass (`gh run list --event schedule`) |
+| 3 (#2352) | A Python and a Java service each reach staging: PipelineRun Succeeded, ArgoCD app Synced and Healthy |
+| 4 (#2353) | A tagged release builds a cluster through CI-gated apply; a failed apply raises an alert |
+| 5 (#2354) | A service scaffolded from Backstage reaches staging (PipelineRun and ArgoCD sync linked), and `scripts/validate-golden-path-devportal.sh` passes in CI. Scaffold check service: `paruff/beta-check-fawkes-path` |
+| 6 (#2190) | The non-maintainer developer signs in and can promote to staging but not to production |
+| 7 (#2355) | A non-maintainer ships to production on the adopter stand-in (`uFawkes/prei`), with the run linked |
