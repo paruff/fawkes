@@ -557,6 +557,6 @@ After resolving buildpack issues:
 ## Related Documentation
 
 - [Continuous Delivery Pattern](../../patterns/continuous-delivery.md) - Build and deployment best practices
-- [Jenkins Configuration](../../tools/jenkins.md) - CI/CD setup
+- [Tekton CI/CD](../../../platform/apps/tekton/README.md) - CI/CD setup
 - [Paketo Buildpacks Documentation](https://paketo.io/docs/) - Official buildpack docs
 - [Cloud Native Buildpacks](https://buildpacks.io/) - CNB specification
