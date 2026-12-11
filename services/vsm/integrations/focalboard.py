@@ -136,7 +136,7 @@ class FocalboardSyncResponse(BaseModel):
 
 
 @router.post("/webhook", status_code=200)
-async def handle_focalboard_webhook(
+def handle_focalboard_webhook(
     payload: FocalboardWebhookPayload, background_tasks: BackgroundTasks, db: Session = Depends(get_db)
 ):
     """
@@ -158,13 +158,13 @@ async def handle_focalboard_webhook(
 
         # Process webhook based on action
         if payload.action == FocalboardCardAction.CREATED:
-            await _handle_card_created(payload.card, db)
+            _handle_card_created(payload.card, db)
         elif payload.action == FocalboardCardAction.MOVED:
-            await _handle_card_moved(payload.card, db)
+            _handle_card_moved(payload.card, db)
         elif payload.action == FocalboardCardAction.UPDATED:
-            await _handle_card_updated(payload.card, db)
+            _handle_card_updated(payload.card, db)
         elif payload.action == FocalboardCardAction.DELETED:
-            await _handle_card_deleted(payload.card, db)
+            _handle_card_deleted(payload.card, db)
         else:
             logger.warning(f"Unknown webhook action: {payload.action}")
 
@@ -176,7 +176,7 @@ async def handle_focalboard_webhook(
         return {"status": "error", "message": "Failed to process Focalboard webhook", "card_id": payload.card.id}
 
 
-async def _handle_card_created(card: FocalboardCard, db: Session):
+def _handle_card_created(card: FocalboardCard, db: Session):
     """
     Handle card creation webhook.
 
@@ -213,7 +213,7 @@ async def _handle_card_created(card: FocalboardCard, db: Session):
     logger.info(f"Created work item {work_item.id} from Focalboard card {card.id}")
 
 
-async def _handle_card_moved(card: FocalboardCard, db: Session):
+def _handle_card_moved(card: FocalboardCard, db: Session):
     """
     Handle card movement webhook.
 
@@ -225,7 +225,7 @@ async def _handle_card_moved(card: FocalboardCard, db: Session):
     if not work_item:
         logger.warning(f"Work item not found for Focalboard card: {card.id}")
         # Create new work item if not exists
-        await _handle_card_created(card, db)
+        _handle_card_created(card, db)
         return
 
     # Get current stage
@@ -265,7 +265,7 @@ async def _handle_card_moved(card: FocalboardCard, db: Session):
     logger.info(f"Moved work item {work_item.id} to stage {new_stage_name}")
 
 
-async def _handle_card_updated(card: FocalboardCard, db: Session):
+def _handle_card_updated(card: FocalboardCard, db: Session):
     """
     Handle card update webhook.
 
@@ -285,7 +285,7 @@ async def _handle_card_updated(card: FocalboardCard, db: Session):
     logger.info(f"Updated work item {work_item.id} from Focalboard card {card.id}")
 
 
-async def _handle_card_deleted(card: FocalboardCard, db: Session):
+def _handle_card_deleted(card: FocalboardCard, db: Session):
     """
     Handle card deletion webhook.
 
@@ -296,7 +296,7 @@ async def _handle_card_deleted(card: FocalboardCard, db: Session):
 
 
 @router.post("/sync", response_model=FocalboardSyncResponse)
-async def sync_focalboard_board(request: FocalboardSyncRequest, db: Session = Depends(get_db)):
+def sync_focalboard_board(request: FocalboardSyncRequest, db: Session = Depends(get_db)):
     """Report that board sync is not implemented: the Focalboard API calls do not exist yet."""
     raise HTTPException(status_code=501, detail="Focalboard board sync is not implemented")
 
