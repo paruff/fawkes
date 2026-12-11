@@ -118,9 +118,9 @@ jobs:
             if [[ "$f" == infra/terraform/modules/* ]]; then modules_changed=true; fi
           done
           selected=()
-          for r in infra/azure infra/aws infra/terraform/argocd; do
+          for r in infra/azure infra/azure-argocd infra/aws infra/terraform/argocd; do
             [[ -d "$r" ]] || continue
-            if [[ "$r" == infra/azure && "$HAS_AZURE" != true ]]; then continue; fi
+            if [[ "$r" == infra/azure* && "$HAS_AZURE" != true ]]; then continue; fi
             if [[ "$r" == infra/aws && "$HAS_AWS" != true ]]; then continue; fi
             hit=$modules_changed
             for f in "${CHANGED[@]}"; do
@@ -182,6 +182,29 @@ jobs:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # infra/azure-argocd installs Argo CD through the Helm provider, which needs a kubeconfig.
+      # AKS uses Entra ID with Azure RBAC, so convert the az login (OIDC) with kubelogin. The
+      # identity needs "Azure Kubernetes Service RBAC Cluster Admin" on the cluster. The path is
+      # the same in plan and apply because the saved plan records the variable.
+      - name: Build AKS kubeconfig
+        if: ${{ contains(steps.select-roots.outputs.roots, 'infra/azure-argocd') && vars.TF_STATE_STORAGE_ACCOUNT != '' }}
+        shell: bash
+        env:
+          AKS_CLUSTER_NAME: ${{ vars.AKS_CLUSTER_NAME || 'fawkes-dev-aks' }}
+          AKS_RESOURCE_GROUP: ${{ vars.AKS_RESOURCE_GROUP || 'fawkes-dev-rg' }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin" "$HOME/.kube"
+          az aks install-cli --install-location "$HOME/.local/bin/kubectl" \
+            --kubelogin-install-location "$HOME/.local/bin/kubelogin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
+          KC="$HOME/.kube/fawkes-dev-aks.config"
+          az aks get-credentials --resource-group "$AKS_RESOURCE_GROUP" --name "$AKS_CLUSTER_NAME" \
+            --file "$KC" --overwrite-existing
+          kubelogin convert-kubeconfig -l azurecli --kubeconfig "$KC"
+          echo "TF_VAR_kubeconfig_path=$KC" >> "$GITHUB_ENV"
 
       # Plans only root modules (those declaring a backend); child modules need
       # variables from their caller and are covered by validate above.
@@ -348,6 +371,29 @@ jobs:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # infra/azure-argocd installs Argo CD through the Helm provider, which needs a kubeconfig.
+      # AKS uses Entra ID with Azure RBAC, so convert the az login (OIDC) with kubelogin. The
+      # identity needs "Azure Kubernetes Service RBAC Cluster Admin" on the cluster. The path is
+      # the same in plan and apply because the saved plan records the variable.
+      - name: Build AKS kubeconfig
+        if: ${{ contains(needs.terraform-plan.outputs.roots, 'infra/azure-argocd') && vars.TF_STATE_STORAGE_ACCOUNT != '' }}
+        shell: bash
+        env:
+          AKS_CLUSTER_NAME: ${{ vars.AKS_CLUSTER_NAME || 'fawkes-dev-aks' }}
+          AKS_RESOURCE_GROUP: ${{ vars.AKS_RESOURCE_GROUP || 'fawkes-dev-rg' }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin" "$HOME/.kube"
+          az aks install-cli --install-location "$HOME/.local/bin/kubectl" \
+            --kubelogin-install-location "$HOME/.local/bin/kubelogin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
+          KC="$HOME/.kube/fawkes-dev-aks.config"
+          az aks get-credentials --resource-group "$AKS_RESOURCE_GROUP" --name "$AKS_CLUSTER_NAME" \
+            --file "$KC" --overwrite-existing
+          kubelogin convert-kubeconfig -l azurecli --kubeconfig "$KC"
+          echo "TF_VAR_kubeconfig_path=$KC" >> "$GITHUB_ENV"
 
       - name: Apply Terraform plans
         shell: bash
