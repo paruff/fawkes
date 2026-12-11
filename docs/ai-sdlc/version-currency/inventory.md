@@ -32,8 +32,8 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 | Tempo | `platform/apps/tempo/` | community 3.2.1 (2026-10-21), app 3.1.1 | community 3.2.1 (2026-10-21) | n/r | current (#2383); live check pending |
 | OpenBao (replaces Vault) | `platform/apps/openbao/` | 0.30.8 (2026-11-19), app 2.7.3 | 0.30.8 (2026-11-19) | n/r | current (#2380). Vault and its CSI driver were never deployed and are deleted (ADR-037). Verified on AKS v1.37.1 2026-12-01: static seal, self-init, reader and writer roles; 15 generated Secrets moved under External Secrets with every value unchanged; a cosign key put with `put-secret.sh` synced; the store refuses other namespaces |
 | podinfo (sample) | `scripts/dev-up.sh` | 6.7.0 (2024-06-23) | 6.17.0 (2026-10-26) | n/r | exception: throwaway demo app for the local cluster |
-| Weaviate | `extensions/ai/` | 16.8.8 (2024-04-08) | 17.9.0 (2026-11-23) | n/r | behind #2392 |
-| DataHub | `extensions/data-platform/` | 0.4.26 (2024-09-18); image tag `head` | 1.1.12 (2026-11-25) | n/r | behind #2392 |
+| Weaviate | `extensions/ai/` | 17.9.0 (2026-11-23), server image 1.41.0 | 17.9.0 (2026-11-23) | n/r | current (#2392). Read from `extensions/ai/weaviate-application.yaml`: chart `targetRevision: "17.9.0"`, `image.tag: 1.41.0`. Synced and Healthy on AKS (checked 2026-12-11, per #2392) |
+| DataHub | `platform/apps-deferred/datahub/` | 1.1.13, images v1.9.0 | 1.1.13 | n/r | exception: deferred, not installed (#2643); read from `platform/apps-deferred/datahub/datahub-application.yaml` |
 
 | Jenkins, Mattermost, Bitnami PostgreSQL charts | `infra/local-dev/deploy-local.sh` (also Backstage, and Argo CD from `stable`) | unpinned | n/r | Jenkins replaced (ADR-036) | behind #2394 |
 
@@ -70,8 +70,8 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 | Devfile images (universal developer, TensorFlow), redis | `platform/devfiles/`; `services/smart-alerting/docker-compose.yaml` | `ubi8-latest`, 2.15.0, `7-alpine` | redis 8.12.0 (2026-11-22) | n/r | behind #2385 |
 | Devcontainer image | `.devcontainer/devcontainer.json` | 2.2.0 by digest | n/r | n/r | exception: Fawkes' sibling image, released by us |
 | Grafana image | `platform/apps/prometheus/` | 13.3.2 (2026-11-24) | 13.3.2 (2026-11-24) | n/r | current (#2382): security fixes (CVE-2026-107561, CVE-2026-88960 in the 13.3.2 release notes), so no wait (ADR-040); set when the chart default was 13.2.1; chart 93.11.1 defaults to 13.3.2-distroless, and the override stays to keep the non-distroless image, which is the one verified. `dev-up.sh` clusters get the distroless default. Upgraded in place from 11.5.2 and installed fresh on k3s v1.37.2 (2026-11-30, `helm`, not Argo CD; Loki and Tempo queries not tested). Exception: Grafana still downloads its preinstalled drill-down apps at their newest version on start: they are not in the image, and turning preinstall off would remove those views |
-| Weaviate server, transformers-inference | `extensions/ai/` | 1.24.1 (2024-03-01); model tag | v1.41.0 (2026-11-23); n/r | n/r | behind #2392 |
-| DataHub images | `extensions/data-platform/` | `head` | v1.9.1 (2026-11-19) | n/r | behind #2392 |
+| Weaviate server, transformers-inference | `extensions/ai/` | 1.41.0 (2026-11-23); model tag `sentence-transformers-all-MiniLM-L6-v2-1.13.3` | v1.41.0 (2026-11-23); n/r | n/r | current (#2392); same verification as the Weaviate chart row |
+| DataHub images | `platform/apps-deferred/datahub/` | v1.9.0 | v1.9.1 (2026-11-19) | n/r | exception: deferred, not installed (#2643); the appVersion default is not used, all three `tag:` overrides read v1.9.0 |
 | SonarQube plugins | `platform/apps/sonarqube-application.yaml` | sonar-findbugs 4.7.0 (2026-07-24), checkstyle 14.3.0 (2026-10-09), sonar-yaml 1.9.1 (2023-12-10) | the same | n/r | current (#2390). Git and JaCoCo are built in |
 | fawkesproxy | `infra/aws/proxy-all.yaml` | untagged | n/a | n/a | behind #2393 |
 | Fawkes' own and sample images | `services/*/k8s/`, golden-path template | several `latest` | n/a | n/a | behind #2393 |
