@@ -115,7 +115,7 @@ def test_multi_gate_flow_documents_each_gate(gate: str) -> None:
             "Override Process for SonarQube",
             ["Tech Lead", "Security Team", "exclusions", "exception documentation template"],
         ),
-        ("Override Process for Trivy", [".trivyignore", "expiration", "SECURITY.md", "Security Team"]),
+        ("Override Process for Trivy", ["SECURITY.md", "Security Team", "--ignore-unfixed", "review date"]),
         ("Override Process for Secrets Scanning", [".gitleaks.toml", "allowlist"]),
     ],
 )
@@ -126,18 +126,18 @@ def test_override_processes_state_the_approval_and_the_mechanism(heading: str, n
 
 
 @pytest.mark.parametrize(
-    ("heading", "needles"),
-    [
-        ("Java Example", ["pom.xml", "jacoco"]),
-        ("Python Example", ["sonar-project.properties", "coverage.xml"]),
-        ("Node.js Example", ["sonar-project.js", "lcov.info"]),
-        ("Go Example", ["sonar-project.properties", "coverage.out"]),
-    ],
+    ("language", "coverage_report"),
+    [("`python`", "coverage.xml"), ("`java`", "jacoco.xml")],
 )
-def test_each_language_example_names_its_config_and_coverage_report(heading: str, needles: list[str]) -> None:
-    section = _section(heading).lower()
-    missing = [n for n in needles if n not in section]
-    assert not missing, f"{heading!r} does not mention {missing}"
+def test_each_language_the_pipeline_tests_names_its_coverage_report(language: str, coverage_report: str) -> None:
+    section = _section("Language-Specific Examples").lower()
+    assert language in section, f"the language table does not list {language}"
+    assert coverage_report in section, f"the language table does not name {coverage_report}"
+
+
+def test_doc_says_other_languages_are_unsupported_today() -> None:
+    """The sonar-scan task exits on any language but python and java, so the doc must not suggest otherwise."""
+    assert "unsupported language" in _section("Language-Specific Examples").lower()
 
 
 @pytest.mark.parametrize("heading", ["DO ✅", "DON'T ❌", "Getting Help", "Common Failure Scenarios and Remediation"])
