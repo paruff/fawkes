@@ -171,7 +171,7 @@ class ExperimentManager:
 
         # Apply traffic allocation
         traffic_hash = self._hash_user(f"{experiment_id}:traffic:{user_id}")
-        if traffic_hash > experiment.traffic_allocation:  # type: ignore
+        if traffic_hash >= experiment.traffic_allocation:  # type: ignore
             # User not in experiment traffic
             return None
 
@@ -296,7 +296,7 @@ class ExperimentManager:
         cumulative = 0.0
         for variant in variants:
             cumulative += variant["allocation"]
-            if user_hash <= cumulative:
+            if user_hash < cumulative:
                 return variant["name"]
 
         # Fallback to last variant if rounding issues
