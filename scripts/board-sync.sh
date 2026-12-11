@@ -43,8 +43,8 @@ case "$ACTION" in
     }
     REASON="${3:-blocked}"
     log "Blocking $ISSUE_URL: $REASON"
+    gh issue comment "$ISSUE_URL" --body "Blocked: $REASON"
     gh project item-edit 7 --owner paruff --url "$ISSUE_URL" --field Status --value "Blocked"
-    gh issue edit "$ISSUE_URL" --add-body "Blocked by: $REASON"
     ;;
 
   next)
