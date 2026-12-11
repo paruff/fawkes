@@ -46,7 +46,7 @@ The E2E test executes the following phases in order:
 1. **Pre-flight Checks** - Verify cluster access and required tools
 2. **Component Health** - Validate all platform components are running
 3. **Scaffold Validation** - Verify golden path templates are available
-4. **Build Pipeline** - Validate Jenkins CI/CD configuration
+4. **Build Pipeline** - Validate Tekton CI/CD configuration
 5. **Security Scanning** - Verify security tools integration
 6. **GitOps Deployment** - Validate ArgoCD deployment workflow
 7. **DORA Metrics** - Verify metrics collection from all sources
@@ -145,11 +145,10 @@ Tests the complete workflow from scaffolding a new service to successful deploym
 
 Tests that all platform components integrate correctly:
 
-- ✅ GitHub → Jenkins (webhook trigger)
-- ✅ Jenkins → DevLake (build metrics)
-- ✅ Jenkins → Harbor (image push)
-- ✅ Jenkins → SonarQube (quality analysis)
-- ✅ ArgoCD → DevLake (deployment events)
+- ✅ GitHub → Tekton (webhook trigger)
+- ✅ Tekton → SonarQube (quality analysis)
+- ✅ Tekton → ghcr.io (image push)
+- ✅ Tekton → Prometheus (DORA rules; ADR-038)
 - ✅ ArgoCD → Kubernetes (app sync)
 - ✅ Backstage → GitHub (repo discovery)
 - ✅ Backstage → ArgoCD (status visibility)
@@ -292,21 +291,6 @@ jobs:
           path: test-reports/e2e/
 ```
 
-#### Jenkins Pipeline
-
-```groovy
-stage('E2E Integration Test') {
-    steps {
-        sh 'make test-e2e-integration'
-    }
-    post {
-        always {
-            archiveArtifacts artifacts: 'test-reports/e2e/*.txt', allowEmptyArchive: true
-        }
-    }
-}
-```
-
 ### Scheduled Testing
 
 Run E2E tests on a schedule:
@@ -399,21 +383,18 @@ argocd app get <app-name>
 
 **Causes**:
 
-- DevLake not deployed
-- Webhook configuration missing
-- Network policies blocking traffic
+- Prometheus not scraping the Tekton controller (its PipelineRun duration
+  metric feeds lead time; see `docs/adr/ADR-038 native-promql-dora-metrics.md`)
+- DORA recording rules not loaded
 
 **Solutions**:
 
 ```bash
-# Check DevLake
-kubectl get pods -n fawkes-devlake
+# Check Prometheus
+kubectl get pods -n monitoring
 
-# Check webhook configuration
-kubectl get cm -n fawkes-devlake
-
-# Test connectivity
-kubectl exec -n fawkes <jenkins-pod> -- curl http://devlake.fawkes-devlake.svc:8080/health
+# Check the DORA rules are loaded
+kubectl get prometheusrules -n monitoring
 ```
 
 ### Debug Mode
@@ -480,21 +461,19 @@ The E2E test suite covers:
 
 - ✅ ArgoCD (GitOps)
 - ✅ Backstage (Developer Portal)
-- ✅ Jenkins (CI/CD)
+- ✅ Tekton (CI/CD)
 - ✅ Prometheus (Metrics)
 - ✅ Grafana (Visualization)
-- ✅ DevLake (DORA Metrics)
-- ✅ Harbor (Container Registry)
+- ✅ ghcr.io (Container Registry)
 - ✅ SonarQube (SAST)
 - ✅ Trivy (Container Scanning)
 - ✅ Gitleaks (Secrets Detection)
 
 ### Integration Points (100%)
 
-- ✅ GitHub → Jenkins webhooks
-- ✅ Jenkins → DevLake metrics
-- ✅ Jenkins → Harbor images
-- ✅ Jenkins → SonarQube analysis
+- ✅ GitHub → Tekton webhooks
+- ✅ Tekton → ghcr.io images
+- ✅ Tekton → SonarQube analysis
 - ✅ ArgoCD → Kubernetes sync
 - ✅ ArgoCD → DevLake deployments
 - ✅ Backstage → GitHub discovery
@@ -537,7 +516,7 @@ E2E tests are compatible with:
 
 - **Kubernetes**: 1.25+
 - **ArgoCD**: 2.9+
-- **Jenkins**: 2.4+
+- **Tekton**: Pipelines v1.18.0, Triggers v0.38.0
 - **Prometheus**: 2.40+
 - **Grafana**: 9.0+
 

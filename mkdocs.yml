@@ -113,11 +113,9 @@ nav:
     - Overview: reference/index.md
     - API:
       - Backstage Plugins API: reference/api/backstage-plugins.md
-      - Jenkins Webhook API: reference/api/jenkins-webhook.md
     - CRDs:
       - Golden Path Devfile: reference/crds/golden-path-crd.md
     - Configuration:
-      - Jenkins Helm Values: reference/config/jenkins-values.md
       - Prometheus Helm Values: reference/config/prometheus-values.md
       - Platform Configuration: configuration.md
     - Policies:
@@ -129,7 +127,6 @@ nav:
     - Tools:
       - Overview: tools/index.md
       - Spinnaker (Deprecated): tools/spinnaker.md
-      - Jenkins: tools/jenkins.md
       - Prometheus: tools/prometheus.md
       - Focalboard: tools/focalboard.md
     - User Research:
