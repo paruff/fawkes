@@ -20,6 +20,8 @@
 
 # CI plans and applies this root (terraform-apply.yml); the live release was imported into
 # the remote state once, so the first plan is an in-place update, not a recreate.
+# The AKS API only allows the owner's LAN address, so the plan and apply jobs run on the
+# self-hosted runner `nas` (terraform-apply.yml: aks-plan, aks-apply).
 # Production call of the shared module by local path. AGENTS.md wants a versioned source;
 # the owner approved the exception on #2190 until ADR-044's first release tag exists.
 # Then: source = "git::https://github.com/paruff/fawkes.git//infra/terraform/argocd?ref=vX.Y.Z".
