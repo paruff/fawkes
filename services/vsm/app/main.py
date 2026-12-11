@@ -157,7 +157,7 @@ async def root():
 
 
 @app.get("/api/v1/health", response_model=HealthResponse, tags=["Health"])
-async def health(db: Session = Depends(get_db)):
+def health(db: Session = Depends(get_db)):
     """
     Health check endpoint.
 
@@ -180,7 +180,7 @@ async def health(db: Session = Depends(get_db)):
 
 
 @app.get("/ready", include_in_schema=False)
-async def ready(db: Session = Depends(get_db)):
+def ready(db: Session = Depends(get_db)):
     """
     Readiness check endpoint for Kubernetes.
 
@@ -196,7 +196,7 @@ async def ready(db: Session = Depends(get_db)):
 
 
 @app.post("/api/v1/work-items", response_model=WorkItemResponse, status_code=201, tags=["Work Items"])
-async def create_work_item(work_item: WorkItemCreate, db: Session = Depends(get_db)):
+def create_work_item(work_item: WorkItemCreate, db: Session = Depends(get_db)):
     """
     Create a new work item.
 
@@ -247,9 +247,7 @@ async def create_work_item(work_item: WorkItemCreate, db: Session = Depends(get_
 
 
 @app.put("/api/v1/work-items/{work_item_id}/transition", response_model=StageTransitionResponse, tags=["Work Items"])
-async def transition_work_item(
-    work_item_id: int, transition_request: StageTransitionCreate, db: Session = Depends(get_db)
-):
+def transition_work_item(work_item_id: int, transition_request: StageTransitionCreate, db: Session = Depends(get_db)):
     """
     Move work item to a new stage.
 
@@ -342,7 +340,7 @@ async def transition_work_item(
 
 
 @app.get("/api/v1/work-items/{work_item_id}/history", response_model=WorkItemHistory, tags=["Work Items"])
-async def get_work_item_history(work_item_id: int, db: Session = Depends(get_db)):
+def get_work_item_history(work_item_id: int, db: Session = Depends(get_db)):
     """
     Get stage history for a work item.
 
@@ -392,7 +390,7 @@ async def get_work_item_history(work_item_id: int, db: Session = Depends(get_db)
 
 
 @app.get("/api/v1/metrics", response_model=FlowMetricsResponse, tags=["Metrics"])
-async def get_flow_metrics(
+def get_flow_metrics(
     days: int = Query(7, description="Number of days to calculate metrics for", ge=1, le=90),
     db: Session = Depends(get_db),
 ):
@@ -535,7 +533,7 @@ async def get_flow_metrics(
 
 
 @app.get("/api/v1/stages", response_model=list[StageResponse], tags=["Stages"])
-async def list_stages(db: Session = Depends(get_db)):
+def list_stages(db: Session = Depends(get_db)):
     """
     List all available stages.
 
