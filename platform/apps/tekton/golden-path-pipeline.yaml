@@ -389,7 +389,6 @@ spec:
               - --dockerfile=Dockerfile
               - --context=$(workspaces.source.path)
               - --destination=$(params.image)
-              - --cache=true
               - --digest-file=$(results.digest.path)
 
     # ------------------------------------------------------------------
