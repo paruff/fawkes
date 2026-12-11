@@ -33,7 +33,7 @@ cluster through External Secrets (`platform/apps/openbao-secrets/`).
 `paruff` is a personal GitHub account, which has no teams. For AC-BETA-04 and #2355 the stand-in
 adopter is `paruff/prei`, so its owner creates a GitHub organisation (name to be recorded here)
 with the `developers` and `approvers` teams, and transfers or forks `prei` into it. The
-non-maintainer developer is an existing `prei` collaborator, added to `developers` only. A real
+non-maintainer developer is `deilert00`, an existing `prei` collaborator, added to `developers` only. A real
 adopter already has an organisation, so nothing here is specific to the stand-in.
 
 ## Rationale
