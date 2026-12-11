@@ -5,9 +5,9 @@ verification effort tracked under [#1751](https://github.com/paruff/fawkes/issue
 Phase 3. It answers: what does "the golden path is verified" actually mean, plane by
 plane, and where does each plane's check live?
 
-Do not confuse this with `docs/golden-path-usage.md`, which documents the Jenkins-based
-`goldenPathPipeline` shared-library pipeline for application teams — an older, separate
-concept that predates this GitHub-Actions-based verification effort.
+Do not confuse this with `docs/golden-path-usage.md`, which documents the Tekton
+`python-fawkes-path-pipeline` for application teams — a separate concept that predates this
+GitHub-Actions-based verification effort.
 
 **Update (2026-09-07, #1804):** the reference service these planes verify against —
 python-fawkes-path — was extracted out of the monorepo into its own repo pair:

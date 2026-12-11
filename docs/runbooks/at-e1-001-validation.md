@@ -314,27 +314,16 @@ Add to your workflow:
     path: reports/at-e1-001-validation-*.json
 ```
 
-### Jenkins
+### Any CI That Runs Shell
 
-Add to your Jenkinsfile:
+The validator only needs `az` and the script:
 
-```groovy
-stage('AT-E1-001 Validation') {
-    steps {
-        withCredentials([azureServicePrincipal('azure-sp')]) {
-            sh '''
-                az login --service-principal -u $AZURE_CLIENT_ID -p $AZURE_CLIENT_SECRET --tenant $AZURE_TENANT_ID
-                ./scripts/validate-plane-cluster.sh --resource-group fawkes-rg --cluster-name fawkes-aks
-            '''
-        }
-    }
-    post {
-        always {
-            archiveArtifacts artifacts: 'reports/at-e1-001-validation-*.json', allowEmptyArchive: true
-        }
-    }
-}
+```sh
+az login --service-principal -u "$AZURE_CLIENT_ID" -p "$AZURE_CLIENT_SECRET" --tenant "$AZURE_TENANT_ID"
+./scripts/validate-plane-cluster.sh --resource-group fawkes-rg --cluster-name fawkes-aks
 ```
+
+Upload `reports/at-e1-001-validation-*.json` from your CI system's artifact step.
 
 ## Acceptance Criteria Mapping
 
