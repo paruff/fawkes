@@ -153,8 +153,9 @@ check_image_matches_git() {
 
 check_pods_ready() {
   log_info "Checking python-fawkes-path pods are Ready..."
+  # Only the Rollout's pods: Tekton copies a PipelineRun's app label onto its pods (#2952).
   local pods_json ready_count total_count
-  pods_json=$(kubectl get pods -n "$NAMESPACE" -l app=python-fawkes-path -o json 2> /dev/null || echo '{"items":[]}')
+  pods_json=$(kubectl get pods -n "$NAMESPACE" -l 'app=python-fawkes-path,rollouts-pod-template-hash' -o json 2> /dev/null || echo '{"items":[]}')
   total_count=$(echo "$pods_json" | jq '.items | length')
 
   if [ "$total_count" -eq 0 ]; then
@@ -239,4 +240,7 @@ main() {
   print_summary
 }
 
-main "$@"
+# Run only when executed, so tests can source the checks.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi
