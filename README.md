@@ -93,27 +93,6 @@ The goal is one platform, one login, one interface. Single sign-on is not built 
 
 ---
 
-## 🚀 AWS Activate Project
-
-Fawkes is applying for the AWS Activate program to accelerate development and provide free learning resources to the platform engineering community. We're building an AWS-native Internal Delivery Platform that helps organizations achieve Elite DORA performance.
-
-**Why AWS?**
-
-- Native integration with EKS, RDS, S3, and CloudWatch
-- Scalable, secure infrastructure for enterprise workloads
-- Cost-effective for startups and growing companies
-- Best-in-class Kubernetes support with Amazon EKS
-
-**AWS Services Used**: EKS, RDS, S3, ALB, CloudWatch, X-Ray, Secrets Manager, IAM, VPC, Certificate Manager
-
-[Apply for AWS Activate](https://aws.amazon.com/activate/) | [AWS Deployment Guide](docs/archive/AWS_deployment_guide.md)
-
-## AWS Activate Application
-
-📊 Cost estimation and business case docs are not yet published — see the [archive deployment guide](docs/archive/AWS_deployment_guide.md) for current AWS notes.
-
----
-
 ## 🥋 The Fawkes Dojo: Learn by Doing
 
 Platform engineering skills are hard to acquire by reading docs. The Dojo curriculum — 5 belt levels, 40 hours from novice to platform architect, hands-on labs with auto-graded validation — now lives in its own repo so it can be shared across the whole stack family:
@@ -580,7 +559,6 @@ Fawkes is built on the shoulders of giants and inspired by:
 ### Special Thanks
 
 - All our [contributors](https://github.com/paruff/fawkes/graphs/contributors)
-- [Platform Engineering University](https://platformengineering.university/) for certification partnership
 - The open source community for feedback and support
 - Early adopters who believed in the vision
 
