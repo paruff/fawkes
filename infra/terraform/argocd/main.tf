@@ -53,9 +53,12 @@ resource "helm_release" "argocd" {
   # Install CRDs via Helm to shift CRD management from the bootstrap script to Terraform/Helm
   skip_crds = false
 
-  # Use a small values file included in this module. Users can override by
-  # providing their own values via the values override file path variable.
-  values = [file("${path.module}/values.yaml")]
+  # The base values.yaml is the local-dev default. Environment-specific values go in
+  # extra_values_files, applied after it so they win (Helm merges later files last).
+  values = concat(
+    [file("${path.module}/values.yaml")],
+    [for f in var.extra_values_files : file(f)],
+  )
 
   timeout       = 600
   atomic        = true
