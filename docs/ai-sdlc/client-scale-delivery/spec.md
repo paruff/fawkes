@@ -19,10 +19,11 @@ docs, not observed.
 | C7 | SSO | In Beta (#2190) |
 | C8 | Where does Fawkes verify itself? | On a Fawkes-owned cluster that CI creates and destroys: AKS now, and EKS once there is AWS access. Never on the adopter's cluster |
 | C9 | How does the adopter consume Fawkes? | From versioned releases (tagged Terraform modules, Helm charts and an ArgoCD root app) that their own repos reference. Not a fork |
-| C10 | Which languages gate Beta? | Python plus the adopter's chosen language. The third follows after Beta |
+| C10 | Which languages gate Beta? | Python, Java and JavaScript (Node.js). Changed by the owner on 2026-12-11; it was Python plus the adopter's language |
 | C11 | Source control | GitHub, for Fawkes and for the adopter |
 | C12 | #2004 (extract-zip) | Accepted as KL-20 and closed. Only a dev toolchain (Lighthouse CI) reaches it |
 | C13 | Customers before Goal 2? | None. The separate production cluster can wait for Goal 2 |
+| C14 | Can developers open the platform UIs? (2026-12-11) | Yes, and only securely: HTTPS and GitHub sign-in. A UI that cannot do both stays closed. The full rule is in #2437 |
 
 ## Goal 1 — Beta: the delivery pipeline (six weeks)
 
@@ -40,11 +41,11 @@ A merged PR on its own is not evidence (`AGENTS.md` §9).
   developer's own account of it on the issue. The run is on the adopter's
   cluster. If the adopter slips, the same run by any non-maintainer on the
   Fawkes cluster counts.
-- **AC-BETA-02 Golden paths.** Python and the adopter's chosen language each
-  have a reference repo that passes the `golden-path-verification` workflow
-  end to end on AKS. The Backstage template for each language scaffolds what
-  its reference repo runs. If the adopter hasn't chosen a language by week 2,
-  Node.js/TypeScript is the second.
+- **AC-BETA-02 Golden paths.** Python, Java and JavaScript each have a
+  reference repo that passes the `golden-path-verification` workflow end to
+  end on AKS. The Backstage template for each language scaffolds what its
+  reference repo runs. The owner accepted the Python and Java evidence on
+  #2352 (2026-12-11). JavaScript is #2992.
 - **AC-BETA-03 Infrastructure from versioned releases.** An empty Azure
   subscription gets its AKS cluster and the Fawkes platform through tagged
   Fawkes releases referenced from repos the adopter owns. Changes go through
@@ -52,8 +53,9 @@ A merged PR on its own is not evidence (`AGENTS.md` §9).
   A runbook in `docs/` takes an adopter from an empty subscription to
   AC-BETA-01.
 - **AC-BETA-04 Single sign-on.** The adopter's team signs in to ArgoCD,
-  Grafana and Backstage with their GitHub identities. Developers can promote
-  to staging; promotion to production needs an approver role. (#2190)
+  Grafana and Backstage with their GitHub identities, over HTTPS. Developers
+  can promote to staging; promotion to production needs an approver role. No
+  platform UI is reachable without a sign-in. (#2190, #2437, #2629)
 - **AC-BETA-05 Real DORA metrics.** Deployment frequency, lead time, change
   failure rate and time to restore show on the DORA dashboard for each
   adopter service, from Fawkes's own recording rules (ADR-038). The drift
@@ -86,8 +88,8 @@ path: #1797, and one clean `python-fawkes-path` run on AKS (#1858).
 - **Golden paths.** Each language has a reference repo, `paruff/<lang>-fawkes-path`,
   plus a `-gitops` repo:
   - **Python:** `python-fawkes-path` exists and is the Alpha evidence repo.
-  - **Java:** `java-fawkes-path` exists but has no `-gitops` repo yet (#2032).
-  - **Node.js:** a new `nodejs-fawkes-path` repo, built the same way.
+  - **Java:** `java-fawkes-path` and its `-gitops` repo exist (#2032).
+  - **Node.js:** a new `nodejs-fawkes-path` repo, built the same way (#2992).
   The templates in `templates/` stay in step with the reference repos.
 - **Registry (my call).** GHCR, which the Alpha pipeline already pushes to,
   and which works the same from either cloud. The `harbor.fawkes.local`
@@ -114,7 +116,7 @@ path: #1797, and one clean `python-fawkes-path` run on AKS (#1858).
 | P1 #2299, guards and scaffolds | In Beta | Guards stay in Beta. The monolith scaffolds continue beside it |
 | P2 #2300, P3 #2302, ApplicationSet and namespaces | Python only | In Beta, for every language that gates Beta |
 | P4 #2301, P5 #2303, service moves and database split | In Beta | Off the Beta path. They continue beside it |
-| P6 #2304, Java pilot and footprint | In Beta | The Java golden path gates Beta only if Java is the adopter's language (C10). The footprint measurement moves off the Beta path |
+| P6 #2304, Java pilot and footprint | In Beta | The Java golden path gates Beta (C10). The footprint measurement moves off the Beta path |
 
 Every re-scoped issue gets a comment that links here. None is closed
 silently.
@@ -135,7 +137,6 @@ outcomes it will make measurable:
 - **AKS to EKS**: one reference app moves with changes only to Terraform
   variables and overlays. Anything more is a defect. This needs AWS
   remote state (#1569).
-- **The third golden path** (C10).
 - **Incident practice**: runbooks in `docs/runbooks/`, and chaos testing in the
   canary step (#1942, #1943).
 
