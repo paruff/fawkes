@@ -240,7 +240,6 @@ spec:
               - --dockerfile=Dockerfile
               - --context=$(workspaces.source.path)
               - --destination=$(params.image)
-              - --cache=true
               - --customPlatform=linux/amd64,linux/arm64
 
     # ------------------------------------------------------------------
