@@ -342,7 +342,7 @@ Monitor health and performance of Fawkes platform components.
 
 #### Panels
 
-- **Component Status**: Health indicators for ArgoCD, Tekton, Backstage, Harbor, PostgreSQL, OpenTelemetry
+- **Component Status**: Health indicators for ArgoCD, Tekton, Harbor, PostgreSQL, OpenTelemetry
 - **ArgoCD Applications**: Sync status, health status, out-of-sync count
 - **Tekton Metrics**: Controller health, PipelineRun duration (P95)
 - **Container Registry**: Harbor projects, repositories, storage usage, scan rate
@@ -353,7 +353,7 @@ Monitor health and performance of Fawkes platform components.
 
 ```promql
 # Component health
-up{job=~"argocd-server-metrics|tekton-pipelines-controller|backstage-metrics"}
+up{job=~"argocd-server-metrics|tekton-pipelines-controller"}
 
 # ArgoCD applications
 argocd_app_info{sync_status="Synced",health_status="Healthy"}
