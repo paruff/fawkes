@@ -22,8 +22,11 @@ from that tag and published with the same version:
 | Part | What the adopter pins | Where |
 | --- | --- | --- |
 | Terraform modules | `source = "git::https://github.com/paruff/fawkes.git//infra/terraform/modules/azure/<module>?ref=vX.Y.Z"` | The tag itself |
-| Helm charts | `oci://ghcr.io/paruff/charts/<chart>` at version `X.Y.Z` | Published to GHCR by the release workflow |
+| Fawkes-authored Helm charts (today only `charts/score-transformer`) | `oci://ghcr.io/paruff/charts/<chart>` at version `X.Y.Z` | Published to GHCR by the release workflow |
 | ArgoCD root app | An `Application` in the adopter's GitOps repo whose `source.targetRevision` is `vX.Y.Z` and `path` is `platform/bootstrap` | The tag itself |
+
+Third-party platform charts (Backstage, Prometheus and others) are not republished: the ArgoCD
+`Application` manifests in the tag already pin their upstream chart versions, so the tag fixes them.
 
 The adopter owns two repos: an infra repo (module calls plus backend and variables) and a GitOps
 repo (the root `Application` plus overrides). Upgrading means a pull request that changes the
