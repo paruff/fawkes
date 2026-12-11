@@ -68,6 +68,9 @@ jobs:
           echo "$KUBECONFIG_B64" | base64 -d > "$RUNNER_TEMP/lan.kubeconfig"
           echo "KUBECONFIG=$RUNNER_TEMP/lan.kubeconfig" >> "$GITHUB_ENV"
 
+      - name: Check the LAN cluster
+        run: ./scripts/check-lan-cluster.sh
+
       - name: Run the release gate
         run: ./scripts/test-live-lan.sh
 
