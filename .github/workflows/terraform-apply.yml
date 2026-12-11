@@ -50,6 +50,7 @@ jobs:
       tfplan_path: ${{ steps.upload-plan.outputs.artifact-url }}
       changed_dirs: ${{ steps.find-dirs.outputs.dirs }}
       roots: ${{ steps.select-roots.outputs.roots }}
+      aks_root: ${{ steps.select-roots.outputs.aks_root }}
       changes: ${{ steps.gen-plans.outputs.changes }}
     steps:
       - name: job-start
@@ -118,6 +119,7 @@ jobs:
             if [[ "$f" == infra/terraform/modules/* ]]; then modules_changed=true; fi
           done
           selected=()
+          aks_root=false
           for r in infra/azure infra/azure-argocd infra/aws infra/terraform/argocd; do
             [[ -d "$r" ]] || continue
             if [[ "$r" == infra/azure* && "$HAS_AZURE" != true ]]; then continue; fi
@@ -126,11 +128,14 @@ jobs:
             for f in "${CHANGED[@]}"; do
               if [[ "$f" == "$r"/* ]]; then hit=true; fi
             done
+            if [[ "$hit" == true && "$r" == infra/azure-argocd ]]; then aks_root=true; continue; fi
             if [[ "$hit" == true ]]; then selected+=("$r"); fi
           done
           roots=""
           if [[ ${#selected[@]} -gt 0 ]]; then roots=$(IFS=,; echo "${selected[*]}"); fi
           echo "roots=$roots" >> "$GITHUB_OUTPUT"
+          echo "aks_root=$aks_root" >> "$GITHUB_OUTPUT"
+          echo "- AKS Argo CD root changed (self-hosted jobs): \`$aks_root\`" >> "$GITHUB_STEP_SUMMARY"
           echo "Selected root modules: ${roots:-none}"
           echo "- Root modules selected: \`${roots:-none}\`" >> "$GITHUB_STEP_SUMMARY"
 
@@ -182,29 +187,6 @@ jobs:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-
-      # infra/azure-argocd installs Argo CD through the Helm provider, which needs a kubeconfig.
-      # AKS uses Entra ID with Azure RBAC, so convert the az login (OIDC) with kubelogin. The
-      # identity needs "Azure Kubernetes Service RBAC Cluster Admin" on the cluster. The path is
-      # the same in plan and apply because the saved plan records the variable.
-      - name: Build AKS kubeconfig
-        if: ${{ contains(steps.select-roots.outputs.roots, 'infra/azure-argocd') && vars.TF_STATE_STORAGE_ACCOUNT != '' }}
-        shell: bash
-        env:
-          AKS_CLUSTER_NAME: ${{ vars.AKS_CLUSTER_NAME || 'fawkes-dev-aks' }}
-          AKS_RESOURCE_GROUP: ${{ vars.AKS_RESOURCE_GROUP || 'fawkes-dev-rg' }}
-        run: |
-          set -euo pipefail
-          mkdir -p "$HOME/.local/bin" "$HOME/.kube"
-          az aks install-cli --install-location "$HOME/.local/bin/kubectl" \
-            --kubelogin-install-location "$HOME/.local/bin/kubelogin"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          export PATH="$HOME/.local/bin:$PATH"
-          KC="$HOME/.kube/fawkes-dev-aks.config"
-          az aks get-credentials --resource-group "$AKS_RESOURCE_GROUP" --name "$AKS_CLUSTER_NAME" \
-            --file "$KC" --overwrite-existing
-          kubelogin convert-kubeconfig -l azurecli --kubeconfig "$KC"
-          echo "TF_VAR_kubeconfig_path=$KC" >> "$GITHUB_ENV"
 
       # Plans only root modules (those declaring a backend); child modules need
       # variables from their caller and are covered by validate above.
@@ -372,29 +354,6 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      # infra/azure-argocd installs Argo CD through the Helm provider, which needs a kubeconfig.
-      # AKS uses Entra ID with Azure RBAC, so convert the az login (OIDC) with kubelogin. The
-      # identity needs "Azure Kubernetes Service RBAC Cluster Admin" on the cluster. The path is
-      # the same in plan and apply because the saved plan records the variable.
-      - name: Build AKS kubeconfig
-        if: ${{ contains(needs.terraform-plan.outputs.roots, 'infra/azure-argocd') && vars.TF_STATE_STORAGE_ACCOUNT != '' }}
-        shell: bash
-        env:
-          AKS_CLUSTER_NAME: ${{ vars.AKS_CLUSTER_NAME || 'fawkes-dev-aks' }}
-          AKS_RESOURCE_GROUP: ${{ vars.AKS_RESOURCE_GROUP || 'fawkes-dev-rg' }}
-        run: |
-          set -euo pipefail
-          mkdir -p "$HOME/.local/bin" "$HOME/.kube"
-          az aks install-cli --install-location "$HOME/.local/bin/kubectl" \
-            --kubelogin-install-location "$HOME/.local/bin/kubelogin"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          export PATH="$HOME/.local/bin:$PATH"
-          KC="$HOME/.kube/fawkes-dev-aks.config"
-          az aks get-credentials --resource-group "$AKS_RESOURCE_GROUP" --name "$AKS_CLUSTER_NAME" \
-            --file "$KC" --overwrite-existing
-          kubelogin convert-kubeconfig -l azurecli --kubeconfig "$KC"
-          echo "TF_VAR_kubeconfig_path=$KC" >> "$GITHUB_ENV"
-
       - name: Apply Terraform plans
         shell: bash
         env:
@@ -446,10 +405,186 @@ jobs:
         if: always()
         run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
+  # The AKS API server only allows the owner's LAN address (authorized IP ranges), so
+  # infra/azure-argocd is planned and applied here, on the self-hosted runner `nas`, never on
+  # GitHub-hosted runners (they would plan to create a release that already exists). The repo
+  # is public: these jobs run on pushes to main only, never on pull_request, so fork code
+  # cannot reach the LAN. The plan text is in the job summary for the approver (#2190).
+  aks-plan:
+    name: AKS Terraform Plan (self-hosted)
+    needs: terraform-plan
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.terraform-plan.outputs.aks_root == 'true'
+    runs-on: [self-hosted, fawkes-lan]
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      changes: ${{ steps.plan.outputs.changes }}
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Configure Azure credentials (OIDC)
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build AKS kubeconfig
+        shell: bash
+        env:
+          AKS_CLUSTER_NAME: ${{ vars.AKS_CLUSTER_NAME || 'fawkes-dev-aks' }}
+          AKS_RESOURCE_GROUP: ${{ vars.AKS_RESOURCE_GROUP || 'fawkes-dev-rg' }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin" "$HOME/.kube"
+          az aks install-cli --install-location "$HOME/.local/bin/kubectl" \
+            --kubelogin-install-location "$HOME/.local/bin/kubelogin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
+          KC="$HOME/.kube/fawkes-dev-aks.config"
+          az aks get-credentials --resource-group "$AKS_RESOURCE_GROUP" --name "$AKS_CLUSTER_NAME" \
+            --file "$KC" --overwrite-existing
+          kubelogin convert-kubeconfig -l azurecli --kubeconfig "$KC"
+          echo "TF_VAR_kubeconfig_path=$KC" >> "$GITHUB_ENV"
+
+      - name: Plan infra/azure-argocd
+        id: plan
+        shell: bash
+        env:
+          TF_STATE_KEY_PREFIX: ${{ vars.TF_STATE_KEY_PREFIX }}
+          TF_STATE_RESOURCE_GROUP: ${{ vars.TF_STATE_RESOURCE_GROUP }}
+          TF_STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
+          TF_STATE_CONTAINER: ${{ vars.TF_STATE_CONTAINER }}
+        run: |
+          set -euo pipefail
+          cd infra/azure-argocd
+          printf 'resource_group_name  = "%s"\nstorage_account_name = "%s"\ncontainer_name       = "%s"\nkey                  = "%s/infra-azure-argocd.tfstate"\nuse_azuread_auth     = true\n' \
+            "$TF_STATE_RESOURCE_GROUP" "$TF_STATE_STORAGE_ACCOUNT" "${TF_STATE_CONTAINER:-tfstate}" "${TF_STATE_KEY_PREFIX:-azure}" > backend.hcl
+          terraform init -input=false -no-color -backend-config=backend.hcl
+          plan_exit=0
+          terraform plan -input=false -no-color -detailed-exitcode \
+            -out="$RUNNER_TEMP/aks-argocd.tfplan" || plan_exit=$?
+          rm -f backend.hcl
+          if [[ $plan_exit -eq 1 ]]; then
+            echo "::error::Terraform plan failed in infra/azure-argocd"
+            exit 1
+          fi
+          {
+            echo "## infra/azure-argocd plan"
+            echo '```'
+            terraform show -no-color "$RUNNER_TEMP/aks-argocd.tfplan"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ $plan_exit -eq 2 ]]; then echo "changes=true" >> "$GITHUB_OUTPUT"; else echo "changes=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Upload plan artifact
+        if: steps.plan.outputs.changes == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: terraform-plan-aks-argocd
+          path: ${{ runner.temp }}/aks-argocd.tfplan
+          retention-days: 7
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+  aks-apply:
+    name: AKS Terraform Apply (self-hosted)
+    needs: aks-plan
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.aks-plan.outputs.changes == 'true'
+    runs-on: [self-hosted, fawkes-lan]
+    timeout-minutes: 60
+    environment: terraform-apply
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Configure Azure credentials (OIDC)
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build AKS kubeconfig
+        shell: bash
+        env:
+          AKS_CLUSTER_NAME: ${{ vars.AKS_CLUSTER_NAME || 'fawkes-dev-aks' }}
+          AKS_RESOURCE_GROUP: ${{ vars.AKS_RESOURCE_GROUP || 'fawkes-dev-rg' }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin" "$HOME/.kube"
+          az aks install-cli --install-location "$HOME/.local/bin/kubectl" \
+            --kubelogin-install-location "$HOME/.local/bin/kubelogin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
+          KC="$HOME/.kube/fawkes-dev-aks.config"
+          az aks get-credentials --resource-group "$AKS_RESOURCE_GROUP" --name "$AKS_CLUSTER_NAME" \
+            --file "$KC" --overwrite-existing
+          kubelogin convert-kubeconfig -l azurecli --kubeconfig "$KC"
+          echo "TF_VAR_kubeconfig_path=$KC" >> "$GITHUB_ENV"
+
+      - name: Download plan artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: terraform-plan-aks-argocd
+          path: ${{ runner.temp }}/plan
+
+      - name: Apply infra/azure-argocd
+        shell: bash
+        env:
+          TF_STATE_KEY_PREFIX: ${{ vars.TF_STATE_KEY_PREFIX }}
+          TF_STATE_RESOURCE_GROUP: ${{ vars.TF_STATE_RESOURCE_GROUP }}
+          TF_STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
+          TF_STATE_CONTAINER: ${{ vars.TF_STATE_CONTAINER }}
+        run: |
+          set -euo pipefail
+          cd infra/azure-argocd
+          printf 'resource_group_name  = "%s"\nstorage_account_name = "%s"\ncontainer_name       = "%s"\nkey                  = "%s/infra-azure-argocd.tfstate"\nuse_azuread_auth     = true\n' \
+            "$TF_STATE_RESOURCE_GROUP" "$TF_STATE_STORAGE_ACCOUNT" "${TF_STATE_CONTAINER:-tfstate}" "${TF_STATE_KEY_PREFIX:-azure}" > backend.hcl
+          terraform init -input=false -no-color -backend-config=backend.hcl
+          terraform apply -input=false -no-color "$RUNNER_TEMP/plan/aks-argocd.tfplan"
+          rm -f backend.hcl
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
   alert-on-apply-failure:
     name: Alert on failed apply
-    needs: terraform-apply
-    if: always() && needs.terraform-apply.result == 'failure'
+    needs: [terraform-apply, aks-apply]
+    if: always() && (needs.terraform-apply.result == 'failure' || needs.aks-apply.result == 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
