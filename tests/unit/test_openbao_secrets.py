@@ -70,7 +70,7 @@ def test_ignite_stores_secrets_after_argo_cd_starts_openbao() -> None:
 def test_only_the_platform_namespaces_may_use_the_store() -> None:
     store = docs(APPS / "openbao-secrets" / "clustersecretstore.yaml")[0]
     allowed = {ns for c in store["spec"]["conditions"] for ns in c["namespaces"]}
-    assert allowed == {ns for ns, _ in stored()}
+    assert allowed == {ns for ns, _ in stored() | BY_HAND}
 
 
 def test_every_hand_provided_secret_is_documented() -> None:
