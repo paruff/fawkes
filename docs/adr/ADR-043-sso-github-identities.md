@@ -28,6 +28,14 @@ Production promotion stays a reviewed pull request to the GitOps repo; the `appr
 what lets a person run the production sync. Client IDs and secrets live in OpenBao and reach the
 cluster through External Secrets (`platform/apps/openbao-secrets/`).
 
+### Adopter stand-in
+
+`paruff` is a personal GitHub account, which has no teams. For AC-BETA-04 and #2355 the stand-in
+adopter is `paruff/prei`, so its owner creates a GitHub organisation (name to be recorded here)
+with the `developers` and `approvers` teams, and transfers or forks `prei` into it. The
+non-maintainer developer is an existing `prei` collaborator, added to `developers` only. A real
+adopter already has an organisation, so nothing here is specific to the stand-in.
+
 ## Rationale
 
 - Dex ships with ArgoCD, so no extra workload or chart dependency is added.
