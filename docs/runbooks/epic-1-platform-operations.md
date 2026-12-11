@@ -26,7 +26,7 @@ This runbook provides operational procedures for the Epic 1 platform components,
 - **Infrastructure**: 4-node Kubernetes cluster
 - **GitOps**: ArgoCD
 - **Developer Portal**: Backstage
-- **CI/CD**: Jenkins
+- **CI/CD**: Tekton
 - **Security**: SonarQube, Trivy, Vault, Kyverno
 - **Observability**: Prometheus, Grafana, OpenTelemetry, Fluent Bit
 - **Registry**: Harbor
@@ -41,13 +41,13 @@ This runbook provides operational procedures for the Epic 1 platform components,
 
 ```bash
 # Check all platform namespaces
-kubectl get namespaces | grep -E 'argocd|backstage|jenkins|sonarqube|prometheus|grafana|harbor|devlake|vault|kyverno'
+kubectl get namespaces | grep -E 'argocd|backstage|tekton|sonarqube|prometheus|grafana|harbor|devlake|vault|kyverno'
 
 # Check pod status across all platform components
-kubectl get pods -A | grep -E 'argocd|backstage|jenkins|sonarqube|prometheus|grafana|harbor|devlake|vault|kyverno'
+kubectl get pods -A | grep -E 'argocd|backstage|tekton|sonarqube|prometheus|grafana|harbor|devlake|vault|kyverno'
 
 # Check all critical services
-kubectl get svc -A | grep -E 'argocd-server|backstage|jenkins|sonarqube|prometheus|grafana|harbor|devlake|vault'
+kubectl get svc -A | grep -E 'argocd-server|backstage|sonarqube|prometheus|grafana|harbor|devlake|vault'
 ```
 
 ### Kubernetes Cluster
@@ -104,22 +104,17 @@ kubectl port-forward svc/backstage -n backstage 7007:7007
 # Navigate to http://localhost:7007
 ```
 
-### Jenkins (CI/CD)
+### Tekton (CI/CD)
 
 ```bash
-# Check Jenkins health
-kubectl get pods -n jenkins
-kubectl logs -n jenkins -l app.kubernetes.io/component=jenkins-controller --tail=50
+# Check Tekton health
+kubectl get pods -n tekton-pipelines
 
-# Check Jenkins agents
-kubectl get pods -n jenkins -l jenkins/label
+# List recent pipeline runs
+kubectl get pipelineruns -n fawkes
 
-# Get Jenkins admin password
-kubectl get secret -n jenkins jenkins -o jsonpath="{.data.jenkins-admin-password}" | base64 --decode
-
-# Access Jenkins UI
-kubectl port-forward svc/jenkins -n jenkins 8080:8080
-# Navigate to http://localhost:8080
+# Logs of a failed task
+kubectl get taskruns -n fawkes -l tekton.dev/pipelineRun=<run-name>
 ```
 
 ### SonarQube (Code Quality)
@@ -235,8 +230,8 @@ kubectl rollout restart deployment argocd-repo-server -n argocd
 # Restart Backstage
 kubectl rollout restart deployment backstage -n backstage
 
-# Restart Jenkins
-kubectl rollout restart deployment jenkins -n jenkins
+# Restart Tekton: the controllers are Argo CD-managed plain manifests
+# (platform/apps/tekton-application.yaml); sync the Application to roll them
 
 # Restart SonarQube
 kubectl rollout restart deployment sonarqube-sonarqube -n sonarqube
@@ -253,9 +248,6 @@ kubectl rollout restart statefulset prometheus-kube-prometheus-prometheus -n pro
 ```bash
 # Scale Backstage
 kubectl scale deployment backstage -n backstage --replicas=3
-
-# Scale Jenkins agents (not the controller)
-# Note: Jenkins agents are ephemeral and scale automatically
 
 # Scale Grafana
 kubectl scale deployment grafana -n grafana --replicas=2
@@ -275,9 +267,8 @@ kubectl rollout restart deployment argocd-server -n argocd
 kubectl edit configmap backstage-app-config -n backstage
 kubectl rollout restart deployment backstage -n backstage
 
-# Update Jenkins configuration (JCasC)
-kubectl edit configmap jenkins-casc-config -n jenkins
-kubectl rollout restart deployment jenkins -n jenkins
+# Update the Tekton pipeline: edit platform/apps/tekton/golden-path-pipeline.yaml
+# and let Argo CD sync the tekton Application
 ```
 
 ### Checking Logs
@@ -447,34 +438,28 @@ argocd app sync <app-name> --prune
 argocd app get <app-name> --hard-refresh
 ```
 
-### Jenkins Build Failures
+### PipelineRun Failures
 
-**Symptoms**: Builds failing consistently
+**Symptoms**: PipelineRuns failing consistently
 
 **Diagnosis**:
 
 ```bash
-# Check Jenkins agent pods
-kubectl get pods -n jenkins -l jenkins/label
+# Which run and which task failed
+kubectl get pipelineruns -n fawkes
 
-# Check Jenkins logs
-kubectl logs -n jenkins -l app.kubernetes.io/component=jenkins-controller --tail=200
-
-# Access Jenkins and check build console output
+# The failed task's log
+kubectl get taskruns -n fawkes -l tekton.dev/pipelineRun=<run-name>
+kubectl logs -n fawkes <taskrun-pod> -c <step>
 ```
 
 **Common Causes**:
 
-1. **Agent Connection Issues**: Agents can't connect to controller
-   **Solution**: Check network policies and service endpoints
+1. **Missing registry credentials**: pushes use Secret `ghcr-push-creds` in `fawkes`
+   **Solution**: Recreate the secret (see `platform/apps/tekton/eventlistener-github-skeleton.yaml`)
 
-2. **Insufficient Agent Resources**: Agents running out of memory/CPU
-
-   ```bash
-   kubectl top pods -n jenkins -l jenkins/label
-   ```
-
-   **Solution**: Increase agent resource requests/limits
+2. **Gate failure**: `secrets-scan`, `sonar-scan` or `scan-image` failed
+   **Solution**: Fix the finding; a PipelineRun cannot skip a gate
 
 3. **Quality Gate Failures**: SonarQube or security scan blocking build
    **Solution**: Review scan results and fix issues or adjust quality gates
@@ -611,15 +596,11 @@ argocd app list -o yaml > argocd-apps-backup-$(date +%Y%m%d).yaml
 kubectl get secrets -n argocd -o yaml > argocd-secrets-backup-$(date +%Y%m%d).yaml
 ```
 
-#### Backup Jenkins Configuration
+#### Back Up the Pipeline Configuration
 
 ```bash
-# Export Jenkins configuration (JCasC)
-kubectl get configmap jenkins-casc-config -n jenkins -o yaml > jenkins-config-backup-$(date +%Y%m%d).yaml
-
-# Backup Jenkins jobs (if not in Git)
-kubectl exec -n jenkins jenkins-0 -- tar czf /tmp/jenkins-jobs.tar.gz /var/jenkins_home/jobs
-kubectl cp jenkins/jenkins-0:/tmp/jenkins-jobs.tar.gz ./jenkins-jobs-backup-$(date +%Y%m%d).tar.gz
+# The pipeline is plain YAML in Git; back it up by cloning the repo
+git clone https://github.com/paruff/fawkes && cp platform/apps/tekton/golden-path-pipeline.yaml .
 ```
 
 ### Update Procedures
@@ -695,7 +676,7 @@ kubectl get pods -A | grep -v Running
 # Check critical services
 kubectl get pods -n argocd
 kubectl get pods -n backstage
-kubectl get pods -n jenkins
+kubectl get pods -n tekton-pipelines
 ```
 
 #### Step 2: Gather Information
@@ -803,7 +784,7 @@ echo
 
 # Critical namespaces
 echo "--- Critical Namespaces ---"
-kubectl get namespaces | grep -E 'argocd|backstage|jenkins|prometheus|grafana|vault'
+kubectl get namespaces | grep -E 'argocd|backstage|tekton|prometheus|grafana|vault'
 echo
 
 # Pod health
