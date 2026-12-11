@@ -18,6 +18,8 @@
 # OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
 # OR OTHER DEALINGS IN THE SOFTWARE.
 
+# CI plans and applies this root (terraform-apply.yml); the live release was imported into
+# the remote state once, so the first plan is an in-place update, not a recreate.
 # Production call of the shared module by local path. AGENTS.md wants a versioned source;
 # the owner approved the exception on #2190 until ADR-044's first release tag exists.
 # Then: source = "git::https://github.com/paruff/fawkes.git//infra/terraform/argocd?ref=vX.Y.Z".
