@@ -1,6 +1,8 @@
 """An adopter builds AKS and Argo CD from a release tag, not from a fork or a local path (ADR-044, #2353).
 
-`examples/adopter/` holds the two Terraform roots an adopter copies into their own infra repo.
+`examples/adopter/` holds the two Terraform roots an adopter copies into their own infra repo and
+renames from `main.tf.example` to `main.tf`. They are not `.tf` here because they pin the next release,
+which does not exist yet, so the repo's own `terraform init` hooks could not run on them.
 Both call Fawkes modules at one `?ref=vX.Y.Z`. Setting FAWKES_TF_VALIDATE=1 also runs a real
 `terraform init -backend=false && validate` against this tree's modules; FAWKES_TF_VALIDATE=tag
 validates against the modules fetched from the pinned tag instead.
@@ -22,12 +24,12 @@ PINNED = re.compile(r"^git::https://github\.com/paruff/fawkes\.git//infra/terraf
 
 
 def _text(name: str) -> str:
-    return (EXAMPLE / name / "main.tf").read_text()
+    return (EXAMPLE / name / "main.tf.example").read_text()
 
 
 @pytest.mark.parametrize("name", ROOTS)
 def test_root_exists(name: str) -> None:
-    assert (EXAMPLE / name / "main.tf").is_file()
+    assert (EXAMPLE / name / "main.tf.example").is_file()
 
 
 @pytest.mark.parametrize("name", ROOTS)
@@ -68,8 +70,9 @@ def test_argocd_root_installs_from_the_aks_kubeconfig_it_is_given() -> None:
 def _validate(name: str, tmp_path: Path, *, local_modules: bool) -> None:
     work = tmp_path / name
     shutil.copytree(EXAMPLE / name, work, ignore=shutil.ignore_patterns(".terraform*"))
+    main = work / "main.tf"
+    (work / "main.tf.example").rename(main)  # adopters rename it the same way on copy
     if local_modules:  # swap the pinned git sources for this working tree's modules
-        main = work / "main.tf"
         main.write_text(
             re.sub(
                 r'"git::https://github\.com/paruff/fawkes\.git//([^"?]+)\?ref=v[\d.]+"',
