@@ -342,7 +342,8 @@ async def get_alert_groups(limit: int = 50, _: None = Depends(verify_api_token))
         raise HTTPException(status_code=503, detail="Correlator not initialized")
 
     groups = await correlator.get_recent_groups(limit)
-    return groups
+    # The correlator stores plain dicts; FastAPI validates the annotation anyway.
+    return [AlertGroup(**group) for group in groups]
 
 
 @app.get("/api/v1/alert-groups/{group_id}")
@@ -355,7 +356,7 @@ async def get_alert_group(group_id: str, _: None = Depends(verify_api_token)) ->
     if not group:
         raise HTTPException(status_code=404, detail="Alert group not found")
 
-    return group
+    return AlertGroup(**group)
 
 
 @app.get("/api/v1/alerts/{alert_id}")
@@ -512,6 +513,10 @@ async def get_reduction_stats(_: None = Depends(verify_api_token)):
 
 async def process_alerts(alerts: list[Alert], source: str):
     """Process incoming alerts through correlation, suppression, and routing."""
+    if not correlator or not suppression_engine or not router or not redis_client:
+        logger.error("Cannot process alerts: service dependencies are not initialized")
+        return
+
     start_time = datetime.now(UTC)
 
     try:

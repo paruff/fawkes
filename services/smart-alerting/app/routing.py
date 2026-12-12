@@ -11,7 +11,7 @@ Routes alerts based on:
 import logging
 import os
 from datetime import datetime, timedelta, timezone
-from typing import Dict, List
+from typing import Any, Dict, List
 
 import httpx
 
@@ -131,7 +131,12 @@ class AlertRouter:
 
     async def _enrich_context(self, alert_group: dict) -> dict:
         """Enrich alert with context."""
-        context = {"recent_changes": [], "log_samples": [], "similar_incidents": [], "runbooks": []}
+        context: dict[str, list[str]] = {
+            "recent_changes": [],
+            "log_samples": [],
+            "similar_incidents": [],
+            "runbooks": [],
+        }
 
         # Add recent changes (simplified - would query ArgoCD/Git)
         context["recent_changes"] = ["No recent deployments in last hour"]
@@ -196,7 +201,7 @@ class AlertRouter:
             # Format Slack message
             color = self._get_severity_color(severity)
 
-            message = {
+            message: dict[str, Any] = {
                 "attachments": [
                     {
                         "color": color,
