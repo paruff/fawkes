@@ -100,8 +100,11 @@ A release is cut only from a commit where `make test-live-lan` passed on the LAN
 needs no Azure credential, and stays out of the per-PR path. `.github/workflows/release-gate-lan.yml` runs it
 daily (`schedule` and `workflow_dispatch` only, ADR-041) on the NAS runner labelled `fawkes-lan`, using the
 `LAN_K3S_KUBECONFIG` secret (base64 kubeconfig with a `k3s-lan` context). Until that secret exists the job
-fails. `release-please.yml` has a `gate` job: no release PR or tag unless the latest completed run of that
-workflow on `main` succeeded within 36 hours. `make test-live` is the wider run against `fawkes-dev-aks`
+fails. It is a signal, not the gate: it has failed nightly since 2026-12-07, so since #2954 it no longer blocks a
+release. `release-please.yml` has a `gate` job: no release PR or tag unless the latest completed run of the
+workflow named in its `GATE_WORKFLOW` variable (today `golden-path-verification.yml`, which runs nightly on AKS,
+because AKS proves Beta) on `main` succeeded within 36 hours. When AKS is retired, point `GATE_WORKFLOW` at the
+workflow that verifies the replacement cluster; k3s-lan takes the gate back only once #2903 makes it fit. `make test-live` is the wider run against `fawkes-dev-aks`
 (every E1 plane plus all of `tests/smoke`) for the nightly/staging check, not the gate.
 
 ### Rollback Protocol
