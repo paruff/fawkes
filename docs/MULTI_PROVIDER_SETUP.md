@@ -42,6 +42,9 @@ The credentials in this document are not committed. On each cluster:
    # ID is not secret; the client secret is read from stdin. Callback URL:
    # https://argocd.platform.ufawkes.dev/api/dex/callback
    #   ./scripts/put-secret.sh argocd argocd-github-oauth clientID=<client-id> clientSecret=-
+   # GitHub OAuth apps that sign people in to Grafana and Backstage (ADR-043, #2190); same shape.
+   #   ./scripts/put-secret.sh monitoring grafana-github-oauth clientID=<client-id> clientSecret=-
+   #   ./scripts/put-secret.sh fawkes backstage-github-oauth clientID=<client-id> clientSecret=-
    ```
 
    Also `ghcr-push-creds` (see "GitHub Container Registry" below) and

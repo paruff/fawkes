@@ -21,6 +21,8 @@ BY_HAND = {
     ("fawkes", "backstage-github-credentials"),
     ("monitoring", "alertmanager-slack-webhook"),
     ("argocd", "argocd-github-oauth"),
+    ("monitoring", "grafana-github-oauth"),
+    ("fawkes", "backstage-github-oauth"),
 }
 
 
