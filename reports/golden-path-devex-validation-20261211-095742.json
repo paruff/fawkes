@@ -1,0 +1,40 @@
+{
+  "plane": "devex",
+  "test_name": "Golden Path - DevEx Plane",
+  "timestamp": "2026-12-11T09:57:46Z",
+  "service": "python-fawkes-path",
+  "summary": {
+    "total": 5,
+    "passed": 3,
+    "failed": 0,
+    "pending": 2,
+    "pass_rate": "60.00%"
+  },
+  "results": [
+    {
+      "name": "catalog-info.yaml Present",
+      "status": "PASS",
+      "message": "paruff/python-fawkes-path/catalog-info.yaml exists"
+    },
+    {
+      "name": "Backstage Deployed",
+      "status": "PASS",
+      "message": "2 replica(s) Ready"
+    },
+    {
+      "name": "Component Registered",
+      "status": "PASS",
+      "message": "Backstage catalog returned the 'python-fawkes-path' component"
+    },
+    {
+      "name": "TechDocs Viewable",
+      "status": "PENDING",
+      "message": "the plane token cannot read TechDocs (HTTP 403): its scope is catalog.entity.read only"
+    },
+    {
+      "name": "Pipeline Status Viewable",
+      "status": "PENDING",
+      "message": "Backstage has no pipeline-status plugin for 'python-fawkes-path' yet (#1949)"
+    }
+  ]
+}

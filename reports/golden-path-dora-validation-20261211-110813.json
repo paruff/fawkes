@@ -1,0 +1,24 @@
+{
+  "plane": "dora",
+  "test_name": "Golden Path - DORA Plane",
+  "timestamp": "2026-12-11T11:08:13Z",
+  "project": "python-fawkes-path",
+  "summary": {
+    "total": 2,
+    "passed": 2,
+    "failed": 0,
+    "pass_rate": "100.00%"
+  },
+  "results": [
+    {
+      "name": "dora:deployment_frequency:rate30d_by_app",
+      "status": "PASS",
+      "message": "value for 'python-fawkes-path': 0.4000304261617774"
+    },
+    {
+      "name": "dora:change_failure_rate:ratio30d_by_app",
+      "status": "PASS",
+      "message": "value for 'python-fawkes-path': 0"
+    }
+  ]
+}

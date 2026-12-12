@@ -1,0 +1,50 @@
+{
+  "plane": "progressive-delivery",
+  "test_name": "Golden Path - Progressive Delivery Plane",
+  "timestamp": "2026-12-11T09:58:08Z",
+  "namespace": "fawkes",
+  "rollout": "python-fawkes-path",
+  "summary": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": "100.00%"
+  },
+  "results": [
+    {
+      "name": "Canary Strategy",
+      "status": "PASS",
+      "message": "Rollout uses canary strategy"
+    },
+    {
+      "name": "Canary Steps",
+      "status": "PASS",
+      "message": "Canary strategy has 4 step(s)"
+    },
+    {
+      "name": "AnalysisTemplate Referenced",
+      "status": "PASS",
+      "message": "AnalysisTemplate 'python-fawkes-path-canary-success' is referenced in canary strategy"
+    },
+    {
+      "name": "Analysis in Canary Steps",
+      "status": "PASS",
+      "message": "Analysis is configured in 2 canary step(s)"
+    },
+    {
+      "name": "Rollout History",
+      "status": "PASS",
+      "message": "No rollout history entries (first deployment — no rollback to verify)"
+    },
+    {
+      "name": "Rollout Phase",
+      "status": "PASS",
+      "message": "Rollout phase is 'Healthy'"
+    },
+    {
+      "name": "Rollout Ready Replicas",
+      "status": "PASS",
+      "message": "2/2 replicas ready"
+    }
+  ]
+}

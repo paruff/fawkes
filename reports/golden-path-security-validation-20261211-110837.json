@@ -1,0 +1,54 @@
+{
+  "plane": "security",
+  "test_name": "Golden Path - Security Plane",
+  "timestamp": "2026-12-11T11:08:47Z",
+  "namespace": "fawkes",
+  "summary": {
+    "total": 8,
+    "passed": 8,
+    "failed": 0,
+    "pass_rate": "100.00%"
+  },
+  "results": [
+    {
+      "name": "Cluster Access",
+      "status": "PASS",
+      "message": "Kubernetes cluster is accessible"
+    },
+    {
+      "name": "Live Image Signature",
+      "status": "PASS",
+      "message": "cosign verified the signature against the pipeline's public key (ghcr.io/paruff/python-fawkes-path:7fc065e)"
+    },
+    {
+      "name": "SecurityContext runAsNonRoot: python-fawkes-path",
+      "status": "PASS",
+      "message": "runAsNonRoot is true"
+    },
+    {
+      "name": "SecurityContext allowPrivilegeEscalation: python-fawkes-path",
+      "status": "PASS",
+      "message": "allowPrivilegeEscalation is false"
+    },
+    {
+      "name": "SecurityContext runAsNonRoot: smart-alerting",
+      "status": "PASS",
+      "message": "runAsNonRoot is true"
+    },
+    {
+      "name": "SecurityContext allowPrivilegeEscalation: smart-alerting",
+      "status": "PASS",
+      "message": "allowPrivilegeEscalation is false"
+    },
+    {
+      "name": "smart-alerting Auth Check",
+      "status": "PASS",
+      "message": "Unauthenticated request correctly rejected (HTTP 401)"
+    },
+    {
+      "name": "No Placeholder Credentials",
+      "status": "PASS",
+      "message": "No CHANGE_ME_* placeholders found in platform/apps/"
+    }
+  ]
+}

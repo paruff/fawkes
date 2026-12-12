@@ -1,0 +1,54 @@
+{
+  "plane": "gitops",
+  "test_name": "Golden Path - GitOps Plane",
+  "timestamp": "2026-12-11T09:57:49Z",
+  "namespace": "fawkes",
+  "summary": {
+    "total": 8,
+    "passed": 8,
+    "failed": 0,
+    "pass_rate": "100.00%"
+  },
+  "results": [
+    {
+      "name": "Cluster Access",
+      "status": "PASS",
+      "message": "Kubernetes cluster is accessible and gh CLI is authenticated"
+    },
+    {
+      "name": "Application Exists",
+      "status": "PASS",
+      "message": "Application 'python-fawkes-path' found"
+    },
+    {
+      "name": "Sync Status",
+      "status": "PASS",
+      "message": "python-fawkes-path is Synced"
+    },
+    {
+      "name": "Health Status",
+      "status": "PASS",
+      "message": "python-fawkes-path is Healthy"
+    },
+    {
+      "name": "Auto-Sync + Self-Heal",
+      "status": "PASS",
+      "message": "automated sync with selfHeal is enabled"
+    },
+    {
+      "name": "Git Image Tag",
+      "status": "PASS",
+      "message": "paruff/python-fawkes-path-gitops HEAD specifies ghcr.io/paruff/python-fawkes-path:7fc065e"
+    },
+    {
+      "name": "Image Match",
+      "status": "PASS",
+      "message": "Live Rollout image (ghcr.io/paruff/python-fawkes-path:7fc065e) matches paruff/python-fawkes-path-gitops HEAD"
+    },
+    {
+      "name": "Pods Ready",
+      "status": "PASS",
+      "message": "2/2 python-fawkes-path pods Ready"
+    }
+  ]
+}

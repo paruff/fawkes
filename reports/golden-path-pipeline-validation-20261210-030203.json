@@ -1,0 +1,25 @@
+{
+  "plane": "pipeline",
+  "test_name": "Golden Path - Pipeline Plane",
+  "timestamp": "2026-12-10T03:02:05Z",
+  "namespace": "fawkes",
+  "image_repo": "paruff/python-fawkes-path",
+  "summary": {
+    "total": 2,
+    "passed": 1,
+    "failed": 1,
+    "pass_rate": "50.00%"
+  },
+  "results": [
+    {
+      "name": "Prerequisites",
+      "status": "PASS",
+      "message": "kubectl and gh CLI available and authenticated"
+    },
+    {
+      "name": "Latest Run",
+      "status": "FAIL",
+      "message": "PipelineRun 'python-fawkes-path-9tbjj' concluded 'Failed'"
+    }
+  ]
+}
