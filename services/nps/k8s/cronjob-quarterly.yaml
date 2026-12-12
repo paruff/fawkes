@@ -83,7 +83,7 @@ spec:
 
           containers:
             - name: survey-sender
-              image: nps-service:latest
+              image: ghcr.io/paruff/nps:5ee62e6
               imagePullPolicy: IfNotPresent
 
               # Override command to run survey distribution script
