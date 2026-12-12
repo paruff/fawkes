@@ -5,6 +5,23 @@ All notable changes to the Fawkes platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.168](https://github.com/paruff/fawkes/compare/v0.3.167...v0.3.168) (2026-12-12)
+
+
+### Added
+
+* **infra:** adopter Terraform roots pinned to a release tag ([#2353](https://github.com/paruff/fawkes/issues/2353)) ([#3042](https://github.com/paruff/fawkes/issues/3042)) ([96e1b4e](https://github.com/paruff/fawkes/commit/96e1b4ef760509e1907a4c0fb0dffab5a5f6c371))
+
+
+### Fixed
+
+* **make:** pre-commit-setup works on macOS and installs the pin ([#3056](https://github.com/paruff/fawkes/issues/3056)) ([e689e9e](https://github.com/paruff/fawkes/commit/e689e9e4c3030f3fd3df6b591242545af64761e5))
+
+
+### Docs
+
+* **runbooks:** adopter install on AKS from a tagged release ([#2353](https://github.com/paruff/fawkes/issues/2353)) ([#3048](https://github.com/paruff/fawkes/issues/3048)) ([68567c2](https://github.com/paruff/fawkes/commit/68567c22b06954c8785209821873bb528bb13b32))
+
 ## [0.3.167](https://github.com/paruff/fawkes/compare/v0.3.166...v0.3.167) (2026-12-12)
 
 
