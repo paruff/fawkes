@@ -78,9 +78,17 @@ validate-research-structure: ## Validate user research repository structure
 sync: ## Sync to GitOps for environment (ENVIRONMENT=dev|prod)
 	@./infra/local-dev/sync-to-argocd.sh $(ENVIRONMENT)
 
-pre-commit-setup: ## Install pre-commit hooks
-	@pip install pre-commit
-	@pre-commit install
+# Pinned in requirements-dev.txt (ADR-034). macOS has no `pip`, so prefer uv.
+PRE_COMMIT_VERSION := $(shell sed -n 's/^pre-commit==//p' requirements-dev.txt)
+
+pre-commit-setup: ## Install the pinned pre-commit (uv, Python 3.14) and the git hooks
+	@if command -v uv > /dev/null; then \
+	  uv tool install --python 3.14 "pre-commit==$(PRE_COMMIT_VERSION)"; \
+	else \
+	  python3 -m pip install --user "pre-commit==$(PRE_COMMIT_VERSION)"; \
+	fi
+	@command -v pre-commit > /dev/null || echo "⚠️  pre-commit is not on PATH; add \$$HOME/.local/bin to PATH in ~/.zprofile"
+	@PATH="$$HOME/.local/bin:$$(python3 -m site --user-base)/bin:$$PATH" pre-commit install
 	@echo "✅ Pre-commit hooks installed"
 
 terraform-validate: ## Validate Terraform configurations
