@@ -59,7 +59,7 @@
 │  ┌────────────────────────────────────────────────────────────────────┐     │
 │  │                  Observability Stack                                │     │
 │  │  ┌─────────────┐ ┌─────────────┐ ┌─────────────┐ ┌─────────────┐ │     │
-│  │  │ Prometheus  │ │   Grafana   │ │ OpenTelemetry│ │ Fluent Bit  │ │     │
+│  │  │ Prometheus  │ │   Grafana   │ │ OpenTelemetry│ │     Loki    │ │     │
 │  │  │   Metrics   │ │ Dashboards  │ │   Collector  │ │    Logs     │ │     │
 │  │  └─────────────┘ └─────────────┘ └─────────────┘ └─────────────┘ │     │
 │  └────────────────────────────────────────────────────────────────────┘     │
@@ -655,18 +655,18 @@ Application Layer:
 ┌─────▼───────────────▼───────────────▼───────────────▼─────────┐
 │                  Telemetry Collection                          │
 │                                                                │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────────┐   │
-│  │  Prometheus  │  │  Fluent Bit  │  │  OpenTelemetry   │   │
-│  │   (Scrape)   │  │ (DaemonSet)  │  │    Collector     │   │
-│  │              │  │              │  │                  │   │
-│  │ - Pull model │  │ - Log files  │  │ - Traces (OTLP)  │   │
-│  │ - /metrics   │  │ - Container  │  │ - Metrics (OTLP) │   │
-│  │ - Every 15s  │  │   logs       │  │ - Logs (OTLP)    │   │
-│  └──────┬───────┘  └──────┬───────┘  └────────┬─────────┘   │
-│         │                  │                    │             │
-└─────────┼──────────────────┼────────────────────┼─────────────┘
-          │                  │                    │
-          ▼                  ▼                    ▼
+│  ┌──────────────┐  ┌────────────────────────────────────┐   │
+│  │  Prometheus  │  │           OpenTelemetry            │   │
+│  │   (Scrape)   │  │             Collector              │   │
+│  │              │  │            (DaemonSet)             │   │
+│  │ - Pull model │  │                                    │   │
+│  │ - /metrics   │  │      filelog: container logs       │   │
+│  │ - Every 15s  │  │    OTLP: traces, metrics, logs     │   │
+│  └──────┬───────┘  └──────┬─────────────────┬───────────┘   │
+│         │                 │                 │               │
+└─────────┼─────────────────┼─────────────────┼───────────────┘
+          │                 │                 │
+          ▼                 ▼                 ▼
 ┌──────────────────────────────────────────────────────────────┐
 │                    Storage Layer                              │
 │                                                               │
@@ -679,12 +679,12 @@ Application Layer:
 │  │   30 days    │  │ - Retention: │  │   7 days     │      │
 │  │              │  │   7 days     │  │              │      │
 │  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘      │
-│         │                  │                  │              │
-└─────────┼──────────────────┼──────────────────┼──────────────┘
-          │                  │                  │
-          └──────────────────┼──────────────────┘
-                             │
-                             ▼
+│         │                 │                 │                │
+└─────────┼─────────────────┼─────────────────┼────────────────┘
+          │                 │                 │
+          └─────────────────┼─────────────────┘
+                            │
+                            ▼
 ┌──────────────────────────────────────────────────────────────┐
 │                  Visualization & Analysis                     │
 │                                                               │
@@ -807,7 +807,7 @@ Service-to-Service Communication (within cluster):
 └────────────────┘         └────────────────┘
 
 ┌────────────────┐         ┌────────────────┐
-│   Fluent Bit   │────────>│      Loki      │
+│ OTel Collector │────────>│      Loki      │
 │   (DaemonSet)  │  HTTP   │                │
 │                │         │  Log           │
 │  Forward Logs  │         │  Aggregation   │
@@ -880,7 +880,7 @@ Tekton  Pipeline
                      Application Running
                                │
                                ├─> Metrics → Prometheus
-                               ├─> Logs → Fluent Bit → Loki
+                               ├─> Logs → OpenTelemetry Collector → Loki
                                ├─> Traces → OpenTelemetry Collector
                                └─> Deployment event → DevLake
                                                          │
@@ -936,13 +936,12 @@ Tekton  Pipeline
 │  │  16. Prometheus                                      │    │
 │  │  17. Grafana                                         │    │
 │  │  18. OpenTelemetry Collector                        │    │
-│  │  19. Fluent Bit                                      │    │
-│  │  20. Loki (log storage)                             │    │
+│  │  19. Loki (log storage)                             │    │
 │  └─────────────────────────────────────────────────────┘    │
 │                         │                                     │
 │  DORA Metrics (Deploy last):                                 │
 │  ┌─────────────────────────────────────────────────────┐    │
-│  │  21. DevLake                                         │    │
+│  │  20. DevLake                                         │    │
 │  └─────────────────────────────────────────────────────┘    │
 │                                                               │
 └──────────────────────────────────────────────────────────────┘
@@ -972,7 +971,7 @@ Week 3:
 
 Week 4:
 ├─ Day 1-2: Prometheus and Grafana
-├─ Day 3: OpenTelemetry and Fluent Bit
+├─ Day 3: OpenTelemetry Collector
 ├─ Day 4: DevLake DORA metrics
 └─ Day 5: Integration testing and validation
 ```
