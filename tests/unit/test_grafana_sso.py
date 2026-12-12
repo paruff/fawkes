@@ -41,3 +41,16 @@ def test_client_id_and_secret_come_from_the_openbao_secret() -> None:
 def test_root_url_is_https_so_the_oauth_callback_matches() -> None:
     assert grafana()["grafana.ini"]["server"]["root_url"].startswith("https://")
     assert not any("client_secret" in k for k in github()), "secrets never go in the values"
+
+
+def test_grafana_is_served_over_https_at_its_root_url() -> None:
+    """HTTPS plus sign-in, else closed (#2437): the ingress host is root_url's host, with a certificate."""
+    values = grafana()
+    ingress = values["ingress"]
+    host = values["grafana.ini"]["server"]["root_url"].removeprefix("https://")
+    assert ingress["enabled"] is True
+    assert ingress["ingressClassName"] == "nginx"
+    assert ingress["hosts"] == [host]
+    assert ingress["annotations"]["cert-manager.io/cluster-issuer"] == "letsencrypt-prod"
+    assert ingress["annotations"]["nginx.ingress.kubernetes.io/ssl-redirect"] == "true"
+    assert ingress["tls"] == [{"secretName": "grafana-tls", "hosts": [host]}]

@@ -26,3 +26,7 @@ OAuth app's callback (`https://grafana.platform.ufawkes.dev/login/github`) must 
 - `tests/unit/test_grafana_sso.py` — written first, failing on the missing config, passing after.
 - After Argo CD syncs and the Grafana ingress is up: sign in as `deilert00` (a `developers` member) and see
   Viewer; a GitHub user outside `uFawkes` is refused.
+- Grafana ingress: `helm template` of kube-prometheus-stack 93.11.1 renders exactly one Ingress (class `nginx`,
+  `letsencrypt-prod`, HTTPS redirect, host `grafana.platform.ufawkes.dev`, TLS secret `grafana-tls`) and
+  `kubeconform` finds nothing invalid. After sync, once its DNS record points at the ingress-nginx load balancer,
+  the Certificate becomes Ready and `https://grafana.platform.ufawkes.dev` shows the GitHub sign-in.

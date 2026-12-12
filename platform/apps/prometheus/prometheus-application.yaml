@@ -553,10 +553,20 @@ spec:
               jsonData:
                 maxLines: 1000
 
-          # Not exposed: no authentication in front of it on a public load
-          # balancer. Reach it with kubectl port-forward (see README.md).
+          # HTTPS plus GitHub sign-in, else closed (#2437, ADR-043). The host is the
+          # server.root_url below; its DNS record points at the ingress-nginx load balancer.
           ingress:
-            enabled: false
+            enabled: true
+            ingressClassName: nginx
+            annotations:
+              cert-manager.io/cluster-issuer: letsencrypt-prod
+              nginx.ingress.kubernetes.io/ssl-redirect: "true"
+            hosts:
+              - grafana.platform.ufawkes.dev
+            tls:
+              - secretName: grafana-tls
+                hosts:
+                  - grafana.platform.ufawkes.dev
 
           defaultDashboardsEnabled: true
           defaultDashboardsTimezone: UTC
