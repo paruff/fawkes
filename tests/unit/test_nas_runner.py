@@ -47,3 +47,10 @@ def test_release_gate_runs_on_the_lan_runner_and_needs_no_install() -> None:
     assert not any(w in text for w in ("pip install", "apt-get", "apt install", "dl.k8s.io"))
     dockerfile = (RUNNER / "Dockerfile").read_text()
     assert all(pkg in dockerfile for pkg in ("make", "python3-pytest", "python3-yaml", "kubectl"))
+
+
+def test_runner_image_carries_a_pinned_azure_cli() -> None:
+    """The AKS Argo CD plan and apply run on this runner (#2190) and call `az`."""
+    dockerfile = (RUNNER / "Dockerfile").read_text()
+    assert "azure-cli=" in dockerfile, "install azure-cli at an exact version"
+    assert "packages.microsoft.com" in dockerfile
