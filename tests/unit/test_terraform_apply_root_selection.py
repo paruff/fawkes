@@ -6,6 +6,7 @@ selected `infra/azure`, whose plan needs `backup_alert_email`, so adding the ado
 CI. These tests run the step's own shell against a throwaway git repo.
 """
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -43,6 +44,9 @@ def _git(repo: Path, *args: str) -> str:
     done = subprocess.run(
         ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
         cwd=repo,
+        # A git hook exports GIT_DIR/GIT_INDEX_FILE; inherited, they point this throwaway
+        # repo's add/commit at the real repository and wipe its index.
+        env={k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
         capture_output=True,
         text=True,
         check=True,
