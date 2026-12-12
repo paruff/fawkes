@@ -182,14 +182,14 @@ spec:
             - name: AUTH_GITHUB_CLIENT_ID
               valueFrom:
                 secretKeyRef:
-                  name: backstage-oauth-credentials
-                  key: github-client-id
+                  name: backstage-github-oauth
+                  key: clientID
                   optional: true
             - name: AUTH_GITHUB_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: backstage-oauth-credentials
-                  key: github-client-secret
+                  name: backstage-github-oauth
+                  key: clientSecret
                   optional: true
             - name: ARGOCD_USERNAME
               valueFrom:
