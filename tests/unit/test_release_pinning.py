@@ -48,4 +48,13 @@ def test_generated_app_uses_fawkes_revision_for_fawkes_sources(name: str) -> Non
     rev = appset["spec"]["template"]["spec"]["source"]["targetRevision"]
     assert ".fawkesRevision" in rev
     assert ".spec.source.targetRevision" in rev, "other repos keep their own revision"
-    assert FAWKES_REPO in rev
+    assert FAWKES_REPO.removesuffix(".git") in rev
+
+
+@pytest.mark.parametrize("name", APPSETS)
+def test_both_spellings_of_the_fawkes_repo_url_are_pinned(name: str) -> None:
+    """smart-alerting uses https://github.com/paruff/fawkes without .git (found by
+    argocd appset generate); an exact match leaves it on HEAD under a pin."""
+    rev = _load(name)["spec"]["template"]["spec"]["source"]["targetRevision"]
+    assert 'trimSuffix ".git" .spec.source.repoURL' in rev
+    assert f'"{FAWKES_REPO.removesuffix(".git")}"' in rev
