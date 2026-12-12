@@ -164,6 +164,7 @@ nav:
       - Overview: validation/index.md
     - Runbooks:
       - Overview: runbooks/index.md
+      - Install on AKS from a release: runbooks/adopter-install-aks.md
     - VSM:
       - Overview: vsm/index.md
   # Maintainer Resources
