@@ -4,6 +4,12 @@
 
 :root {
   /* Colors - Primary */
+  /* Colors - Suite brand (D14) */
+  --fawkes-flame-400: #fc8200;
+  --fawkes-flame-500: #f06300;
+  --fawkes-flame-600: #e85800;
+  --fawkes-night: #061723;
+
   --fawkes-primary-50: #eef2ff;
   --fawkes-primary-500: #6366f1;
   --fawkes-primary-600: #4f46e5;
