@@ -59,7 +59,7 @@ the runner's own credentials.
 /usr/local/bin/docker compose down -v         # forgets it; also remove it under Settings → Actions → Runners
 ```
 
-Everything a job needs is baked into the image (kubectl, gh, jq, make, pytest, PyYAML); workflows install
+Everything a job needs is baked into the image (kubectl, az, gh, jq, make, pytest, PyYAML); workflows install
 nothing per run. After changing the `Dockerfile`, rebuild and recreate without a token (the registration
 lives in the `runner-home` volume):
 
