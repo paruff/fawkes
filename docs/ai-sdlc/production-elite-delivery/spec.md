@@ -1,8 +1,7 @@
 # Spec (provisional): production-grade progressive delivery, portal-gated promotion
 
 **Epic:** #1806 | **Parent plan:** [`../client-scale-delivery/plan.md`](../client-scale-delivery/plan.md) (Goal 2, #2356)
-| **Status:** provisional. Written before Beta closes (#1805), at the owner's request on
-2026-12-12. Status lives on [Project #7](https://github.com/users/paruff/projects/7), not here.
+| **Status:** approved by the owner on 2026-12-12, with decisions P1 to P4 below. Work waits for Beta (#1805) to close. Status lives on [Project #7](https://github.com/users/paruff/projects/7), not here.
 
 This spec is a draft of #1806's scope. It is **not approved** and creates no issues. The
 owner approves it, or replaces it, once Beta (AC-BETA-01 to 07) closes and #2355 teaches
@@ -19,13 +18,13 @@ was read from the repo at the time of writing and must be re-checked before the 
    rate is shown separately and not labelled DORA.
 4. An error-budget breach rolls back automatically.
 
-## Open decisions (owner)
+## Decisions (owner, 2026-12-12)
 
-| ID | Question | Recommendation | Why |
+| ID | Question | Answer | Why |
 | --- | --- | --- | --- |
 | P1 | Mesh or ingress for the traffic split? | ingress-nginx canary weights via Argo Rollouts | Both are already in `platform/apps/`. A mesh (Istio, Linkerd) adds a control plane for one capability. Revisit only if per-service mTLS is needed for another reason |
 | P2 | Where does approval live? | A Backstage scaffolder action or plugin that calls GitHub (an environment approval or a reviewed PR), so GitHub holds the audit record | Reuses the Beta approver role (AC-BETA-04) and GitHub identity; Backstage stores no approval state of its own |
-| P3 | Production cluster | Needs the separate production cluster that C13 deferred to Goal 2 | Beta's "production" is the AKS cluster that comes down after release. A promotion gate needs somewhere lasting to promote to |
+| P3 | Production cluster | AKS, until further notice. No separate production cluster is built for this epic | Supersedes the earlier draft's assumption. Note AKS is planned to come down after the Production release, so evidence runs must be captured while it is up |
 | P4 | Reliability definition | Availability SLI per service with a 30-day SLO, as a PromQL rule | Matches ADR-038 (PromQL rules, no DevLake) |
 
 ## Design
