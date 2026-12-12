@@ -116,7 +116,9 @@ jobs:
           mapfile -t CHANGED < <(git diff --name-only "$base" "$HEAD_SHA")
           modules_changed=false
           for f in "${CHANGED[@]}"; do
-            if [[ "$f" == infra/terraform/modules/* ]]; then modules_changed=true; fi
+            # Examples and docs under modules/ feed no root; planning one for them is noise and, for
+            # infra/azure, fails on its required backup_alert_email (found on PR #3042).
+            if [[ "$f" == infra/terraform/modules/* && "$f" != */examples/* && "$f" != *.md ]]; then modules_changed=true; fi
           done
           selected=()
           aks_root=false
