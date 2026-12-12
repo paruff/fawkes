@@ -41,7 +41,7 @@ def test_every_fawkes_module_is_pinned_to_a_release_tag(name: str) -> None:
 
 
 def test_both_roots_use_one_release() -> None:
-    refs = {PINNED.match(s).group(1) for n in ROOTS for s in SOURCE.findall(_text(n)) if PINNED.match(s)}
+    refs = {m.group(1) for n in ROOTS for s in SOURCE.findall(_text(n)) if (m := PINNED.match(s))}
     assert len(refs) == 1, f"the roots pin different releases: {sorted(refs)}"
 
 
