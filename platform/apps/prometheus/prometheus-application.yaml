@@ -485,6 +485,14 @@ spec:
             userKey: admin-user
             passwordKey: admin-password
 
+          # GitHub OAuth app, stored with scripts/put-secret.sh (docs/MULTI_PROVIDER_SETUP.md).
+          # Optional so a missing Secret leaves the admin login working.
+          envValueFrom:
+            GF_AUTH_GITHUB_CLIENT_ID:
+              secretKeyRef: {name: grafana-github-oauth, key: clientID, optional: true}
+            GF_AUTH_GITHUB_CLIENT_SECRET:
+              secretKeyRef: {name: grafana-github-oauth, key: clientSecret, optional: true}
+
           # Keeps the verified image: the chart's default is the -distroless variant.
           image:
             tag: "13.3.2"
@@ -560,9 +568,19 @@ spec:
             plugins:
               preinstall_auto_update: false
             server:
-              root_url: http://localhost:3000
+              root_url: https://grafana.platform.ufawkes.dev
             auth.anonymous:
               enabled: false
+            # GitHub sign-in (ADR-043, #2190). Only uFawkes members get in, and the
+            # role comes from the team: approvers edit, developers view, nobody else
+            # gets a role so is denied. The built-in admin stays as break-glass.
+            auth.github:
+              enabled: true
+              allow_sign_up: true
+              scopes: user:email,read:org
+              allowed_organizations: uFawkes
+              role_attribute_strict: true
+              role_attribute_path: "contains(groups[*], '@uFawkes/approvers') && 'Editor' || contains(groups[*], '@uFawkes/developers') && 'Viewer'"
 
         # ============================================================
         # Node Exporter
