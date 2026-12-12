@@ -172,7 +172,8 @@ async def test_no_anomalies_in_normal_data():
 
     timestamps = [datetime.now(timezone.utc) - timedelta(minutes=i) for i in range(60, 0, -1)]
     # All normal values - tighter variance
-    values = [100.0 + np.random.normal(0, 1) for _ in range(60)]
+    # Seeded: unseeded draws made the IQR bound fail ~0.5% of runs (e.g. seed 345 -> 6 outliers).
+    values = [100.0 + x for x in np.random.default_rng(0).normal(0, 1, 60)]
 
     z_anomalies = _detect_zscore(timestamps, values)
     iqr_anomalies = _detect_iqr(timestamps, values)
