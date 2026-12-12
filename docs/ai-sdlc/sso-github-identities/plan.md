@@ -26,3 +26,13 @@ OAuth app's callback (`https://grafana.platform.ufawkes.dev/login/github`) must 
 - `tests/unit/test_grafana_sso.py` — written first, failing on the missing config, passing after.
 - After Argo CD syncs and the Grafana ingress is up: sign in as `deilert00` (a `developers` member) and see
   Viewer; a GitHub user outside `uFawkes` is refused.
+- Grafana ingress: `helm template` of kube-prometheus-stack 93.11.1 renders exactly one Ingress (class `nginx`,
+  `letsencrypt-prod`, HTTPS redirect, host `grafana.platform.ufawkes.dev`, TLS secret `grafana-tls`) and
+  `kubeconform` finds nothing invalid. After sync, once its DNS record points at the ingress-nginx load balancer,
+  the Certificate becomes Ready and `https://grafana.platform.ufawkes.dev` shows the GitHub sign-in.
+- Grafana password routes closed (#2437 rule 3): the rendered `grafana.ini` has `[auth] disable_login_form = true` and
+  `[auth.basic] enabled = false`, so GitHub is the only way in. The built-in admin account is no longer a login
+  route; recovery from a broken OAuth app is to edit the values (or port-forward and reset with `grafana cli`).
+- `tests/unit/test_monitoring_not_public.py` was narrowed on purpose: Prometheus and Alertmanager still may not
+  have an ingress; Grafana may only with TLS, a trusted issuer, HTTP redirect, GitHub sign-in limited to an org with
+  strict roles, no anonymous access and no password route. The full `tests/unit` suite passes.
