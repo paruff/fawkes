@@ -89,6 +89,7 @@ case "$service" in
     ;;
   space-metrics)
     database=asyncpg
+    extra_env=(-e "SPACE_METRICS_TOKEN=$token") # the write routes require it
     requests=('POST|/api/v1/surveys/pulse/submit|{"flow_state_days":3,"valuable_work_percentage":60,"cognitive_load":3}|200' 'GET|/api/v1/metrics/space||200' 'GET|/metrics||200')
     ;;
   vsm)

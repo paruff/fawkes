@@ -544,8 +544,7 @@
 
     <script>
       // Configuration
-      const API_BASE_URL =
-        window.location.hostname === "localhost" ? "http://localhost:8000" : "http://anomaly-detection.fawkes.local";
+      const API_BASE_URL = ""; // served by the anomaly-detection service at /timeline, so its API is same-origin
 
       // State
       let anomalies = [];
@@ -553,7 +552,7 @@
 
       // Initialize
       document.addEventListener("DOMContentLoaded", () => {
-        document.getElementById("apiEndpoint").textContent = API_BASE_URL;
+        document.getElementById("apiEndpoint").textContent = API_BASE_URL || window.location.origin;
         loadData();
 
         // Event listeners

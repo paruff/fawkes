@@ -36,6 +36,12 @@ The credentials in this document are not committed. On each cluster:
    # GitHub token Backstage creates repos with (#2354): a fine-grained PAT for the owner, with
    # Administration and Contents write (and Metadata read) on the repositories it may create:
    #   ./scripts/put-secret.sh fawkes backstage-github-credentials token=-
+   # Slack incoming webhook URL that Alertmanager posts alerts to
+   ./scripts/put-secret.sh monitoring alertmanager-slack-webhook slack-webhook-url=-
+   # GitHub OAuth app (owned by the uFawkes org) that signs people in to Argo CD (#2190). The client
+   # ID is not secret; the client secret is read from stdin. Callback URL:
+   # https://argocd.platform.ufawkes.dev/api/dex/callback
+   #   ./scripts/put-secret.sh argocd argocd-github-oauth clientID=<client-id> clientSecret=-
    ```
 
    Also `ghcr-push-creds` (see "GitHub Container Registry" below) and

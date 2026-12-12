@@ -18,6 +18,10 @@ Runbooks provide step-by-step operational procedures for common platform tasks, 
 - [Epic 3 Product Discovery Operations](epic-3-product-discovery-operations.md) - Product discovery workflows
 - [Epic 3 Architecture Diagrams](epic-3-architecture-diagrams.md) - Discovery architecture reference
 
+### Resilience
+
+- [Chaos Testing](chaos-testing.md) - Run, abort and clean up Chaos Mesh experiments
+
 ## Validation & Acceptance Testing
 
 ### AT-E1-001: Azure AKS Cluster

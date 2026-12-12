@@ -94,12 +94,13 @@ This guide provides solutions to common issues encountered while using the Fawke
 
 ## CI/CD Issues
 
-### 1. **Jenkins Pipeline Fails**
+### 1. **PipelineRun Fails**
 
-- **Symptom:** Jenkins pipelines fail with errors related to missing credentials or tools.
+- **Symptom:** Tekton PipelineRuns fail with errors related to missing credentials or tools.
 - **Solution:**
-  - Verify that the required credentials are configured in Jenkins.
-  - Ensure the Jenkins agent has the necessary tools installed.
+  - Check which task failed: `kubectl get pipelineruns -n fawkes`, then the run's TaskRuns.
+  - Registry pushes use Secret `ghcr-push-creds` in the `fawkes` namespace; verify it exists.
+  - See `platform/apps/tekton/golden-path-pipeline.yaml` for each task's steps.
 
 ### 2. **GitHub Actions Workflow Fails**
 
@@ -234,23 +235,21 @@ This guide provides solutions to common issues encountered while using the Fawke
     ```
   - Manually trigger catalog refresh from Backstage UI
 
-### Jenkins Issues
+### Tekton Issues
 
-#### Jenkins Builds Stuck in Queue
+#### Builds Never Start
 
-- **Symptom:** Builds queue but never start.
+- **Symptom:** A push does not produce a PipelineRun.
 - **Solution:**
-  - Check if Jenkins agents can be created:
+  - Check the Tekton controllers are running:
     ```sh
-    kubectl get pods -n jenkins -l jenkins/label
+    kubectl get pods -n tekton-pipelines
     ```
-  - Check Jenkins controller logs:
+  - The EventListener rejects request bodies over 3 MiB with `413`, so a very
+    large push would not start a build (`platform/apps/tekton/README.md`).
+  - Check for a PipelineRun for your commit:
     ```sh
-    kubectl logs -n jenkins -l app.kubernetes.io/component=jenkins-controller --tail=200
-    ```
-  - Verify Jenkins has permissions to create pods:
-    ```sh
-    kubectl auth can-i create pods -n jenkins --as=system:serviceaccount:jenkins:jenkins
+    kubectl get pipelineruns -n fawkes
     ```
 
 #### Quality Gate Failures
@@ -382,7 +381,7 @@ This guide provides solutions to common issues encountered while using the Fawke
     ```sh
     kubectl logs -n devlake -l app.kubernetes.io/name=devlake --tail=100
     ```
-  - Verify connections to data sources (GitHub, ArgoCD, Jenkins):
+  - Verify connections to data sources (GitHub, ArgoCD, Tekton):
     ```sh
     # Access DevLake UI
     kubectl port-forward svc/devlake-ui -n devlake 4000:4000

@@ -105,10 +105,9 @@ Bootstrap script (`ignite.sh`) for initializing the Fawkes platform in a new env
 
 ## J
 
-### JCasC (Jenkins Configuration as Code) — *Historical*
+### JCasC — *Historical*
 
-Plugin allowing Jenkins configuration to be defined in YAML rather than manual UI setup.
-Replaced by Tekton Pipeline/Task YAML definitions.
+Jenkins Configuration as Code; replaced by Tekton Pipeline/Task YAML definitions.
 
 ## K
 
@@ -205,7 +204,7 @@ Human-readable data serialization language used throughout Kubernetes and Fawkes
 | DORA    | DevOps Research and Assessment               |
 | IaC     | Infrastructure as Code                       |
 | IDP     | Internal Developer Platform                  |
-| JCasC   | Jenkins Configuration as Code (historical)   |
+| JCasC   | Jenkins Configuration as Code (retired)      |
 | K8s     | Kubernetes                                   |
 | MTTR    | Mean Time To Restore                         |
 | NPS     | Net Promoter Score                           |

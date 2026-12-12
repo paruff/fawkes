@@ -111,7 +111,7 @@ maintain tight feedback loops between delivery and user value.
 
 **Fawkes implementation:**
 
-- BDD features written in business language (`tests/bdd/`) — user needs first
+- Product features written in business language (Gherkin next to each service, indexed in `tests/acceptance/README.md`) — user needs first
 - Backstage catalog (`catalog-info.yaml`) maps services to user-facing capabilities
 - Golden-path templates (`templates/`) reduce cognitive load for new engineers
 - Acceptance tests (`AT-E1-*`) validate platform capabilities from a user perspective

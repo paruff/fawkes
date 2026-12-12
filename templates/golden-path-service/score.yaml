@@ -37,7 +37,7 @@ metadata:
 containers:
   # Main application container
   web:
-    image: "ghcr.io/my-team/my-service:latest" # Replace with your image
+    image: "ghcr.io/my-team/my-service:0.1.0" # Replace with your image and tag
 
     # Command to run (optional, uses image default if not specified)
     # command: ["/app/server"]
@@ -238,7 +238,7 @@ extensions:
 #   name: simple-web
 # containers:
 #   web:
-#     image: "nginx:latest"
+#     image: "nginx:1.29.0"  # an example sidecar; always pin a tag
 #     resources:
 #       limits: {memory: "128Mi", cpu: "100m"}
 # service:

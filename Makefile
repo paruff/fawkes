@@ -1,4 +1,4 @@
-.PHONY: hooks-doctor test-policies test-coverage test-coverage-services test-infra test-live test-live-lan test-fullclean doctor terraform-clean help deploy-local test-bdd validate validate-cluster sync pre-commit-setup format format-check lint lint-base lint-lang lint-tool lint-platform validate-research-structure validate-at-e0-001 validate-at-e0-002 validate-plane-cluster validate-plane-gitops validate-plane-portal validate-at-e1-004 validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-registry-harbor validate-plane-platform-e2e validate-at-beta-04 validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 validate-epic-3-final validate-discovery-metrics test-e2e-argocd test-e2e-integration test-e2e-integration-verbose test-e2e-integration-dry-run test-e2e-all terraform-test terraform-test-integration terraform-test-e2e terraform-test-cost terraform-test-all dev-up dev-down dev-status check-deps dojo-validate
+.PHONY: hooks-doctor lint-go test-policies test-coverage test-coverage-services test-infra test-live test-live-lan check-lan-cluster test-fullclean doctor terraform-clean help deploy-local validate validate-cluster sync pre-commit-setup format format-check lint lint-base lint-lang lint-tool lint-platform validate-research-structure validate-at-e0-001 validate-at-e0-002 validate-plane-cluster validate-plane-gitops validate-plane-portal validate-at-e1-004 validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-registry-harbor validate-plane-platform-e2e validate-at-beta-04 validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 validate-epic-3-final validate-discovery-metrics test-e2e-argocd test-e2e-integration test-e2e-integration-verbose test-e2e-integration-dry-run test-e2e-all terraform-test terraform-test-integration terraform-test-e2e terraform-test-cost terraform-test-all dev-up dev-down dev-status check-deps dojo-validate
 
 # Variables
 NAMESPACE ?= fawkes-local
@@ -10,10 +10,20 @@ ARGO_NAMESPACE ?= argocd
 PLATFORM_NAMESPACE ?= fawkes
 # fawkes-dev-aks is 1 system + 1 user node (infra/azure/terraform.tfvars); raise for prod.
 AKS_MIN_NODES ?= 2
+# KUBE_CONTEXT=<context>: run cluster targets against that context only, through a
+# one-context kubeconfig, so a script can never switch the caller's context (#2903).
+ifdef KUBE_CONTEXT
+export KUBECONFIG := $(shell f=$$(mktemp -t fawkes-kubeconfig.XXXXXX) && kubectl config view --minify --flatten --context '$(KUBE_CONTEXT)' > $$f 2> /dev/null && echo $$f)
+ifeq ($(KUBECONFIG),)
+$(error KUBE_CONTEXT=$(KUBE_CONTEXT): no such kube context)
+endif
+endif
 # promtool from the same Prometheus 3.5.4 image the rules are tested against; never a host install.
 PROMTOOL_IMAGE ?= prom/prometheus:v3.5.4@sha256:a75c5a35bc21d7afe69551eefa3cb1e1fb1775fe759408007a66b54ec3de1f29
 # Kyverno CLI = appVersion of the chart platform/apps/kyverno deploys (3.9.2 -> v1.19.2); run in Docker, never installed.
 KYVERNO_CLI_IMAGE ?= ghcr.io/kyverno/kyverno-cli:v1.19.2
+# Same golangci-lint version and config as the Go Linting job in code-quality.yml.
+GOLANGCI_LINT_IMAGE ?= golangci/golangci-lint:v2.12.2
 # Shell scripts excluded from shfmt (contains intentional non-standard formatting)
 SHFMT_EXCLUDE_PATTERN := buildplatform.sh
 
@@ -54,10 +64,6 @@ dev-status: ## Print service URLs and credentials for the local environment
 
 deploy-local: ## Deploy component to local K8s (COMPONENT=backstage|argocd|all)
 	@./infra/local-dev/deploy-local.sh $(NAMESPACE) $(COMPONENT)
-
-test-bdd: ## Run BDD acceptance tests (DEPRECATED - tests/bdd/ removed, see KL-19)
-	@echo "BDD tests deprecated - use pytest tests/integration instead"
-	@exit 1
 
 validate: ## The local gate: every pre-commit hook on all files; needs no cluster
 	@pre-commit run --all-files
@@ -128,6 +134,9 @@ lint-lang: ## Run language hooks (Python, Shell, Go, Markdown)
 	@pre-commit run shfmt --all-files
 	@pre-commit run golangci-lint --all-files
 	@pre-commit run markdownlint --all-files
+
+lint-go: ## golangci-lint on tests/terratest exactly as CI runs it (Docker; the pre-commit hook lints nothing from the repo root)
+	docker run --rm -v "$(CURDIR)":/w -v "$(HOME)/go/pkg/mod":/go/pkg/mod -w /w/tests/terratest $(GOLANGCI_LINT_IMAGE) golangci-lint run --timeout=12m --config ../../.golangci.yml
 
 lint-tool: ## Run tool hooks (YAML lint, Terraform fmt/validate/tflint)
 	@pre-commit run yamllint --all-files
@@ -221,6 +230,9 @@ test-live: validate-e1 ## Against a real cluster (KUBECONFIG): smoke + every E1 
 LAN_CONTEXT ?= k3s-lan
 test-live-lan: ## RELEASE GATE: cluster + Argo CD smoke tests on the LAN k3s (LAN_CONTEXT, default k3s-lan)
 	@LAN_CONTEXT=$(LAN_CONTEXT) ./scripts/test-live-lan.sh
+
+check-lan-cluster: ## Is the LAN k3s healthy, degraded or unreachable? (read-only; exit 0/1/2)
+	@LAN_CONTEXT=$(LAN_CONTEXT) ./scripts/check-lan-cluster.sh
 
 test-full: test-all test-infra test-live ## Everything, for the nightly/staging gate
 
@@ -393,14 +405,14 @@ docs-build: ## Build documentation
 	@mkdocs build
 
 # Development workflow
-dev-loop: deploy-local test-bdd ## Quick development loop: deploy + test
+dev-loop: deploy-local test-live ## Quick development loop: deploy + test
 
 vibe-start: ## Start vibe coding session
 	@echo "🚀 Starting Fawkes vibe coding session..."
-	@echo "1. Write BDD feature: vim tests/bdd/features/my-feature.feature"
+	@echo "1. Write the acceptance test (see tests/acceptance/README.md)"
 	@echo "2. Generate code: Open Copilot Chat (Ctrl+Shift+I)"
 	@echo "3. Deploy local: make deploy-local COMPONENT=my-component"
-	@echo "4. Test: make test-bdd"
+	@echo "4. Test: make test-live"
 	@echo "5. Iterate: Edit → Deploy → Test"
 	@echo "6. Sync: make sync ENVIRONMENT=dev"
 

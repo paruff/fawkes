@@ -109,8 +109,9 @@ curl http://localhost:8000/api/v1/metrics/space/satisfaction
 # Get DevEx health score
 curl http://localhost:8000/api/v1/metrics/space/health
 
-# Log friction incident
+# Log friction incident (write routes need the token from Secret space-metrics-secrets)
 curl -X POST http://localhost:8000/api/v1/friction/log \
+  -H "Authorization: Bearer $SPACE_METRICS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
     "title": "Slow builds",

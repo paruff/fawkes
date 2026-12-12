@@ -38,6 +38,9 @@ const DEFAULT_CONFIG: Partial<TrackerConfig> = {
 /**
  * Event Tracker class
  */
+/** Events kept while the tracker is disabled or not yet initialised; older ones are dropped. */
+export const MAX_QUEUED_EVENTS = 100;
+
 export class EventTracker {
   private config: TrackerConfig;
   private queue: Event[] = [];
@@ -121,6 +124,7 @@ export class EventTracker {
 
     if (!this.initialized) {
       this.queue.push(event);
+      if (this.queue.length > MAX_QUEUED_EVENTS) this.queue.shift(); // keep the newest while disabled
       this.log('Event queued (tracker not initialized)', event);
       return;
     }
@@ -240,10 +244,10 @@ export class EventTracker {
    * Enable/disable tracking
    */
   public setEnabled(enabled: boolean): void {
-    this.initialized = enabled;
-
     if (enabled) {
-      this.initialize();
+      this.initialize(); // sets initialized and sends the queue
+    } else {
+      this.initialized = false;
     }
   }
 

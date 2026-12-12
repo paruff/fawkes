@@ -9,10 +9,12 @@ import logging
 import os
 from contextlib import asynccontextmanager
 from datetime import datetime
+from pathlib import Path
 from typing import List, Optional
 
 import httpx
 from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from prometheus_client import Counter, Gauge, Histogram, make_asgi_app
 from pydantic import BaseModel, Field
 
@@ -99,7 +101,7 @@ async def lifespan(app: FastAPI):
 
     # Initialize ML models
     try:
-        from .models import detector
+        from models import detector
 
         detector.initialize_models()
         logger.info("✅ ML models initialized successfully")
@@ -154,6 +156,12 @@ recent_anomalies: list[AnomalyDetection] = []
 MAX_RECENT_ANOMALIES = 100
 
 
+@app.get("/timeline", include_in_schema=False)
+async def timeline() -> FileResponse:
+    """The anomaly timeline UI; it calls this service's API from the same origin."""
+    return FileResponse(Path(__file__).resolve().parents[1] / "ui" / "timeline.html", media_type="text/html")
+
+
 @app.get("/", include_in_schema=False)
 async def root():
     """Root endpoint."""
@@ -174,7 +182,7 @@ async def health() -> HealthResponse:
         logger.debug("Prometheus health check failed", exc_info=True)
 
     try:
-        from .models import detector
+        from models import detector
 
         models_loaded = detector.models_initialized
     except Exception:
@@ -202,7 +210,7 @@ async def ready():
         raise HTTPException(status_code=503, detail=f"Prometheus not ready: {e!s}")
 
     try:
-        from .models import detector
+        from models import detector
 
         if not detector.models_initialized:
             raise HTTPException(status_code=503, detail="ML models not loaded")
@@ -272,7 +280,7 @@ async def trigger_rca(anomaly_id: str, background_tasks: BackgroundTasks):
 async def get_models():
     """Get information about loaded ML models."""
     try:
-        from .models import detector
+        from models import detector
 
         return {"models_loaded": detector.models_initialized, "models": detector.get_model_info()}
     except Exception as e:

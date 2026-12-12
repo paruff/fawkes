@@ -214,6 +214,34 @@ spec:
                   (sum by (name) (dora:argocd_syncs:increase30d{phase="Failed"}) or 0 * sum by (name) (dora:argocd_syncs:increase30d))
                   /
                   (sum by (name) (dora:argocd_syncs:increase30d) > 0)
+              # Change Failure Rate from incidents (#1805): see rules/dora.yml for the definition.
+              - record: "dora:change_incident:by_app"
+                expr: |
+                  (
+                    group by (name) (
+                      (max by (name) (time() - ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded"}) >= 60 < 600)
+                      and on (name) group by (name) (
+                        (increase(argocd_app_sync_total{phase="Succeeded"}[70m]) > 0)
+                        or (argocd_app_sync_total{phase="Succeeded"} unless argocd_app_sync_total{phase="Succeeded"} offset 70m)
+                      )
+                    )
+                  )
+                  or on (name) 0 * group by (name) (argocd_app_info)
+              - record: "dora:change_incidents:increase30d_by_app"
+                expr: |
+                  resets(dora:change_incident:by_app[30d])
+                  + dora:change_incident:by_app
+                  - (dora:change_incident:by_app offset 30d or 0 * dora:change_incident:by_app)
+              - record: "dora:change_failure_rate:incident_ratio30d_by_app"
+                expr: |
+                  dora:change_incidents:increase30d_by_app
+                  / on (name)
+                  (sum by (name) (dora:argocd_syncs:increase30d{phase="Succeeded"}) > 0)
+              - record: "dora:change_failure_rate:incident_ratio30d"
+                expr: |
+                  sum(dora:change_incidents:increase30d_by_app)
+                  /
+                  (sum(dora:argocd_syncs:increase30d{phase="Succeeded"}) > 0)
               - record: "dora:outage_age_hours:current_by_app"
                 expr: |
                   avg by (name) (time() - ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded"}) / 3600
@@ -609,6 +637,14 @@ spec:
             nodeExporterRecording: true
             prometheus: true
             prometheusOperator: true
+          # The chart's crash-loop text names the pod but not how often it restarted (#1857).
+          additionalRuleAnnotations:
+            KubePodCrashLooping:
+              description: >-
+                Pod {{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }}) is in
+                CrashLoopBackOff and has restarted
+                {{ with printf `kube_pod_container_status_restarts_total{namespace="%s",pod="%s",container="%s"}` $labels.namespace $labels.pod $labels.container | query }}{{ . | first | value | printf "%.0f" }}{{ else }}an unknown number of{{ end }}
+                times.
 
   destination:
     server: https://kubernetes.default.svc

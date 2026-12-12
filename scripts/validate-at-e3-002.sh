@@ -167,10 +167,13 @@ validate_survey_integration() {
   fi
 
   # Test pulse survey endpoint
-  PULSE_RESPONSE=$(kubectl exec -n "$NAMESPACE" "$POD_NAME" -- curl -s -X POST \
+  # The pod expands its own token, so it never leaves the pod.
+  # shellcheck disable=SC2016
+  PULSE_RESPONSE=$(kubectl exec -n "$NAMESPACE" "$POD_NAME" -- sh -c 'curl -s -X POST \
+    -H "Authorization: Bearer $SPACE_METRICS_TOKEN" \
     -H "Content-Type: application/json" \
-    -d '{"valuable_work_percentage":70.0,"flow_state_days":3.0,"cognitive_load":3.0}' \
-    http://localhost:8000/api/v1/surveys/pulse/submit)
+    -d "$1" http://localhost:8000/api/v1/surveys/pulse/submit' \
+    sh '{"valuable_work_percentage":70.0,"flow_state_days":3.0,"cognitive_load":3.0}')
 
   if echo "$PULSE_RESPONSE" | grep -q "success"; then
     check_pass "Pulse survey submission working"
@@ -190,10 +193,13 @@ validate_friction_logging() {
   fi
 
   # Test friction logging endpoint
-  FRICTION_RESPONSE=$(kubectl exec -n "$NAMESPACE" "$POD_NAME" -- curl -s -X POST \
+  # The pod expands its own token, so it never leaves the pod.
+  # shellcheck disable=SC2016
+  FRICTION_RESPONSE=$(kubectl exec -n "$NAMESPACE" "$POD_NAME" -- sh -c 'curl -s -X POST \
+    -H "Authorization: Bearer $SPACE_METRICS_TOKEN" \
     -H "Content-Type: application/json" \
-    -d '{"title":"Test friction","description":"Test description","severity":"low"}' \
-    http://localhost:8000/api/v1/friction/log)
+    -d "$1" http://localhost:8000/api/v1/friction/log' \
+    sh '{"title":"Test friction","description":"Test description","severity":"low"}')
 
   if echo "$FRICTION_RESPONSE" | grep -q "success"; then
     check_pass "Friction logging working"

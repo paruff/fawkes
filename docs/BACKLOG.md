@@ -9,10 +9,11 @@
 > "this week's work" from; its own status columns update less frequently and can lag —
 > the two disagreeing is this file's problem to fix, not `EXECUTION_QUEUE.md`'s.
 >
-> **Last Updated:** 2026-12-05
-> **Current State:** Phase 1 (Alpha) — Alpha is not shipped
-> ([#1808](https://github.com/paruff/fawkes/issues/1808)); Beta and Production are
-> not built. DORA has native PromQL rules for all five keys and Alpha verifies two
+> **Last Updated:** 2026-12-08
+> **Current State:** Phase 1 (Alpha) shipped 2026-12-08
+> ([#1808](https://github.com/paruff/fawkes/issues/1808),
+> [verification run](https://github.com/paruff/fawkes/actions/runs/48161210740));
+> Beta and Production are not built. DORA has native PromQL rules for all five keys and Alpha verifies two
 > of them on `fawkes-dev-aks` (Azure). `mac-mini-k3s` deprioritized 2026-09-16
 > (root-caused to one unreliable node, not k3s itself) — see
 > `EXECUTION_QUEUE.md`'s header note.
@@ -103,9 +104,16 @@ Phase 1 (Alpha)     Phase 2 (Beta)      Phase 3 (Production)
 | CI/CD Orchestration | Build → scan → sign → SBOM → GHCR push | ✅ Live |
 | Deployment Management | GitOps PR + auto-merge → ArgoCD sync | ✅ Live |
 | Observability | OTel collector + Prometheus + Grafana | ✅ Live |
-| DORA (2-key) | Deployment Frequency + Lead Time in Grafana | 🟡 Needs verification |
+| DORA (2-key) | Deployment Frequency + Lead Time in Grafana | 🟢 **Done 2026-12-08**: per-service values for `python-fawkes-path` on `fawkes-dev-aks`; dora plane of [golden-path-verification run 48161210740](https://github.com/paruff/fawkes/actions/runs/48161210740) |
 
-**Remaining tasks (audited 2026-09-12 against actual GitHub issue state):**
+**Status 2026-12-08: shipped.** Closed on a green
+[golden-path-verification run](https://github.com/paruff/fawkes/actions/runs/48161210740)
+(8 planes, 52 checks); the #1804 criteria check is on
+[#1808](https://github.com/paruff/fawkes/issues/1808#issuecomment-7530791365).
+Of the tasks below, #1569 (remote Terraform state) is Production scope and #1578 (an
+AWS IRSA role) is not on the AKS Alpha path; both stay open outside Alpha.
+
+**Remaining tasks (audited 2026-09-12 against actual GitHub issue state; see the status line above):**
 - #1572 — Confirm DORA metrics queryable in Grafana (P0)
 - #1569 — Terraform remote state backend (P0)
 - #1855 — DevLake GitHub GraphQL collector fix (P0)
@@ -266,7 +274,7 @@ Pipeline, GitOps, Observability, DORA, Security, Resources, DevEx.
 |-------|-----------|----------------|
 | `mimo` (opencode) | Python, YAML, docs, config edits, test writing | #1693, #1797, #1578, #1936, #1947 |
 | `infra-gitops` | Terraform, Helm, ArgoCD, K8s manifests | #1153, #1842, #1939 |
-| `test-engineer` | pytest, behave BDD, BATS, acceptance tests | #1581, #1936, #1947 |
+| `test-engineer` | pytest, pytest-bdd Gherkin, BATS, acceptance tests | #1581, #1936, #1947 |
 | `docs-writer` | README, ADRs, runbooks, API docs | #1573, #1948, #1943 |
 | **Human only** | Git history rewrite, cluster debugging, architecture decisions | #684, #1959, #1855 |
 
@@ -280,7 +288,6 @@ Pipeline, GitOps, Observability, DORA, Security, Resources, DevEx.
 | KL-02 | Weaviate required for RAG (no local fallback) | RAG service can't run locally | — |
 | KL-03 | Focalboard integration degraded | DORA CFR incomplete | Post-MVP |
 | KL-04 | Azure module duplication | Maintenance burden | — |
-| KL-05 | 45 BDD features with no step definitions | False test coverage | #1796 |
 | KL-06 | DevLake ArgoCD plugin manual config | DORA breaks after reinstall | — |
 | KL-10 | SonarCloud default branch mismatch | Quality gate can't wait | #1934 |
 

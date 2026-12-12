@@ -66,12 +66,15 @@ class ExperimentList(BaseModel):
 
 
 class VariantAssignment(BaseModel):
-    """Response model for variant assignment"""
+    """Response model for variant assignment
+
+    A null variant means the user is not in the experiment's traffic share.
+    """
 
     experiment_id: str
     user_id: str
-    variant: str
-    assigned_at: datetime
+    variant: str | None = None
+    assigned_at: datetime | None = None
 
     class Config:
         from_attributes = True

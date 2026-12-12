@@ -81,36 +81,6 @@ data:
             }
           },
           {
-            "id": 4,
-            "title": "Backstage Status",
-            "type": "stat",
-            "gridPos": {"x": 8, "y": 1, "w": 4, "h": 4},
-            "description": "Backstage developer portal health",
-            "targets": [
-              {
-                "expr": "up{job=\"backstage-metrics\"}",
-                "refId": "A",
-                "datasource": {"type": "prometheus", "uid": "prometheus"}
-              }
-            ],
-            "fieldConfig": {
-              "defaults": {
-                "mappings": [
-                  {"type": "value", "value": "1", "text": "UP"},
-                  {"type": "value", "value": "0", "text": "DOWN"}
-                ],
-                "color": {"mode": "thresholds"},
-                "thresholds": {
-                  "mode": "absolute",
-                  "steps": [
-                    {"color": "red", "value": null},
-                    {"color": "green", "value": 1}
-                  ]
-                }
-              }
-            }
-          },
-          {
             "id": 5,
             "title": "Harbor Status",
             "type": "stat",
@@ -530,7 +500,7 @@ data:
             "description": "Response time (P95) for platform components",
             "targets": [
               {
-                "expr": "histogram_quantile(0.95, sum by (le, job) (rate(http_request_duration_seconds_bucket{job=~\"argocd-server-metrics|backstage-metrics\"}[5m])))",
+                "expr": "histogram_quantile(0.95, sum by (le, job) (rate(http_request_duration_seconds_bucket{job=~\"argocd-server-metrics\"}[5m])))",
                 "refId": "A",
                 "legendFormat": "{{job}}",
                 "datasource": {"type": "prometheus", "uid": "prometheus"}

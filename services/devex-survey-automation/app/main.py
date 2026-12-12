@@ -6,7 +6,7 @@ import html
 import logging
 import secrets
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 from urllib.parse import quote
 
@@ -17,11 +17,11 @@ from integrations.mattermost import mattermost_client
 from integrations.space_metrics import space_metrics_client
 from prometheus_client import Counter, Gauge, Histogram, make_asgi_app
 from sqlalchemy import and_, func, select
+from sqlalchemy.exc import IntegrityError
 
 from .config import settings
 from .database import check_database_health, close_database, get_db_session, init_database
 from .models import (
-    NASATLXAggregate,
     NASATLXAssessment,
     PulseSurveyAggregate,
     SurveyCampaign,
@@ -182,7 +182,13 @@ async def distribute_survey(request: SurveyDistributionRequest):
                 # Create campaign
                 campaign = SurveyCampaign(type=request.type, period=period, year=now.year, started_at=now)
                 session.add(campaign)
-                await session.flush()
+                try:
+                    await session.flush()
+                except IntegrityError:
+                    # A parallel call won the unique (type, period, year) index.
+                    raise HTTPException(
+                        status_code=400, detail=f"Campaign for {request.type} {period} {now.year} already exists"
+                    ) from None
 
                 # Get recipients
                 recipients_list = []
@@ -629,13 +635,15 @@ def _render_deep_dive_survey(token: str) -> HTMLResponse:
 
 
 @app.post("/api/v1/survey/{token}/submit", response_model=SurveySubmissionResponse, tags=["Survey"])
-async def submit_survey(token: str = Path(..., description="Survey token"), response: PulseSurveyResponse = None):
+async def submit_survey(*, token: str = Path(..., description="Survey token"), response: PulseSurveyResponse):
     """Submit survey response"""
     with request_duration.labels(endpoint="submit_survey").time():
         try:
             async with get_db_session() as session:
-                # Get recipient
-                result = await session.execute(select(SurveyRecipient).where(SurveyRecipient.token == token))
+                # Get recipient, locking the row so parallel submits cannot both pass the check
+                result = await session.execute(
+                    select(SurveyRecipient).where(SurveyRecipient.token == token).with_for_update()
+                )
                 recipient = result.scalar_one_or_none()
 
                 if not recipient:
@@ -1238,13 +1246,25 @@ async def submit_nasa_tlx(assessment: NASATLXRequest, user_id: str = Query(..., 
                 # Update Prometheus metrics
                 survey_responses.labels(type="nasa_tlx").inc()
                 nasa_tlx_submissions.labels(task_type=assessment.task_type).inc()
-                nasa_tlx_overall_workload.labels(task_type=assessment.task_type).set(overall_workload)
-                nasa_tlx_mental_demand.labels(task_type=assessment.task_type).set(assessment.mental_demand)
-                nasa_tlx_physical_demand.labels(task_type=assessment.task_type).set(assessment.physical_demand)
-                nasa_tlx_temporal_demand.labels(task_type=assessment.task_type).set(assessment.temporal_demand)
-                nasa_tlx_effort.labels(task_type=assessment.task_type).set(assessment.effort)
-                nasa_tlx_frustration.labels(task_type=assessment.task_type).set(assessment.frustration)
-                nasa_tlx_performance.labels(task_type=assessment.task_type).set(assessment.performance)
+                # The gauges are the average per task type, over every stored assessment
+                gauges = {
+                    nasa_tlx_overall_workload: NASATLXAssessment.overall_workload,
+                    nasa_tlx_mental_demand: NASATLXAssessment.mental_demand,
+                    nasa_tlx_physical_demand: NASATLXAssessment.physical_demand,
+                    nasa_tlx_temporal_demand: NASATLXAssessment.temporal_demand,
+                    nasa_tlx_effort: NASATLXAssessment.effort,
+                    nasa_tlx_frustration: NASATLXAssessment.frustration,
+                    nasa_tlx_performance: NASATLXAssessment.performance,
+                }
+                averages = (
+                    await session.execute(
+                        select(*(func.avg(column) for column in gauges.values())).where(
+                            NASATLXAssessment.task_type == assessment.task_type
+                        )
+                    )
+                ).one()
+                for gauge, average in zip(gauges, averages, strict=True):
+                    gauge.labels(task_type=assessment.task_type).set(float(average))
 
                 logger.info(
                     f"✅ NASA-TLX assessment submitted by {user_id} for task {assessment.task_type} (workload: {overall_workload:.1f})"
@@ -1286,6 +1306,33 @@ async def get_nasa_tlx_assessments(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+async def _nasa_tlx_groups(session, weeks: int, task_type: str | None = None):
+    """One GROUP BY over assessments, per task type and ISO week, inside the last N weeks."""
+    iso_year = func.extract("isoyear", NASATLXAssessment.submitted_at)
+    iso_week = func.extract("week", NASATLXAssessment.submitted_at)
+    query = (
+        select(
+            NASATLXAssessment.task_type,
+            iso_year.label("year"),
+            iso_week.label("week"),
+            func.avg(NASATLXAssessment.mental_demand),
+            func.avg(NASATLXAssessment.physical_demand),
+            func.avg(NASATLXAssessment.temporal_demand),
+            func.avg(NASATLXAssessment.performance),
+            func.avg(NASATLXAssessment.effort),
+            func.avg(NASATLXAssessment.frustration),
+            func.avg(NASATLXAssessment.overall_workload),
+            func.count(NASATLXAssessment.id),
+        )
+        .where(NASATLXAssessment.submitted_at >= datetime.now(timezone.utc) - timedelta(weeks=weeks))
+        .group_by(NASATLXAssessment.task_type, iso_year, iso_week)
+        .order_by(NASATLXAssessment.task_type, iso_year, iso_week)
+    )
+    if task_type:
+        query = query.where(NASATLXAssessment.task_type == task_type)
+    return (await session.execute(query)).all()
+
+
 @app.get("/api/v1/nasa-tlx/analytics", response_model=list[NASATLXAnalytics], tags=["NASA-TLX"])
 async def get_nasa_tlx_analytics(
     task_type: str | None = Query(None, description="Filter by task type"),
@@ -1294,35 +1341,23 @@ async def get_nasa_tlx_analytics(
     """Get aggregated NASA-TLX analytics"""
     try:
         async with get_db_session() as session:
-            # Get current week
-            now = datetime.now(timezone.utc)
-            current_week = now.isocalendar()[1]
-            current_year = now.year
-
-            # Calculate start week
-            start_week = max(1, current_week - weeks)
-
-            # Query aggregates
-            query = (
-                select(NASATLXAggregate)
-                .where(and_(NASATLXAggregate.year == current_year, NASATLXAggregate.week >= start_week))
-                .order_by(NASATLXAggregate.week)
-            )
-
-            if task_type:
-                query = query.where(NASATLXAggregate.task_type == task_type)
-
-            result = await session.execute(query)
-            aggregates = result.scalars().all()
-
-            # If no aggregates exist, generate them from raw assessments
-            if not aggregates:
-                logger.info("No aggregates found, generating from raw assessments")
-                aggregates = await _generate_nasa_tlx_aggregates(
-                    session, task_type, start_week, current_week, current_year
+            rows = await _nasa_tlx_groups(session, weeks, task_type)
+            return [
+                NASATLXAnalytics(
+                    task_type=row[0],
+                    year=int(row[1]),
+                    week=int(row[2]),
+                    avg_mental_demand=float(row[3] or 0.0),
+                    avg_physical_demand=float(row[4] or 0.0),
+                    avg_temporal_demand=float(row[5] or 0.0),
+                    avg_performance=float(row[6] or 0.0),
+                    avg_effort=float(row[7] or 0.0),
+                    avg_frustration=float(row[8] or 0.0),
+                    avg_overall_workload=float(row[9] or 0.0),
+                    response_count=int(row[10]),
                 )
-
-            return [NASATLXAnalytics.model_validate(a) for a in aggregates]
+                for row in rows
+            ]
 
     except Exception as e:
         logger.error(f"Error getting NASA-TLX analytics: {e}")
@@ -1334,52 +1369,24 @@ async def get_nasa_tlx_trends(weeks: int = Query(12, ge=1, le=52, description="N
     """Get NASA-TLX trends by task type over time"""
     try:
         async with get_db_session() as session:
-            now = datetime.now(timezone.utc)
-            current_week = now.isocalendar()[1]
-            current_year = now.year
-            start_week = max(1, current_week - weeks)
-
-            # Get unique task types
-            task_types_result = await session.execute(
-                select(NASATLXAggregate.task_type)
-                .where(and_(NASATLXAggregate.year == current_year, NASATLXAggregate.week >= start_week))
-                .distinct()
-            )
-            task_types = [row[0] for row in task_types_result.fetchall()]
-
-            trends = []
-            for task_type in task_types:
-                # Get aggregates for this task type
-                result = await session.execute(
-                    select(NASATLXAggregate)
-                    .where(
-                        and_(
-                            NASATLXAggregate.task_type == task_type,
-                            NASATLXAggregate.year == current_year,
-                            NASATLXAggregate.week >= start_week,
-                        )
-                    )
-                    .order_by(NASATLXAggregate.week)
+            by_type: dict[str, list] = {}
+            for row in await _nasa_tlx_groups(session, weeks):
+                by_type.setdefault(row[0], []).append(row)
+            return [
+                NASATLXTrendData(
+                    task_type=task_type,
+                    weeks=[int(row[2]) for row in rows],
+                    mental_demand_trend=[float(row[3] or 0.0) for row in rows],
+                    physical_demand_trend=[float(row[4] or 0.0) for row in rows],
+                    temporal_demand_trend=[float(row[5] or 0.0) for row in rows],
+                    performance_trend=[float(row[6] or 0.0) for row in rows],
+                    effort_trend=[float(row[7] or 0.0) for row in rows],
+                    frustration_trend=[float(row[8] or 0.0) for row in rows],
+                    overall_workload_trend=[float(row[9] or 0.0) for row in rows],
+                    response_counts=[int(row[10]) for row in rows],
                 )
-                aggregates = result.scalars().all()
-
-                if aggregates:
-                    trends.append(
-                        NASATLXTrendData(
-                            task_type=task_type,
-                            weeks=[a.week for a in aggregates],
-                            mental_demand_trend=[a.avg_mental_demand for a in aggregates],
-                            physical_demand_trend=[a.avg_physical_demand for a in aggregates],
-                            temporal_demand_trend=[a.avg_temporal_demand for a in aggregates],
-                            performance_trend=[a.avg_performance for a in aggregates],
-                            effort_trend=[a.avg_effort for a in aggregates],
-                            frustration_trend=[a.avg_frustration for a in aggregates],
-                            overall_workload_trend=[a.avg_overall_workload for a in aggregates],
-                            response_counts=[a.response_count for a in aggregates],
-                        )
-                    )
-
-            return trends
+                for task_type, rows in by_type.items()
+            ]
 
     except Exception as e:
         logger.error(f"Error getting NASA-TLX trends: {e}")
@@ -1391,44 +1398,32 @@ async def get_task_type_stats():
     """Get statistics grouped by task type"""
     try:
         async with get_db_session() as session:
-            # Get stats by task type
             result = await session.execute(
                 select(
                     NASATLXAssessment.task_type,
                     func.count(NASATLXAssessment.id).label("total"),
                     func.avg(NASATLXAssessment.overall_workload).label("avg_workload"),
                     func.avg(NASATLXAssessment.duration_minutes).label("avg_duration"),
+                    func.avg(NASATLXAssessment.mental_demand).label("mental"),
+                    func.avg(NASATLXAssessment.physical_demand).label("physical"),
+                    func.avg(NASATLXAssessment.temporal_demand).label("temporal"),
+                    func.avg(NASATLXAssessment.effort).label("effort"),
+                    func.avg(NASATLXAssessment.frustration).label("frustration"),
                 ).group_by(NASATLXAssessment.task_type)
             )
 
             stats = []
             for row in result:
-                task_type = row[0]
-                total = row[1]
-                avg_workload = float(row[2]) if row[2] else 0.0
-                avg_duration = float(row[3]) if row[3] else None
-
-                # Find most demanding dimension
-                dimension_result = await session.execute(
-                    select(
-                        func.avg(NASATLXAssessment.mental_demand).label("mental"),
-                        func.avg(NASATLXAssessment.physical_demand).label("physical"),
-                        func.avg(NASATLXAssessment.temporal_demand).label("temporal"),
-                        func.avg(NASATLXAssessment.effort).label("effort"),
-                        func.avg(NASATLXAssessment.frustration).label("frustration"),
-                    ).where(NASATLXAssessment.task_type == task_type)
-                )
-                dims = dimension_result.one()
+                avg_workload = float(row.avg_workload or 0.0)
                 dimensions = {
-                    "mental_demand": float(dims[0]) if dims[0] else 0,
-                    "physical_demand": float(dims[1]) if dims[1] else 0,
-                    "temporal_demand": float(dims[2]) if dims[2] else 0,
-                    "effort": float(dims[3]) if dims[3] else 0,
-                    "frustration": float(dims[4]) if dims[4] else 0,
+                    "mental_demand": float(row.mental or 0.0),
+                    "physical_demand": float(row.physical or 0.0),
+                    "temporal_demand": float(row.temporal or 0.0),
+                    "effort": float(row.effort or 0.0),
+                    "frustration": float(row.frustration or 0.0),
                 }
                 most_demanding = max(dimensions, key=dimensions.get)
 
-                # Determine health status
                 if avg_workload < 40:
                     health_status = "healthy"
                 elif avg_workload < 60:
@@ -1438,10 +1433,10 @@ async def get_task_type_stats():
 
                 stats.append(
                     TaskTypeStats(
-                        task_type=task_type,
-                        total_assessments=total,
+                        task_type=row.task_type,
+                        total_assessments=row.total,
                         avg_workload=avg_workload,
-                        avg_duration_minutes=avg_duration,
+                        avg_duration_minutes=float(row.avg_duration) if row.avg_duration else None,
                         most_demanding_dimension=most_demanding,
                         health_status=health_status,
                     )
@@ -1452,50 +1447,3 @@ async def get_task_type_stats():
     except Exception as e:
         logger.error(f"Error getting task type stats: {e}")
         raise HTTPException(status_code=500, detail=str(e))
-
-
-async def _generate_nasa_tlx_aggregates(session, task_type_filter, start_week, end_week, year):
-    """Helper function to generate NASA-TLX aggregates from raw assessments"""
-    aggregates = []
-
-    for week in range(start_week, end_week + 1):
-        # Get assessments for this week
-        query = select(NASATLXAssessment).where(
-            and_(
-                func.extract("year", NASATLXAssessment.submitted_at) == year,
-                func.extract("week", NASATLXAssessment.submitted_at) == week,
-            )
-        )
-
-        if task_type_filter:
-            query = query.where(NASATLXAssessment.task_type == task_type_filter)
-
-        result = await session.execute(query)
-        assessments = result.scalars().all()
-
-        if assessments:
-            # Calculate aggregates
-            task_types = set(a.task_type for a in assessments)
-
-            for task_type in task_types:
-                task_assessments = [a for a in assessments if a.task_type == task_type]
-
-                aggregate = NASATLXAggregate(
-                    task_type=task_type,
-                    week=week,
-                    year=year,
-                    avg_mental_demand=sum(a.mental_demand for a in task_assessments) / len(task_assessments),
-                    avg_physical_demand=sum(a.physical_demand for a in task_assessments) / len(task_assessments),
-                    avg_temporal_demand=sum(a.temporal_demand for a in task_assessments) / len(task_assessments),
-                    avg_performance=sum(a.performance for a in task_assessments) / len(task_assessments),
-                    avg_effort=sum(a.effort for a in task_assessments) / len(task_assessments),
-                    avg_frustration=sum(a.frustration for a in task_assessments) / len(task_assessments),
-                    avg_overall_workload=sum(a.overall_workload for a in task_assessments) / len(task_assessments),
-                    response_count=len(task_assessments),
-                )
-
-                session.add(aggregate)
-                aggregates.append(aggregate)
-
-    await session.commit()
-    return aggregates

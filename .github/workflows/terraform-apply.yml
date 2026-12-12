@@ -49,6 +49,9 @@ jobs:
     outputs:
       tfplan_path: ${{ steps.upload-plan.outputs.artifact-url }}
       changed_dirs: ${{ steps.find-dirs.outputs.dirs }}
+      roots: ${{ steps.select-roots.outputs.roots }}
+      aks_root: ${{ steps.select-roots.outputs.aks_root }}
+      changes: ${{ steps.gen-plans.outputs.changes }}
     steps:
       - name: job-start
         run: |
@@ -60,6 +63,8 @@ jobs:
 
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
@@ -88,6 +93,51 @@ jobs:
           DIRS=$(IFS=,; echo "${TF_DIRS[*]}")
           echo "dirs=$DIRS" >> "$GITHUB_OUTPUT"
           echo "Found Terraform directories: $DIRS"
+
+      # Only root modules are planned and applied, and only when something that feeds them changed:
+      # files under the root itself, or under infra/terraform/modules. Everything else is validated above.
+      - name: Select changed root modules
+        id: select-roots
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+          HAS_AWS: ${{ vars.TF_STATE_BUCKET != '' }}
+          HAS_AZURE: ${{ vars.TF_STATE_STORAGE_ACCOUNT != '' }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then base="$PR_BASE_SHA"; else base="$PUSH_BEFORE_SHA"; fi
+          if [[ -z "$base" || "$base" =~ ^0+$ ]]; then
+            echo "::error::No base commit to diff against; cannot select changed root modules"
+            exit 1
+          fi
+          mapfile -t CHANGED < <(git diff --name-only "$base" "$HEAD_SHA")
+          modules_changed=false
+          for f in "${CHANGED[@]}"; do
+            if [[ "$f" == infra/terraform/modules/* ]]; then modules_changed=true; fi
+          done
+          selected=()
+          aks_root=false
+          for r in infra/azure infra/azure-argocd infra/aws infra/terraform/argocd; do
+            [[ -d "$r" ]] || continue
+            if [[ "$r" == infra/azure* && "$HAS_AZURE" != true ]]; then continue; fi
+            if [[ "$r" == infra/aws && "$HAS_AWS" != true ]]; then continue; fi
+            hit=$modules_changed
+            for f in "${CHANGED[@]}"; do
+              if [[ "$f" == "$r"/* ]]; then hit=true; fi
+            done
+            if [[ "$hit" == true && "$r" == infra/azure-argocd ]]; then aks_root=true; continue; fi
+            if [[ "$hit" == true ]]; then selected+=("$r"); fi
+          done
+          roots=""
+          if [[ ${#selected[@]} -gt 0 ]]; then roots=$(IFS=,; echo "${selected[*]}"); fi
+          echo "roots=$roots" >> "$GITHUB_OUTPUT"
+          echo "aks_root=$aks_root" >> "$GITHUB_OUTPUT"
+          echo "- AKS Argo CD root changed (self-hosted jobs): \`$aks_root\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Selected root modules: ${roots:-none}"
+          echo "- Root modules selected: \`${roots:-none}\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Terraform fmt check
         run: terraform fmt -check -recursive infra/
@@ -123,7 +173,7 @@ jobs:
       # root with a backend block), so fmt/validate/tflint above are the PR gate until
       # they are configured.
       - name: Configure AWS credentials (OIDC)
-        if: ${{ github.event_name == 'pull_request' && vars.TF_STATE_BUCKET != '' }}
+        if: ${{ steps.select-roots.outputs.roots != '' && vars.TF_STATE_BUCKET != '' }}
         uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5
         with:
           role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/GitHubActionsTerraform
@@ -131,7 +181,7 @@ jobs:
           aws-region: ${{ vars.TF_STATE_REGION || 'us-east-1' }}
 
       - name: Configure Azure credentials (OIDC)
-        if: ${{ github.event_name == 'pull_request' && vars.TF_STATE_STORAGE_ACCOUNT != '' }}
+        if: ${{ steps.select-roots.outputs.roots != '' && vars.TF_STATE_STORAGE_ACCOUNT != '' }}
         uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
@@ -141,7 +191,8 @@ jobs:
       # Plans only root modules (those declaring a backend); child modules need
       # variables from their caller and are covered by validate above.
       - name: Generate Terraform plans
-        if: github.event_name == 'pull_request'
+        id: gen-plans
+        if: steps.select-roots.outputs.roots != ''
         shell: bash
         env:
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
@@ -157,8 +208,9 @@ jobs:
             echo "::notice::Terraform plan skipped: set TF_STATE_BUCKET (AWS) or TF_STATE_STORAGE_ACCOUNT (Azure) in the repository variables to enable it"
             exit 0
           fi
-          IFS=',' read -ra DIRS <<< "${{ steps.find-dirs.outputs.dirs }}"
+          IFS=',' read -ra DIRS <<< "${{ steps.select-roots.outputs.roots }}"
           mkdir -p tfplans
+          any_changes=false
           for d in "${DIRS[@]}"; do
             grep -qE '^\s*backend "' "$d"/*.tf 2>/dev/null || continue
             echo "=== Planning Terraform in $d ==="
@@ -182,11 +234,13 @@ jobs:
               exit 1
             elif [[ $plan_exit -eq 2 ]]; then
               echo "::notice::Terraform plan has changes in $d"
+              any_changes=true
             fi
           done
+          echo "changes=$any_changes" >> "$GITHUB_OUTPUT"
 
       - name: Upload plan artifacts
-        if: github.event_name == 'pull_request'
+        if: steps.gen-plans.outputs.changes == 'true'
         id: upload-plan
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -195,7 +249,7 @@ jobs:
           retention-days: 7
 
       - name: Show plan summary in PR
-        if: github.event_name == 'pull_request' && steps.find-dirs.outputs.dirs != ''
+        if: github.event_name == 'pull_request' && steps.select-roots.outputs.roots != ''
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
         with:
           script: |
@@ -208,6 +262,7 @@ jobs:
             }
             const files = fs.readdirSync(plansDir);
             let comment = '## Terraform Plan Summary\n\n';
+            comment += 'Root modules selected: `${{ steps.select-roots.outputs.roots }}`\n\n';
             comment += '| Directory | Changes | Plan File |\n';
             comment += '|-----------|---------|-----------|\n';
             for (const file of files) {
@@ -246,7 +301,7 @@ jobs:
   terraform-apply:
     name: Terraform Apply
     needs: terraform-plan
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.terraform-plan.outputs.changes == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: terraform-apply
@@ -278,7 +333,7 @@ jobs:
             ${{ runner.os }}-terraform-
 
       - name: Download plan artifacts
-        uses: actions/download-artifact@9581e5384a9d871b4c94b3d3f4c7e9a4b3a7f1a3
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: terraform-plans
           path: tfplans/
@@ -345,6 +400,211 @@ jobs:
             terraform apply -input=false -no-color "../$plan"
             popd >/dev/null
           done
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+  # The AKS API server only allows the owner's LAN address (authorized IP ranges), so
+  # infra/azure-argocd is planned and applied here, on the self-hosted runner `nas`, never on
+  # GitHub-hosted runners (they would plan to create a release that already exists). The repo
+  # is public: these jobs run on pushes to main only, never on pull_request, so fork code
+  # cannot reach the LAN. The plan text is in the job summary for the approver (#2190).
+  aks-plan:
+    name: AKS Terraform Plan (self-hosted)
+    needs: terraform-plan
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.terraform-plan.outputs.aks_root == 'true'
+    runs-on: [self-hosted, fawkes-lan]
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      changes: ${{ steps.plan.outputs.changes }}
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Configure Azure credentials (OIDC)
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build AKS kubeconfig
+        shell: bash
+        env:
+          AKS_CLUSTER_NAME: ${{ vars.AKS_CLUSTER_NAME || 'fawkes-dev-aks' }}
+          AKS_RESOURCE_GROUP: ${{ vars.AKS_RESOURCE_GROUP || 'fawkes-dev-rg' }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin" "$HOME/.kube"
+          az aks install-cli --install-location "$HOME/.local/bin/kubectl" \
+            --kubelogin-install-location "$HOME/.local/bin/kubelogin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
+          KC="$HOME/.kube/fawkes-dev-aks.config"
+          az aks get-credentials --resource-group "$AKS_RESOURCE_GROUP" --name "$AKS_CLUSTER_NAME" \
+            --file "$KC" --overwrite-existing
+          kubelogin convert-kubeconfig -l azurecli --kubeconfig "$KC"
+          echo "TF_VAR_kubeconfig_path=$KC" >> "$GITHUB_ENV"
+
+      - name: Plan infra/azure-argocd
+        id: plan
+        shell: bash
+        env:
+          TF_STATE_KEY_PREFIX: ${{ vars.TF_STATE_KEY_PREFIX }}
+          TF_STATE_RESOURCE_GROUP: ${{ vars.TF_STATE_RESOURCE_GROUP }}
+          TF_STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
+          TF_STATE_CONTAINER: ${{ vars.TF_STATE_CONTAINER }}
+        run: |
+          set -euo pipefail
+          cd infra/azure-argocd
+          printf 'resource_group_name  = "%s"\nstorage_account_name = "%s"\ncontainer_name       = "%s"\nkey                  = "%s/infra-azure-argocd.tfstate"\nuse_azuread_auth     = true\n' \
+            "$TF_STATE_RESOURCE_GROUP" "$TF_STATE_STORAGE_ACCOUNT" "${TF_STATE_CONTAINER:-tfstate}" "${TF_STATE_KEY_PREFIX:-azure}" > backend.hcl
+          terraform init -input=false -no-color -backend-config=backend.hcl
+          plan_exit=0
+          terraform plan -input=false -no-color -detailed-exitcode \
+            -out="$RUNNER_TEMP/aks-argocd.tfplan" || plan_exit=$?
+          rm -f backend.hcl
+          if [[ $plan_exit -eq 1 ]]; then
+            echo "::error::Terraform plan failed in infra/azure-argocd"
+            exit 1
+          fi
+          {
+            echo "## infra/azure-argocd plan"
+            echo '```'
+            terraform show -no-color "$RUNNER_TEMP/aks-argocd.tfplan"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ $plan_exit -eq 2 ]]; then echo "changes=true" >> "$GITHUB_OUTPUT"; else echo "changes=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Upload plan artifact
+        if: steps.plan.outputs.changes == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: terraform-plan-aks-argocd
+          path: ${{ runner.temp }}/aks-argocd.tfplan
+          retention-days: 7
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+  aks-apply:
+    name: AKS Terraform Apply (self-hosted)
+    needs: aks-plan
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.aks-plan.outputs.changes == 'true'
+    runs-on: [self-hosted, fawkes-lan]
+    timeout-minutes: 60
+    environment: terraform-apply
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Configure Azure credentials (OIDC)
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build AKS kubeconfig
+        shell: bash
+        env:
+          AKS_CLUSTER_NAME: ${{ vars.AKS_CLUSTER_NAME || 'fawkes-dev-aks' }}
+          AKS_RESOURCE_GROUP: ${{ vars.AKS_RESOURCE_GROUP || 'fawkes-dev-rg' }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin" "$HOME/.kube"
+          az aks install-cli --install-location "$HOME/.local/bin/kubectl" \
+            --kubelogin-install-location "$HOME/.local/bin/kubelogin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
+          KC="$HOME/.kube/fawkes-dev-aks.config"
+          az aks get-credentials --resource-group "$AKS_RESOURCE_GROUP" --name "$AKS_CLUSTER_NAME" \
+            --file "$KC" --overwrite-existing
+          kubelogin convert-kubeconfig -l azurecli --kubeconfig "$KC"
+          echo "TF_VAR_kubeconfig_path=$KC" >> "$GITHUB_ENV"
+
+      - name: Download plan artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: terraform-plan-aks-argocd
+          path: ${{ runner.temp }}/plan
+
+      - name: Apply infra/azure-argocd
+        shell: bash
+        env:
+          TF_STATE_KEY_PREFIX: ${{ vars.TF_STATE_KEY_PREFIX }}
+          TF_STATE_RESOURCE_GROUP: ${{ vars.TF_STATE_RESOURCE_GROUP }}
+          TF_STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
+          TF_STATE_CONTAINER: ${{ vars.TF_STATE_CONTAINER }}
+        run: |
+          set -euo pipefail
+          cd infra/azure-argocd
+          printf 'resource_group_name  = "%s"\nstorage_account_name = "%s"\ncontainer_name       = "%s"\nkey                  = "%s/infra-azure-argocd.tfstate"\nuse_azuread_auth     = true\n' \
+            "$TF_STATE_RESOURCE_GROUP" "$TF_STATE_STORAGE_ACCOUNT" "${TF_STATE_CONTAINER:-tfstate}" "${TF_STATE_KEY_PREFIX:-azure}" > backend.hcl
+          terraform init -input=false -no-color -backend-config=backend.hcl
+          terraform apply -input=false -no-color "$RUNNER_TEMP/plan/aks-argocd.tfplan"
+          rm -f backend.hcl
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+  alert-on-apply-failure:
+    name: Alert on failed apply
+    needs: [terraform-apply, aks-apply]
+    if: always() && (needs.terraform-apply.result == 'failure' || needs.aks-apply.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+
+      - name: Open an issue for the failed apply
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "terraform apply failed on ${GITHUB_SHA::7}" \
+            --body "The CI-gated Terraform apply failed. Run: $RUN_URL"
 
       - name: job-finish
         if: always()

@@ -228,9 +228,17 @@ def test_shared_rule_panels_name_their_unit() -> None:
 PER_APP_RULES = {
     "dora:deployment_frequency:rate30d_by_app",
     "dora:change_failure_rate:ratio30d_by_app",
+    "dora:change_failure_rate:incident_ratio30d_by_app",  # #1805 criterion 4
     "dora:lead_time_hours:p50_30d_by_app",
     "dora:outage_age_hours:current_by_app",
 }
+
+
+def test_change_failure_rate_panel_shows_the_rate_from_incidents() -> None:
+    """#1805 criterion 4: CFR from incidents after deploys sits beside the failed-sync rate."""
+    exprs = {expr for _, _, panel, expr in dashboard_expressions(ROOT) if panel == "Change Failure Rate (%)"}
+    assert "dora:change_failure_rate:ratio30d" in exprs
+    assert "dora:change_failure_rate:incident_ratio30d" in exprs
 
 
 def test_per_app_rules_are_live_grouped_by_app_and_shown() -> None:

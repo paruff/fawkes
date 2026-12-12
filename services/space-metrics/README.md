@@ -40,6 +40,7 @@ pip install -r requirements.txt
 
 ```bash
 export DATABASE_URL="postgresql://space:space@localhost:5432/space_metrics"
+export SPACE_METRICS_TOKEN="any-local-value"
 ```
 
 3. Run database migrations:
@@ -60,6 +61,8 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 
 - `GET /api/v1/metrics/space` - Get all SPACE dimensions (aggregated)
 - `GET /api/v1/metrics/space/{dimension}` - Get specific dimension
+- `POST /api/v1/friction/log` and `POST /api/v1/surveys/pulse/submit` - Store data. Both need
+  `Authorization: Bearer $SPACE_METRICS_TOKEN`, and answer 503 while the service has no token
 - `GET /health` - Health check
 - `GET /metrics` - Prometheus metrics
 
@@ -84,4 +87,4 @@ See [AGENTS.md §11](../../AGENTS.md) for full context.
 - [ ] Tests exist and are green before AI adds to them
 - [ ] Module is single-purpose (not a God class/file)
 - [ ] Clear, contextual error messages (no bare `raise Exception`)
-- [ ] Module is covered by BDD scenarios in `tests/bdd/`
+- [ ] Behaviour stakeholders read is covered by Gherkin next to the service (index: `tests/acceptance/README.md`); the rest by plain pytest

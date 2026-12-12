@@ -294,10 +294,11 @@ spec:
         postgresql:
           enabled: false
 
-        # Prometheus metrics
+        # Prometheus metrics: Backstage serves its app shell on /metrics, so there is
+        # nothing to scrape until the metrics endpoint is enabled (#2719).
         metrics:
           serviceMonitor:
-            enabled: true
+            enabled: false
             interval: 30s
 
   destination:

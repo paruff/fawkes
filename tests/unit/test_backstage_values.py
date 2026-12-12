@@ -125,8 +125,9 @@ def test_there_is_deliberately_no_public_ingress() -> None:
     assert values()["ingress"]["enabled"] is False
 
 
-def test_metrics_service_monitor_is_enabled() -> None:
-    assert values()["metrics"]["serviceMonitor"]["enabled"] is True
+def test_metrics_service_monitor_is_off() -> None:
+    """Backstage serves its app shell on /metrics, so the target could never be up (#2719)."""
+    assert values()["metrics"]["serviceMonitor"]["enabled"] is False
 
 
 def test_techdocs_is_built_and_published_locally_to_the_mounted_directory() -> None:

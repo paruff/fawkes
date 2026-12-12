@@ -30,6 +30,10 @@ class FunnelConfig(TypedDict):
     steps: list[FunnelStep]
 
 
+class UpstreamUnavailable(Exception):
+    """A source the dashboard reads (Plausible, experimentation) could not answer."""
+
+
 class DataAggregator:
     """Aggregate data from multiple sources for analytics dashboard"""
 
@@ -40,6 +44,8 @@ class DataAggregator:
 
         # Service endpoints
         self.plausible_url = os.getenv("PLAUSIBLE_URL", "http://plausible.fawkes.svc:8000")
+        self.plausible_site_id = os.getenv("PLAUSIBLE_SITE_ID", "backstage.fawkes.idp")
+        self.plausible_api_key = os.getenv("PLAUSIBLE_API_KEY", "")
         self.experimentation_url = os.getenv("EXPERIMENTATION_URL", "http://experimentation.fawkes.svc:8000")
         self.feedback_url = os.getenv("FEEDBACK_URL", "http://feedback-service.fawkes.svc:8000")
 
@@ -94,77 +100,54 @@ class DataAggregator:
         }
         return mapping.get(time_range, timedelta(days=7))
 
-    async def _fetch_plausible_data(self, time_range: str) -> dict:
-        """Fetch data from Plausible analytics"""
-        # Simulate Plausible API calls
-        # In production, this would call actual Plausible API
+    async def _get(self, source: str, url: str, **kwargs: Any) -> Any:
+        """GET an upstream's JSON; any failure means that upstream is unavailable, never invented numbers."""
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
-                # These are placeholder calls - adjust based on actual Plausible API
-                response = await client.get(
-                    f"{self.plausible_url}/api/v1/stats/aggregate", params={"period": time_range}
-                )
-                if response.status_code == 200:
-                    return response.json()
-        except Exception as e:
-            print(f"Error fetching Plausible data: {e}")
+                response = await client.get(url, **kwargs)
+                response.raise_for_status()
+                return response.json()
+        except httpx.HTTPError as e:
+            raise UpstreamUnavailable(f"{source} is unavailable") from e
 
-        # Return mock data for development
+    async def _plausible(self, endpoint: str, **params: str) -> Any:
+        """Plausible Stats API v1 (https://plausible.io/docs/stats-api-v1)."""
+        headers = {"Authorization": f"Bearer {self.plausible_api_key}"} if self.plausible_api_key else {}
+        url = f"{self.plausible_url}/api/v1/stats/{endpoint}"
+        return (
+            await self._get("Plausible", url, params={"site_id": self.plausible_site_id, **params}, headers=headers)
+        )["results"]
+
+    async def _fetch_plausible_data(self, time_range: str) -> dict:
+        """Totals, top pages and traffic sources from Plausible."""
+        totals = await self._plausible(
+            "aggregate", period=time_range, metrics="visitors,pageviews,bounce_rate,visit_duration"
+        )
+        pages = await self._plausible("breakdown", period=time_range, property="event:page", metrics="pageviews")
+        sources = await self._plausible("breakdown", period=time_range, property="visit:source", metrics="visitors")
         return {
-            "visitors": 1250,
-            "pageviews": 8450,
-            "bounce_rate": 42.5,
-            "visit_duration": 185,
-            "top_pages": {"/": 2100, "/catalog": 1800, "/create": 950, "/docs": 850, "/templates": 720},
-            "sources": {"Direct": 650, "GitHub": 350, "Internal": 250},
+            **{metric: value["value"] for metric, value in totals.items()},
+            "top_pages": {row["page"]: row["pageviews"] for row in pages},
+            "sources": {row["source"]: row["visitors"] for row in sources},
         }
 
     async def _fetch_experiment_data(self, status: str | None = None) -> list[dict]:
-        """Fetch experiment results from experimentation service"""
-        try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
-                url = f"{self.experimentation_url}/api/v1/experiments"
-                if status:
-                    url += f"?status={status}"
-                response = await client.get(url)
-                if response.status_code == 200:
-                    return response.json()
-        except Exception as e:
-            print(f"Error fetching experiment data: {e}")
-
-        # Return mock data for development
-        return [
-            {
-                "experiment_id": "exp-001",
-                "name": "New Onboarding Flow",
-                "status": "running",
-                "start_date": "2024-12-01T00:00:00Z",
-                "variants": [
-                    {
-                        "variant_id": "control",
-                        "name": "Control",
-                        "assignments": 500,
-                        "conversions": 125,
-                        "conversion_rate": 0.25,
-                        "confidence_interval_low": 0.21,
-                        "confidence_interval_high": 0.29,
-                    },
-                    {
-                        "variant_id": "variant-a",
-                        "name": "Variant A",
-                        "assignments": 500,
-                        "conversions": 175,
-                        "conversion_rate": 0.35,
-                        "confidence_interval_low": 0.31,
-                        "confidence_interval_high": 0.39,
-                    },
-                ],
-                "p_value": 0.003,
-                "is_significant": True,
-                "winner": "variant-a",
-                "recommendation": "Deploy Variant A - shows 40% improvement in conversions",
-            }
-        ]
+        """Experiments from the experimentation service, each with its stats (None until it has enough data)."""
+        params = {"status": status} if status else {}
+        listing = await self._get("Experimentation", f"{self.experimentation_url}/api/v1/experiments", params=params)
+        experiments = listing["experiments"]
+        for experiment in experiments:
+            url = f"{self.experimentation_url}/api/v1/experiments/{experiment['id']}/stats"
+            try:
+                experiment["stats"] = await self._get("Experimentation", url)
+            except UpstreamUnavailable as e:
+                not_enough_data = (
+                    isinstance(e.__cause__, httpx.HTTPStatusError) and e.__cause__.response.status_code == 404
+                )
+                if not not_enough_data:
+                    raise
+                experiment["stats"] = None
+        return experiments
 
     async def get_usage_trends(self, time_range: str) -> UsageTrends:
         """Get usage trends from Plausible"""
@@ -216,48 +199,33 @@ class DataAggregator:
         return usage_trends
 
     async def get_feature_adoption(self, time_range: str) -> FeatureAdoption:
-        """Get feature adoption metrics"""
-        # Mock feature data - in production, aggregate from events
+        """Feature adoption from the Plausible goals users completed (one goal per feature)."""
+        total = (await self._plausible("aggregate", period=time_range, metrics="visitors"))["visitors"]["value"]
+        goals = await self._plausible("breakdown", period=time_range, property="event:goal", metrics="visitors,events")
         features = [
             FeatureUsage(
-                feature_name="Deploy Application", total_uses=850, unique_users=245, adoption_rate=65.0, trend="up"
-            ),
-            FeatureUsage(
-                feature_name="Create Service", total_uses=620, unique_users=198, adoption_rate=52.0, trend="up"
-            ),
-            FeatureUsage(
-                feature_name="View Documentation", total_uses=1200, unique_users=312, adoption_rate=82.0, trend="stable"
-            ),
-            FeatureUsage(
-                feature_name="Run Pipeline", total_uses=1450, unique_users=267, adoption_rate=70.0, trend="up"
-            ),
-            FeatureUsage(
-                feature_name="Configure Monitoring", total_uses=340, unique_users=125, adoption_rate=33.0, trend="down"
-            ),
+                feature_name=row["goal"],
+                total_uses=row["events"],
+                unique_users=row["visitors"],
+                adoption_rate=round(100 * row["visitors"] / total, 1) if total else 0.0,
+                trend="stable",  # shortcut: no history kept yet, compare with the previous period to show a trend
+            )
+            for row in goals
         ]
 
-        # Update metrics
         self.metrics_collector.update_feature_metrics(
             [
                 {"feature_name": f.feature_name, "adoption_rate": f.adoption_rate, "unique_users": f.unique_users}
                 for f in features
             ]
         )
-
-        # Generate adoption trend
-        delta = self._parse_time_range(time_range)
-        now = datetime.now(timezone.utc)
-        adoption_trend = []
-        for i in range(15):
-            ts = now - delta + (delta / 15) * i
-            adoption_trend.append(TimeSeriesDataPoint(timestamp=ts, value=45 + 20 * (i / 15)))  # Growing adoption
-
+        by_adoption = sorted(features, key=lambda f: f.adoption_rate)
         return FeatureAdoption(
             total_features=len(features),
             features=features,
-            most_adopted="View Documentation",
-            least_adopted="Configure Monitoring",
-            adoption_trend=adoption_trend,
+            most_adopted=by_adoption[-1].feature_name if features else None,
+            least_adopted=by_adoption[0].feature_name if features else None,
+            adoption_trend=[],
         )
 
     async def get_experiment_results(self, status: str | None = None) -> list[ExperimentResults]:
@@ -266,23 +234,35 @@ class DataAggregator:
 
         results = []
         for exp in exp_data:
-            variants = [VariantMetrics(**v) for v in exp.get("variants", [])]
+            stats = exp["stats"] or {}
+            by_name = {v["variant"]: v for v in stats.get("variants", [])}
+            variants = []
+            for variant in exp["variants"]:
+                v = by_name.get(variant["name"], {})
+                low, high = v.get("confidence_interval", (0.0, 0.0))
+                variants.append(
+                    VariantMetrics(
+                        variant_id=variant["name"],
+                        name=variant["name"],
+                        assignments=v.get("sample_size", 0),
+                        conversions=v.get("conversions", 0),
+                        conversion_rate=v.get("conversion_rate", 0.0),
+                        confidence_interval_low=low,
+                        confidence_interval_high=high,
+                    )
+                )
 
             result = ExperimentResults(
-                experiment_id=exp["experiment_id"],
+                experiment_id=exp["id"],
                 experiment_name=exp["name"],
                 status=exp["status"],
-                start_date=(
-                    datetime.fromisoformat(exp["start_date"].replace("Z", "+00:00")) if exp.get("start_date") else None
-                ),
-                end_date=(
-                    datetime.fromisoformat(exp["end_date"].replace("Z", "+00:00")) if exp.get("end_date") else None
-                ),
+                start_date=exp.get("started_at"),
+                end_date=exp.get("stopped_at"),
                 variants=variants,
-                winner=exp.get("winner"),
-                p_value=exp.get("p_value"),
-                is_significant=exp.get("is_significant", False),
-                recommendation=exp.get("recommendation", "Continue monitoring"),
+                winner=stats.get("winner"),
+                p_value=stats.get("p_value"),
+                is_significant=stats.get("statistical_significance", False),
+                recommendation=stats.get("recommendation", "Not enough data yet"),
             )
             results.append(result)
 

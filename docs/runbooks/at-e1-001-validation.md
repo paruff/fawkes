@@ -128,13 +128,11 @@ The existing BDD feature file includes scenarios for AT-E1-001 validation.
 **Run BDD tests:**
 
 ```bash
-pytest tests/bdd/features/azure_aks_provisioning.feature -v -k "AT-E1-001"
+pytest tests/smoke/test_aks.py -v
 ```
 
 **Or with behave:**
 
-```bash
-behave tests/bdd/features/azure_aks_provisioning.feature --tags=AT-E1-001
 ```
 
 ### Method 4: Using InSpec
@@ -316,27 +314,16 @@ Add to your workflow:
     path: reports/at-e1-001-validation-*.json
 ```
 
-### Jenkins
+### Any CI That Runs Shell
 
-Add to your Jenkinsfile:
+The validator only needs `az` and the script:
 
-```groovy
-stage('AT-E1-001 Validation') {
-    steps {
-        withCredentials([azureServicePrincipal('azure-sp')]) {
-            sh '''
-                az login --service-principal -u $AZURE_CLIENT_ID -p $AZURE_CLIENT_SECRET --tenant $AZURE_TENANT_ID
-                ./scripts/validate-plane-cluster.sh --resource-group fawkes-rg --cluster-name fawkes-aks
-            '''
-        }
-    }
-    post {
-        always {
-            archiveArtifacts artifacts: 'reports/at-e1-001-validation-*.json', allowEmptyArchive: true
-        }
-    }
-}
+```sh
+az login --service-principal -u "$AZURE_CLIENT_ID" -p "$AZURE_CLIENT_SECRET" --tenant "$AZURE_TENANT_ID"
+./scripts/validate-plane-cluster.sh --resource-group fawkes-rg --cluster-name fawkes-aks
 ```
+
+Upload `reports/at-e1-001-validation-*.json` from your CI system's artifact step.
 
 ## Acceptance Criteria Mapping
 
@@ -353,7 +340,7 @@ stage('AT-E1-001 Validation') {
 
 - [Azure AKS Setup](azure-aks-setup.md)
 - [Azure AKS Validation Checklist](azure-aks-validation-checklist.md)
-- [BDD Feature: Azure AKS Provisioning](../../tests/bdd/features/azure_aks_provisioning.feature)
+- [AKS live checks](../../tests/smoke/test_aks.py)
 - [InSpec Controls](../../infra/azure/inspec/controls/aks.rb)
 
 ## Support

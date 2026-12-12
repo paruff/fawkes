@@ -9,7 +9,7 @@ Slack/Mattermost bot for logging developer friction points in real-time.
 - 🔗 **Insights API Integration**: Direct logging to Fawkes Insights database
 - 📊 **Prometheus Metrics**: Tracking of friction logs and command usage
 - 🏥 **Health Checks**: Kubernetes-ready health endpoints
-- 🔐 **Token Authentication**: Optional token validation for slash commands
+- 🔐 **Token Authentication**: Required token for Mattermost slash commands
 - 📝 **Rich Responses**: Formatted messages with success/error feedback
 
 ## Quick Start
@@ -114,8 +114,8 @@ service for Slack requests. Use the modern Signing Secret instead:
 
 Every `/slack/slash/friction` request is verified against this secret using
 Slack's HMAC-SHA256 signature scheme, with a 5-minute freshness window to
-reject replayed requests. If `SLACK_SIGNING_SECRET` is left unset, verification
-is skipped (with a warning logged) — do not leave it unset in production.
+reject replayed requests. While `SLACK_SIGNING_SECRET` is unset, the bot answers
+Slack with 503.
 
 ## Mattermost Setup
 
@@ -134,24 +134,9 @@ is skipped (with a warning logged) — do not leave it unset in production.
 ### 2. Get Token
 
 1. After creating the command, copy the Token
-2. Set as `BOT_TOKEN` environment variable (optional, for validation)
+2. Set as `BOT_TOKEN` environment variable (required: without it the bot answers 503)
 
 ## API Usage
-
-### Log Friction via API
-
-```bash
-curl -X POST http://friction-bot.fawkes.svc.cluster.local:8000/api/v1/friction \
-  -H "Content-Type: application/json" \
-  -d '{
-    "title": "Slow deployments",
-    "description": "Deployments take 15+ minutes",
-    "category": "CI/CD",
-    "priority": "high",
-    "tags": ["deployment", "performance"],
-    "author": "developer@example.com"
-  }'
-```
 
 ### Health Check
 
@@ -256,7 +241,7 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```bash
 # Test Mattermost slash command
 curl -X POST http://localhost:8000/mattermost/slash/friction \
-  -F 'token=test-token' \
+  -F 'token=your-token' \
   -F 'user_name=testuser' \
   -F 'text=Test friction | This is a test | CI/CD | high' \
   -F 'team_id=test-team' \
@@ -312,7 +297,7 @@ All friction points logged via the bot:
 
 1. Set correct token in Kubernetes secret
 2. Match token in Slack/Mattermost slash command settings
-3. Or remove token validation by not setting `BOT_TOKEN`
+3. A 503 means `BOT_TOKEN` is not set
 
 ### Connection to Insights API Fails
 
@@ -364,7 +349,7 @@ All friction points logged via the bot:
 ## Security Considerations
 
 - ✅ Non-root container user (UID 10001)
-- ✅ Optional token validation for slash commands
+- ✅ Required token validation for Mattermost slash commands
 - ✅ Input validation and sanitization
 - ✅ Health checks for Kubernetes
 - ✅ Prometheus metrics for monitoring
@@ -392,4 +377,4 @@ See [AGENTS.md §11](../../AGENTS.md) for full context.
 - [ ] Tests exist and are green before AI adds to them
 - [ ] Module is single-purpose (not a God class/file)
 - [ ] Clear, contextual error messages (no bare `raise Exception`)
-- [ ] Module is covered by BDD scenarios in `tests/bdd/`
+- [ ] Behaviour stakeholders read is covered by Gherkin next to the service (index: `tests/acceptance/README.md`); the rest by plain pytest

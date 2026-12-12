@@ -23,25 +23,47 @@ SonarQube performs Static Application Security Testing (SAST) on source code and
 
 #### Configuration in Pipeline
 
-The quality gate is automatically enforced in the Golden Path pipeline:
+The gates are tasks in `python-fawkes-path-pipeline`
+([`platform/apps/tekton/golden-path-pipeline.yaml`](../../../platform/apps/tekton/golden-path-pipeline.yaml)),
+so every PipelineRun runs them. A PipelineRun chooses the language and the image, nothing else:
 
-```groovy
-@Library('fawkes-pipeline-library') _
-goldenPathPipeline {
-    appName = 'my-service'
-    language = 'java'
-    dockerImage = 'harbor.fawkes.local/fawkes/my-service'
-    // SonarQube quality gate is automatically enforced
-    // To skip security scanning entirely (not recommended):
-    // runSecurityScan = false  // Requires approval!
-}
+```yaml
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: my-service-
+  namespace: fawkes
+spec:
+  pipelineRef:
+    name: python-fawkes-path-pipeline
+  taskRunTemplate:
+    serviceAccountName: golden-path-pipeline-sa
+  params:
+    - name: language
+      value: java        # python or java; each has its own lint-and-test task
+    - name: repo-url
+      value: https://github.com/paruff/my-service.git
+    - name: image-name
+      value: ghcr.io/paruff/my-service
+    - name: app-repo
+      value: paruff/my-service
+    - name: gitops-repo
+      value: paruff/my-service-gitops
 ```
+
+The two workspaces come from the trigger template: `source` (a 2Gi PVC per run, so two pushes
+cannot share a checkout) and `dockerconfig` (Secret `ghcr-push-creds`, with `.dockerconfigjson`
+mapped to `config.json`, which is what kaniko reads).
+
+`secrets-scan` and `sonar-scan` finish before `build-and-push` starts, so a failing gate stops the
+run before an image reaches the registry.
 
 #### Customizing SonarQube Quality Gates
 
-To customize the quality gate for a specific project:
+To customize the quality gate for a specific project (the pipeline's `sonar-host-url` defaults to
+SonarCloud; the self-hosted SonarQube above is reachable through the same `sonar-host-url`):
 
-1. **Access SonarQube UI**:
+1. **Access the SonarQube UI**:
 
    ```bash
    # Local development
@@ -106,38 +128,27 @@ To customize the quality gate for a specific project:
 3. **Quality Gate Exception** (Requires approval):
    - Document the issue in a JIRA ticket
    - Get approval from Tech Lead and Security Team
-   - Option: Disable entire security scanning stage:
-     ```groovy
-     goldenPathPipeline {
-         appName = 'my-service'
-         runSecurityScan = false  // Requires justification!
-     }
-     ```
-   - Add detailed comment in PipelineRun explaining the exception
+   - Change the pipeline task itself, in
+     [`platform/apps/tekton/golden-path-pipeline.yaml`](../../../platform/apps/tekton/golden-path-pipeline.yaml);
+     a PipelineRun cannot switch a gate off
+   - Add detailed comment in the PipelineRun explaining the exception
    - Schedule full security review for next sprint
 
-**Note**: The `runSecurityScan = false` option disables the entire Security Scan stage, including SonarQube, Trivy, and secrets scanning. There is no way to disable only the SonarQube quality gate check. This is intentional - if you need to bypass quality gates, you must do so consciously for all security scanning.
+**Note**: the old `runSecurityScan` switch no longer exists. `secrets-scan`, `sonar-scan` and
+`scan-image` are tasks in the pipeline, so the only way to skip one is to change the pipeline, which
+is reviewed like any other platform change.
 
-**Exception Documentation Template**:
+**Exception Documentation Template**: paste this into the pull request that changes the pipeline and
+into a comment on the PipelineRun:
 
-```groovy
-// EXCEPTION: Security scanning disabled for hotfix deployment
-// Reason: Critical production issue requires immediate fix
-// Issue: JIRA-1234
-// Approved by: tech-lead@example.com, security@example.com
-// Remediation Plan: Full security scan scheduled for next sprint
-// Expiration: 2024-12-31
-goldenPathPipeline {
-    appName = 'my-service'
-    runSecurityScan = false  // Disables entire security scan stage
-}
+```markdown
+<!-- EXCEPTION: Reason, Issue (JIRA-1234), Approved by (tech lead and security),
+     Remediation plan, and Expiration date. -->
 ```
-
-**Note**: The `runSecurityScan` flag disables the entire Security Scan stage, including SonarQube, Trivy, and secrets scanning. Use with extreme caution and only for approved emergency deployments.
 
 ### 2. Trivy Quality Gates (Container Scanning)
 
-Trivy scans container images for vulnerabilities in OS packages and application dependencies, enforcing severity thresholds before images can be pushed to the registry.
+Trivy scans container images for vulnerabilities in OS packages and application dependencies, enforcing severity thresholds on the digest that was just pushed.
 
 #### Default Severity Thresholds
 
@@ -150,117 +161,69 @@ Trivy scans container images for vulnerabilities in OS packages and application 
 
 #### Configuration in Pipeline
 
-Container scanning is automatically enabled in the Golden Path pipeline:
+`scan-image` scans the digest that `build-and-push` published, with the filter and exit code fixed
+in the task:
 
-```groovy
-@Library('fawkes-pipeline-library') _
-goldenPathPipeline {
-    appName = 'my-service'
-    language = 'java'
-    dockerImage = 'harbor.fawkes.local/fawkes/my-service'
-    // Trivy scanning is automatically enabled
-    trivySeverity = 'HIGH,CRITICAL'  // Default severity filter
-    trivyExitCode = '1'              // Fail on vulnerabilities (default)
-}
+```text
+trivy image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 <image-name>@<digest>
 ```
+
+`--ignore-unfixed` keeps a CRITICAL or HIGH with no fix from failing the run (KL-13). Those CVEs are
+listed in the task's `ignored-cves` result and printed by its second step, so they pass the gate
+without disappearing.
 
 #### Customizing Trivy Severity Thresholds
 
-**Option 1: Change Severity Filter** (Pipeline-level):
+There is no severity parameter: `HIGH,CRITICAL`, `--exit-code 1` and `--ignore-unfixed` live in the
+`scan-image` task of
+[`platform/apps/tekton/golden-path-pipeline.yaml`](../../../platform/apps/tekton/golden-path-pipeline.yaml).
+Changing them changes the gate for every service and is reviewed like the rest of the platform.
 
-```groovy
-goldenPathPipeline {
-    appName = 'my-service'
-    trivySeverity = 'CRITICAL'  // Only fail on CRITICAL
-}
-```
-
-**Option 2: Disable Failure** (Emergency use only, requires approval):
-
-```groovy
-// URGENT: Relaxed container scanning for production hotfix
-// Issue: INCIDENT-789
-// Approved by: incident-commander@example.com, security@example.com
-// Full scan required within 24 hours
-goldenPathPipeline {
-    appName = 'my-service'
-    trivyExitCode = '0'  // Don't fail pipeline on vulnerabilities
-}
-```
+The scan task has no source workspace, so a `.trivyignore` in the application repository is not read
+today. `--ignore-unfixed` is the one allowance the gate builds in.
 
 #### Override Process for Trivy
 
 **When to Override**: Use overrides only for:
 
 - False positives (vulnerability doesn't apply to your use case)
-- Vulnerabilities with no available fix yet
+- Vulnerabilities with no available fix yet (already allowed by `--ignore-unfixed`)
 - Accepted risk with documented mitigation
 
 **How to Override**:
 
-1. **Create `.trivyignore` file** in repository root:
-
-   ```text
-   # .trivyignore
-   #
-   # Format: CVE-ID [exp:YYYY-MM-DD] [# comment]
-   #
-
-   # Example 1: False positive - application doesn't use vulnerable code path
-   CVE-2023-12345  # PostgreSQL CVE, but we use prepared statements exclusively
-
-   # Example 2: No fix available yet, mitigation in place
-   CVE-2023-67890 exp:2024-12-31  # WAF rules block exploit, vendor fix expected Q1 2024
-
-   # Example 3: Vendor confirmed not vulnerable
-   CVE-2023-11111  # Alpine maintainers confirmed package version not affected
-   ```
-
-2. **Document in Security Log**:
-
-   Create or update `SECURITY.md` in your repository:
+1. **Document the exception** in `SECURITY.md` in the repository:
 
    ```markdown
    # Security Exceptions
 
-   ## Trivy Scan Overrides
+   ## Accepted container findings
 
-   ### CVE-2023-12345 (PostgreSQL SQL Injection)
+   ### CVE-2023-12345 (OpenSSL)
 
    - **Severity**: HIGH
-   - **Affected Package**: postgresql@13.2
-   - **Status**: False Positive
-   - **Justification**: Application exclusively uses prepared statements and parameterized queries. Code review confirmed no dynamic SQL construction.
+   - **Affected image**: ghcr.io/paruff/my-service
+   - **Status**: False positive
+   - **Justification**: The vulnerable code path is not reachable; the image runs as non-root behind the ingress.
    - **Approved By**: security-team@example.com
    - **Review Date**: 2024-11-15
    - **Next Review**: 2024-12-15
    ```
 
-3. **Temporary Override for Hotfixes**:
-
-   For urgent deployments, you can temporarily lower the threshold:
-
-   ```groovy
-   // URGENT HOTFIX: Relaxed security scanning for production incident
-   // Issue: INCIDENT-456
-   // Approved by: incident-commander@example.com
-   // Full scan required within 24 hours
-   goldenPathPipeline {
-       appName = 'my-service'
-       trivySeverity = 'CRITICAL'  // Only block on CRITICAL
-   }
-   ```
+2. **Ask the platform team** for the pipeline change that admits it (severity filter,
+   `--ignore-unfixed`, or a pinned digest with the finding documented): a PipelineRun cannot
+   override a task's arguments.
 
 **Override Approval Process**:
 
 1. **Identify vulnerability** requiring override
-2. **Document justification** in JIRA ticket
+2. **Document justification** in a JIRA ticket
 3. **Get approval** from:
    - Security Team (required)
    - Technical Lead (required)
    - Product Owner (for production)
-4. **Create `.trivyignore` entry** with expiration date
-5. **Schedule remediation** before expiration
+4. **Record the decision** in `SECURITY.md` with a review date
+5. **Schedule remediation** before that date
 6. **Monitor** for fix availability
 
 ### 3. Secrets Scanning (Gitleaks)
@@ -323,21 +286,9 @@ Gitleaks scans for hardcoded secrets, API keys, and credentials in the codebase.
    - **Date**: 2024-11-01
    ```
 
-**IMPORTANT**: Never disable secrets scanning entirely. If you absolutely must bypass it temporarily for an emergency (not recommended):
-
-```groovy
-// EMERGENCY ONLY - Never use in normal circumstances
-// Issue: INCIDENT-999
-// Approved by: CTO, CISO, Incident Commander
-// Temporary bypass for critical production fix
-// Full security review required within 2 hours
-goldenPathPipeline {
-    appName = 'my-service'
-    runSecurityScan = false  // Disables ALL security scans including secrets
-}
-```
-
-**Note**: This disables the entire security scan stage. There is no way to disable only secrets scanning while keeping other security checks. This is by design to prevent accidental security lapses.
+**IMPORTANT**: Never disable secrets scanning. `secrets-scan` runs
+`gitleaks dir . --redact --exit-code 1` on every run and has no switch; skipping it means changing
+the pipeline, with the approval above.
 
 ## Multi-Gate Enforcement Strategy
 
@@ -362,31 +313,26 @@ The Fawkes platform uses defense-in-depth with multiple quality gates:
                            │
                            ▼ PASS
          ┌─────────────────────────────────┐
-         │  3. Build Docker Image           │
+         │  3. Build and push to ghcr.io    │
+         │     kaniko, tag = short SHA      │
          └─────────────────────────────────┘
                            │
                            ▼
          ┌─────────────────────────────────┐
-         │  4. Trivy Container Scan         │
-         │     Threshold: HIGH,CRITICAL     │
+         │  4. Trivy scan of the digest     │
+         │     Threshold: CRITICAL,HIGH     │
+         │     that have a fix              │
          └─────────────────────────────────┘
                            │
                            ▼ PASS
          ┌─────────────────────────────────┐
-         │  5. Push to Harbor Registry      │
+         │  5. Sign and SBOM (cosign)       │
          └─────────────────────────────────┘
                            │
                            ▼
          ┌─────────────────────────────────┐
-         │  6. Harbor Re-scan (Trivy)       │
-         │     Double verification          │
+         │  6. Promote via a GitOps PR      │
          └─────────────────────────────────┘
-                           │
-                           ▼ PASS
-         ┌─────────────────────────────────┐
-         │  7. Deploy via ArgoCD            │
-         └─────────────────────────────────┘
-```
 
 ### Gate Failure Handling
 
@@ -395,7 +341,7 @@ The Fawkes platform uses defense-in-depth with multiple quality gates:
 1. **Pipeline stops immediately** at the failing stage
 2. **Notification sent** to team via Mattermost
 3. **Detailed report** available in PipelineRun artifacts
-4. **SonarQube/Harbor link** provided for analysis
+4. **SonarCloud link and the Trivy findings** provided for analysis
 5. **Metrics recorded** for DORA change failure rate
 
 **Developer workflow**:
@@ -408,113 +354,37 @@ The Fawkes platform uses defense-in-depth with multiple quality gates:
 
 ## Language-Specific Examples
 
-### Java Example
+The `language` parameter picks the lint, test and Sonar settings. Two values work today:
 
-```groovy
-// PipelineRun
-@Library('fawkes-pipeline-library') _
-goldenPathPipeline {
-    appName = 'user-service'
-    language = 'java'
-    dockerImage = 'harbor.fawkes.local/fawkes/user-service'
-    sonarProject = 'user-service'
+| `language` | Lint and test                                           | Sonar sources   | Sonar tests      | Coverage report                 |
+| ---------- | ------------------------------------------------------- | --------------- | ---------------- | ------------------------------- |
+| `python`   | `ruff check`, `ruff format --check`, `pytest tests/unit` | `app`           | `tests`          | `coverage.xml`                  |
+| `java`     | `mvn -B -ntp verify`                                     | `src/main/java` | `src/test/java`  | `target/site/jacoco/jacoco.xml` |
 
-    // Quality gates (using defaults)
-    // trivySeverity = 'HIGH,CRITICAL'  // default
-    // trivyExitCode = '1'               // default
-    // runSecurityScan = true            // default
-}
+The params for a Java service:
+
+```yaml
+- name: language
+  value: java
+- name: repo-url
+  value: https://github.com/paruff/user-service.git
+- name: image-name
+  value: ghcr.io/paruff/user-service
+- name: app-repo
+  value: paruff/user-service
+- name: gitops-repo
+  value: paruff/user-service-gitops
 ```
 
-**SonarQube configuration** (pom.xml):
+The scan reads its settings from the task, not from the repository: `sonar-scan` passes
+`-Dsonar.projectKey` (the `repo-url` basename), the source and test directories above, the coverage
+report, `-Dsonar.branch.name=main` and `-Dsonar.qualitygate.wait=true`, so a failing quality gate
+stops the run. `sonar-host-url` defaults to `https://sonarcloud.io` with `sonar-organization` `par`;
+point both at a self-hosted SonarQube to use that instead.
 
-```xml
-<properties>
-    <sonar.host.url>http://sonarqube.fawkes.svc:9000</sonar.host.url>
-    <sonar.projectKey>user-service</sonar.projectKey>
-    <sonar.coverage.jacoco.xmlReportPaths>target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
-</properties>
-```
-
-### Python Example
-
-```groovy
-// PipelineRun
-@Library('fawkes-pipeline-library') _
-goldenPathPipeline {
-    appName = 'analytics-api'
-    language = 'python'
-    dockerImage = 'harbor.fawkes.local/fawkes/analytics-api'
-
-    // Quality gates use defaults
-    // trivySeverity = 'HIGH,CRITICAL'
-}
-```
-
-**SonarQube configuration** (sonar-project.properties):
-
-```properties
-sonar.projectKey=analytics-api
-sonar.sources=src
-sonar.tests=tests
-sonar.python.coverage.reportPaths=coverage.xml
-sonar.python.version=3.11
-```
-
-### Node.js Example
-
-```groovy
-// PipelineRun
-@Library('fawkes-pipeline-library') _
-goldenPathPipeline {
-    appName = 'web-frontend'
-    language = 'node'
-    dockerImage = 'harbor.fawkes.local/fawkes/web-frontend'
-
-    // All quality gates enabled by default
-}
-```
-
-**SonarQube configuration** (sonar-project.js):
-
-```javascript
-module.exports = {
-  sonar: {
-    projectKey: "web-frontend",
-    sources: "src",
-    tests: "tests",
-    javascript: {
-      lcov: {
-        reportPaths: "coverage/lcov.info",
-      },
-    },
-  },
-};
-```
-
-### Go Example
-
-```groovy
-// PipelineRun
-@Library('fawkes-pipeline-library') _
-goldenPathPipeline {
-    appName = 'event-processor'
-    language = 'go'
-    dockerImage = 'harbor.fawkes.local/fawkes/event-processor'
-
-    // Quality gates enabled by default
-}
-```
-
-**SonarQube configuration** (sonar-project.properties):
-
-```properties
-sonar.projectKey=event-processor
-sonar.sources=.
-sonar.tests=.
-sonar.test.inclusions=**/*_test.go
-sonar.go.coverage.reportPaths=coverage.out
-```
+**Any other language** (`node`, `go`, ...) stops at `sonar-scan` with `unsupported language: <value>`.
+Adding one means adding its lint-and-test task and a case in the scan script. Per-repository Sonar
+files (`sonar-project.properties`, `pom.xml` properties) are not read by this task.
 
 ## Common Failure Scenarios and Remediation
 
@@ -574,12 +444,10 @@ FROM python:3.11-alpine3.19
 RUN apk add --no-cache --upgrade openssl libxml2
 ```
 
-**Option C: Override (if no fix available)**:
-Create `.trivyignore`:
-
-```text
-CVE-2023-12345 exp:2024-12-31  # Vendor fix expected Q1 2024, WAF mitigation in place
-```
+**Option C: No fix available yet**:
+`--ignore-unfixed` already lets it through and lists it in the run's `ignored-cves` result, so
+nothing to do but record the mitigation in `SECURITY.md`. A CVE that does have a fix blocks the run
+until the base image or the dependency is updated.
 
 ### Scenario 3: Secrets Detected
 

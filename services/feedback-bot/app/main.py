@@ -5,6 +5,7 @@ This bot provides a conversational interface for collecting feedback
 with natural language processing, sentiment analysis, and auto-categorization.
 """
 
+import hmac
 import logging
 import os
 import re
@@ -12,7 +13,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
 import httpx
-from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi import FastAPI, Form, HTTPException
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from starlette.responses import Response
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
@@ -23,7 +24,6 @@ logger = logging.getLogger(__name__)
 
 # Configuration
 FEEDBACK_API_URL = os.getenv("FEEDBACK_API_URL", "http://feedback-service.fawkes.svc.cluster.local:8000")
-FEEDBACK_API_TOKEN = os.getenv("FEEDBACK_API_TOKEN", "")
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 MATTERMOST_URL = os.getenv("MATTERMOST_URL", "http://mattermost.fawkes.svc.cluster.local:8065")
 EMAIL_DOMAIN = os.getenv("EMAIL_DOMAIN", "fawkes.local")
@@ -56,7 +56,18 @@ CATEGORY_KEYWORDS = {
     "CI/CD": ["build", "deploy", "pipeline", "tekton", "argocd", "ci", "cd", "deployment"],
     "Security": ["security", "vulnerability", "auth", "authentication", "permission", "access", "secure"],
     "API": ["api", "endpoint", "rest", "graphql", "request", "response", "integration"],
-    "Feature Request": ["want", "wish", "need", "could", "should", "feature", "add", "new"],
+    "Feature Request": [
+        "want",
+        "wish",
+        "need",
+        "could",
+        "should",
+        "feature",
+        "add",
+        "new",
+        "would be great",
+        "would love",
+    ],
     "Bug": ["bug", "error", "issue", "problem", "broken", "crash", "fail", "wrong"],
     "Observability": ["metrics", "logs", "traces", "monitoring", "grafana", "prometheus", "alert"],
     "Developer Experience": ["dx", "experience", "workflow", "productivity", "friction", "ease"],
@@ -100,7 +111,8 @@ def auto_categorize(text: str) -> str:
     # Count matches for each category
     category_scores = {}
     for category, keywords in CATEGORY_KEYWORDS.items():
-        score = sum(1 for keyword in keywords if keyword in text_lower)
+        # whole words (a plural counts), so "ui" does not match inside "builds"
+        score = sum(1 for keyword in keywords if re.search(rf"\b{re.escape(keyword)}s?\b", text_lower))
         if score > 0:
             category_scores[category] = score
 
@@ -221,7 +233,7 @@ async def mattermost_slash_feedback(
     user_name: str = Form(...),
     user_id: str = Form(...),
     channel_id: str = Form(...),
-    text: str = Form(...),
+    text: str = Form(""),  # Mattermost sends an empty text for a bare /feedback
 ):
     """
     Handle /feedback slash command from Mattermost.
@@ -236,8 +248,11 @@ async def mattermost_slash_feedback(
     """
     slash_commands_total.labels(command="feedback", platform="mattermost").inc()
 
-    # Validate token if configured
-    if BOT_TOKEN and token != BOT_TOKEN:
+    if not BOT_TOKEN:
+        logger.error("BOT_TOKEN is not configured, refusing slash commands")
+        raise HTTPException(status_code=503, detail="Bot token is not configured")
+
+    if not hmac.compare_digest((token or "").encode(), BOT_TOKEN.encode()):
         logger.warning(f"Invalid token from user {user_name}")
         return {"response_type": "ephemeral", "text": "⚠️ Invalid token"}
 
@@ -319,49 +334,6 @@ _Your feedback will be reviewed by the team._
             "response_type": "ephemeral",
             "text": "❌ **Error submitting feedback**\n\nSomething went wrong while processing your feedback. Please try again later.",
         }
-
-
-@app.post("/api/v1/feedback")
-async def api_submit_feedback(request: Request):
-    """
-    API endpoint for submitting feedback programmatically.
-
-    Accepts JSON with feedback text and optional metadata.
-    """
-    try:
-        data = await request.json()
-        text = data.get("text", "")
-        user_name = data.get("user_name", "unknown")
-        user_email = data.get("user_email", f"{user_name}@{EMAIL_DOMAIN}")
-
-        if not text:
-            raise HTTPException(status_code=400, detail="Text is required")
-
-        # Parse and submit feedback
-        feedback_data = parse_feedback(text, user_name, user_email)
-        result = await submit_feedback_to_api(feedback_data)
-
-        # Track metrics
-        feedback_logs_total.labels(
-            platform="api", status="success", sentiment=feedback_data["sentiment"], category=feedback_data["category"]
-        ).inc()
-
-        return {
-            "status": "success",
-            "feedback_id": result.get("id"),
-            "analysis": {
-                "sentiment": feedback_data["sentiment"],
-                "category": feedback_data["category"],
-                "rating": feedback_data["rating"],
-            },
-        }
-
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Error in API endpoint: {e}")
-        feedback_logs_total.labels(platform="api", status="error", sentiment="unknown", category="unknown").inc()
-        raise HTTPException(status_code=500, detail="Failed to submit feedback")
 
 
 if __name__ == "__main__":

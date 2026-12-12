@@ -243,14 +243,10 @@ jobs:
 
 ## 🧪 Testing
 
-### BDD Feature Tests
+### Wiring Tests
 
 ```bash
-# Run all security plane tests
-behave tests/bdd/features/security-plane-*.feature
-
-# Run specific test
-behave tests/bdd/features/security-plane-scanning.feature
+pytest tests/unit/test_security_plane_wiring.py -v
 ```
 
 ### Local Policy Testing

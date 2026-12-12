@@ -208,4 +208,4 @@ esac
 
 echo ""
 echo "✅ $COMPONENT deployed successfully to local cluster"
-echo "🔍 Run tests: make test-bdd COMPONENT=$COMPONENT"
+echo "🔍 Run tests: make test-live"

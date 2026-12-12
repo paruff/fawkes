@@ -12,7 +12,7 @@ import requests
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import Response
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from app import __version__
 
@@ -42,17 +42,6 @@ app = FastAPI(
     description="Slack/Mattermost bot for logging developer friction points",
     version=__version__,
 )
-
-
-class FrictionData(BaseModel):
-    """Model for friction data."""
-
-    title: str = Field(..., description="Brief title of the friction point")
-    description: str = Field(..., description="Detailed description")
-    category: str = Field(default="Developer Experience", description="Friction category")
-    priority: str = Field(default="medium", description="Priority level")
-    tags: list[str] = Field(default_factory=list, description="Tags for categorization")
-    author: str | None = Field(None, description="User who reported the friction")
 
 
 class MattermostSlashCommand(BaseModel):
@@ -112,8 +101,7 @@ def verify_slack_signature(timestamp: str, body: bytes, signature_header: str) -
     See https://api.slack.com/authentication/verifying-requests-from-slack
     """
     if not SLACK_SIGNING_SECRET:
-        logger.warning("Slack signing secret not configured, skipping verification")
-        return True
+        return False
 
     if not timestamp or not signature_header:
         return False
@@ -127,11 +115,10 @@ def verify_slack_signature(timestamp: str, body: bytes, signature_header: str) -
     if abs(time.time() - request_timestamp) > SLACK_TIMESTAMP_TOLERANCE_SECONDS:
         return False
 
-    basestring = f"v0:{timestamp}:{body.decode()}"
-    computed_signature = (
-        "v0=" + hmac.new(SLACK_SIGNING_SECRET.encode(), basestring.encode(), hashlib.sha256).hexdigest()
-    )
-    return hmac.compare_digest(computed_signature, signature_header)
+    # All on bytes: the body may not be UTF-8, and compare_digest raises on non-ASCII str
+    basestring = f"v0:{timestamp}:".encode() + body
+    computed_signature = "v0=" + hmac.new(SLACK_SIGNING_SECRET.encode(), basestring, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(computed_signature.encode(), signature_header.encode())
 
 
 def parse_friction_command(text: str) -> dict[str, str]:
@@ -188,6 +175,10 @@ async def slack_friction_command(
     Example:
         /friction Slow CI builds | Maven builds take 20+ min | CI/CD | high
     """
+    if not SLACK_SIGNING_SECRET:
+        logger.error("SLACK_SIGNING_SECRET is not configured, refusing Slack slash commands")
+        raise HTTPException(status_code=503, detail="Slack signing secret is not configured")
+
     # Read the raw body first — signature verification needs the exact bytes
     # Slack signed, before form-decoding.
     body = await request.body()
@@ -291,8 +282,12 @@ async def mattermost_friction_command(request: Request):
 
     logger.info(f"Received Mattermost /friction command from {user_name}: {text}")
 
-    # Validate token (if configured) using a constant-time comparison
-    if BOT_TOKEN and not hmac.compare_digest(token, BOT_TOKEN):
+    if not BOT_TOKEN:
+        logger.error("BOT_TOKEN is not configured, refusing Mattermost slash commands")
+        raise HTTPException(status_code=503, detail="Bot token is not configured")
+
+    # Constant-time comparison, on bytes because str raises on non-ASCII input
+    if not hmac.compare_digest(str(token).encode(), BOT_TOKEN.encode()):
         raise HTTPException(status_code=403, detail="Invalid token")
 
     # Parse command
@@ -354,38 +349,6 @@ async def mattermost_friction_command(request: Request):
             "response_type": "ephemeral",
             "text": "❌ Failed to log friction due to an internal error. Please try again later.",
         }
-
-
-@app.post("/api/v1/friction")
-async def api_log_friction(friction: FrictionData):
-    """Direct API endpoint for logging friction (for testing/webhooks).
-
-    This endpoint allows friction logging via direct API calls.
-    """
-    logger.info(f"Received API friction log: {friction.title}")
-
-    insight_data = {
-        "title": friction.title,
-        "description": friction.description,
-        "content": f"# {friction.title}\n\n{friction.description}\n\n**Logged via API**",
-        "category_name": friction.category,
-        "tags": friction.tags + ["friction"],
-        "priority": friction.priority,
-        "source": "API",
-        "author": friction.author,
-        "metadata": {
-            "platform": "api",
-        },
-    }
-
-    try:
-        result = send_to_insights_api(insight_data)
-        friction_logs_total.labels(platform="api", status="success").inc()
-        return result
-    except Exception as e:
-        friction_logs_total.labels(platform="api", status="error").inc()
-        logger.error(f"Error creating insight: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
 
 
 if __name__ == "__main__":

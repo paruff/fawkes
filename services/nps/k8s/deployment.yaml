@@ -50,6 +50,9 @@ spec:
         app.kubernetes.io/part-of: fawkes
         tier: backend
     spec:
+      # Image is amd64 only; k3s-lan's control plane is arm64 (ADR-041).
+      nodeSelector:
+        kubernetes.io/arch: amd64
       serviceAccountName: nps-service
 
       # Security context
@@ -61,7 +64,7 @@ spec:
 
       containers:
         - name: nps-service
-          image: ghcr.io/paruff/nps:latest
+          image: ghcr.io/paruff/nps:5ee62e6
           imagePullPolicy: IfNotPresent
 
           ports:

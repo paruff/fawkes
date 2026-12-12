@@ -2,6 +2,23 @@
 
 This directory contains acceptance test runners for Fawkes platform validation.
 
+## Product and UX features (Gherkin)
+
+Product and UX behaviour is written as Gherkin so stakeholders can read it (KL-19). The old `tests/bdd/` suite is
+retired: every other check moved to plain pytest in `tests/unit/` (repo files), `tests/smoke/` (a live cluster, via
+`make test-live`), next to its service, or to Terratest and Jest. Each feature lives next to the
+service it describes and runs in that service's CI job (`service-python-tests.yml`), so breaking the behaviour fails
+CI. Every step checks the real service, dashboard or config.
+
+| Feature | Service | Covers |
+| ------- | ------- | ------ |
+| [Research Insights Dashboard](../../services/insights/tests/acceptance/research_insights_dashboard.feature) | insights | AT-E3-001 |
+| [Journey Mapping](../unit/acceptance/journey_mapping.feature) | docs (unit job) | AT-E3-005 |
+| [User Personas](../unit/acceptance/user_personas.feature) | docs (unit job) | — |
+| [Usability Testing](../unit/acceptance/usability_testing.feature) | docs (unit job) | — |
+| [Feedback Widget](../../services/feedback/tests/acceptance/feedback_widget.feature) | feedback | AT-E3-003 |
+| [Feedback-to-Issue Automation](../../services/feedback/tests/acceptance/feedback_automation.feature) | feedback | AT-E3-003 |
+
 ## Test IDs and Coverage
 
 ### Epic 0: Code Quality Standards
@@ -306,7 +323,7 @@ curl -f http://backstage.local/api/catalog/entities | \
    - Checks application health
    - Tests with timeout handling
 
-3. **BDD Tests** (`tests/bdd/test_argocd_bootstrap.py`)
+3. **Smoke Tests** (`tests/smoke/test_argocd.py`)
    - Scenario: Root Applications are healthy after ignite
    - Validates Applications are Synced and Healthy
 
@@ -359,8 +376,8 @@ validates the golden-path Tekton pipeline that replaced it.
    - Checks every expected task (`fetch-source`, `lint-and-test`, `sonar-scan`, `build-and-push`, `scan-image`, `gitops-promote`)
    - Confirms the built image was pushed to GHCR
 
-2. **BDD Tests** (`tests/bdd/features/golden-path-tekton.feature`)
-   - Golden Path CI/CD pipeline tests against the current Tekton-based pipeline
+2. **Smoke tests** (`tests/smoke/test_tekton.py`)
+   - Controllers, the live Pipeline matching the repo, the latest build, and the webhook rejecting forged pushes
 
 ### Test Reports
 
@@ -687,7 +704,7 @@ as separate test executions.
    - Creates summary report
    - Tracks vulnerable images
 
-4. **BDD Tests** (`tests/bdd/features/`)
+4. **Tests** (`tests/unit/test_security_plane_wiring.py`, `tests/unit/test_quality_gates_wiring.py`)
    - `security-quality-gates.feature` - Quality gates configuration and enforcement
 
 ### Test Reports
@@ -776,7 +793,7 @@ curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/inst
 1. Create validation script in `scripts/validate-at-e1-XXX.sh` or `scripts/validate-at-e2-XXX.sh`
 2. Create E2E tests in `tests/e2e/` if needed
 3. Create integration tests in `tests/integration/` if needed
-4. Add BDD feature file in `tests/bdd/features/` if applicable
+4. Add a Gherkin feature next to the service (and index it above) if stakeholders read it; otherwise plain pytest
 5. Update `run-test.sh` to include the new test ID
 6. Add Makefile target for convenience
 7. Update this README with test details
@@ -919,7 +936,7 @@ make validate-at-e2-002
 ./scripts/validate-at-e2-002.sh
 
 # Run BDD tests
-pytest tests/bdd -k "rag" -v --tb=short
+pytest tests/unit/test_rag_service_manifests.py -v --tb=short
 ```
 
 ### Prerequisites
@@ -1004,7 +1021,7 @@ kubectl get configmap rag-service-config -n fawkes -o yaml
    - Phase 10: ArgoCD Application (sync status, health status)
    - Generates test summary with pass/fail counts and JSON report
 
-2. **BDD Tests** (`tests/bdd/features/datahub-deployment.feature`)
+2. **Tests** (`tests/unit/test_datahub_manifests.py`)
    - Service deployment and accessibility
    - GraphQL API health
    - Metadata storage with PostgreSQL
@@ -1044,7 +1061,7 @@ make validate-at-e2-003
 ./scripts/validate-at-e2-003.sh --namespace fawkes
 
 # Run BDD tests
-pytest tests/bdd -k "datahub" -v --tb=short
+pytest tests/unit/test_datahub_manifests.py -v --tb=short
 ```
 
 ### Prerequisites
@@ -1142,7 +1159,7 @@ kubectl logs -n fawkes job/manual-run
    - Phase 9: ArgoCD Application (sync and health status)
    - Generates test summary with pass/fail counts
 
-2. **BDD Tests** (to be created in `tests/bdd/features/`)
+2. **Tests** (none in the repository yet)
    - Data quality configuration
    - Database connections
    - Expectation suite validation
@@ -1173,7 +1190,6 @@ make validate-at-e2-004
 ./scripts/validate-at-e2-004.sh --namespace fawkes
 
 # Run BDD tests (when available)
-pytest tests/bdd -k "data_quality or great_expectations" -v --tb=short
 ```
 
 ### Prerequisites
@@ -1285,7 +1301,7 @@ The VSM service uses an 8-stage value stream:
    - Phase 9: ArgoCD Application (sync and health status)
    - Generates JSON test report
 
-2. **BDD Tests** (`tests/bdd/features/`)
+2. **Tests** (`services/vsm/tests/`)
    - VSM service deployment and accessibility
    - Work item creation and tracking
    - Stage transitions with validation
@@ -1316,7 +1332,7 @@ make validate-at-e2-005
 ./scripts/validate-at-e2-005.sh --namespace fawkes
 
 # Run BDD tests (when available)
-pytest tests/bdd -k "vsm or value_stream" -v --tb=short
+(cd services/vsm && pytest tests -v --tb=short)
 ```
 
 ### API Endpoints
@@ -1535,7 +1551,7 @@ kubectl port-forward -n fawkes svc/hasura 8080:8080
      - Metrics integrated in main application
    - Generates JSON test report
 
-2. **BDD Tests** (`tests/bdd/features/feedback-widget.feature`)
+2. **Tests** (`services/feedback/tests/acceptance/feedback_widget.feature`)
    - Feedback service deployment and health
    - Database cluster operational
    - Feedback submission with validation
@@ -1603,7 +1619,7 @@ make validate-at-e2-010
 ./scripts/validate-at-e2-010.sh --namespace fawkes --verbose
 
 # Run BDD tests
-pytest tests/bdd -k "feedback" -v --tb=short
+(cd services/feedback && pytest tests/acceptance -v --tb=short)
 ```
 
 ### Feedback Service API Endpoints
@@ -1844,7 +1860,7 @@ Reports are saved in the `reports/` directory by default.
      - Components can communicate
      - BDD test coverage
 
-2. **BDD Tests** (`tests/bdd/features/multi-channel-feedback.feature`)
+2. **Tests** (`tests/unit/acceptance/multi_channel_feedback.feature`)
 
    - Backstage widget functional
    - CLI tool working
@@ -1888,9 +1904,7 @@ make validate-at-e3-003
 ./scripts/validate-at-e3-003.sh --namespace fawkes --monitoring-ns monitoring --verbose
 
 # Run BDD tests
-pytest tests/bdd -k "at-e3-003 or multi-channel" -v
-behave tests/bdd/features --tags=@at-e3-003
-behave tests/bdd/features --tags=@multi-channel
+pytest tests/unit/acceptance/test_multi_channel_feedback.py -v
 ```
 
 ### Manual Validation
@@ -2005,7 +2019,7 @@ The test passes when:
 - [Feedback Service README](../../services/feedback/README.md)
 - [CLI Tool README](../../services/feedback-cli/README.md)
 - [Bot README](../../services/feedback-bot/README.md)
-- [Multi-Channel Feedback BDD Tests](../bdd/features/multi-channel-feedback.feature)
+- [Multi-Channel Feedback](../unit/acceptance/multi_channel_feedback.feature)
 
 ## AT-E3-006: Feature Flags Platform (Unleash)
 
@@ -2044,7 +2058,7 @@ The feature flags platform uses:
    - Prometheus metrics validation
    - Resource utilization checks
 
-2. **BDD Tests** (`tests/bdd/features/feature-flags-unleash.feature`)
+2. **Tests** (`tests/unit/test_unleash_manifests.py`)
    - Unleash deployment health
    - Database connectivity
    - API accessibility
@@ -2071,7 +2085,7 @@ make validate-at-e3-006
 ./scripts/validate-at-e3-006.sh --namespace fawkes
 
 # Run BDD tests
-pytest tests/bdd -k "unleash or feature.flags" -v
+pytest tests/unit/test_unleash_manifests.py -v
 ```
 
 ### Key Features Validated
@@ -2228,7 +2242,7 @@ The event tracking infrastructure consists of:
    - Plausible integration configuration
    - Documentation completeness
 
-2. **BDD Tests** (`tests/bdd/features/event-tracking.feature`)
+2. **Jest tests** (`design-system/src/analytics/analytics.test.ts`)
    - Event schema defined and accessible
    - Tracking library deployed and functional
    - 60+ predefined events available
@@ -2262,7 +2276,7 @@ make validate-at-e3-007
 ./scripts/validate-at-e3-007.sh --namespace fawkes
 
 # Run BDD tests
-pytest tests/bdd -k "event.tracking or AT-E3-007" -v
+(cd design-system && npx jest src/analytics)
 ```
 
 ### Event Categories
@@ -2419,9 +2433,9 @@ curl http://localhost:8000/api/health
 ### Related Documentation
 
 - [Event Tracking Implementation Summary](../../EVENT_TRACKING_IMPLEMENTATION.md)
-- [Event Schema Source](../../design-system/backstage-plugin/src/lib/eventSchema.ts)
-- [Event Tracker Source](../../design-system/backstage-plugin/src/lib/eventTracker.ts)
-- [BDD Feature File](../bdd/features/event-tracking.feature)
+- [Event Schema Source](../../design-system/src/analytics/eventSchema.ts)
+- [Event Tracker Source](../../design-system/src/analytics/eventTracker.ts)
+- [Tests](../../design-system/src/analytics/analytics.test.ts)
 
 ## AT-E3-008: Continuous Discovery Process
 
@@ -2613,7 +2627,7 @@ kubectl get deployment unleash -n fawkes
    - Data sanitization procedures
    - GDPR compliance
 
-5. **BDD Tests** (`tests/bdd/features/usability-testing.feature`)
+5. **Tests** (`tests/unit/acceptance/usability_testing.feature`)
    - 15+ test scenarios
    - Comprehensive coverage
 

@@ -210,7 +210,7 @@ The demo script successfully demonstrates:
 1. **Deploy to environment**: Test against live feedback service
 2. **Package distribution**: Consider PyPI publication
 3. **CI/CD Integration**: Add to build pipeline
-4. **BDD Tests**: Create acceptance tests in tests/bdd/
+4. **Acceptance Tests**: add Gherkin next to the CLI if stakeholders read it (see tests/acceptance/README.md)
 5. **Documentation**: Add to main Fawkes docs
 
 ## Dependencies

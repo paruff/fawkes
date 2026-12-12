@@ -277,9 +277,7 @@ All journey maps validated with:
 
 ### Platform Documentation
 
-- [Architecture Overview](../../architecture.md)
-- [Implementation Plan](../../implementation-plan/IMPLEMENTATION_HANDOFF.md)
-- [Platform Roadmap](../../reference/roadmap.md)
+- [Architecture Overview](../../ARCHITECTURE.md)
 
 ---
 

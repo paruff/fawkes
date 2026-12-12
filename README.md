@@ -2,7 +2,7 @@
 
 > **🎓 Learn platform engineering while building a delivery platform**
 
-> **Status**: Pre-alpha — Alpha is **not shipped** ([#1808](https://github.com/paruff/fawkes/issues/1808)). Beta and Production are **not built**. See [What Alpha covers](#what-alpha-covers) and [Known Limitations](docs/KNOWN_LIMITATIONS.md).
+> **Status**: Alpha — shipped 2026-12-08 on `fawkes-dev-aks` ([#1808](https://github.com/paruff/fawkes/issues/1808), [verification run](https://github.com/paruff/fawkes/actions/runs/48161210740)). Beta and Production are **not built**. See [What Alpha covers](#what-alpha-covers) and [Known Limitations](docs/KNOWN_LIMITATIONS.md).
 
 > **Scope**: Fawkes is the core IDP (platform orchestration). It is **not** the Dojo curriculum (now at [uFawkesDojo](https://github.com/paruff/uFawkesDojo)) and **not** a CI SaaS — composable stacks ([uFawkesObs / Pipe / DevX](#ufawkes-stack-ecosystem)) cover observability, delivery, and developer experience.
 
@@ -44,14 +44,19 @@
 ## What Alpha covers
 
 Alpha is one thing: an example service goes from a commit to staging in a single
-run, and two of its DORA metrics can be read. It is claimed only once
-[#1804](https://github.com/paruff/fawkes/issues/1804) links the runs; until then,
-treat these as the target.
+run, and two of its DORA metrics can be read. It was verified on `fawkes-dev-aks`
+(Azure) on 2026-12-08 by
+[golden-path-verification run 48161210740](https://github.com/paruff/fawkes/actions/runs/48161210740):
+eight planes, 52 checks, none failing. The evidence is on
+[#1808](https://github.com/paruff/fawkes/issues/1808).
 
 - A push to `main` runs a Tekton pipeline: lint, test, SonarCloud gate, build,
-  Trivy scan, GitOps pull request, Argo CD sync to staging.
+  Trivy scan, cosign signature and CycloneDX SBOM, GitOps pull request, Argo CD
+  sync to staging.
 - Deployment Frequency and Lead Time for Changes appear in Grafana from native
   PromQL. Lead time is measured as pipeline duration, a proxy.
+- A crash-looping pod sends a Slack message naming the pod, its namespace and
+  its restart count.
 - No credential is committed under `platform/apps/`.
 
 **Not yet built:**
@@ -85,27 +90,6 @@ DORA metrics are a design goal. The Alpha release targets two of them, deploymen
 ### 🤝 Unified Experience
 
 The goal is one platform, one login, one interface. Single sign-on is not built yet.
-
----
-
-## 🚀 AWS Activate Project
-
-Fawkes is applying for the AWS Activate program to accelerate development and provide free learning resources to the platform engineering community. We're building an AWS-native Internal Delivery Platform that helps organizations achieve Elite DORA performance.
-
-**Why AWS?**
-
-- Native integration with EKS, RDS, S3, and CloudWatch
-- Scalable, secure infrastructure for enterprise workloads
-- Cost-effective for startups and growing companies
-- Best-in-class Kubernetes support with Amazon EKS
-
-**AWS Services Used**: EKS, RDS, S3, ALB, CloudWatch, X-Ray, Secrets Manager, IAM, VPC, Certificate Manager
-
-[Apply for AWS Activate](https://aws.amazon.com/activate/) | [AWS Deployment Guide](docs/archive/AWS_deployment_guide.md)
-
-## AWS Activate Application
-
-📊 Cost estimation and business case docs are not yet published — see the [archive deployment guide](docs/archive/AWS_deployment_guide.md) for current AWS notes.
 
 ---
 
@@ -575,7 +559,6 @@ Fawkes is built on the shoulders of giants and inspired by:
 ### Special Thanks
 
 - All our [contributors](https://github.com/paruff/fawkes/graphs/contributors)
-- [Platform Engineering University](https://platformengineering.university/) for certification partnership
 - The open source community for feedback and support
 - Early adopters who believed in the vision
 
