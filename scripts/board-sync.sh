@@ -32,8 +32,10 @@ case "$ACTION" in
       exit 1
     }
     log "Moving $ISSUE_URL → Needs human (PR review)"
-    gh project item-edit 7 --owner paruff --url "$ISSUE_URL" \
-      --field Status --value "Needs human" --field Gate --value "PR review"
+    # One --field per call: with two, gh applies only the last one and the
+    # status stays "In Progress".
+    gh project item-edit 7 --owner paruff --url "$ISSUE_URL" --field Status --value "Needs human"
+    gh project item-edit 7 --owner paruff --url "$ISSUE_URL" --field Gate --value "PR review"
     ;;
 
   blocked)
