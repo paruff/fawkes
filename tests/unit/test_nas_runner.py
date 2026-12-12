@@ -4,6 +4,7 @@ The repository is public, so the self-hosted runner must never run a job that a 
 can trigger, and the runner container must not be able to reach the NAS's Docker.
 """
 
+import re
 from pathlib import Path
 
 import pytest
@@ -53,4 +54,7 @@ def test_runner_image_carries_a_pinned_azure_cli() -> None:
     """The AKS Argo CD plan and apply run on this runner (#2190) and call `az`."""
     dockerfile = (RUNNER / "Dockerfile").read_text()
     assert "azure-cli=" in dockerfile, "install azure-cli at an exact version"
-    assert "packages.microsoft.com" in dockerfile
+    repo_line = (
+        r"signed-by=/etc/apt/keyrings/microsoft\.gpg\] https://packages\.microsoft\.com/repos/azure-cli/ noble main"
+    )
+    assert re.search(repo_line, dockerfile), "install from Microsoft's azure-cli apt repository, key-signed"
