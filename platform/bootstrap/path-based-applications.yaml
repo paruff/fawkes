@@ -52,18 +52,26 @@ spec:
   goTemplate: true
   goTemplateOptions: ["missingkey=error"]
   generators:
-    - git:
-        repoURL: https://github.com/paruff/fawkes.git
-        revision: HEAD
-        files:
-          - path: "platform/apps/storage/storage-application.yaml"
-          - path: "platform/apps/openbao-secrets/openbao-secrets-application.yaml"
-          - path: "platform/apps/grafana-dashboards/grafana-dashboards-application.yaml"
-          - path: "platform/apps/tekton/tekton-application.yaml"
-          - path: "platform/apps/postgresql-application.yaml"
-          - path: "platform/apps/space-metrics/space-metrics-application.yaml"
-          - path: "platform/apps/dora-metrics/dora-metrics-application.yaml"
-          - path: "platform/apps/smart-alerting/smart-alerting-application.yaml"
+    # One revision for everything read from the Fawkes repo (ADR-044, #2353). HEAD here
+    # keeps this cluster on main; an adopter patches this one value to the release tag
+    # vX.Y.Z so the generator and every Fawkes-sourced Application follow that tag.
+    - matrix:
+        generators:
+          - list:
+              elements:
+                - fawkesRevision: HEAD
+          - git:
+              repoURL: https://github.com/paruff/fawkes.git
+              revision: '{{ .fawkesRevision }}'
+              files:
+                - path: "platform/apps/storage/storage-application.yaml"
+                - path: "platform/apps/openbao-secrets/openbao-secrets-application.yaml"
+                - path: "platform/apps/grafana-dashboards/grafana-dashboards-application.yaml"
+                - path: "platform/apps/tekton/tekton-application.yaml"
+                - path: "platform/apps/postgresql-application.yaml"
+                - path: "platform/apps/space-metrics/space-metrics-application.yaml"
+                - path: "platform/apps/dora-metrics/dora-metrics-application.yaml"
+                - path: "platform/apps/smart-alerting/smart-alerting-application.yaml"
   template:
     metadata:
       name: '{{ .metadata.name }}'
@@ -76,7 +84,7 @@ spec:
       project: '{{ dig "spec" "project" "default" . }}'
       source:
         repoURL: '{{ .spec.source.repoURL }}'
-        targetRevision: '{{ .spec.source.targetRevision }}'
+        targetRevision: '{{ if eq .spec.source.repoURL "https://github.com/paruff/fawkes.git" }}{{ .fawkesRevision }}{{ else }}{{ .spec.source.targetRevision }}{{ end }}'
         path: '{{ .spec.source.path }}'
       destination:
         server: '{{ .spec.destination.server }}'
