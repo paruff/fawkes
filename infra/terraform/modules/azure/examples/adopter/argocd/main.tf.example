@@ -22,7 +22,8 @@
 # (ADR-044, #2353). Keep the `?ref=` equal to the one in ../aks. Argo CD then reconciles the rest
 # of the platform from the root Application in your GitOps repo.
 #
-# v0.3.166 is the first release these roots can build from; it is not tagged yet (#2954).
+# v0.3.167 is the first release these roots can build from; v0.3.166 was tagged on an older commit
+# (87beff9b) that has no `extra_values_files`.
 #
 # Get a kubeconfig first (az aks get-credentials --file <path>), then pass its path.
 
@@ -44,7 +45,7 @@ variable "extra_values_files" {
 }
 
 module "argocd" {
-  source = "git::https://github.com/paruff/fawkes.git//infra/terraform/argocd?ref=v0.3.166"
+  source = "git::https://github.com/paruff/fawkes.git//infra/terraform/argocd?ref=v0.3.167"
 
   kubeconfig_path    = var.kubeconfig_path
   extra_values_files = var.extra_values_files
