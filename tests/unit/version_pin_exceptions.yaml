@@ -20,9 +20,6 @@
 
 # Known version-pin violations (ADR-040). Remove an entry when its issue fixes it;
 # the guard fails on a stale entry as well as on a new violation.
-- component: "image:ghcr.io/paruff/nps"
-  versions: ["latest"]
-  issue: "#2393"
 - component: "image:ghcr.io/my-team/my-service"
   versions: ["latest"]
   issue: "#2393"
