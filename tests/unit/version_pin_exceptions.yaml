@@ -29,9 +29,6 @@
 - component: "image:ghcr.io/paruff/nps"
   versions: ["latest"]
   issue: "#2393"
-- component: "image:ghcr.io/my-team/my-service"
-  versions: ["latest"]
-  issue: "#2393"
 - component: "image:harbor.fawkes.local/platform-team/sample-java-app"
   versions: ["latest"]
   issue: "#2393"
