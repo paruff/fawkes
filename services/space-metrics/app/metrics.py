@@ -63,7 +63,8 @@ def calculate_devex_health_score(
 
     # Activity score (0-100)
     # Based on active developers and AI adoption
-    activity_components = []
+    # float, not int: active_developers_count is an int, but the adoption rate is a float.
+    activity_components: list[float] = []
     if activity.active_developers_count > 0:
         activity_components.append(min(100, activity.active_developers_count * 10))
     if activity.ai_tool_adoption_rate is not None:
