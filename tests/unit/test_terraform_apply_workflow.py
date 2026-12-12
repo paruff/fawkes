@@ -76,3 +76,28 @@ def test_failed_aks_apply_raises_the_alert() -> None:
     alert = _jobs()["alert-on-apply-failure"]
     assert "aks-apply" in alert["needs"]
     assert "needs.aks-apply.result == 'failure'" in alert["if"]
+
+
+def _step(job: str, name: str) -> dict:
+    return next(s for s in _jobs()[job]["steps"] if s.get("name") == name)
+
+
+def test_infra_azure_plan_gets_its_required_alert_email_from_a_secret() -> None:
+    """infra/azure requires backup_alert_email (#2459); without it the plan fails (#2353, found on #3042).
+
+    A secret, not a variable: variables are plain text in a public repo's logs.
+    """
+    env = _step("terraform-plan", "Generate Terraform plans")["env"]
+    assert env["TF_VAR_backup_alert_email"] == "${{ secrets.BACKUP_ALERT_EMAIL }}"
+
+
+def test_the_apply_step_does_not_need_the_alert_email() -> None:
+    """It applies the saved plan, which already carries the value; keep the secret out of the apply step."""
+    env = _step("terraform-apply", "Apply Terraform plans").get("env") or {}
+    assert "TF_VAR_backup_alert_email" not in env
+
+
+def test_no_alert_address_is_written_into_the_workflow() -> None:
+    assert "@" not in "".join(
+        line for line in _text().splitlines() if "backup_alert_email" in line.lower() or "BACKUP_ALERT" in line
+    ).replace("secrets.BACKUP_ALERT_EMAIL", "")

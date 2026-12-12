@@ -204,6 +204,8 @@ jobs:
           TF_STATE_RESOURCE_GROUP: ${{ vars.TF_STATE_RESOURCE_GROUP }}
           TF_STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
           TF_STATE_CONTAINER: ${{ vars.TF_STATE_CONTAINER }}
+          # infra/azure requires a real alert address (#2459). A secret, so a public repo's logs mask it.
+          TF_VAR_backup_alert_email: ${{ secrets.BACKUP_ALERT_EMAIL }}
         run: |
           set -euo pipefail
           if [[ -z "${TF_STATE_BUCKET}${TF_STATE_STORAGE_ACCOUNT}" ]]; then
