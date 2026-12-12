@@ -5,6 +5,100 @@ All notable changes to the Fawkes platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.167](https://github.com/paruff/fawkes/compare/v0.3.166...v0.3.167) (2026-12-12)
+
+
+### Added
+
+* **design-system:** primary button to Flame with a Night label (D14) ([#3020](https://github.com/paruff/fawkes/issues/3020)) ([8867466](https://github.com/paruff/fawkes/commit/8867466ef7a08e9fdbdb9fc9b6c2ea45dfe10ea1))
+* **golden-paths:** onboard beta-check-fawkes-path ([#2354](https://github.com/paruff/fawkes/issues/2354)) ([#2973](https://github.com/paruff/fawkes/issues/2973)) ([8e90d3f](https://github.com/paruff/fawkes/commit/8e90d3f7705459832af39ae04f2dcd74acc2cfa4))
+* **grafana:** serve Grafana over HTTPS behind GitHub sign-in ([#2190](https://github.com/paruff/fawkes/issues/2190)) ([#3027](https://github.com/paruff/fawkes/issues/3027)) ([d2ffe15](https://github.com/paruff/fawkes/commit/d2ffe15edc7e28985eb8a484512641e077ba62e7))
+* **grafana:** sign in with GitHub, limited to the uFawkes org ([#2190](https://github.com/paruff/fawkes/issues/2190)) ([#3026](https://github.com/paruff/fawkes/issues/3026)) ([a11680d](https://github.com/paruff/fawkes/commit/a11680d8ebd0c50183df36c69f37a66d5bd0afbf))
+* **infra:** add the AKS Argo CD root with SSO values ([#2190](https://github.com/paruff/fawkes/issues/2190)) ([#2982](https://github.com/paruff/fawkes/issues/2982)) ([00b3074](https://github.com/paruff/fawkes/commit/00b3074bdd58d4128e900634cf7f0679e5cb3459))
+* **infra:** let the argocd module take per-environment values ([#2190](https://github.com/paruff/fawkes/issues/2190)) ([#2975](https://github.com/paruff/fawkes/issues/2975)) ([ad85142](https://github.com/paruff/fawkes/commit/ad851423d5c7d1ceb266785cf8e5835980015048))
+* **platform:** GitHub OAuth secrets for Grafana and Backstage ([#2190](https://github.com/paruff/fawkes/issues/2190)) ([#3025](https://github.com/paruff/fawkes/issues/3025)) ([29b1b76](https://github.com/paruff/fawkes/commit/29b1b760ab78eccdc49282dc6497f96f80044720))
+* **platform:** one revision parameter pins what the ApplicationSets deploy ([#2353](https://github.com/paruff/fawkes/issues/2353)) ([#3039](https://github.com/paruff/fawkes/issues/3039)) ([23c848d](https://github.com/paruff/fawkes/commit/23c848d018e06bb2c2bda38608f3bbab6541e51f))
+* **scripts:** name missing onboarding grants before the first run ([#2998](https://github.com/paruff/fawkes/issues/2998)) ([7068cd0](https://github.com/paruff/fawkes/commit/7068cd0d76eae3160ed4035dfd5834635af85759))
+* **space-metrics:** require a bearer token on the write routes ([#2961](https://github.com/paruff/fawkes/issues/2961)) ([70dcb58](https://github.com/paruff/fawkes/commit/70dcb58add57372f8a072306f78606d1b5af28bf))
+
+
+### Fixed
+
+* **anomaly-detection:** import models from where the image puts them ([#2939](https://github.com/paruff/fawkes/issues/2939)) ([28feeab](https://github.com/paruff/fawkes/commit/28feeabc4cb7707c644a99092c5ed07141f79fce))
+* **anomaly-detection:** require a second method to confirm a forest hit ([#2940](https://github.com/paruff/fawkes/issues/2940)) ([7da32cd](https://github.com/paruff/fawkes/commit/7da32cd8c3fb7899b8318d113792ced0c839c836))
+* **bots:** remove the unused direct submit routes ([#2959](https://github.com/paruff/fawkes/issues/2959)) ([3b84d01](https://github.com/paruff/fawkes/commit/3b84d010614c48cb5cf889dfb14c654f308093d2))
+* **ci:** fail coverage script when service tests fail ([#2933](https://github.com/paruff/fawkes/issues/2933)) ([ee669ce](https://github.com/paruff/fawkes/commit/ee669ce2a0237843a179b5465057854e1c3d21df))
+* **ci:** pin terraform-apply download-artifact to a real v8 commit ([#2971](https://github.com/paruff/fawkes/issues/2971)) ([272004e](https://github.com/paruff/fawkes/commit/272004ee4402fc625bd595957cb2fac50e389dcd))
+* **ci:** plan on push, apply only changed roots, alert on failed apply ([#2974](https://github.com/paruff/fawkes/issues/2974)) ([2e820bc](https://github.com/paruff/fawkes/commit/2e820bc441b0b5e9431dcf5ab5c43bf3de486760))
+* **ci:** set the git identity where the docs deploy commits ([#2956](https://github.com/paruff/fawkes/issues/2956)) ([2ec67ae](https://github.com/paruff/fawkes/commit/2ec67ae845ed298ba6b41883933af60e56eaf601))
+* **design-system:** give the loading spinner a status role ([#2938](https://github.com/paruff/fawkes/issues/2938)) ([8899e0e](https://github.com/paruff/fawkes/commit/8899e0e0fc26534fa2291cfc7c49dc4d4d239e76))
+* **devex-survey:** lock the recipient and require a body on submit ([#2945](https://github.com/paruff/fawkes/issues/2945)) ([706881b](https://github.com/paruff/fawkes/commit/706881bfc8d20292fd3c5f0c9f6c28e1c678719f))
+* **devex-survey:** read NASA-TLX analytics from the assessments ([#2947](https://github.com/paruff/fawkes/issues/2947)) ([a8a5d2c](https://github.com/paruff/fawkes/commit/a8a5d2c7258962ebe73128dc456dbbfb247e912c))
+* **experimentation:** answer 422 when variant allocations do not sum to 1 ([#2941](https://github.com/paruff/fawkes/issues/2941)) ([a85bb35](https://github.com/paruff/fawkes/commit/a85bb351fc16a3fe4c49e6228429924b5c5356ee))
+* **experimentation:** reject a zero traffic share whatever the hash ([#2994](https://github.com/paruff/fawkes/issues/2994)) ([2de2991](https://github.com/paruff/fawkes/commit/2de2991f6a2f3b7ac4d0554a08a1b6bc908d2239))
+* **feedback-bot:** answer 503 until a slash command token is set ([#2957](https://github.com/paruff/fawkes/issues/2957)) ([ce805a1](https://github.com/paruff/fawkes/commit/ce805a100ac4db96b89ffc15cf8800225194f6d2))
+* **feedback:** keep min_rating as a lower bound and skip screenshots ([#2935](https://github.com/paruff/fawkes/issues/2935)) ([30dc17b](https://github.com/paruff/fawkes/commit/30dc17bace3cfd29eca47f076dcc73b854e6b89e))
+* **friction-bot:** answer 503 until a Mattermost token is set ([#2958](https://github.com/paruff/fawkes/issues/2958)) ([a56db75](https://github.com/paruff/fawkes/commit/a56db751d5e6a5b05e4c07487edbf3aec631e16b))
+* **friction-bot:** answer 503 until a Slack signing secret is set ([#2960](https://github.com/paruff/fawkes/issues/2960)) ([cfeb72f](https://github.com/paruff/fawkes/commit/cfeb72f5be2aaa96cb247d1876cc0fd2f04153f7))
+* **gitops-plane:** count only the Rollout's pods as service pods ([#2967](https://github.com/paruff/fawkes/issues/2967)) ([9b93e78](https://github.com/paruff/fawkes/commit/9b93e7874636222a00be4a95b20142b0806dca4c))
+* **insights,vsm:** run session-using routes off the event loop ([#2997](https://github.com/paruff/fawkes/issues/2997)) ([09502c3](https://github.com/paruff/fawkes/commit/09502c383d0dd3522a5ffd7484d71c5797c38c7b))
+* **nps:** claim the survey link before inserting a response ([#2936](https://github.com/paruff/fawkes/issues/2936)) ([5ee62e6](https://github.com/paruff/fawkes/commit/5ee62e6d2c508c8008a710ac5936a4c7daf9733d))
+* **nps:** pin the image to the published digest-tag ([#3009](https://github.com/paruff/fawkes/issues/3009)) ([1dd1048](https://github.com/paruff/fawkes/commit/1dd104819dab3a0b5cf57f533816b346829401ff))
+* **observability:** stop scraping Backstage, which has no metrics ([#3000](https://github.com/paruff/fawkes/issues/3000)) ([b4f29f6](https://github.com/paruff/fawkes/commit/b4f29f60e4c876caf1ced9a190043a955af52b89))
+* **otel:** keep the memory limiter under the collector's container limit ([#2944](https://github.com/paruff/fawkes/issues/2944)) ([09ad245](https://github.com/paruff/fawkes/commit/09ad24548726e43abec62090981bbc2ee480f5f4))
+* **platform:** pin both spellings of the Fawkes repo URL ([#2353](https://github.com/paruff/fawkes/issues/2353)) ([#3040](https://github.com/paruff/fawkes/issues/3040)) ([afaea90](https://github.com/paruff/fawkes/commit/afaea902d0cf85a59f6601e3177a6706154a3254))
+* **score:** substitute ${ENVIRONMENT} across the whole SCORE file ([#2937](https://github.com/paruff/fawkes/issues/2937)) ([fc2ed2f](https://github.com/paruff/fawkes/commit/fc2ed2fde8a3b0535efc285c9902fa1093912a13))
+* **scripts:** post the block reason as a comment before moving the card ([#2996](https://github.com/paruff/fawkes/issues/2996)) ([1e0044c](https://github.com/paruff/fawkes/commit/1e0044c28077da5dbddf5fe920d24f152a8946c2))
+* **scripts:** pr-ready sets status and gate in two calls ([#3019](https://github.com/paruff/fawkes/issues/3019)) ([683587b](https://github.com/paruff/fawkes/commit/683587b568098afb579764cf4f857884897dde52)), closes [#2521](https://github.com/paruff/fawkes/issues/2521)
+* **secrets:** let the argocd namespace use the openbao store ([#2190](https://github.com/paruff/fawkes/issues/2190)) ([#2987](https://github.com/paruff/fawkes/issues/2987)) ([1d6d489](https://github.com/paruff/fawkes/commit/1d6d489866add86c42a49053878b3185b6e019f2))
+* **services:** make database health checks report and log the real state ([#2943](https://github.com/paruff/fawkes/issues/2943)) ([d84dc38](https://github.com/paruff/fawkes/commit/d84dc38a4e92cdebba0dd2517cd2b7d86e73b6f2))
+* **services:** pin ai-code-review and anomaly-detection images ([#3010](https://github.com/paruff/fawkes/issues/3010)) ([e65d0b3](https://github.com/paruff/fawkes/commit/e65d0b3bdb922a69b4e6c3422e8f9410cab9b534))
+* **skills:** apply the lint allowlist ratchet to staged files only ([#2995](https://github.com/paruff/fawkes/issues/2995)) ([3ffd4bc](https://github.com/paruff/fawkes/commit/3ffd4bc3102312cecd2f4230bb6a539508381975))
+* **space-metrics:** cap the health score at 100 ([#2934](https://github.com/paruff/fawkes/issues/2934)) ([2f6ff9e](https://github.com/paruff/fawkes/commit/2f6ff9eda67aa98df7ba4fb6e9a2e25d9fca0475))
+* **tekton:** stop reusing cached OS-package layers in golden path ([#2966](https://github.com/paruff/fawkes/issues/2966)) ([61159fd](https://github.com/paruff/fawkes/commit/61159fdb200212ade9b6deb786f133d8612207d5))
+* **template:** pin the golden-path example images ([#3011](https://github.com/paruff/fawkes/issues/3011)) ([65ff661](https://github.com/paruff/fawkes/commit/65ff6616bcf2fb03aaf3c7db50880cc1748019f3))
+* **templates:** stop reusing cached OS-package layers in skeletons ([#2968](https://github.com/paruff/fawkes/issues/2968)) ([8cb4e7f](https://github.com/paruff/fawkes/commit/8cb4e7f79b6c94621bbc6f73b77c864389289aa7))
+* **vsm,insights:** store naive UTC in every DateTime column ([#2948](https://github.com/paruff/fawkes/issues/2948)) ([2128e8e](https://github.com/paruff/fawkes/commit/2128e8e95555e7d09cd76130aebb8858364edd15))
+* **vsm:** answer 501 from the Focalboard sync routes ([#2950](https://github.com/paruff/fawkes/issues/2950)) ([0279d57](https://github.com/paruff/fawkes/commit/0279d57e3f7e44a6909b6a6507335185a6606d92))
+
+
+### Docs
+
+* **adr:** accept ADR-044, drop the chart that does not exist ([#2353](https://github.com/paruff/fawkes/issues/2353)) ([#3038](https://github.com/paruff/fawkes/issues/3038)) ([e280572](https://github.com/paruff/fawkes/commit/e280572d8389650626a0d7552717e165c56422c9))
+* **adr:** propose ADR-043 SSO with GitHub identities ([#2190](https://github.com/paruff/fawkes/issues/2190)) ([#2969](https://github.com/paruff/fawkes/issues/2969)) ([13cda47](https://github.com/paruff/fawkes/commit/13cda47f9382ee2c8297239795c34414151904c0))
+* **adr:** propose ADR-044 what a Fawkes release contains ([#2353](https://github.com/paruff/fawkes/issues/2353)) ([#2970](https://github.com/paruff/fawkes/issues/2970)) ([c30d793](https://github.com/paruff/fawkes/commit/c30d7931cfbf875c2131669ddddb7c554abf5029))
+* **ai-sdlc:** approve spec and add plan for [#1806](https://github.com/paruff/fawkes/issues/1806) ([#3037](https://github.com/paruff/fawkes/issues/3037)) ([43e81c0](https://github.com/paruff/fawkes/commit/43e81c074a50f7ccef5f678b4810319b0679d716))
+* **ai-sdlc:** provisional spec for production-grade delivery ([#1806](https://github.com/paruff/fawkes/issues/1806)) ([#3028](https://github.com/paruff/fawkes/issues/3028)) ([de64278](https://github.com/paruff/fawkes/commit/de64278c310225f05efcf5b45573b3149509e87d))
+* **beta:** record the owner's language and UI access decisions ([#2993](https://github.com/paruff/fawkes/issues/2993)) ([49e871a](https://github.com/paruff/fawkes/commit/49e871a81dcb6dcacb91ab31d9bfa28ef3b67e68))
+* **gateway:** plan the ingress-nginx policy changes ([#3018](https://github.com/paruff/fawkes/issues/3018)) ([231d4dc](https://github.com/paruff/fawkes/commit/231d4dcc826b2dfbb8cb910f1c6f2baeb5d68fc6))
+* glossary and how-tos drop the Jenkins tool rows ([#3006](https://github.com/paruff/fawkes/issues/3006)) ([b16ce3f](https://github.com/paruff/fawkes/commit/b16ce3f3dd546e18885939fb71fe85ca0227a9c8))
+* **infra:** note that CI applies the AKS Argo CD root ([#2190](https://github.com/paruff/fawkes/issues/2190)) ([#2984](https://github.com/paruff/fawkes/issues/2984)) ([2af9dd7](https://github.com/paruff/fawkes/commit/2af9dd720d13b4417758a65624e9faf54b3420eb))
+* **infra:** say where the AKS Argo CD root is applied ([#2190](https://github.com/paruff/fawkes/issues/2190)) ([#2986](https://github.com/paruff/fawkes/issues/2986)) ([d259976](https://github.com/paruff/fawkes/commit/d25997674edb8ad728d7e926a09cfcd787f6dde3))
+* last doc pages stop describing Jenkins ([#3007](https://github.com/paruff/fawkes/issues/3007)) ([0b0cd43](https://github.com/paruff/fawkes/commit/0b0cd43cb30697f677dffe45bfcc6b911e2ffd86))
+* nav and quick-start stop describing Jenkins ([#3003](https://github.com/paruff/fawkes/issues/3003)) ([c3453aa](https://github.com/paruff/fawkes/commit/c3453aa67010d96b1d401c34c78b98b07f9a45fa))
+* **observability:** drop Fluent Bit from the current docs ([#3014](https://github.com/paruff/fawkes/issues/3014)) ([c2b1149](https://github.com/paruff/fawkes/commit/c2b114906cde4e1c5067186503b817091556b588))
+* point the remaining hints at make dev-up ([#3015](https://github.com/paruff/fawkes/issues/3015)) ([8c493b6](https://github.com/paruff/fawkes/commit/8c493b639ca64509c39f8337ae0139244371a977))
+* **postgresql:** back up before the one-way 17 to 18 upgrade ([#3012](https://github.com/paruff/fawkes/issues/3012)) ([fa95d56](https://github.com/paruff/fawkes/commit/fa95d566aa3f8f0ae8f7bb3ce1d4ed5449d25cfe))
+* **readme:** drop the AWS Activate and partnership claims ([#3001](https://github.com/paruff/fawkes/issues/3001)) ([fbe786b](https://github.com/paruff/fawkes/commit/fbe786b82539c62674dc97bb357b664d59946713))
+* runbooks and demo guides stop describing Jenkins ([#3005](https://github.com/paruff/fawkes/issues/3005)) ([11c44cc](https://github.com/paruff/fawkes/commit/11c44cc01a88104208cb70693ed9a9479835e5db))
+* **security:** show the Tekton quality gates, not a Jenkinsfile ([#3002](https://github.com/paruff/fawkes/issues/3002)) ([1d2cdb7](https://github.com/paruff/fawkes/commit/1d2cdb7b329e944bdf16a7400e9262262382df1b))
+* test strategy and sizing stop describing Jenkins ([#3004](https://github.com/paruff/fawkes/issues/3004)) ([e2d1c05](https://github.com/paruff/fawkes/commit/e2d1c05501ede5361665a5b4847f0d3296a3f59c))
+* **versions:** Weaviate current, DataHub deferred in the inventory ([#3008](https://github.com/paruff/fawkes/issues/3008)) ([fb42ac2](https://github.com/paruff/fawkes/commit/fb42ac24bf51bfc558b421d778f8cebc29f4d948)), closes [#2392](https://github.com/paruff/fawkes/issues/2392)
+
+
+### Changed
+
+* **types:** clear devex-survey-automation from the baseline ([#2227](https://github.com/paruff/fawkes/issues/2227)) ([#3022](https://github.com/paruff/fawkes/issues/3022)) ([db198b6](https://github.com/paruff/fawkes/commit/db198b634ef44d7db8f687ae6ded9d415e4bac3b))
+* **types:** clear space-metrics from the mypy baseline ([#2227](https://github.com/paruff/fawkes/issues/2227)) ([#3021](https://github.com/paruff/fawkes/issues/3021)) ([30e1ea3](https://github.com/paruff/fawkes/commit/30e1ea32cecd215d74cd7360658ab320be692558))
+* **types:** clear the mypy baseline and delete it ([#2227](https://github.com/paruff/fawkes/issues/2227)) ([#3023](https://github.com/paruff/fawkes/issues/3023)) ([7e027b4](https://github.com/paruff/fawkes/commit/7e027b43c10cd8351c5730dd6ceaffa40a17271a))
+
+
+### Chores
+
+* delete the unversioned deploy-local script ([#3016](https://github.com/paruff/fawkes/issues/3016)) ([96352d7](https://github.com/paruff/fawkes/commit/96352d7347818a7a2109874d2fc67c3c50d30414))
+* **dora-metrics:** update image tag to 22de6de ([#2820](https://github.com/paruff/fawkes/issues/2820)) ([720ae1f](https://github.com/paruff/fawkes/commit/720ae1faae646e2850102861130dca7890454e4b))
+* **space-metrics:** pin image 70dcb58a ([#2962](https://github.com/paruff/fawkes/issues/2962)) ([84425b2](https://github.com/paruff/fawkes/commit/84425b2830d13dac1bdc0462c5c1d50065097fe4))
+
 ## [0.3.166](https://github.com/paruff/fawkes/compare/v0.3.165...v0.3.166) (2026-12-06)
 
 

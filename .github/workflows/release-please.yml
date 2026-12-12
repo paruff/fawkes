@@ -15,10 +15,15 @@ permissions:
   contents: write
   pull-requests: write
 
+env:
+  # The one place the gate is named (#2954). AKS proves Beta, so the nightly AKS verification gates
+  # releases. When AKS is retired, point this at the workflow that verifies the replacement cluster.
+  GATE_WORKFLOW: golden-path-verification.yml
+
 jobs:
-  # Release gate (#2724): no release PR or tag unless the LAN k3s gate last passed on main, within 36 hours.
+  # Release gate (#2724, #2954): no release PR or tag unless the gate workflow last passed on main, within 36 hours.
   gate:
-    name: Release gate (LAN k3s) is green
+    name: Release gate (AKS verification) is green
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -28,14 +33,15 @@ jobs:
       - name: job-start
         run: echo "job-start workflow=release-please job=gate sha=${{ github.sha }} time=$(date -u +%FT%TZ)"
 
-      - name: Require a recent green release-gate-lan run on main
+      - name: Require a recent green gate run on main
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
-          run=$(gh run list --repo "${{ github.repository }}" --workflow release-gate-lan.yml --branch main \
+          run=$(gh run list --repo "$REPO" --workflow "$GATE_WORKFLOW" --branch main \
             --status completed --limit 1 --json conclusion,createdAt,url --jq '.[0] // empty')
           if [ -z "$run" ]; then
-            echo "::error::release-gate-lan has no completed run on main; run it (workflow_dispatch) before releasing."
+            echo "::error::$GATE_WORKFLOW has no completed run on main; run it (workflow_dispatch) before releasing."
             exit 1
           fi
           conclusion=$(echo "$run" | jq -r .conclusion)
