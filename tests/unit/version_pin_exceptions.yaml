@@ -26,9 +26,6 @@
 - component: "image:ghcr.io/paruff/ai-code-review"
   versions: ["latest"]
   issue: "#2393"
-- component: "image:ghcr.io/paruff/nps"
-  versions: ["latest"]
-  issue: "#2393"
 - component: "image:ghcr.io/my-team/my-service"
   versions: ["latest"]
   issue: "#2393"
@@ -42,9 +39,6 @@
   versions: ["latest"]
   issue: "#2393"
 
-- component: "image:nps-service"
-  versions: ["latest"]
-  issue: "#2393"
 - component: "image:python-slim"
   versions: ["3.11", "3.13.14", "3.13.15", "3.13.18"]
   issue: "#2379"
