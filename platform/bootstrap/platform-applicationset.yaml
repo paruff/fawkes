@@ -157,7 +157,7 @@ spec:
       project: '{{ dig "spec" "project" "default" . }}'
       source:
         repoURL: '{{ .spec.source.repoURL }}'
-        targetRevision: '{{ if eq .spec.source.repoURL "https://github.com/paruff/fawkes.git" }}{{ .fawkesRevision }}{{ else }}{{ .spec.source.targetRevision }}{{ end }}'
+        targetRevision: '{{ if eq (trimSuffix ".git" .spec.source.repoURL) "https://github.com/paruff/fawkes" }}{{ .fawkesRevision }}{{ else }}{{ .spec.source.targetRevision }}{{ end }}'
         chart: '{{ dig "spec" "source" "chart" "" . }}'
         path: '{{ dig "spec" "source" "path" "" . }}'
         helm:
