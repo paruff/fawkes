@@ -89,6 +89,8 @@ spec:
         prometheus.io/port: "8000"
         prometheus.io/path: "/metrics"
     spec:
+      nodeSelector:
+        kubernetes.io/arch: amd64
       serviceAccountName: anomaly-detection
       securityContext:
         runAsNonRoot: true
@@ -97,7 +99,7 @@ spec:
         fsGroup: 65534
       containers:
         - name: anomaly-detection
-          image: anomaly-detection:latest
+          image: ghcr.io/paruff/anomaly-detection:7da32cd
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

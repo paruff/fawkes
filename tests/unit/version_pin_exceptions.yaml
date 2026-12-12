@@ -20,12 +20,6 @@
 
 # Known version-pin violations (ADR-040). Remove an entry when its issue fixes it;
 # the guard fails on a stale entry as well as on a new violation.
-- component: "image:anomaly-detection"
-  versions: ["latest"]
-  issue: "#2393"
-- component: "image:ghcr.io/paruff/ai-code-review"
-  versions: ["latest"]
-  issue: "#2393"
 - component: "image:harbor.fawkes.local/platform-team/sample-java-app"
   versions: ["latest"]
   issue: "#2393"

@@ -1,7 +1,7 @@
 # pin-service-images — plan (#2393)
 
 Three small PRs replace floating image tags with the published versions named in
-the issue, and remove the matching rows from `tests/unit/version-pins`
+the issue, and remove the matching rows from `tests/unit/version-pin`
 exceptions so the guard would catch a regression.
 
 ## Verification Strategy
@@ -15,7 +15,9 @@ Per PR, before and after:
    pytest -q tests/unit/test_version_pins.py` — the guard fails on a stale
    exceptions entry as well as on a new violation, so each PR's row removal is
    proven by the test going green while the remaining rows stay.
-3. `pre-commit run --files <files>` for each PR's file set.
+3. `pre-commit run --files <files>` for each PR's file set, plus the full
+   pre-push suite (it caught the ADR-041 amd64 nodeSelector on the
+   anomaly-detection deployment once its image became a ghcr.io/paruff one).
 
 Tags come from the issue (published on ghcr.io, pullable without a login,
 checked 2026-12-11): nps `5ee62e6`, ai-code-review `094f544`,

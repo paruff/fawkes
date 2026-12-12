@@ -59,7 +59,7 @@ spec:
         fsGroup: 65534
       containers:
         - name: ai-code-review
-          image: ghcr.io/paruff/ai-code-review:latest
+          image: ghcr.io/paruff/ai-code-review:094f544
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
