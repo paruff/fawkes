@@ -13,7 +13,7 @@ import logging
 import os
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 import redis.asyncio as redis
 
@@ -31,16 +31,16 @@ class AlertCorrelator:
         self.redis = redis_client
         self.time_window = timedelta(seconds=CORRELATION_TIME_WINDOW)
 
-    async def correlate_alerts(self, alerts: list[dict]) -> list[dict]:
+    async def correlate_alerts(self, alerts: list[Any]) -> list[dict]:
         """
         Correlate incoming alerts and group related ones.
 
         Returns list of alert groups.
         """
-        groups = []
+        groups: list[dict[str, Any]] = []
 
-        # Convert alerts to dict if needed
-        alert_dicts = []
+        # Convert alerts to dict if needed (callers pass Alert models or dicts).
+        alert_dicts: list[dict[str, Any]] = []
         for alert in alerts:
             if hasattr(alert, "model_dump"):
                 alert_dicts.append(alert.model_dump(mode="json"))  # JSON-safe: groups are stored in Redis
@@ -72,7 +72,7 @@ class AlertCorrelator:
                 groups.append(existing_group)
             else:
                 # Create new group
-                group = {
+                group: dict[str, Any] = {
                     "id": self._generate_group_id(grouping_key),
                     "alerts": grouped_alerts,
                     "grouping_key": grouping_key,
@@ -206,9 +206,11 @@ class AlertCorrelator:
 
     async def get_recent_groups(self, limit: int = 50) -> list[dict]:
         """Get recent alert groups."""
-        group_ids = await self.redis.lrange("alert_groups:recent", 0, limit - 1)
+        raw_ids = await self.redis.lrange("alert_groups:recent", 0, limit - 1)
+        # redis-py types these as bytes; the keys below are str f-strings.
+        group_ids = [g.decode() if isinstance(g, bytes) else g for g in raw_ids]
 
-        groups = []
+        groups: list[dict] = []
         for group_id in group_ids:
             group_data = await self.redis.get(f"alert_group:{group_id}")
             if group_data:
