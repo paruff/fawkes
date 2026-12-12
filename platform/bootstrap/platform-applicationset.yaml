@@ -103,40 +103,48 @@ spec:
     # ApplicationSet instead - see its header comment for why. Revert to the
     # single recursive glob ("platform/apps/**/*-application.yaml") when
     # moving to beta scope.
-    - git:
-        repoURL: https://github.com/paruff/fawkes.git
-        revision: HEAD
-        files:
-          # Secrets store (ADR-037); sync wave -3, before what reads secrets.
-          - path: "platform/apps/openbao/openbao-application.yaml"
-          - path: "platform/apps/external-secrets/external-secrets-operator-application.yaml"
-          - path: "platform/apps/prometheus/prometheus-application.yaml"
-          - path: "platform/apps/loki/loki-application.yaml"
-          - path: "platform/apps/tempo/tempo-application.yaml"
-          - path: "platform/apps/opentelemetry/otel-collector-application.yaml"
-          - path: "platform/apps/ingress-nginx/ingress-nginx-application.yaml"
-          - path: "platform/apps/cert-manager/cert-manager-application.yaml"
-          - path: "platform/apps/argo-rollouts/argo-rollouts-application.yaml"
-          - path: "platform/apps/chaos-mesh/chaos-mesh-application.yaml"
-          # DevEx plane (Beta scope, #1805): Backstage is a real Helm chart
-          # (see its own targetRevision), so it belongs in this
-          # ApplicationSet. postgresql and space-metrics are plain
-          # Kustomize/path sources - this template forces a helm: block
-          # onto every generated Application, which breaks path sources
-          # with "open <path>/Chart.yaml: no such file or directory" (the
-          # same failure path-based-applications.yaml's own header
-          # documents) - they live in that sibling ApplicationSet instead.
-          - path: "platform/apps/backstage/backstage-application.yaml"
-          # Split out of platform/apps/postgresql/kustomization.yaml
-          # 2026-09-17: it's a real Helm chart (chart: cloudnative-pg),
-          # so it belongs here too. Bundling an Application CR inside
-          # another Application's kustomize output meant ArgoCD's atomic
-          # sync validation could fail the whole postgresql bundle
-          # (undiscoverable CRD in a sibling resource) before this, the
-          # only thing that installs that CRD, ever got a chance to
-          # apply. Its own sync-wave -5 (vs postgresql's -4) now takes
-          # effect for real.
-          - path: "platform/apps/postgresql/cloudnativepg-operator-application.yaml"
+    # One revision for everything read from the Fawkes repo (ADR-044, #2353). HEAD here
+    # keeps this cluster on main; an adopter patches this one value to the release tag
+    # vX.Y.Z so the generator and every Fawkes-sourced Application follow that tag.
+    - matrix:
+        generators:
+          - list:
+              elements:
+                - fawkesRevision: HEAD
+          - git:
+              repoURL: https://github.com/paruff/fawkes.git
+              revision: '{{ .fawkesRevision }}'
+              files:
+                # Secrets store (ADR-037); sync wave -3, before what reads secrets.
+                - path: "platform/apps/openbao/openbao-application.yaml"
+                - path: "platform/apps/external-secrets/external-secrets-operator-application.yaml"
+                - path: "platform/apps/prometheus/prometheus-application.yaml"
+                - path: "platform/apps/loki/loki-application.yaml"
+                - path: "platform/apps/tempo/tempo-application.yaml"
+                - path: "platform/apps/opentelemetry/otel-collector-application.yaml"
+                - path: "platform/apps/ingress-nginx/ingress-nginx-application.yaml"
+                - path: "platform/apps/cert-manager/cert-manager-application.yaml"
+                - path: "platform/apps/argo-rollouts/argo-rollouts-application.yaml"
+                - path: "platform/apps/chaos-mesh/chaos-mesh-application.yaml"
+                # DevEx plane (Beta scope, #1805): Backstage is a real Helm chart
+                # (see its own targetRevision), so it belongs in this
+                # ApplicationSet. postgresql and space-metrics are plain
+                # Kustomize/path sources - this template forces a helm: block
+                # onto every generated Application, which breaks path sources
+                # with "open <path>/Chart.yaml: no such file or directory" (the
+                # same failure path-based-applications.yaml's own header
+                # documents) - they live in that sibling ApplicationSet instead.
+                - path: "platform/apps/backstage/backstage-application.yaml"
+                # Split out of platform/apps/postgresql/kustomization.yaml
+                # 2026-09-17: it's a real Helm chart (chart: cloudnative-pg),
+                # so it belongs here too. Bundling an Application CR inside
+                # another Application's kustomize output meant ArgoCD's atomic
+                # sync validation could fail the whole postgresql bundle
+                # (undiscoverable CRD in a sibling resource) before this, the
+                # only thing that installs that CRD, ever got a chance to
+                # apply. Its own sync-wave -5 (vs postgresql's -4) now takes
+                # effect for real.
+                - path: "platform/apps/postgresql/cloudnativepg-operator-application.yaml"
   template:
     metadata:
       name: '{{ .metadata.name }}'
@@ -149,7 +157,7 @@ spec:
       project: '{{ dig "spec" "project" "default" . }}'
       source:
         repoURL: '{{ .spec.source.repoURL }}'
-        targetRevision: '{{ .spec.source.targetRevision }}'
+        targetRevision: '{{ if eq .spec.source.repoURL "https://github.com/paruff/fawkes.git" }}{{ .fawkesRevision }}{{ else }}{{ .spec.source.targetRevision }}{{ end }}'
         chart: '{{ dig "spec" "source" "chart" "" . }}'
         path: '{{ dig "spec" "source" "path" "" . }}'
         helm:
