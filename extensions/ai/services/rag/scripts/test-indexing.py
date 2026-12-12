@@ -161,7 +161,7 @@ developers with a golden path for building and deploying applications.
 
 ## Quick Start
 1. Clone the repository
-2. Run `make deploy-local`
+2. Run `make dev-up`
 3. Access Backstage at http://backstage.local
 """,
             "filepath": "README.md",

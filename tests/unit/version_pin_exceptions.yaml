@@ -36,15 +36,6 @@
 - component: "tool:golangci-lint"
   versions: ["v2.12.2", "v2.15.0"]
   issue: "#2385"
-- component: "chart:mattermost-team-edition"
-  versions: [""]
-  issue: "#2394"
-- component: "chart:postgresql"
-  versions: [""]
-  issue: "#2394"
-- component: "url:argoproj/argo-cd"
-  versions: ["stable"]
-  issue: "#2394"
 - component: "url:Homebrew/install"
   versions: ["HEAD"]
   reason: "Homebrew publishes its installer from HEAD only; developer-machine bootstrap, not a stack component"

@@ -47,8 +47,8 @@ make argocd-status ENVIRONMENT=dev
 # Validate resources
 make validate-resources
 
-# Deploy locally
-make deploy-local COMPONENT=all
+# Bring up the local platform
+make dev-up
 ```
 
 ### Troubleshooting

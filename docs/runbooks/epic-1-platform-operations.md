@@ -28,7 +28,7 @@ This runbook provides operational procedures for the Epic 1 platform components,
 - **Developer Portal**: Backstage
 - **CI/CD**: Tekton
 - **Security**: SonarQube, Trivy, Vault, Kyverno
-- **Observability**: Prometheus, Grafana, OpenTelemetry, Fluent Bit
+- **Observability**: Prometheus, Grafana, OpenTelemetry, Loki
 - **Registry**: Harbor
 - **DORA Metrics**: DevLake
 - **Supporting Services**: cert-manager, ingress-nginx, External Secrets Operator
