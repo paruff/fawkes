@@ -581,6 +581,12 @@ spec:
               root_url: https://grafana.platform.ufawkes.dev
             auth.anonymous:
               enabled: false
+            # GitHub is the only way in (#2437 rule 3): no password form, and no basic
+            # auth, which would still accept the admin password over the API.
+            auth:
+              disable_login_form: true
+            auth.basic:
+              enabled: false
             # GitHub sign-in (ADR-043, #2190). Only uFawkes members get in, and the
             # role comes from the team: approvers edit, developers view, nobody else
             # gets a role so is denied. The built-in admin stays as break-glass.

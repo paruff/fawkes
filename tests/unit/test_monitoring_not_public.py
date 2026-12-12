@@ -1,4 +1,4 @@
-"""Monitoring UIs stay off the public load balancer and no Grafana password is in Git (#1804)."""
+"""Monitoring UIs stay off the public load balancer unless they meet the #2437 rule; no Grafana password is in Git (#1804)."""
 
 from pathlib import Path
 
@@ -16,9 +16,30 @@ def helm_values() -> dict:
     return yaml.safe_load(source["helm"]["values"])
 
 
-@pytest.mark.parametrize("component", ["prometheus", "alertmanager", "grafana"])
+@pytest.mark.parametrize("component", ["prometheus", "alertmanager"])
 def test_no_ingress(component: str) -> None:
+    """Neither has a sign-in of its own, so both stay closed (#2437)."""
     assert not helm_values()[component].get("ingress", {}).get("enabled", False)
+
+
+def test_grafana_ingress_only_with_https_and_github_sign_in() -> None:
+    """The owner's rule (#2437, 2026-12-11): an ingress needs all four of these."""
+    grafana = helm_values()["grafana"]
+    if not grafana.get("ingress", {}).get("enabled", False):
+        return
+    ini = grafana["grafana.ini"]
+    # 1. HTTPS with a trusted certificate; plain HTTP redirects.
+    ingress = grafana["ingress"]
+    assert ingress["tls"], "no TLS"
+    assert ingress["annotations"]["cert-manager.io/cluster-issuer"] == "letsencrypt-prod"
+    assert ingress["annotations"]["nginx.ingress.kubernetes.io/ssl-redirect"] == "true"
+    # 2. Every page needs a GitHub sign-in from the allowed org; no team, no role.
+    github = ini["auth.github"]
+    assert github["enabled"] is True and github["allowed_organizations"] and github["role_attribute_strict"] is True
+    # 3. No anonymous access and no password route in (basic auth would still take the admin password).
+    assert ini["auth.anonymous"]["enabled"] is False
+    assert ini["auth"]["disable_login_form"] is True
+    assert ini["auth.basic"]["enabled"] is False
 
 
 def test_grafana_password_comes_from_a_secret() -> None:
