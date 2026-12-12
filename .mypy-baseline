@@ -2,6 +2,5 @@
 # it has type errors that predate the hook. Format: <directory> <errors on 2026-10-07>.
 # Fix a directory, then delete its line so the hook guards it. A directory not
 # listed (including any new service) is checked from the start.
-services/space-metrics 42
 services/devex-survey-automation 42
 services/smart-alerting 24
