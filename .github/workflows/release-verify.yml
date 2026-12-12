@@ -19,7 +19,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: job-start
-        run: echo "job-start workflow=release-verify job=verify tag=${{ github.ref_name }} sha=${{ github.sha }} time=$(date -u +%FT%TZ)"
+        env:
+          TAG: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: echo "job-start workflow=release-verify job=verify tag=$TAG sha=$SHA time=$(date -u +%FT%TZ)"
 
       - name: Check out the tag with history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -50,4 +53,8 @@ jobs:
 
       - name: job-finish
         if: always()
-        run: echo "job-finish workflow=release-verify job=verify tag=${{ github.ref_name }} sha=${{ github.sha }} status=${{ job.status }} time=$(date -u +%FT%TZ)"
+        env:
+          TAG: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          STATUS: ${{ job.status }}
+        run: echo "job-finish workflow=release-verify job=verify tag=$TAG sha=$SHA status=$STATUS time=$(date -u +%FT%TZ)"
