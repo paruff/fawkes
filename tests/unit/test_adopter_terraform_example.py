@@ -2,7 +2,8 @@
 
 `examples/adopter/` holds the two Terraform roots an adopter copies into their own infra repo.
 Both call Fawkes modules at one `?ref=vX.Y.Z`. Setting FAWKES_TF_VALIDATE=1 also runs a real
-`terraform init -backend=false && validate`, which fetches the modules from that tag.
+`terraform init -backend=false && validate` against this tree's modules; FAWKES_TF_VALIDATE=tag
+validates against the modules fetched from the pinned tag instead.
 """
 
 import os
@@ -64,12 +65,34 @@ def test_argocd_root_installs_from_the_aks_kubeconfig_it_is_given() -> None:
     assert 'variable "kubeconfig_path"' in _text("argocd")
 
 
-@pytest.mark.skipif(not os.environ.get("FAWKES_TF_VALIDATE"), reason="set FAWKES_TF_VALIDATE=1 (needs network)")
-@pytest.mark.skipif(shutil.which("terraform") is None, reason="terraform not installed")
-@pytest.mark.parametrize("name", ROOTS)
-def test_terraform_validates_against_the_tagged_modules(name: str, tmp_path: Path) -> None:
+def _validate(name: str, tmp_path: Path, *, local_modules: bool) -> None:
     work = tmp_path / name
-    shutil.copytree(EXAMPLE / name, work)
+    shutil.copytree(EXAMPLE / name, work, ignore=shutil.ignore_patterns(".terraform*"))
+    if local_modules:  # swap the pinned git sources for this working tree's modules
+        main = work / "main.tf"
+        main.write_text(
+            re.sub(
+                r'"git::https://github\.com/paruff/fawkes\.git//([^"?]+)\?ref=v[\d.]+"',
+                lambda m: f'"{ROOT / m.group(1)}"',
+                main.read_text(),
+            )
+        )
     for step in (["init", "-backend=false", "-input=false"], ["validate"]):
         done = subprocess.run(["terraform", f"-chdir={work}", *step], check=False, capture_output=True, text=True)
         assert done.returncode == 0, f"terraform {step[0]}:\n{done.stdout}\n{done.stderr}"
+
+
+@pytest.mark.skipif(not os.environ.get("FAWKES_TF_VALIDATE"), reason="set FAWKES_TF_VALIDATE=1 (needs network)")
+@pytest.mark.skipif(shutil.which("terraform") is None, reason="terraform not installed")
+@pytest.mark.parametrize("name", ROOTS)
+def test_terraform_validates_against_this_trees_modules(name: str, tmp_path: Path) -> None:
+    """The inputs and outputs the roots use exist on main's modules."""
+    _validate(name, tmp_path, local_modules=True)
+
+
+@pytest.mark.skipif(os.environ.get("FAWKES_TF_VALIDATE") != "tag", reason="set FAWKES_TF_VALIDATE=tag (needs network)")
+@pytest.mark.skipif(shutil.which("terraform") is None, reason="terraform not installed")
+@pytest.mark.parametrize("name", ROOTS)
+def test_terraform_validates_against_the_tagged_modules(name: str, tmp_path: Path) -> None:
+    """Run after each release: the pinned tag must accept what the roots pass it."""
+    _validate(name, tmp_path, local_modules=False)

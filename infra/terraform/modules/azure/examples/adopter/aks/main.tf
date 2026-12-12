@@ -22,6 +22,9 @@
 # (ADR-044, #2353). Copy this directory into your own infra repo. To upgrade, change the one
 # version in the two `?ref=` strings below and read the `terraform plan` before it applies.
 #
+# v0.3.166 is the first release these roots can build from; it is not tagged yet (#2954). Until it
+# is, the modules at v0.3.165 pin an older azurerm and lack inputs used here.
+#
 # State lives in your own Azure storage account. Pass it at init, never commit it:
 #   terraform init -backend-config="resource_group_name=..." -backend-config="storage_account_name=..." \
 #     -backend-config="container_name=..." -backend-config="key=aks.tfstate" -backend-config="use_azuread_auth=true"
@@ -31,9 +34,8 @@ terraform {
 
   required_providers {
     azurerm = {
-      source = "hashicorp/azurerm"
-      # A range, not an exact version: the modules in the tagged release pin their own.
-      version = ">= 5.14.0, < 6.0.0"
+      source  = "hashicorp/azurerm"
+      version = "5.15.0" # ADR-040: the same exact version the release's modules pin; bump it with ?ref=
     }
   }
 
@@ -78,7 +80,7 @@ resource "azurerm_resource_group" "platform" {
 }
 
 module "vnet" {
-  source = "git::https://github.com/paruff/fawkes.git//infra/terraform/modules/azure/vnet?ref=v0.3.165"
+  source = "git::https://github.com/paruff/fawkes.git//infra/terraform/modules/azure/vnet?ref=v0.3.166"
 
   vnet_name           = "${var.name}-vnet"
   location            = azurerm_resource_group.platform.location
@@ -104,7 +106,7 @@ module "vnet" {
 }
 
 module "aks" {
-  source = "git::https://github.com/paruff/fawkes.git//infra/terraform/modules/azure/aks?ref=v0.3.165"
+  source = "git::https://github.com/paruff/fawkes.git//infra/terraform/modules/azure/aks?ref=v0.3.166"
 
   cluster_name        = "${var.name}-aks"
   location            = azurerm_resource_group.platform.location
