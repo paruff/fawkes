@@ -28,6 +28,7 @@ Runbooks provide step-by-step operational procedures for common platform tasks, 
 
 - [AT-E1-001 Validation](at-e1-001-validation.md) - AKS cluster validation procedures
 - [Azure AKS Setup](azure-aks-setup.md) - AKS cluster setup guide
+- [Install on AKS from a release](adopter-install-aks.md) - adopter runbook for a tagged release (#2353)
 - [Azure AKS Validation Checklist](azure-aks-validation-checklist.md) - Complete validation checklist
 
 ## Quick Reference
