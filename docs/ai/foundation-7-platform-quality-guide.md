@@ -117,7 +117,7 @@ Without it, every new engineer must reconstruct the workflow from multiple sourc
 
 1. Prerequisites: tools, access, environment setup
 2. Feature development loop: BDD first → implement → deploy locally → test → iterate
-3. Golden path commands: `make deploy-local`, `make test-live`, `make lint`, `make sync`
+3. Golden path commands: `make dev-up`, `make test-live`, `make lint`, `make sync`
 4. PR checklist with DORA CI logging requirements
 5. Definition of "ready to merge" with links to specific CI gates
 
