@@ -118,7 +118,7 @@ check_prometheus_metrics() {
   log_info "Checking Prometheus for recent python-fawkes-path metrics..."
   kubectl port-forward -n "$MONITORING_NAMESPACE" svc/prometheus-prometheus 9090:9090 &> /tmp/prom-pf.log &
   PF_PID=$!
-  sleep 3
+  wait_for_http "http://localhost:9090/-/ready" 20 > /dev/null || true
 
   local resp
   resp=$(curl -s --connect-timeout 5 "http://localhost:9090/api/v1/query?query=up%7Bjob%3D~%22.*${SERVICE_NAME}.*%22%7D" 2> /dev/null || echo "")
@@ -163,7 +163,7 @@ check_otel_collector_health() {
   pod_name=$(echo "$pods_json" | jq -r '.items[0].metadata.name')
   kubectl port-forward -n "$MONITORING_NAMESPACE" "pod/$pod_name" 13133:13133 &> /tmp/otel-health-pf.log &
   PF_PID=$!
-  sleep 3
+  wait_for_http "http://localhost:13133" 20 > /dev/null || true
 
   local health_resp
   health_resp=$(curl -s --connect-timeout 5 "http://localhost:13133" 2> /dev/null || echo "")
@@ -270,4 +270,7 @@ main() {
   print_summary
 }
 
-main "$@"
+# Run only when executed, so tests can source the checks.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

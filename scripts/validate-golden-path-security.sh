@@ -13,6 +13,9 @@
 
 set -euo pipefail
 
+# shellcheck source=lib/wait-for-http.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/wait-for-http.sh"
+
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -143,7 +146,7 @@ check_smart_alerting_auth() {
 
   kubectl port-forward -n "$NAMESPACE" deploy/smart-alerting 18080:8000 &> /tmp/smart-alerting-pf.log &
   local pf_pid=$!
-  sleep 3
+  wait_for_http "http://localhost:18080/health" 20 > /dev/null || true
 
   local status_code
   status_code=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 5 -X POST \
@@ -248,4 +251,7 @@ main() {
   print_summary
 }
 
-main "$@"
+# Run only when executed, so tests can source the checks.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi
