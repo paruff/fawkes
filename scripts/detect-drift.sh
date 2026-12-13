@@ -19,16 +19,18 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BOOTSTRAP_DIR="${ROOT_DIR}/platform/bootstrap"
 KUSTOMIZATION_FILE="${BOOTSTRAP_DIR}/kustomization.yaml"
 
-log_info() { echo -e "${BLUE}ℹ ${NC}$*"; }
-log_success() { echo -e "${GREEN}✅${NC} $*"; }
-log_warning() { echo -e "${YELLOW}⚠️ ${NC}$*"; }
+# Logs go to stderr: functions here are called inside $(...), and stdout is their data.
+log_info() { echo -e "${BLUE}ℹ ${NC}$*" >&2; }
+log_success() { echo -e "${GREEN}✅${NC} $*" >&2; }
+log_warning() { echo -e "${YELLOW}⚠️ ${NC}$*" >&2; }
 log_error() { echo -e "${RED}❌${NC} $*" >&2; }
 error_exit() {
-  log_error "$1"; exit 2
+  log_error "$1"
+  exit 2
 }
 
 usage() {
-  cat <<EOF
+  cat << EOF
 Detect drift between live Kubernetes state and Git for platform/bootstrap/
 
 Usage: $0 [OPTIONS]
@@ -56,33 +58,35 @@ EOF
 check_prerequisites() {
   log_info "Checking prerequisites..."
   for cmd in kubectl jq curl; do
-    command -v "$cmd" >/dev/null 2>&1 || error_exit "$cmd not installed. Please install $cmd."
+    command -v "$cmd" > /dev/null 2>&1 || error_exit "$cmd not installed. Please install $cmd."
   done
-  kubectl cluster-info >/dev/null 2>&1 || error_exit "Cannot connect to Kubernetes cluster."
+  kubectl cluster-info > /dev/null 2>&1 || error_exit "Cannot connect to Kubernetes cluster."
   [[ -d "${BOOTSTRAP_DIR}" ]] || error_exit "Bootstrap dir not found: ${BOOTSTRAP_DIR}"
   [[ -f "${KUSTOMIZATION_FILE}" ]] || error_exit "Kustomization not found: ${KUSTOMIZATION_FILE}"
-  kubectl kustomize "${BOOTSTRAP_DIR}" >/dev/null 2>&1 || error_exit "Invalid kustomization in ${BOOTSTRAP_DIR}"
+  kubectl kustomize "${BOOTSTRAP_DIR}" > /dev/null 2>&1 || error_exit "Invalid kustomization in ${BOOTSTRAP_DIR}"
   log_success "Prerequisites check passed"
 }
 
 resolve_webhook_url() {
   local provided_url="$1"
   [[ -n "${provided_url}" ]] && {
-    echo "${provided_url}"; return 0
+    echo "${provided_url}"
+    return 0
   }
   [[ -n "${WEBHOOK_URL}" ]] && {
-    echo "${WEBHOOK_URL}"; return 0
+    echo "${WEBHOOK_URL}"
+    return 0
   }
   log_info "Attempting to fetch webhook URL from Kubernetes secret..."
   local secret_value
-  if secret_value=$(kubectl get secret alertmanager-slack-webhook -n monitoring -o jsonpath='{.data.slack-webhook-url}' 2>/dev/null | base64 -d 2>/dev/null); then
+  if secret_value=$(kubectl get secret alertmanager-slack-webhook -n monitoring -o jsonpath='{.data.slack-webhook-url}' 2> /dev/null | base64 -d 2> /dev/null); then
     if [[ -n "${secret_value}" ]]; then
       log_success "Found webhook URL in alertmanager-slack-webhook secret"
       echo "${secret_value}"
       return 0
     fi
   fi
-  if secret_value=$(kubectl get secret alertmanager-slack-webhook -n monitoring -o jsonpath='{.data.mattermost-webhook-url}' 2>/dev/null | base64 -d 2>/dev/null); then
+  if secret_value=$(kubectl get secret alertmanager-slack-webhook -n monitoring -o jsonpath='{.data.mattermost-webhook-url}' 2> /dev/null | base64 -d 2> /dev/null); then
     if [[ -n "${secret_value}" ]]; then
       log_success "Found webhook URL in alertmanager-slack-webhook secret (mattermost)"
       echo "${secret_value}"
@@ -95,7 +99,7 @@ resolve_webhook_url() {
 
 send_webhook_alert() {
   local webhook_url="$1" diff_output="$2" status="$3"
-  local commit_sha="${GITHUB_SHA:-$(git rev-parse HEAD 2>/dev/null || echo "unknown")}"
+  local commit_sha="${GITHUB_SHA:-$(git rev-parse HEAD 2> /dev/null || echo "unknown")}"
   local repo="${GITHUB_REPOSITORY:-paruff/fawkes}" workflow="${GITHUB_WORKFLOW:-manual}" run_id="${GITHUB_RUN_ID:-local}"
   local timestamp
   timestamp=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
@@ -111,10 +115,10 @@ send_webhook_alert() {
     title="🟡 Bootstrap Drift Check Error"
   fi
   local payload
-  payload=$(jq -n --arg title "${title}" --arg color "${color}" --arg repo "${repo}" --arg commit "${commit_sha}" --arg workflow "${workflow}" --arg run_id "${run_id}" --arg timestamp "${timestamp}" --arg diff "${truncated_diff}" '{attachments:[{title:$title,color:$color,fields:[{title:"Repository",value:$repo,short:true},{title:"Commit",value:$commit,short:true},{title:"Workflow",value:$workflow,short:true},{title:"Run ID",value:$run_id,short:true},{title:"Timestamp",value:$timestamp,short:false}],text:"```"+$diff+"```",footer:"Fawkes Bootstrap Drift Detection",ts:(now|floor)}]}')
+  payload=$(jq -n --arg title "${title}" --arg color "${color}" --arg repo "${repo}" --arg commit "${commit_sha}" --arg workflow "${workflow}" --arg run_id "${run_id}" --arg timestamp "${timestamp}" --arg diff "${truncated_diff}" '{attachments:[{title:$title,color:$color,fields:[{title:"Repository",value:$repo,short:true},{title:"Commit",value:$commit,short:true},{title:"Workflow",value:$workflow,short:true},{title:"Run ID",value:$run_id,short:true},{title:"Timestamp",value:$timestamp,short:false}],text:("```"+$diff+"```"),footer:"Fawkes Bootstrap Drift Detection",ts:(now|floor)}]}')
   log_info "Sending webhook alert..."
   local response
-  response=$(curl -s -w "\n%{http_code}" -X POST -H "Content-Type: application/json" -d "${payload}" "${webhook_url}" 2>/dev/null || true)
+  response=$(curl -s -w "\n%{http_code}" -X POST -H "Content-Type: application/json" -d "${payload}" "${webhook_url}" 2> /dev/null || true)
   local http_code
   http_code=$(echo "${response}" | tail -1)
   if [[ "${http_code}" -ge 200 && "${http_code}" -lt 300 ]]; then
@@ -159,29 +163,35 @@ main() {
   local webhook_url_arg=""
   while [[ $# -gt 0 ]]; do
     case $1 in
-    -h | --help) usage ;;
-    -n | --namespace)
-      NAMESPACE="$2"; shift 2
-      ;;
-    -d | --dry-run)
-      DRY_RUN=1; shift
-      ;;
-    -w | --webhook-url)
-      webhook_url_arg="$2"; shift 2
-      ;;
-    -r | --retry)
-      RETRY_COUNT="$2"; shift 2
-      ;;
-    -i | --retry-interval)
-      RETRY_INTERVAL="$2"; shift 2
-      ;;
-    -v | --verbose)
-      set -x; shift
-      ;;
-    *)
-      log_error "Unknown option: $1"
-      usage
-      ;;
+      -h | --help) usage ;;
+      -n | --namespace)
+        NAMESPACE="$2"
+        shift 2
+        ;;
+      -d | --dry-run)
+        DRY_RUN=1
+        shift
+        ;;
+      -w | --webhook-url)
+        webhook_url_arg="$2"
+        shift 2
+        ;;
+      -r | --retry)
+        RETRY_COUNT="$2"
+        shift 2
+        ;;
+      -i | --retry-interval)
+        RETRY_INTERVAL="$2"
+        shift 2
+        ;;
+      -v | --verbose)
+        set -x
+        shift
+        ;;
+      *)
+        log_error "Unknown option: $1"
+        usage
+        ;;
     esac
   done
   echo ""
