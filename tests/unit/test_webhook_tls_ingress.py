@@ -31,15 +31,19 @@ def test_webhook_host_routes_only_the_signed_webhook_path_to_the_listener() -> N
     assert path["backend"]["service"] == {"name": "el-github-push-listener", "port": {"number": 8080}}
 
 
-def test_webhook_host_keeps_the_same_source_ranges_and_rate_limits_as_the_ip_route() -> None:
-    """The TLS route must not be a wider door than the one it replaces."""
-    plain = _ingress("github-push-listener")["metadata"]["annotations"]
-    tls = _ingress("github-push-listener-tls")["metadata"]["annotations"]
-    # An annotation key is "<domain>/<name>"; keep the ingress-nginx ones except ssl-redirect, which differs on purpose.
-    kept = [
-        key
-        for key in plain
-        if key.partition("/")[0] == "nginx.ingress.kubernetes.io" and key != "nginx.ingress.kubernetes.io/ssl-redirect"
-    ]
-    assert "nginx.ingress.kubernetes.io/whitelist-source-range" in kept
-    assert {key: tls.get(key) for key in kept} == {key: plain[key] for key in kept}
+def test_the_listener_has_no_plain_http_route() -> None:
+    """The bare-IP route is gone (#3055): the only way to the listener is the TLS host."""
+    ingresses = [d for d in DOCS if d and d["kind"] == "Ingress"]
+    assert [i["metadata"]["name"] for i in ingresses] == ["github-push-listener-tls"]
+    for ingress in ingresses:
+        assert all("host" in rule for rule in ingress["spec"]["rules"])
+        assert ingress["metadata"]["annotations"]["nginx.ingress.kubernetes.io/ssl-redirect"] == "true"
+
+
+def test_webhook_host_is_only_open_to_github_and_rate_limited() -> None:
+    """The TLS route is the only door, so it must carry the allowlist and the limits itself."""
+    annotations = _ingress("github-push-listener-tls")["metadata"]["annotations"]
+    prefix = "nginx.ingress.kubernetes.io/"
+    assert "140.82.112.0/20" in annotations[prefix + "whitelist-source-range"].split(",")
+    for name in ("limit-rpm", "limit-connections", "proxy-body-size"):
+        assert annotations[prefix + name]

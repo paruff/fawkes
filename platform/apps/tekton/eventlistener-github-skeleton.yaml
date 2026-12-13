@@ -419,49 +419,11 @@ spec:
       template:
         ref: github-push-scaffolded-template
 ---
-# Ingress for GitHub to reach the EventListener, at
-# http://<load balancer IP>/tekton-webhook. No host: the AKS IP changes on every
-# rebuild. Plain HTTP, accepted by the owner for Alpha (#1804): the HMAC check
-# stops forged pushes, but payloads are readable in transit. TLS before Beta: see
-# github-push-listener-tls below, which replaces this route once the webhooks point at it (#3055).
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: github-push-listener
-  namespace: fawkes
-  labels:
-    app: tekton
-    component: cicd
-  annotations:
-    nginx.ingress.kubernetes.io/ssl-redirect: "false"
-    # GitHub's webhook ranges (`gh api meta --jq .hooks`); refresh if
-    # deliveries start returning 403. Any GitHub user can send from these, so
-    # the HMAC check is still what authenticates.
-    nginx.ingress.kubernetes.io/whitelist-source-range: "9.234.106.48/28,9.234.98.160/28,9.234.98.176/28,192.30.252.0/22,185.199.108.0/22,140.82.112.0/20,143.55.64.0/20,2a0a:a440::/29,2606:50c0::/32"
-    # Per source address, per controller replica.
-    nginx.ingress.kubernetes.io/limit-rpm: "30"
-    nginx.ingress.kubernetes.io/limit-burst-multiplier: "2"
-    nginx.ingress.kubernetes.io/limit-connections: "5"
-    nginx.ingress.kubernetes.io/proxy-body-size: "5m"
-spec:
-  ingressClassName: nginx
-  rules:
-    - http:
-        paths:
-          - path: /tekton-webhook
-            pathType: Exact
-            backend:
-              service:
-                name: el-github-push-listener
-                port:
-                  number: 8080
----
-# The same listener over HTTPS (#3055, owner decision 2026-12-13: serve it over TLS), at
-# https://hooks.platform.ufawkes.dev/tekton-webhook. The plain-HTTP route above stays until the
-# owner has added the DNS record and pointed every golden-path webhook here; a follow-up PR then
-# removes it. The certificate is issued once the DNS record exists, so this Ingress serves
-# ingress-nginx's default certificate until then. Source ranges and rate limits are copied from
-# the route above: this must not be a wider door.
+# Ingress for GitHub to reach the EventListener over HTTPS, at
+# https://hooks.platform.ufawkes.dev/tekton-webhook (#3055, owner decision 2026-12-13). It replaced
+# a plain-HTTP route on the load balancer's bare IP, removed once every golden-path webhook pointed here.
+# A host name, not the IP, because the AKS IP changes on every rebuild. The HMAC check authenticates
+# each push; the source ranges and rate limits below only narrow who can try.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

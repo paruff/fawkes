@@ -84,7 +84,9 @@ spec:
             scaffolder:
               defaultEnvironment:
                 parameters:
-                  webhookUrl: http://4.245.53.197/tekton-webhook
+                  # This deployment's address, from platform-endpoints.yaml; not written here so that
+                  # another cloud or Git host sets its own.
+                  webhookUrl: ${TEKTON_WEBHOOK_URL}
                 secrets:
                   webhookSecret: ${GITHUB_WEBHOOK_SECRET}
             backend:
@@ -165,6 +167,14 @@ spec:
                   name: backstage-scaffolder-token
                   key: token
             # The shared secret the Tekton listener verifies webhooks with; optional like the token below.
+            # Where new repos' webhooks point; per deployment (ConfigMap platform-endpoints), optional so the
+            # portal starts without it (templates then create a webhook with no URL, which fails visibly).
+            - name: TEKTON_WEBHOOK_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-endpoints
+                  key: tekton-webhook-url
+                  optional: true
             - name: GITHUB_WEBHOOK_SECRET
               valueFrom:
                 secretKeyRef:
