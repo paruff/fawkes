@@ -71,7 +71,6 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 | Weaviate server, transformers-inference | `extensions/ai/` | 1.41.0 (2026-11-23); model tag `sentence-transformers-all-MiniLM-L6-v2-1.13.3` | v1.41.0 (2026-11-23); n/r | n/r | current (#2392); same verification as the Weaviate chart row |
 | DataHub images | `platform/apps-deferred/datahub/` | v1.9.0 | v1.9.1 (2026-11-19) | n/r | exception: deferred, not installed (#2643); the appVersion default is not used, all three `tag:` overrides read v1.9.0 |
 | SonarQube plugins | `platform/apps/sonarqube-application.yaml` | sonar-findbugs 4.7.0 (2026-07-24), checkstyle 14.3.0 (2026-10-09), sonar-yaml 1.9.1 (2023-12-10) | the same | n/r | current (#2390). Git and JaCoCo are built in |
-| Fawkes' own and sample images | `services/*/k8s/`, golden-path template | several `latest` | n/a | n/a | behind #2393 |
 
 ## Terraform, CI and CLI tools
 
