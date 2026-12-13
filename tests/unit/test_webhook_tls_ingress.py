@@ -35,10 +35,11 @@ def test_webhook_host_keeps_the_same_source_ranges_and_rate_limits_as_the_ip_rou
     """The TLS route must not be a wider door than the one it replaces."""
     plain = _ingress("github-push-listener")["metadata"]["annotations"]
     tls = _ingress("github-push-listener-tls")["metadata"]["annotations"]
+    # An annotation key is "<domain>/<name>"; keep the ingress-nginx ones except ssl-redirect, which differs on purpose.
     kept = [
         key
         for key in plain
-        if key.startswith("nginx.ingress.kubernetes.io/") and key != "nginx.ingress.kubernetes.io/ssl-redirect"
+        if key.partition("/")[0] == "nginx.ingress.kubernetes.io" and key != "nginx.ingress.kubernetes.io/ssl-redirect"
     ]
     assert "nginx.ingress.kubernetes.io/whitelist-source-range" in kept
     assert {key: tls.get(key) for key in kept} == {key: plain[key] for key in kept}
