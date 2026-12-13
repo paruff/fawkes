@@ -13,6 +13,9 @@
 
 set -euo pipefail
 
+# shellcheck source=lib/expect-sha.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/expect-sha.sh"
+
 # shellcheck source=lib/wait-for-http.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/wait-for-http.sh"
 
@@ -22,6 +25,8 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m'
 
+# Set by --expect-sha: the 7-character commit SHA the live image must have been built from.
+EXPECT_SHA=""
 NAMESPACE="${NAMESPACE:-fawkes}"
 REPO="${REPO:-paruff/fawkes}"
 PYTHON_FAWKES_PATH_IMAGE="ghcr.io/paruff/python-fawkes-path"
@@ -49,6 +54,8 @@ alert-ingestion requests.
 
 OPTIONS:
     -n, --namespace NAMESPACE   Workload namespace (default: $NAMESPACE)
+    -s, --expect-sha SHA        Require the live image to be built from this commit
+                                (7-40 hex characters) before its signature is verified
     -h, --help                  Show this help message
 EOF
 }
@@ -87,6 +94,12 @@ check_live_image_signature() {
   live_image=$(kubectl get rollout.argoproj.io python-fawkes-path -n "$NAMESPACE" -o jsonpath='{.spec.template.spec.containers[0].image}' 2> /dev/null || echo "")
   if [ -z "$live_image" ]; then
     record_test "Live Image Signature" "FAIL" "Could not read the live python-fawkes-path Rollout image"
+    return
+  fi
+
+  # With --expect-sha the signature that counts is the one on that commit's image.
+  if [ -n "$EXPECT_SHA" ] && [[ "${live_image##*:}" != "$EXPECT_SHA"* ]]; then
+    record_test "Live Image Signature" "FAIL" "Live image is ${live_image##*:}, not $EXPECT_SHA - not verifying the signature of a different image"
     return
   fi
 
@@ -222,6 +235,13 @@ main() {
     case $1 in
       -n | --namespace)
         NAMESPACE="$2"
+        shift 2
+        ;;
+      -s | --expect-sha)
+        if [[ $# -lt 2 ]] || ! EXPECT_SHA=$(normalize_expect_sha "$2"); then
+          log_error "--expect-sha needs a commit SHA of 7 to 40 hex characters"
+          exit 2
+        fi
         shift 2
         ;;
       -h | --help)

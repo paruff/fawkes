@@ -11,6 +11,9 @@
 
 set -euo pipefail
 
+# shellcheck source=lib/expect-sha.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/expect-sha.sh"
+
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -20,6 +23,10 @@ NC='\033[0m'
 NAMESPACE="${NAMESPACE:-monitoring}"
 SERVICE_NAME="${SERVICE_NAME:-python-fawkes-path}"
 PROMETHEUS_SERVICE="${PROMETHEUS_SERVICE:-prometheus-prometheus}"
+# The app repo the pipeline's gitops-promote task records its GitHub Deployment on.
+APP_REPO="${APP_REPO:-paruff/python-fawkes-path}"
+# Set by --expect-sha: the 7-character commit SHA that must have a successful deployment event.
+EXPECT_SHA=""
 REPORT_FILE="reports/golden-path-dora-validation-$(date +%Y%m%d-%H%M%S).json"
 REPORT_DIR="reports"
 RULES=(
@@ -46,6 +53,8 @@ Validate the DORA plane: Prometheus has per-service DORA values for '$SERVICE_NA
 OPTIONS:
     -n, --namespace NAMESPACE   Namespace Prometheus runs in (default: $NAMESPACE)
     -s, --service NAME          Argo CD application name (default: $SERVICE_NAME)
+    -e, --expect-sha SHA        Also require a successful GitHub Deployment on $APP_REPO
+                                for this commit (7-40 hex characters)
     -h, --help                  Show this help message
 EOF
 }
@@ -78,6 +87,36 @@ check_rule() {
     record_test "$rule" "FAIL" "no value for '$SERVICE_NAME'"
     return 1
   fi
+}
+
+# With --expect-sha: the deployment event the pipeline records for that commit exists and its newest
+# status is success, whatever its environment. The dora:* rules carry no commit, so this is the check
+# that ties the nightly run's commit to a deployment.
+check_deployment_event() {
+  [ -n "$EXPECT_SHA" ] || return 0
+  local deployments id state seen=""
+  if ! deployments=$(gh api "repos/${APP_REPO}/deployments?ref=${EXPECT_SHA}" 2>&1); then
+    record_test "Deployment Event" "FAIL" "GitHub API request failed: ${deployments:0:200}"
+    return 1
+  fi
+  if ! echo "$deployments" | jq -e 'type=="array"' &> /dev/null; then
+    record_test "Deployment Event" "FAIL" "GitHub API did not return a deployment list for $APP_REPO: $(echo "$deployments" | jq -r '.message // "unknown error"' 2> /dev/null)"
+    return 1
+  fi
+  for id in $(echo "$deployments" | jq -r '.[].id'); do
+    state=$(gh api "repos/${APP_REPO}/deployments/${id}/statuses" 2> /dev/null | jq -r '.[0].state // empty' || true)
+    seen="${seen:+$seen, }${id}=${state:-none}"
+    if [ "$state" = "success" ]; then
+      record_test "Deployment Event" "PASS" "Deployment $id for $EXPECT_SHA on $APP_REPO succeeded"
+      return 0
+    fi
+  done
+  if [ -z "$seen" ]; then
+    record_test "Deployment Event" "FAIL" "No GitHub Deployment for $EXPECT_SHA on $APP_REPO"
+  else
+    record_test "Deployment Event" "FAIL" "No successful GitHub Deployment for $EXPECT_SHA on $APP_REPO (newest status per deployment: $seen)"
+  fi
+  return 1
 }
 
 generate_report() {
@@ -128,6 +167,13 @@ main() {
         SERVICE_NAME="$2"
         shift 2
         ;;
+      -e | --expect-sha)
+        if [[ $# -lt 2 ]] || ! EXPECT_SHA=$(normalize_expect_sha "$2"); then
+          log_error "--expect-sha needs a commit SHA of 7 to 40 hex characters"
+          exit 2
+        fi
+        shift 2
+        ;;
       -h | --help)
         usage
         exit 0
@@ -146,6 +192,7 @@ main() {
     # A failure is recorded and reported; carry on so every rule is shown.
     check_rule "$rule" || true
   done
+  check_deployment_event || true
   generate_report
   print_summary
 }

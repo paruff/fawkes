@@ -45,7 +45,8 @@ dora() { # shellcheck disable=SC1091
 
 @test "security: the live image is the expected commit, so its signature is verified" {
   security
-  EXPECT_SHA=2222222 LIVE_TAG=2222222
+  EXPECT_SHA=2222222
+  export LIVE_TAG=2222222
   check_live_image_signature > "${WORK}/out"
   [ "$FAILED_TESTS" -eq 0 ]
   grep -q "cosign verify" "${WORK}/cosign.calls"
@@ -53,7 +54,8 @@ dora() { # shellcheck disable=SC1091
 
 @test "security: a live image from another commit fails and nothing is verified" {
   security
-  EXPECT_SHA=2222222 LIVE_TAG=1111111
+  EXPECT_SHA=2222222
+  export LIVE_TAG=1111111
   check_live_image_signature > "${WORK}/out"
   [ "$FAILED_TESTS" -eq 1 ]
   grep -q "1111111" "${WORK}/out"
@@ -63,7 +65,7 @@ dora() { # shellcheck disable=SC1091
 
 @test "security: without --expect-sha any live image is still verified" {
   security
-  LIVE_TAG=1111111
+  export LIVE_TAG=1111111
   check_live_image_signature > "${WORK}/out"
   [ "$FAILED_TESTS" -eq 0 ]
   [ -e "${WORK}/cosign.calls" ]
@@ -82,7 +84,7 @@ dora() { # shellcheck disable=SC1091
   dora
   EXPECT_SHA=2222222
   echo '[]' > "${WORK}/deployments.json"
-  check_deployment_event > "${WORK}/out"
+  check_deployment_event > "${WORK}/out" || true
   [ "$FAILED_TESTS" -eq 1 ]
   grep -q "2222222" "${WORK}/out"
 }
@@ -92,7 +94,7 @@ dora() { # shellcheck disable=SC1091
   EXPECT_SHA=2222222
   echo '[{"id":7,"ref":"2222222","environment":"production"}]' > "${WORK}/deployments.json"
   echo '[{"state":"failure"},{"state":"success"}]' > "${WORK}/statuses-7.json"
-  check_deployment_event > "${WORK}/out"
+  check_deployment_event > "${WORK}/out" || true
   [ "$FAILED_TESTS" -eq 1 ]
 }
 
@@ -100,7 +102,7 @@ dora() { # shellcheck disable=SC1091
   dora
   EXPECT_SHA=2222222
   echo '{"message":"Not Found"}' > "${WORK}/deployments.json"
-  check_deployment_event > "${WORK}/out"
+  check_deployment_event > "${WORK}/out" || true
   [ "$FAILED_TESTS" -eq 1 ]
   grep -q "Not Found" "${WORK}/out"
 }
