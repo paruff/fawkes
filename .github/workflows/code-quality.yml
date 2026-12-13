@@ -67,8 +67,7 @@ jobs:
           fi
 
           # Check for TypeScript/JavaScript changes in design-system
-          if git diff --name-only "$BASE" "$HEAD" -- design-system/ 2>/dev/null \
-            | grep -qE '\.(ts|tsx|js|jsx)$'; then
+          if grep -qE '\.(ts|tsx|js|jsx)$' <<< "$(git diff --name-only "$BASE" "$HEAD" -- design-system/ 2>/dev/null)"; then
             echo "typescript=true" >> $GITHUB_OUTPUT
             echo "✅ TypeScript/JavaScript files changed in design-system"
           else
@@ -77,7 +76,7 @@ jobs:
           fi
 
           # Check for Go file changes
-          if git diff --name-only "$BASE" "$HEAD" -- '*.go' 2>/dev/null | grep -q .; then
+          if [[ -n "$(git diff --name-only "$BASE" "$HEAD" -- '*.go' 2>/dev/null)" ]]; then
             echo "go=true" >> $GITHUB_OUTPUT
             echo "✅ Go files changed"
           else
@@ -86,7 +85,7 @@ jobs:
           fi
 
           # Check for Python file changes
-          if git diff --name-only "$BASE" "$HEAD" -- '*.py' 'services/**' 'tests/**' 2>/dev/null | grep -q .; then
+          if [[ -n "$(git diff --name-only "$BASE" "$HEAD" -- '*.py' 'services/**' 'tests/**' 2>/dev/null)" ]]; then
             echo "python=true" >> $GITHUB_OUTPUT
             echo "✅ Python files changed"
           else
@@ -95,7 +94,7 @@ jobs:
           fi
 
           # Check for Shell file changes
-          if git diff --name-only "$BASE" "$HEAD" -- '*.sh' 'scripts/**' 'tests/bats/**' 2>/dev/null | grep -q .; then
+          if [[ -n "$(git diff --name-only "$BASE" "$HEAD" -- '*.sh' 'scripts/**' 'tests/bats/**' 2>/dev/null)" ]]; then
             echo "shell=true" >> $GITHUB_OUTPUT
             echo "✅ Shell files changed"
           else
@@ -104,7 +103,7 @@ jobs:
           fi
 
           # Check for YAML changes
-          if git diff --name-only "$BASE" "$HEAD" -- '*.yaml' '*.yml' '.github/workflows/**' 2>/dev/null | grep -q .; then
+          if [[ -n "$(git diff --name-only "$BASE" "$HEAD" -- '*.yaml' '*.yml' '.github/workflows/**' 2>/dev/null)" ]]; then
             echo "yaml=true" >> $GITHUB_OUTPUT
             echo "✅ YAML files changed"
           else
@@ -113,7 +112,7 @@ jobs:
           fi
 
           # Check for security-sensitive changes
-          if git diff --name-only "$BASE" "$HEAD" -- 'services/**' 'infra/**' '.github/workflows/**' '.gitleaks.toml' '.pre-commit-config.yaml' 2>/dev/null | grep -q .; then
+          if [[ -n "$(git diff --name-only "$BASE" "$HEAD" -- 'services/**' 'infra/**' '.github/workflows/**' '.gitleaks.toml' '.pre-commit-config.yaml' 2>/dev/null)" ]]; then
             echo "security=true" >> $GITHUB_OUTPUT
             echo "✅ Security-relevant files changed"
           else
@@ -425,24 +424,18 @@ jobs:
         with:
           severity: error
 
-      - name: Set up Go (for shfmt install)
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7
+      - name: Set up Python (for pre-commit)
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
         with:
-          go-version: "1.26"
-          cache: false
+          python-version: "3.13"
 
-      - name: Install shfmt
-        run: |
-          go install mvdan.cc/sh/v3/cmd/shfmt@v3.8.0
-          echo "${HOME}/go/bin" >> "${GITHUB_PATH}"
-
-      - name: Check shfmt version
-        run: shfmt --version
+      # One shfmt: the hook in .pre-commit-config.yaml (its pinned version and flags),
+      # not a separate install here (#2753). pre-commit is pinned in requirements-dev.txt.
+      - name: Install pre-commit
+        run: pip install "pre-commit==$(sed -n 's/^pre-commit==//p' requirements-dev.txt)"
 
       - name: Check shell script formatting with shfmt
-        run: |
-          find . -name "*.sh" -not -path "./.git/*" | grep -vF '/buildplatform.sh' \
-            | xargs -r shfmt -i 2 -ci -bn -sr -d
+        run: pre-commit run shfmt --all-files --show-diff-on-failure
 
       - name: job-finish
         if: always()
