@@ -208,6 +208,8 @@ repos:
             subject=$(head -1 "$1")
             if [[ "$subject" == Merge\ * ]]; then exit 0; fi
             if echo "$subject" | grep -qE "^(feat|fix|docs|style|refactor|test|chore|ci|perf|build|revert)(\(.+\))?: .{1,72}$"; then
+              # Leave a trailer so CI can tell this commit went through the hooks (#2757).
+              scripts/hook-trailer.sh add "$1" || true
               exit 0
             fi
             echo "Commit message does not follow Conventional Commits format:"
