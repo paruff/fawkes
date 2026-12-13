@@ -19,6 +19,9 @@
 
 set -euo pipefail
 
+# shellcheck source=lib/expect-sha.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/expect-sha.sh"
+
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -29,6 +32,8 @@ NAMESPACE="${NAMESPACE:-fawkes}"
 IMAGE_REPO="${IMAGE_REPO:-paruff/python-fawkes-path}"
 PIPELINE_NAME="python-fawkes-path-pipeline"
 EXPECTED_TASKS=(fetch-source lint-and-test sonar-scan build-and-push scan-image gitops-promote)
+# Set by --expect-sha: the 7-character commit SHA the run under test must have built.
+EXPECT_SHA=""
 REPORT_FILE="reports/golden-path-pipeline-validation-$(date +%Y%m%d-%H%M%S).json"
 REPORT_DIR="reports"
 
@@ -53,6 +58,8 @@ completed successfully and pushed a real image to GHCR.
 OPTIONS:
     -n, --namespace NAMESPACE   Cluster namespace the pipeline runs in (default: $NAMESPACE)
     -i, --image-repo REPO       GHCR image repo as owner/name (default: $IMAGE_REPO)
+    -s, --expect-sha SHA        Check the run that built this commit (7-40 hex characters)
+                                instead of the latest run; fails if no run built it
     -h, --help                  Show this help message
 EOF
 }
@@ -102,6 +109,19 @@ check_latest_run() {
   if [ "$run_count" -eq 0 ]; then
     record_test "Latest Run" "FAIL" "No '$PIPELINE_NAME' PipelineRuns found in namespace '$NAMESPACE'"
     return 1
+  fi
+
+  # With --expect-sha the run under test is the one that built that commit, however old.
+  if [ -n "$EXPECT_SHA" ]; then
+    local latest_name latest_sha
+    latest_name=$(echo "$run_json" | jq -r '.items[-1].metadata.name')
+    latest_sha=$(echo "$run_json" | jq -r '.items[-1].status.results[]? | select(.name=="image-tag") | .value // empty' | head -1)
+    run_json=$(echo "$run_json" | jq --arg sha "$EXPECT_SHA" \
+      '.items |= map(select(any(.status.results[]?; .name=="image-tag" and ((.value // "")[0:7] | ascii_downcase) == $sha)))')
+    if [ "$(echo "$run_json" | jq '.items | length')" -eq 0 ]; then
+      record_test "Latest Run" "FAIL" "No PipelineRun built $EXPECT_SHA; latest run '$latest_name' built '${latest_sha:-unknown}'"
+      return 1
+    fi
   fi
 
   RUN_NAME=$(echo "$run_json" | jq -r '.items[-1].metadata.name')
@@ -218,6 +238,13 @@ main() {
         ;;
       -i | --image-repo)
         IMAGE_REPO="$2"
+        shift 2
+        ;;
+      -s | --expect-sha)
+        if [[ $# -lt 2 ]] || ! EXPECT_SHA=$(normalize_expect_sha "$2"); then
+          log_error "--expect-sha needs a commit SHA of 7 to 40 hex characters"
+          exit 2
+        fi
         shift 2
         ;;
       -h | --help)
