@@ -14,6 +14,9 @@
 
 set -euo pipefail
 
+# shellcheck source=lib/expect-sha.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/expect-sha.sh"
+
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -27,6 +30,8 @@ ARGOCD_NAMESPACE="${ARGOCD_NAMESPACE:-argocd}"
 # git HEAD from any more. Fetched live via `gh api` instead.
 GITOPS_REPO="${GITOPS_REPO:-paruff/python-fawkes-path-gitops}"
 GITOPS_MANIFEST_PATH="${GITOPS_MANIFEST_PATH:-base/deployment.yaml}"
+# Set by --expect-sha: the 7-character commit SHA git HEAD and the live image must carry.
+EXPECT_SHA=""
 REPORT_FILE="reports/golden-path-gitops-validation-$(date +%Y%m%d-%H%M%S).json"
 REPORT_DIR="reports"
 
@@ -49,6 +54,8 @@ Synced/Healthy and the live Deployment's image matches git HEAD.
 
 OPTIONS:
     -n, --namespace NAMESPACE   Workload namespace (default: $NAMESPACE)
+    -s, --expect-sha SHA        Require git HEAD and the live image to carry this commit
+                                (7-40 hex characters), not just to agree with each other
     -h, --help                  Show this help message
 EOF
 }
@@ -136,12 +143,27 @@ check_image_matches_git() {
     return 1
   fi
   record_test "Git Image Tag" "PASS" "$GITOPS_REPO HEAD specifies $git_image"
+  if [ -n "$EXPECT_SHA" ]; then
+    if [[ "${git_image##*:}" == "$EXPECT_SHA"* ]]; then
+      record_test "Expected SHA in Git" "PASS" "$GITOPS_REPO HEAD carries $EXPECT_SHA"
+    else
+      record_test "Expected SHA in Git" "FAIL" "$GITOPS_REPO HEAD specifies ${git_image##*:}, not $EXPECT_SHA - the image bump for that commit has not landed"
+    fi
+  fi
 
   live_image=$(kubectl get rollout.argoproj.io python-fawkes-path -n "$NAMESPACE" -o jsonpath='{.spec.template.spec.containers[0].image}' 2> /dev/null || echo "")
 
   if [ -z "$live_image" ]; then
     record_test "Live Rollout" "FAIL" "Rollout 'python-fawkes-path' not found or has no image set"
     return 1
+  fi
+
+  if [ -n "$EXPECT_SHA" ]; then
+    if [[ "${live_image##*:}" == "$EXPECT_SHA"* ]]; then
+      record_test "Expected SHA Live" "PASS" "Live Rollout runs $EXPECT_SHA"
+    else
+      record_test "Expected SHA Live" "FAIL" "Live Rollout runs ${live_image##*:}, not $EXPECT_SHA - ArgoCD has not rolled it out"
+    fi
   fi
 
   if [ "$live_image" = "$git_image" ]; then
@@ -213,6 +235,13 @@ main() {
     case $1 in
       -n | --namespace)
         NAMESPACE="$2"
+        shift 2
+        ;;
+      -s | --expect-sha)
+        if [[ $# -lt 2 ]] || ! EXPECT_SHA=$(normalize_expect_sha "$2"); then
+          log_error "--expect-sha needs a commit SHA of 7 to 40 hex characters"
+          exit 2
+        fi
         shift 2
         ;;
       -h | --help)
