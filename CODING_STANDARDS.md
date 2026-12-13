@@ -889,7 +889,7 @@ Follow these steps:
 3. **Deploy platform**
 
    ```bash
-   make deploy-local
+   make dev-up
    ```
 
 ## Code Examples

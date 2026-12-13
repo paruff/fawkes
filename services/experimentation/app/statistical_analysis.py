@@ -115,8 +115,8 @@ class StatisticalAnalyzer:
         conversion_rate = conversions / sample_size if sample_size > 0 else 0.0
 
         if values:
-            mean_value = np.mean(values)
-            std_dev = np.std(values, ddof=1) if len(values) > 1 else 0.0
+            mean_value = float(np.mean(values))
+            std_dev = float(np.std(values, ddof=1)) if len(values) > 1 else 0.0
 
             # Calculate 95% confidence interval
             if len(values) > 1:

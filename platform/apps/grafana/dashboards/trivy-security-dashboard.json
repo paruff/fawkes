@@ -6,7 +6,7 @@
     "schemaVersion": 38,
     "version": 1,
     "refresh": "30s",
-    "description": "Monitor container vulnerability scanning with Trivy across Jenkins pipelines and Harbor registry",
+    "description": "Monitor container vulnerability scanning with Trivy across Tekton pipelines and Harbor registry",
     "panels": [
       {
         "id": 1,
@@ -48,7 +48,7 @@
         "title": "Scan Activity by Source",
         "type": "piechart",
         "gridPos": { "x": 0, "y": 12, "w": 8, "h": 6 },
-        "description": "Distribution of scans between Jenkins CI/CD and Harbor registry"
+        "description": "Distribution of scans between Tekton CI/CD and Harbor registry"
       },
       {
         "id": 7,

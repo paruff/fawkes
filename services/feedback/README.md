@@ -414,7 +414,7 @@ pytest tests/unit/test_ai_triage.py -v
 #### BDD Tests
 
 ```bash
-behave tests/bdd/features/feedback-automation.feature
+pytest tests/acceptance/test_feedback_automation.py -v
 ```
 
 ### Monitoring
@@ -543,4 +543,4 @@ See [AGENTS.md §11](../../AGENTS.md) for full context.
 - [ ] Tests exist and are green before AI adds to them
 - [ ] Module is single-purpose (not a God class/file)
 - [ ] Clear, contextual error messages (no bare `raise Exception`)
-- [ ] Module is covered by BDD scenarios in `tests/bdd/`
+- [ ] Behaviour stakeholders read is covered by Gherkin next to the service (index: `tests/acceptance/README.md`); the rest by plain pytest

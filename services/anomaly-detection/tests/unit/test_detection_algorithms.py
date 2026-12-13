@@ -29,7 +29,8 @@ class FakeProm:
     """Records the query and returns a canned Prometheus range response."""
 
     def __init__(self, response: FakeResponse) -> None:
-        self.response, self.calls = response, []
+        self.response: FakeResponse = response
+        self.calls: list[tuple[str, dict]] = []
 
     async def get(self, url: str, params: dict, timeout: float) -> FakeResponse:
         self.calls.append((url, params))
@@ -37,7 +38,7 @@ class FakeProm:
 
 
 def matrix(values: list[float], metric: dict | None = None) -> FakeResponse:
-    series = {"metric": metric or {"__name__": "http_error_rate", "job": "api"}}
+    series: dict = {"metric": metric or {"__name__": "http_error_rate", "job": "api"}}
     series["values"] = [[(T0 + timedelta(minutes=i)).timestamp(), str(v)] for i, v in enumerate(values)]
     return FakeResponse({"status": "success", "data": {"result": [series]}})
 
@@ -158,11 +159,6 @@ async def test_cpu_spike_names_the_metric_and_carries_an_expected_value() -> Non
     assert "cpu" in found.metric and found.expected_value == pytest.approx(0.23, abs=0.05)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Isolation Forest (contamination=0.05, min-max scaled scores) always flags its top outlier on any series of "
-    "20+ points, so a steady metric is reported critical. Fix in the service, then drop this marker.",
-)
 async def test_a_quiet_metric_produces_no_anomaly() -> None:
     assert await detector.detect_anomalies("q", FakeProm(matrix(FLAT))) == []
 

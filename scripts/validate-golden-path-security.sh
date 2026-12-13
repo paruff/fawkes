@@ -162,8 +162,14 @@ check_smart_alerting_auth() {
 
 check_no_placeholder_credentials() {
   log_info "Checking for CHANGE_ME_* placeholder credentials in platform/apps/..."
-  local hits
-  hits=$(grep -rl "CHANGE_ME_" platform/apps/ 2> /dev/null | wc -l | tr -d ' ')
+  # grep exits 1 when nothing matches, which set -e would treat as an error (#2908).
+  local files rc=0 hits
+  files=$(grep -rl "CHANGE_ME_" platform/apps/ 2>&1) || rc=$?
+  if [ "$rc" -gt 1 ]; then
+    record_test "No Placeholder Credentials" "FAIL" "could not search platform/apps/: $files"
+    return
+  fi
+  hits=$(printf '%s' "$files" | grep -c . || true)
   if [ "$hits" -eq 0 ]; then
     record_test "No Placeholder Credentials" "PASS" "No CHANGE_ME_* placeholders found in platform/apps/"
   else

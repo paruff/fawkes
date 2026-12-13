@@ -1,3 +1,5 @@
 pytest==9.0.3
 pytest-asyncio==1.4.0
 httpx==0.28.1
+pytest-bdd==9.0.1
+testcontainers[postgres]==4.15.0

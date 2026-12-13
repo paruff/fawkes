@@ -13,7 +13,7 @@ Fawkes implements centralized distributed tracing for all platform services and 
 │  Applications & Platform Services                                   │
 │                                                                     │
 │  ┌────────────┐  ┌────────────┐  ┌────────────┐  ┌──────────────┐ │
-│  │ Backstage  │  │ Jenkins    │  │ ArgoCD     │  │ Custom Apps  │ │
+│  │ Backstage  │  │ Tekton     │  │ ArgoCD     │  │ Custom Apps  │ │
 │  │ (Node.js)  │  │ (Java)     │  │ (Go)       │  │ (Any Lang)   │ │
 │  └─────┬──────┘  └─────┬──────┘  └─────┬──────┘  └──────┬───────┘ │
 │        │               │               │                │          │
@@ -158,7 +158,7 @@ Data sources configured:
 
 ## Application Instrumentation
 
-### Java Applications (Spring Boot, Jenkins)
+### Java Applications (Spring Boot, Tekton)
 
 ```bash
 # Download OpenTelemetry Java agent

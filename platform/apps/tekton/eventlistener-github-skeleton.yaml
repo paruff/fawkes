@@ -247,9 +247,6 @@ spec:
                 resources:
                   requests:
                     storage: 2Gi
-                # fsGroup ensures all containers in the pod can read/write the workspace.
-                # Fixes sonar-scan permission denied when prior tasks run as root (KL-04, #2117).
-                fsGroup: 0
           # Created by hand on each cluster: docs/MULTI_PROVIDER_SETUP.md
           - name: dockerconfig
             secret:
@@ -311,9 +308,6 @@ spec:
                 resources:
                   requests:
                     storage: 2Gi
-                # fsGroup ensures all containers in the pod can read/write the workspace.
-                # Fixes sonar-scan permission denied when prior tasks run as root (KL-04, #2117).
-                fsGroup: 0
           # Created by hand on each cluster: docs/MULTI_PROVIDER_SETUP.md
           - name: dockerconfig
             secret:

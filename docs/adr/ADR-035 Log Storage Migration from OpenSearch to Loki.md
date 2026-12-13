@@ -9,7 +9,7 @@ Supersedes [ADR-011: Centralized Log Management](ADR-011%20Centralized%20Log%20M
 ## Context
 
 ADR-011 chose OpenSearch (with Fluent Bit as the collector, later replaced by
-the OpenTelemetry Collector - see `platform/apps/fluent-bit/README.md`) as
+the OpenTelemetry Collector - see `platform/apps/opentelemetry/README.md`) as
 Fawkes' centralized log store, explicitly considering and rejecting Loki at
 the time. That decision favored OpenSearch's full-text search DSL for
 compliance auditing and security investigation use cases.

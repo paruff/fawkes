@@ -139,6 +139,8 @@ Satisfaction, Performance, Activity, Communication, Efficiency.
 | `POST` | `/api/v1/friction/log`                | `FrictionLogRequest` — friction incident details                                       | `{ status, message, id }`                                                      |
 | `POST` | `/api/v1/surveys/pulse/submit`        | `PulseSurveyRequest` — `flow_state_days`, `valuable_work_percentage`, `cognitive_load` | `{ status, message }`                                                          |
 
+The two `POST` routes require `Authorization: Bearer <SPACE_METRICS_TOKEN>`: 401 without it, 503 when none is configured.
+
 ### Prometheus Metrics
 
 Metrics are computed and exposed via the custom `/metrics` endpoint (not `prometheus_client`

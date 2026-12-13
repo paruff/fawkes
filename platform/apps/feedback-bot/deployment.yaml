@@ -61,12 +61,6 @@ spec:
           env:
             - name: FEEDBACK_API_URL
               value: "http://feedback-service.fawkes.svc.cluster.local:8000"
-            - name: FEEDBACK_API_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: feedback-bot-secret
-                  key: api-token
-                  optional: true
             - name: BOT_TOKEN
               valueFrom:
                 secretKeyRef:

@@ -5,9 +5,9 @@ verification effort tracked under [#1751](https://github.com/paruff/fawkes/issue
 Phase 3. It answers: what does "the golden path is verified" actually mean, plane by
 plane, and where does each plane's check live?
 
-Do not confuse this with `docs/golden-path-usage.md`, which documents the Jenkins-based
-`goldenPathPipeline` shared-library pipeline for application teams — an older, separate
-concept that predates this GitHub-Actions-based verification effort.
+Do not confuse this with `docs/golden-path-usage.md`, which documents the Tekton
+`python-fawkes-path-pipeline` for application teams — a separate concept that predates this
+GitHub-Actions-based verification effort.
 
 **Update (2026-09-07, #1804):** the reference service these planes verify against —
 python-fawkes-path — was extracted out of the monorepo into its own repo pair:
@@ -46,7 +46,7 @@ workload. Each plane has its own `scripts/validate-golden-path-<plane>.sh` scrip
 | **DORA**          | Deployment-frequency/lead-time metrics for the service are visible and populated                 | `scripts/validate-golden-path-dora.sh`            | Implemented                   |
 | **Security**      | Live image signature verifies, pod securityContext is hardened, smart-alerting rejects unauthenticated alert-ingestion requests (AUD-2), no plaintext credential placeholders remain | `scripts/validate-golden-path-security.sh`        | Implemented — core checks. See below for planned additions (secrets management, policy, code analysis, network security) |
 | **Resources**     | Every golden-path container declares CPU/memory requests and limits, actual usage is known, PVCs are Bound, and the PostgreSQL (CloudNativePG) backing cluster is healthy | `scripts/validate-golden-path-resources.sh`       | Implemented — core checks. See below for planned additions (messaging, key-value, SSO) |
-| **DevEx**         | The service is discoverable and usable through the platform's developer-facing surface — catalog-info.yaml exists, Backstage is deployed, and the component is registered in its live catalog | `scripts/validate-golden-path-devex.sh`           | Implemented — core checks. See below for planned additions (CDE, chat, kanban) |
+| **DevEx**         | The service is discoverable and usable through the platform's developer-facing surface — catalog-info.yaml exists, Backstage is deployed, the component is registered in its live catalog, and its TechDocs and pipeline status are viewable there | `scripts/validate-golden-path-devex.sh`           | Implemented — core checks. TechDocs and pipeline status report PENDING until they exist (#1950, #1949); `DEVEX_PORTAL_GATE=1` makes PENDING fail. See below for planned additions (CDE, chat, kanban) |
 | **Progressive Delivery** | Argo Rollouts' Rollout CRD exists with a canary strategy, an AnalysisTemplate is referenced, and any rollback event in status/history completed successfully | `scripts/validate-golden-path-progressive-delivery.sh` | Implemented |
 
 ### Planned additions

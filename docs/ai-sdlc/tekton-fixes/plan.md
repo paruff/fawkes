@@ -28,3 +28,25 @@
 - Trivy ignored CVEs result appears in pipeline results
 - `pre-commit run --all-files` passes
 - `make test-unit` passes
+
+## Follow-up 2026-12-08: the fsGroup fix never applied
+
+The first Verification Strategy item failed. A PVC spec has no `fsGroup` field (it is a pod
+`securityContext` field), so the API server dropped it. Every PipelineRun since #2617 merged on
+2026-12-04 has failed at sonar-scan with the same `AccessDeniedException`. Found while proving
+criterion 1 of #1805: run `gate-check-python-fawkes-path-c5df4` stopped at sonar-scan, so it
+never reached the Trivy gate.
+
+## Follow-up changes
+
+- `golden-path-pipeline.yaml`: sonar-scan passes `-Dsonar.working.directory=/tmp/.scannerwork`. The
+  scanner writes only there and reads the source, so it needs no root and no fsGroup.
+- `eventlistener-github-skeleton.yaml`: remove the dropped `fsGroup: 0` lines.
+- `tests/unit/test_sonar_scan_can_write.py`: pins both.
+
+## Follow-up Verification Strategy
+
+- [x] `tests/unit/test_sonar_scan_can_write.py` failed before the change and passes after it
+- [ ] After Argo CD syncs the merge, a PipelineRun for `python-fawkes-path` passes sonar-scan
+- [ ] A run of branch `gate-check/known-vulnerable-dep` (PyJWT 1.7.1, CVE-2022-29217) fails at
+      scan-image, and gitops-promote does not run (#1805 criterion 1)

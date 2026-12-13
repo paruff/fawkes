@@ -1,6 +1,21 @@
 ---
 name: commit-message-format
 description: Use before running `git commit` on this repo — the subject line format is enforced by CI and a bad one blocks the whole PR from merging.
+when_to_use:
+- about to run git commit on this repo
+- writing a commit message
+when_not_to_use:
+- writing a PR title or body (see the pr skill)
+- rewriting history on a shared branch
+inputs:
+  subject:
+    type: string
+    description: proposed commit subject line
+outputs:
+  subject:
+    type: string
+    description: subject matching the CI regex, 1-72 chars after the type
+escalation: If the subject cannot fit 72 characters, move detail into the body; if a bad subject was already pushed, report it and ask before force-pushing
 ---
 
 # Commit Message Format
@@ -16,7 +31,9 @@ one):
 One commit that doesn't match fails the whole PR's Commit Lint check, even
 if every other commit and the actual code change is fine.
 
-## Before running `git commit`
+## Process
+
+Before running `git commit`:
 
 1. Pick a `type`: `feat fix docs style refactor test chore ci perf build revert`.
 2. Optionally add `(scope)` — a short parenthesized area, e.g. `(security)`, `(ci)`.

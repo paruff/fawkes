@@ -66,6 +66,9 @@ class MattermostClient:
                 return False
 
             mm_user_id = mm_user.get("id")
+            if not mm_user_id:
+                logger.warning(f"Cannot send survey to {email}: user has no id")
+                return False
 
             # Create DM channel
             channel_id = await self.create_direct_channel(mm_user_id)
@@ -105,6 +108,8 @@ class MattermostClient:
                 return False
 
             mm_user_id = mm_user.get("id")
+            if not mm_user_id:
+                return False
 
             # Create DM channel
             channel_id = await self.create_direct_channel(mm_user_id)

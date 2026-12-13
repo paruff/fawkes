@@ -84,9 +84,9 @@ Comprehensive monitoring of Kubernetes cluster infrastructure:
 
 Monitor health and performance of Fawkes platform components:
 
-- **Component Status**: ArgoCD, Jenkins, Backstage, Harbor, PostgreSQL, OpenTelemetry
+- **Component Status**: ArgoCD, Tekton, Backstage, Harbor, PostgreSQL, OpenTelemetry
 - **ArgoCD Applications**: Sync status, health status, out-of-sync count
-- **Jenkins Metrics**: Job success rate, executor usage, queue length
+- **Tekton Metrics**: Controller health, PipelineRun duration (P95)
 - **Container Registry**: Harbor projects, repositories, storage usage, scan rate
 - **Observability Stack**: Prometheus targets, TSDB size, trace ingestion
 - **Component Response Times**: P95 latency for platform services

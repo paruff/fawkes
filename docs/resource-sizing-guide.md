@@ -20,7 +20,6 @@ This guide provides recommended resource allocations for different deployment sc
 | Component              | Replicas | CPU Request | CPU Limit | Memory Request | Memory Limit | Notes               |
 | ---------------------- | -------- | ----------- | --------- | -------------- | ------------ | ------------------- |
 | **Backstage**          | 2        | 300m        | 1         | 384Mi          | 1Gi          | Developer portal    |
-| **Jenkins Controller** | 1        | 500m        | 1500m     | 1Gi            | 2Gi          | CI/CD orchestration |
 | **ArgoCD**             | 1        | 250m        | 500m      | 256Mi          | 512Mi        | GitOps deployment   |
 
 #### Observability Stack
@@ -90,7 +89,6 @@ This guide provides recommended resource allocations for different deployment sc
 | Grafana    | 1→2 replicas                 | HA for dashboards     |
 | PostgreSQL | +50% resources per cluster   | Larger datasets       |
 | Loki       | Raise limits and PVC size    | Data volume and HA    |
-| Jenkins    | +50% controller resources    | More pipelines        |
 
 **Recommended Cluster Configuration:**
 
@@ -318,7 +316,6 @@ groups:
 | Metric                   | Target | Measurement Window |
 | ------------------------ | ------ | ------------------ |
 | Backstage Page Load      | <2s    | P95                |
-| Jenkins Build Queue Time | <30s   | P95                |
 | ArgoCD Sync Time         | <30s   | P95                |
 | Prometheus Query Time    | <5s    | P95                |
 | Grafana Dashboard Load   | <3s    | P95                |

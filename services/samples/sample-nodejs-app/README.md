@@ -10,7 +10,7 @@ This is a Node.js Express microservice following the Fawkes Golden Path. It incl
 - ✅ Prometheus metrics
 - ✅ Docker containerization
 - ✅ Kubernetes manifests
-- ✅ CI/CD pipeline via Jenkins
+- ✅ CI/CD pipeline via Tekton
 - ✅ Unit tests with Jest and BDD tests with Cucumber
 - ✅ Security scanning with SonarQube and Trivy
 
@@ -114,7 +114,7 @@ argocd app get sample-nodejs-app
 
 ## CI/CD Pipeline
 
-The Jenkins pipeline runs on every commit to `main`:
+The Tekton PipelineRun runs on every commit to `main`:
 
 1. **Build**: Install dependencies
 2. **Test**: Run unit and BDD tests
@@ -142,7 +142,7 @@ The Jenkins pipeline runs on every commit to `main`:
 │   ├── service.yaml
 │   └── ingress.yaml
 ├── Dockerfile
-├── Jenkinsfile
+├── PipelineRun.yaml
 ├── package.json
 ├── jest.config.js
 └── catalog-info.yaml

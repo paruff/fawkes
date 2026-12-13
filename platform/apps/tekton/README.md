@@ -1,28 +1,21 @@
-# Tekton - Golden Path CI/CD (Phase 1)
+# Tekton - Golden Path CI/CD
 
 ## Purpose
 
-Phase 1 of the Jenkins → Tekton "Golden Path CI/CD" migration (see issues
-1659, 1660, 1661). Jenkins (`platform/apps/jenkins/`) stays fully in place
-and untouched — this stands up Tekton Pipelines and Triggers controllers
-alongside it so later phases can port one pipeline step at a time with no
-cutover risk. No `Task`/`Pipeline`/`Trigger` resources are deployed yet in
-this phase — only the controllers, running healthy.
+Tekton is Fawkes' CI/CD engine, replacing Jenkins (ADR-036). It runs the
+golden-path `Task`/`Pipeline` resources in `platform/apps/tekton/`.
 
 ## Namespace
 
 Deployed into `tekton-pipelines`, matching upstream Tekton's own default
-namespace for both the Pipelines and Triggers release manifests (rather than
-sharing Jenkins's `fawkes` namespace). Reasoning:
+namespace for both the Pipelines and Triggers release manifests. Reasoning:
 
 - Tekton ships its own CRDs, a validating/mutating webhook, and a webhook
   cache configmap — cluster-scoped surface that's simplest to reason about
   in its own namespace, matching how `cloudnativepg-system` and `monitoring`
   are already split out from `fawkes` in this repo.
-- Keeps RBAC and any future `TriggerBinding`/`EventListener` service accounts
-  fully isolated from Jenkins's own service account and RBAC in `fawkes`,
-  eliminating any possibility of collision while both CI systems run side
-  by side during the migration.
+- Keeps RBAC and any `TriggerBinding`/`EventListener` service accounts
+  fully isolated from other platform workloads in `fawkes`.
 - Matches the upstream Tekton docs/release manifests as-shipped, minimizing
   drift from the release manifests referenced below.
 

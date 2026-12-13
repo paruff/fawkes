@@ -663,10 +663,15 @@ async def thank_you_page(token: str = Path(..., description="Survey token")):
 
 # Submit survey response
 @app.post("/api/v1/survey/{token}/submit", response_model=SurveyResponseOut, tags=["Survey"])
-async def submit_survey_response(token: str = Path(..., description="Survey token"), response: SurveyResponse = None):
+async def submit_survey_response(
+    token: str = Path(..., description="Survey token"), response: SurveyResponse | None = None
+):
     """Submit a survey response."""
     if not db_pool:
         raise HTTPException(status_code=503, detail="Service unavailable")
+
+    if response is None:
+        raise HTTPException(status_code=400, detail="Survey response body is required")
 
     with survey_request_duration.labels(endpoint="submit_response").time():
         try:
@@ -686,25 +691,33 @@ async def submit_survey_response(token: str = Path(..., description="Survey toke
                 # Calculate score type
                 score_type = calculate_score_type(response.score)
 
-                # Insert response
+                # Claim the link inside the transaction: a parallel submit that already
+                # flipped responded is rejected here, not by the earlier read.
                 async with conn.transaction():
+                    claimed = await conn.fetchrow(
+                        """
+                        UPDATE survey_links
+                        SET responded = TRUE, updated_at = CURRENT_TIMESTAMP
+                        WHERE token = $1 AND responded = FALSE
+                        RETURNING user_id
+                    """,
+                        token,
+                    )
+                    if not claimed:
+                        raise HTTPException(status_code=400, detail="Survey already completed")
+
+                    # Insert response
                     result = await conn.fetchrow(
                         """
                         INSERT INTO survey_responses (user_id, token, score, score_type, comment)
                         VALUES ($1, $2, $3, $4, $5)
                         RETURNING id, user_id, score, score_type, comment, created_at
                     """,
-                        link["user_id"],
+                        claimed["user_id"],
                         token,
                         response.score,
                         score_type,
                         response.comment,
-                    )
-
-                    # Mark link as responded
-                    await conn.execute(
-                        "UPDATE survey_links SET responded = TRUE, updated_at = CURRENT_TIMESTAMP WHERE token = $1",
-                        token,
                     )
 
                 # Update metrics

@@ -106,7 +106,7 @@ scanning, log aggregation, DORA metrics, and enterprise collaboration.
 │  │  CI/CD Layer                                              │  │
 │  │  ┌────────────────────┐  ┌──────────────────────────┐    │  │
 │  │  │ Tekton (CI only)   │  │ Container Registry       │    │  │
-│  │  │ build/test/scan    │  │ (Harbor / ECR)           │    │  │
+│  │  │ build/test/scan    │  │ (any OCI, ADR-042)       │    │  │
 │  │  │ SBOM/sign/promote  │  │                          │    │  │
 │  │  └────────────────────┘  └──────────────────────────┘    │  │
 │  │                                                            │  │
@@ -151,7 +151,7 @@ scanning, log aggregation, DORA metrics, and enterprise collaboration.
 | Tekton CI/CD                      | —      | ✅     |
 | SonarQube (SAST)                  | —      | ✅     |
 | Trivy (container scanning)        | —      | ✅     |
-| Container registry (Harbor / ECR) | —      | ✅     |
+| Container registry (any OCI)      | —      | ✅     |
 | Loki (logs)                       | —      | ✅     |
 | Grafana Tempo (traces)            | —      | ✅     |
 | External Secrets Operator         | —      | ✅     |
@@ -642,7 +642,7 @@ deploys OpenBao through Argo CD; no Terraform module provisions it.
 | -------------------- | -------------------- | -------------- | ----------------------------------------------------------- |
 | Bash unit tests      | `tests/bats/unit/`   | bats-core      | `scripts/lib/` modules (common, flags, validation, prereqs) |
 | Python unit tests    | `tests/unit/`        | pytest         | Isolated Python utility functions                           |
-| BDD scenarios        | `tests/bdd/`         | pytest-bdd     | Platform acceptance criteria in business language           |
+| Product Gherkin      | next to each service (index: `tests/acceptance/README.md`) | pytest-bdd | Product and UX acceptance criteria in business language |
 | Integration tests    | `tests/integration/` | pytest / bash  | Cross-component API and platform checks                     |
 | Infrastructure tests | `tests/terratest/`   | Go / Terratest | Terraform module validation                                 |
 | E2E tests            | `tests/e2e/`         | bash           | Full platform smoke tests (requires live cluster)           |

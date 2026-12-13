@@ -19,7 +19,7 @@ import httpx
 
 
 async def distribute_survey(
-    type: str, test_mode: bool = True, test_users: list = None, base_url: str = "http://localhost:8000"
+    type: str, test_mode: bool = True, test_users: list[str] | None = None, base_url: str = "http://localhost:8000"
 ):
     """Distribute survey via API"""
     endpoint = f"{base_url}/api/v1/survey/distribute"

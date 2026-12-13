@@ -10,7 +10,7 @@ This is a Spring Boot microservice following the Fawkes Golden Path. It includes
 - ✅ Prometheus metrics via Spring Actuator
 - ✅ Docker containerization
 - ✅ Kubernetes manifests
-- ✅ CI/CD pipeline via Jenkins
+- ✅ CI/CD pipeline via Tekton
 - ✅ Unit tests and BDD tests with Cucumber
 - ✅ Security scanning with SonarQube and Trivy
 
@@ -113,14 +113,14 @@ argocd app get ${{ values.name }}
 
 ## CI/CD Pipeline
 
-The Jenkins pipeline runs on every commit to `main`:
+The Tekton golden-path pipeline runs on every commit to `main`:
 
 1. **Build**: Compile and package the application
 2. **Test**: Run unit and BDD tests
 3. **Scan**: SonarQube SAST and Trivy container scan
-4. **Package**: Build Docker image
+4. **Package**: Build Docker image with kaniko
 5. **Publish**: Push to Harbor registry
-6. **Deploy**: Update GitOps repository
+5. **Promote**: Open a PR against the GitOps repo
 
 ## Project Structure
 

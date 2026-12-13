@@ -99,7 +99,7 @@ class FrictionLogRequest(BaseModel):
         json_schema_extra = {
             "example": {
                 "title": "Slow CI builds",
-                "description": "Jenkins builds taking over 30 minutes",
+                "description": "Tekton PipelineRuns taking over 30 minutes",
                 "severity": "high",
                 "category": "ci",
             }

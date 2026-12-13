@@ -446,7 +446,7 @@ File: `docs/research/data/processed/usability-tests/YYYY-MM-DD-{persona}-{featur
 
 - **Role**: [e.g., Senior Platform Engineer]
 - **Experience**: [e.g., 5 years DevOps, 1 year with platform]
-- **Tech Stack**: [e.g., Java, Kubernetes, Jenkins]
+- **Tech Stack**: [e.g., Java, Kubernetes, Tekton]
 
 ## Task Results
 
@@ -649,7 +649,7 @@ File: `docs/research/insights/YYYY-MM-{feature}-usability-findings.md`
 **Platform Tools:**
 
 - [OpenReplay Setup Guide](./session-recording-setup.md)
-- [Recording Best Practices](./recording-best-practices.md)
+- [Session Recording Setup](./session-recording-setup.md)
 
 ### External Resources
 

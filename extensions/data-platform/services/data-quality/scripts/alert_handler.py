@@ -12,7 +12,7 @@ from typing import Any, Dict
 import requests
 
 
-def send_mattermost_alert(validation_result_suite: Any, data_docs_url: str = None) -> dict[str, Any]:
+def send_mattermost_alert(validation_result_suite: Any, data_docs_url: str | None = None) -> dict[str, Any]:
     """
     Send alert to Mattermost when validation fails.
 

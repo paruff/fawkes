@@ -278,10 +278,10 @@ Critical controls that must pass:
 
 ```bash
 # From repository root
-pytest tests/bdd/features/azure_aks_provisioning.feature -v
+pytest tests/smoke/test_aks.py -v
 
 # Or run specific scenarios
-pytest tests/bdd/features/azure_aks_provisioning.feature -k "AT-E1-001"
+pytest tests/smoke/test_aks.py -v -k aks
 ```
 
 - [ ] All test scenarios pass
@@ -458,4 +458,4 @@ Notes:
 - PR: https://github.com/paruff/fawkes/pull/[NUMBER]
 - Runbook: docs/runbooks/azure-aks-setup.md
 - InSpec Tests: infra/azure/inspec/
-- BDD Tests: tests/bdd/features/azure_aks_provisioning.feature
+- Live checks: tests/smoke/test_aks.py

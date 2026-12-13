@@ -24,50 +24,24 @@ jobs:
           echo "workflow:${{ github.workflow }}"
           echo "job:${{ github.job }}"
 
-      - name: Check PR size
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3  # v9
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          script: |
-            const { data: pr } = await github.rest.pulls.get({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              pull_number: context.issue.number,
-            });
+          fetch-depth: 0 # merge-base
+          persist-credentials: false
 
-            const added   = pr.additions;
-            const deleted = pr.deletions;
-            const total   = added + deleted;
-            const limit   = 400;
-
-            const hasOverride = pr.labels.some(l => l.name === 'large-pr-approved');
-
-            console.log(`PR #${pr.number}: +${added} -${deleted} = ${total} lines changed`);
-
-            if (hasOverride) {
-              console.log(`✅ large-pr-approved label present — override accepted`);
-              console.log(`⚠️  Remember: large PRs increase review risk and rollback complexity`);
-              return;
-            }
-
-            if (total > limit) {
-              const msg = [
-                `❌ PR size: ${total} lines changed (limit: ${limit})`,
-                ``,
-                `Large PRs are harder to review and more likely to introduce defects.`,
-                `DORA research (2025): AI assistance increases average PR size by ~154%.`,
-                ``,
-                `Options:`,
-                `  1. Split this PR into smaller, focused changes (recommended)`,
-                `  2. Ask a human reviewer with write access to apply the \`large-pr-approved\` label`,
-                ``,
-                `Files changed: ${pr.changed_files}`,
-                `Additions: ${added}  Deletions: ${deleted}`,
-              ].join('\n');
-
-              core.setFailed(msg);
-            } else {
-              console.log(`✅ PR size: ${total} lines (within ${limit} line limit)`);
-            }
+      # Same script as the local pre-push hook (scripts/check-pr-size.sh).
+      # The large-pr-approved label (humans only) is the override.
+      - name: Check PR size
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          if [[ ",${LABELS}," == *",large-pr-approved,"* ]]; then
+            echo "large-pr-approved label present: override accepted"
+            exit 0
+          fi
+          bash scripts/test-check-pr-size.sh
+          bash scripts/check-pr-size.sh "$BASE_SHA" HEAD
 
       - name: job-finish
         if: always()

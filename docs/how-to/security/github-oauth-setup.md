@@ -137,11 +137,11 @@ spec:
     name: backstage-oauth-credentials
     creationPolicy: Owner
   data:
-    - secretKey: github-client-id
+    - secretKey: github-client-id  # pragma: allowlist secret
       remoteRef:
         key: secret/backstage/oauth
         property: github-client-id
-    - secretKey: github-client-secret
+    - secretKey: github-client-secret  # pragma: allowlist secret
       remoteRef:
         key: secret/backstage/oauth
         property: github-client-secret
@@ -358,14 +358,13 @@ open http://localhost:7007
 # 7. Confirm you're logged in (your username should appear)
 ```
 
-### Automated BDD Test
+### Automated health check
 
-Run the acceptance test for OAuth:
+The old BDD scenario for the OAuth login flow was removed (it never ran). The sign-in itself is still a manual check; this verifies Backstage is up and healthy:
 
 ```bash
 # Run the authentication scenario
-behave tests/bdd/features/backstage-deployment.feature \
-  --tags=@authentication --tags=@success
+pytest tests/smoke/test_backstage.py -m smoke -v  # health only; the sign-in flow is manual
 ```
 
 ## Related Documentation

@@ -105,37 +105,6 @@ spec:
 
 ## Example Ingress Resources
 
-### Jenkins
-
-```yaml
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: jenkins
-  namespace: jenkins
-  annotations:
-    kubernetes.io/ingress.class: nginx
-    cert-manager.io/cluster-issuer: letsencrypt-prod
-    nginx.ingress.kubernetes.io/proxy-body-size: "100m"
-spec:
-  ingressClassName: nginx
-  tls:
-    - hosts:
-        - jenkins.fawkes.idp
-      secretName: jenkins-tls
-  rules:
-    - host: jenkins.fawkes.idp
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: jenkins
-                port:
-                  number: 8080
-```
-
 ### SonarQube
 
 ```yaml

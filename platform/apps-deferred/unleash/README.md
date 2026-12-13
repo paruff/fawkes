@@ -233,7 +233,6 @@ See [examples/](./examples/) directory for complete integration examples:
 - `examples/backstage-integration.ts` - Backstage frontend plugin
 - `examples/python-service.py` - Python microservice
 - `examples/go-service.go` - Go microservice
-- `examples/jenkins-pipeline.groovy` - Jenkins pipeline feature gating
 
 ## Monitoring
 

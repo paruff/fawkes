@@ -92,7 +92,7 @@ The platform uses the App-of-Apps pattern to manage all components:
 ```text
 platform-apps (root)
 ├── backstage
-├── jenkins
+├── tekton
 ├── prometheus
 ├── grafana
 └── ... (all platform components)
@@ -100,23 +100,20 @@ platform-apps (root)
 
 ## Integration Points
 
-### With Jenkins
+### With Tekton
 
-Jenkins pipelines update Git repositories, triggering ArgoCD syncs:
+Tekton pipelines update Git repositories, triggering ArgoCD syncs:
 
-```groovy
-stage('Update GitOps Repo') {
-    steps {
-        sh '''
-            git clone https://github.com/paruff/fawkes-gitops
-            cd fawkes-gitops
-            yq eval '.spec.template.spec.containers[0].image = "myapp:${BUILD_NUMBER}"' -i services/myapp/deployment.yaml
-            git commit -am "Update myapp to ${BUILD_NUMBER}"
-            git push
-        '''
-    }
-}
+```yaml
+- name: gitops-promote
+  params:
+    - name: gitops-repo
+      value: $(params.gitops-repo)
+    - name: new-tag
+      value: $(tasks.fetch-source.results.short-sha)
 ```
+
+The task opens a promotion PR against the GitOps repo; ArgoCD syncs it once merged.
 
 ### With Backstage
 

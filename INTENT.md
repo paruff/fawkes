@@ -9,12 +9,14 @@ here to run the same ideas on a cluster.
 
 ## The one thing to know
 
-**Fawkes is pre-alpha (`v0.3.95`, September 2026).** Evaluating it on a
-laptop with k3d works (`make dev-up`). Cloud production does not. The README
-and the site must say that, and nothing public may imply Beta or Production
-readiness. The first milestone is **Tracer Bullet Alpha**: one service going
-from a commit to staging in a single clean run, with two DORA metrics
-visible.
+**Fawkes is Alpha (December 2026).** The first milestone, **Tracer Bullet
+Alpha**, shipped on 2026-12-08: one service goes from a commit to staging in a
+single clean run on `fawkes-dev-aks`, with two DORA metrics visible
+([#1808](https://github.com/paruff/fawkes/issues/1808),
+[verification run](https://github.com/paruff/fawkes/actions/runs/48161210740)).
+Evaluating it on a laptop with k3d works (`make dev-up`). Cloud production does
+not. The README and the site must say that, and nothing public may imply Beta
+or Production readiness.
 
 ## Where this sits in the suite
 

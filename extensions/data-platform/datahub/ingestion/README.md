@@ -8,7 +8,7 @@ Automated metadata ingestion is configured for:
 
 - **PostgreSQL databases** (Backstage, Harbor, SonarQube) - Daily at 2 AM UTC
 - **Kubernetes resources** (Deployments, Services, ConfigMaps, etc.) - Hourly
-- **GitHub repositories** and **Jenkins jobs** - Every 6 hours
+- **GitHub repositories** - Every 6 hours
 
 ## Files
 
@@ -26,10 +26,9 @@ Automated metadata ingestion is configured for:
   - ConfigMaps, Secrets, Ingresses
   - Links to Backstage components via annotations
 
-- `github-jenkins.yaml` - Git and CI/CD ingestion recipe
+- `github.yaml` - GitHub ingestion recipe
   - GitHub repositories, branches, commits, PRs
-  - Jenkins jobs, builds, pipelines
-  - Pipeline lineage tracking
+  - Ownership and team mapping
 
 ### Automated Ingestion (CronJobs)
 
@@ -54,7 +53,6 @@ Automated metadata ingestion is configured for:
 3. **Credentials configured**
    - PostgreSQL credentials in Kubernetes Secrets
    - GitHub personal access token (for GitHub ingestion)
-   - Jenkins API token (for Jenkins ingestion)
 
 ## Manual Ingestion
 
@@ -81,16 +79,14 @@ kubectl cluster-info
 datahub ingest -c platform/apps/datahub/ingestion/kubernetes.yaml
 ```
 
-### GitHub and Jenkins Ingestion
+### GitHub Ingestion
 
 ```bash
 # Set environment variables
 export GITHUB_TOKEN="your-github-token"
-export JENKINS_USER="admin"
-export JENKINS_TOKEN="your-jenkins-token"
 
 # Run ingestion
-datahub ingest -c platform/apps/datahub/ingestion/github-jenkins.yaml
+datahub ingest -c platform/apps/datahub/ingestion/github.yaml
 ```
 
 ## Automated Ingestion (CronJobs)
@@ -101,7 +97,7 @@ CronJobs are automatically deployed via ArgoCD and run on the following schedule
 | ---------- | -------------------- | ------------------------------------ |
 | PostgreSQL | Daily at 2 AM UTC    | Ingest database schemas and metadata |
 | Kubernetes | Every hour at :15    | Ingest cluster resources             |
-| Git/CI     | Every 6 hours at :30 | Ingest repos and pipelines           |
+| GitHub     | Every 6 hours at :30 | Ingest repositories and commits      |
 
 ### Check CronJob Status
 
@@ -140,7 +136,7 @@ Edit the Secret in `cronjob-postgres-ingestion.yaml`:
 kubectl edit secret datahub-postgres-ingestion-credentials -n fawkes
 ```
 
-### Update GitHub/Jenkins Credentials
+### Update GitHub Credentials
 
 Edit the Secret in `cronjob-git-ci-ingestion.yaml`:
 
@@ -230,12 +226,10 @@ kubectl run -it --rm debug --image=postgres:16 --restart=Never -n fawkes -- \
   psql -h db-backstage-dev-rw.fawkes.svc.cluster.local -U backstage_user -d backstage_db -c '\dt'
 ```
 
-### GitHub/Jenkins Authentication Issues
+### GitHub Authentication Issues
 
-- Verify tokens are valid and not expired
-- Check token has required permissions:
-  - GitHub: `repo` scope
-  - Jenkins: API access enabled
+- Verify the token is valid and not expired
+- Check the token has the `repo` scope
 - Update credentials in Secrets
 
 ## Metadata Lineage
@@ -243,22 +237,14 @@ kubectl run -it --rm debug --image=postgres:16 --restart=Never -n fawkes -- \
 The ingestion recipes automatically extract and visualize lineage:
 
 1. **Database-to-Service**: Links database tables to services that use them
-2. **Repo-to-Pipeline**: Links GitHub repos to Jenkins build jobs
-3. **Pipeline-to-Artifact**: Links Jenkins builds to container images
-4. **Service-to-K8s**: Links Backstage components to Kubernetes resources
+2. **Service-to-K8s**: Links Backstage components to Kubernetes resources
 
 View lineage in DataHub UI by navigating to any entity and clicking the "Lineage" tab.
 
-## DORA Metrics Integration
+## DORA Metrics
 
-Jenkins ingestion extracts DORA metrics:
-
-- **Deployment Frequency**: From deployment jobs
-- **Lead Time for Changes**: From commit to deployment
-- **Change Failure Rate**: From rollback/hotfix jobs
-- **Mean Time to Recovery**: From failure to recovery
-
-View DORA metrics in Grafana dashboards or query via DataHub API.
+DORA metrics are computed natively from Prometheus (`platform/apps/prometheus/rules/dora.yml`),
+not ingested from a CI server. See `docs/observability/dora-metrics-guide.md`.
 
 ## Best Practices
 
@@ -275,4 +261,3 @@ View DORA metrics in Grafana dashboards or query via DataHub API.
 - [PostgreSQL Source](https://datahubproject.io/docs/metadata-ingestion/integration_docs/postgres)
 - [Kubernetes Source](https://datahubproject.io/docs/metadata-ingestion/integration_docs/kubernetes)
 - [GitHub Source](https://datahubproject.io/docs/metadata-ingestion/integration_docs/github)
-- [Jenkins Source](https://datahubproject.io/docs/metadata-ingestion/integration_docs/jenkins)

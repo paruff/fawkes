@@ -5,9 +5,9 @@ NAMESPACE="${1:-fawkes-local}"
 
 echo "🔍 Validating deployment in namespace: $NAMESPACE"
 
-# Run BDD acceptance tests
-echo "Running BDD tests..."
-behave tests/bdd/features --tags=@local -D namespace="$NAMESPACE"
+# Run the cluster acceptance (smoke) tests
+echo "Running smoke tests..."
+pytest tests/smoke -q
 
 # Validate with kubectl
 echo "Validating pods..."

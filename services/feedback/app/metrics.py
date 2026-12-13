@@ -242,7 +242,7 @@ async def update_sentiment_metrics(conn: asyncpg.Connection):
             SELECT
                 category,
                 sentiment,
-                AVG(sentiment_score) as avg_score,
+                AVG(sentiment_compound) as avg_score,
                 COUNT(*) as count
             FROM feedback
             WHERE sentiment IS NOT NULL

@@ -49,9 +49,7 @@ describe('Design System Accessibility (WCAG 2.1 AA)', () => {
       expect(results).toHaveNoViolations();
     });
 
-    // Note: Loading state test skipped due to aria-label on span issue in Button component
-    // This is a known accessibility issue that should be fixed in the component itself
-    it.skip('should have no violations when loading', async () => {
+    it('should have no violations when loading', async () => {
       const { container } = render(<Components.Button isLoading>Loading</Components.Button>);
       const results = await axe(container, axeConfig);
       expect(results).toHaveNoViolations();

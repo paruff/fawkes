@@ -41,6 +41,20 @@ def generator_paths(generators: Any) -> list[str]:
     return paths
 
 
+def list_params(generators: Any) -> set[str]:
+    """Names a list generator supplies to the template, so they need not be in each file."""
+    names: set[str] = set()
+    for gen in generators or []:
+        if not isinstance(gen, dict):
+            continue
+        for element in (gen.get("list") or {}).get("elements") or []:
+            if isinstance(element, dict):
+                names |= set(element)
+        for nested in ("matrix", "merge"):
+            names |= list_params((gen.get(nested) or {}).get("generators"))
+    return names
+
+
 def checked_paths(root: Path) -> list[tuple[Path, str, str]]:
     """(file, ApplicationSet name, path) for every non-glob generator path."""
     return [
@@ -79,7 +93,8 @@ def missing_template_keys(root: Path) -> list[str]:
     """
     problems: list[str] = []
     for file, doc in load_applicationsets(root):
-        keys = sorted(set(TEMPLATE_KEY.findall(yaml.safe_dump(doc.get("spec", {}).get("template")))))
+        supplied = list_params((doc.get("spec") or {}).get("generators"))
+        keys = sorted(set(TEMPLATE_KEY.findall(yaml.safe_dump(doc.get("spec", {}).get("template")))) - supplied)
         for _, _, path in checked_paths(root):
             if path not in generator_paths((doc.get("spec") or {}).get("generators")) or not (root / path).is_file():
                 continue

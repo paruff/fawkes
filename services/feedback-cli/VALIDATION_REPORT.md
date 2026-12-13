@@ -264,7 +264,7 @@ These are intentional design decisions to keep the CLI lightweight and focused.
 
 ## Future Enhancements (Optional)
 
-1. Add BDD acceptance tests in `tests/bdd/features/`
+1. Add acceptance tests next to the CLI (see `tests/acceptance/README.md`)
 2. Publish to PyPI for easier distribution
 3. Add bash/zsh completion scripts
 4. Support for batch submission from file

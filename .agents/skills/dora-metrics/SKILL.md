@@ -1,3 +1,8 @@
+---
+name: dora-metrics
+description: "Define, compute and report the six DORA metrics (2025 definitions) in code, dashboards and reporting"
+---
+
 # DORA Metrics Skill
 
 ## When to activate

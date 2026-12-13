@@ -32,9 +32,11 @@ def broken_database(monkeypatch):
 
 
 @pytest.mark.parametrize("method, path", _routes())
-def test_no_route_returns_the_error_text(broken_database, caplog, method, path):
+def test_no_route_returns_the_error_text(broken_database, auth, caplog, method, path):
     with caplog.at_level(logging.ERROR):
-        response = TestClient(app, raise_server_exceptions=False).request(method, path, json=BODIES.get(path))
+        response = TestClient(app, raise_server_exceptions=False).request(
+            method, path, json=BODIES.get(path), headers=auth
+        )
     assert response.status_code == 500, response.text
     assert "hunter2" not in response.text and "SELECT" not in response.text, response.text
     assert "hunter2" in caplog.text, "the real error must still be logged"

@@ -175,7 +175,12 @@ proxy:
 // TypeScript/JavaScript example
 import axios from "axios";
 
-async function getExperimentVariant(experimentId: string, userId: string) {
+// A variant of null means the user is not in this experiment's traffic share
+// ("not in the experiment"), not that the experiment is missing.
+async function getExperimentVariant(
+  experimentId: string,
+  userId: string
+): Promise<string | null> {
   const response = await axios.post(`https://experimentation.fawkes.idp/api/v1/experiments/${experimentId}/assign`, {
     user_id: userId,
   });

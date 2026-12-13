@@ -1,0 +1,11 @@
+{
+  "skill": "template-drift-detection",
+  "status": "clean | drift_detected",
+  "drift": {
+    "missing": [],
+    "modified": ["Dockerfile"],
+    "outdated": [".github/workflows/ci.yml"],
+    "extra": []
+  },
+  "severity": "medium"
+}

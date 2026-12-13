@@ -83,7 +83,7 @@ async def data_error(_request: Request, error: DataError) -> JSONResponse:
 
 
 @app.get("/health", response_model=HealthResponse, tags=["Health"])
-async def health_check(db: Session = Depends(get_db)):
+def health_check(db: Session = Depends(get_db)):
     """Health check endpoint."""
     return HealthResponse(
         status="healthy", service="insights", version=__version__, database_connected=check_db_connection()
@@ -92,7 +92,7 @@ async def health_check(db: Session = Depends(get_db)):
 
 # Metrics endpoint
 @app.get("/metrics", tags=["Metrics"])
-async def metrics(db: Session = Depends(get_db)):
+def metrics(db: Session = Depends(get_db)):
     """Prometheus metrics endpoint."""
     # Update metrics before returning
     update_prometheus_metrics(db)
@@ -101,7 +101,7 @@ async def metrics(db: Session = Depends(get_db)):
 
 # Tag endpoints
 @app.post("/tags", response_model=TagResponse, status_code=status.HTTP_201_CREATED, tags=["Tags"])
-async def create_tag(tag_data: TagCreate, db: Session = Depends(get_db)):
+def create_tag(tag_data: TagCreate, db: Session = Depends(get_db)):
     """Create a new tag."""
     # Check if tag already exists
     existing_tag = db.query(Tag).filter(or_(Tag.name == tag_data.name, Tag.slug == tag_data.slug)).first()
@@ -116,14 +116,14 @@ async def create_tag(tag_data: TagCreate, db: Session = Depends(get_db)):
 
 
 @app.get("/tags", response_model=list[TagResponse], tags=["Tags"])
-async def list_tags(skip: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=1000), db: Session = Depends(get_db)):
+def list_tags(skip: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=1000), db: Session = Depends(get_db)):
     """List all tags."""
     tags = db.query(Tag).order_by(Tag.name).offset(skip).limit(limit).all()
     return tags
 
 
 @app.get("/tags/{tag_id}", response_model=TagResponse, tags=["Tags"])
-async def get_tag(tag_id: int, db: Session = Depends(get_db)):
+def get_tag(tag_id: int, db: Session = Depends(get_db)):
     """Get a specific tag by ID."""
     tag = db.query(Tag).filter(Tag.id == tag_id).first()
     if not tag:
@@ -132,7 +132,7 @@ async def get_tag(tag_id: int, db: Session = Depends(get_db)):
 
 
 @app.put("/tags/{tag_id}", response_model=TagResponse, tags=["Tags"])
-async def update_tag(tag_id: int, tag_data: TagUpdate, db: Session = Depends(get_db)):
+def update_tag(tag_id: int, tag_data: TagUpdate, db: Session = Depends(get_db)):
     """Update a tag."""
     tag = db.query(Tag).filter(Tag.id == tag_id).first()
     if not tag:
@@ -148,7 +148,7 @@ async def update_tag(tag_id: int, tag_data: TagUpdate, db: Session = Depends(get
 
 
 @app.delete("/tags/{tag_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["Tags"])
-async def delete_tag(tag_id: int, db: Session = Depends(get_db)):
+def delete_tag(tag_id: int, db: Session = Depends(get_db)):
     """Delete a tag."""
     tag = db.query(Tag).filter(Tag.id == tag_id).first()
     if not tag:
@@ -160,7 +160,7 @@ async def delete_tag(tag_id: int, db: Session = Depends(get_db)):
 
 # Category endpoints
 @app.post("/categories", response_model=CategoryResponse, status_code=status.HTTP_201_CREATED, tags=["Categories"])
-async def create_category(category_data: CategoryCreate, db: Session = Depends(get_db)):
+def create_category(category_data: CategoryCreate, db: Session = Depends(get_db)):
     """Create a new category."""
     # Check if category already exists
     existing_category = (
@@ -177,9 +177,7 @@ async def create_category(category_data: CategoryCreate, db: Session = Depends(g
 
 
 @app.get("/categories", response_model=list[CategoryResponse], tags=["Categories"])
-async def list_categories(
-    skip: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=1000), db: Session = Depends(get_db)
-):
+def list_categories(skip: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=1000), db: Session = Depends(get_db)):
     """List all categories."""
     categories = db.query(Category).order_by(Category.name).offset(skip).limit(limit).all()
 
@@ -195,7 +193,7 @@ async def list_categories(
 
 
 @app.get("/categories/{category_id}", response_model=CategoryResponse, tags=["Categories"])
-async def get_category(category_id: int, db: Session = Depends(get_db)):
+def get_category(category_id: int, db: Session = Depends(get_db)):
     """Get a specific category by ID."""
     category = db.query(Category).filter(Category.id == category_id).first()
     if not category:
@@ -208,7 +206,7 @@ async def get_category(category_id: int, db: Session = Depends(get_db)):
 
 
 @app.put("/categories/{category_id}", response_model=CategoryResponse, tags=["Categories"])
-async def update_category(category_id: int, category_data: CategoryUpdate, db: Session = Depends(get_db)):
+def update_category(category_id: int, category_data: CategoryUpdate, db: Session = Depends(get_db)):
     """Update a category."""
     category = db.query(Category).filter(Category.id == category_id).first()
     if not category:
@@ -224,7 +222,7 @@ async def update_category(category_id: int, category_data: CategoryUpdate, db: S
 
 
 @app.delete("/categories/{category_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["Categories"])
-async def delete_category(category_id: int, db: Session = Depends(get_db)):
+def delete_category(category_id: int, db: Session = Depends(get_db)):
     """Delete a category."""
     category = db.query(Category).filter(Category.id == category_id).first()
     if not category:
@@ -243,7 +241,7 @@ async def delete_category(category_id: int, db: Session = Depends(get_db)):
 
 # Insight endpoints
 @app.post("/insights", response_model=InsightResponse, status_code=status.HTTP_201_CREATED, tags=["Insights"])
-async def create_insight(insight_data: InsightCreate, db: Session = Depends(get_db)):
+def create_insight(insight_data: InsightCreate, db: Session = Depends(get_db)):
     """Create a new insight."""
     # Extract tag IDs
     tag_ids = insight_data.tag_ids if hasattr(insight_data, "tag_ids") else []
@@ -270,7 +268,7 @@ async def create_insight(insight_data: InsightCreate, db: Session = Depends(get_
 
 
 @app.get("/insights", response_model=InsightListResponse, tags=["Insights"])
-async def list_insights(
+def list_insights(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     status: str | None = None,
@@ -303,7 +301,7 @@ async def list_insights(
 
 
 @app.post("/insights/search", response_model=InsightListResponse, tags=["Insights"])
-async def search_insights(search_request: InsightSearchRequest, db: Session = Depends(get_db)):
+def search_insights(search_request: InsightSearchRequest, db: Session = Depends(get_db)):
     """Search insights with advanced filters."""
     query = db.query(Insight)
 
@@ -346,7 +344,7 @@ async def search_insights(search_request: InsightSearchRequest, db: Session = De
 
 
 @app.get("/insights/{insight_id}", response_model=InsightResponse, tags=["Insights"])
-async def get_insight(insight_id: int, db: Session = Depends(get_db)):
+def get_insight(insight_id: int, db: Session = Depends(get_db)):
     """Get a specific insight by ID."""
     insight = db.query(Insight).filter(Insight.id == insight_id).first()
     if not insight:
@@ -355,7 +353,7 @@ async def get_insight(insight_id: int, db: Session = Depends(get_db)):
 
 
 @app.put("/insights/{insight_id}", response_model=InsightResponse, tags=["Insights"])
-async def update_insight(insight_id: int, insight_data: InsightUpdate, db: Session = Depends(get_db)):
+def update_insight(insight_id: int, insight_data: InsightUpdate, db: Session = Depends(get_db)):
     """Update an insight."""
     insight = db.query(Insight).filter(Insight.id == insight_id).first()
     if not insight:
@@ -397,7 +395,7 @@ async def update_insight(insight_id: int, insight_data: InsightUpdate, db: Sessi
 
 
 @app.delete("/insights/{insight_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["Insights"])
-async def delete_insight(insight_id: int, db: Session = Depends(get_db)):
+def delete_insight(insight_id: int, db: Session = Depends(get_db)):
     """Delete an insight."""
     insight = db.query(Insight).filter(Insight.id == insight_id).first()
     if not insight:
@@ -416,7 +414,7 @@ async def delete_insight(insight_id: int, db: Session = Depends(get_db)):
 
 # Statistics endpoint
 @app.get("/statistics", response_model=InsightStatistics, tags=["Statistics"])
-async def get_statistics(db: Session = Depends(get_db)):
+def get_statistics(db: Session = Depends(get_db)):
     """Get insights statistics and aggregations."""
     # Total insights
     total_insights = db.query(Insight).count()

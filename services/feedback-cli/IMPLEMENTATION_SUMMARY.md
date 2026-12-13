@@ -143,7 +143,7 @@ services/feedback-cli/
 fawkes-feedback submit -r 5 -c "Performance" -m "Builds are super fast!"
 
 # Bug report
-fawkes-feedback submit -t bug_report -r 2 -c "Jenkins" -m "Build failing" -e "dev@company.com"
+fawkes-feedback submit -t bug_report -r 2 -c "Tekton" -m "Build failing" -e "dev@company.com"
 
 # Feature request with URL
 fawkes-feedback submit -t feature_request -r 4 -c "Backstage" -m "Add dark mode" -u "https://backstage.fawkes.io"
@@ -210,7 +210,7 @@ The demo script successfully demonstrates:
 1. **Deploy to environment**: Test against live feedback service
 2. **Package distribution**: Consider PyPI publication
 3. **CI/CD Integration**: Add to build pipeline
-4. **BDD Tests**: Create acceptance tests in tests/bdd/
+4. **Acceptance Tests**: add Gherkin next to the CLI if stakeholders read it (see tests/acceptance/README.md)
 5. **Documentation**: Add to main Fawkes docs
 
 ## Dependencies

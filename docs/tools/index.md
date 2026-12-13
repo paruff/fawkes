@@ -12,7 +12,6 @@ Fawkes integrates with industry-leading open-source tools to implement DORA capa
 | Tool                                   | Purpose                                     | Related Patterns                                          |
 | -------------------------------------- | ------------------------------------------- | --------------------------------------------------------- |
 | [Spinnaker (Deprecated)](spinnaker.md) | Legacy deployment tool - use ArgoCD instead | [Continuous Delivery](../patterns/continuous-delivery.md) |
-| [Jenkins](jenkins.md)                  | Automation server                           | [Continuous Delivery](../patterns/continuous-delivery.md) |
 
 ## Infrastructure Tools
 

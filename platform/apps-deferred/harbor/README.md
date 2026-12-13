@@ -107,20 +107,22 @@ curl -u admin:Harbor12345 \
 - **Daily**: Scheduled scan of all images
 - **Critical CVEs**: Block deployment if critical vulnerabilities found
 
-## Integration with Jenkins
+## Integration with Tekton
 
-```groovy
-stage('Build and Push Image') {
-    steps {
-        script {
-            docker.withRegistry('https://harbor.127.0.0.1.nip.io', 'harbor-credentials') {
-                def image = docker.build("fawkes/myapp:${BUILD_NUMBER}")
-                image.push()
-                image.push('latest')
-            }
-        }
-    }
-}
+The golden-path `build-and-push` task pushes to Harbor with kaniko:
+
+```yaml
+- name: build-and-push
+  params:
+    - name: image
+      value: $(params.image-name):$(tasks.fetch-source.results.short-sha)
+  taskSpec:
+    steps:
+      - name: build-and-push
+        image: gcr.io/kaniko-project/executor:v1.23.2
+        args:
+          - --dockerfile=Dockerfile
+          - --destination=$(params.image)
 ```
 
 ## Replication
@@ -178,7 +180,7 @@ This script will:
 - Create projects: `fawkes`, `apps`, `library`
 - Configure automatic vulnerability scanning
 - Create robot accounts for CI/CD pipelines
-- Display robot tokens for Jenkins/GitLab configuration
+- Display robot tokens for Tekton/GitLab configuration
 
 ## Database Management
 

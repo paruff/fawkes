@@ -19,9 +19,8 @@ This document provides an overview of the integrations supported by the Fawkes I
 
 Fawkes supports seamless integration with popular CI/CD tools to automate build, test, and deployment pipelines.
 
-- **Jenkins:**
-  Pre-configured pipelines for building and deploying applications.
-  See the [Jenkins integration guide](../platform/jenkins/README.md) for setup instructions.
+- **Tekton (ADR-036):**
+  Runs the golden-path pipeline on every push. See `platform/apps/tekton/README.md`.
 
 - **GitHub Actions:**
   Use GitHub Actions workflows for CI/CD directly from your repository.

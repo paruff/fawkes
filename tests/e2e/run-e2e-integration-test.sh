@@ -20,6 +20,7 @@ NC='\033[0m' # No Color
 NAMESPACE="${NAMESPACE:-fawkes}"
 ARGOCD_NAMESPACE="${ARGOCD_NAMESPACE:-fawkes}"
 MONITORING_NAMESPACE="${MONITORING_NAMESPACE:-monitoring}"
+TEKTON_NAMESPACE="${TEKTON_NAMESPACE:-tekton-pipelines}"
 TEST_SERVICE_NAME="${TEST_SERVICE_NAME:-e2e-test-service}"
 SKIP_CLEANUP="${SKIP_CLEANUP:-false}"
 VERBOSE="${VERBOSE:-false}"
@@ -101,7 +102,7 @@ EXAMPLES:
 WORKFLOW:
     1. Pre-flight checks (cluster access, component health)
     2. Scaffold test service (golden path template)
-    3. Build via Jenkins (CI pipeline)
+    3. Build via Tekton (CI pipeline)
     4. Security scanning (secrets, SAST, container scan)
     5. Deploy via ArgoCD (GitOps)
     6. Verify DORA metrics collection
@@ -186,7 +187,6 @@ check_component_health() {
   local components=(
     "argocd:$ARGOCD_NAMESPACE:argocd-server"
     "backstage:$NAMESPACE:backstage"
-    "jenkins:$NAMESPACE:jenkins"
     "prometheus:$MONITORING_NAMESPACE:prometheus-kube-prometheus-prometheus"
     "grafana:$MONITORING_NAMESPACE:prometheus-grafana"
   )
@@ -235,7 +235,7 @@ test_scaffold_service() {
   # For now, we validate the template structure
   local required_files=(
     "templates/python-service/template.yaml"
-    "templates/python-service/skeleton/Jenkinsfile"
+    "templates/python-service/skeleton/tekton-pipeline.yaml"
     "templates/python-service/skeleton/Dockerfile"
     "templates/python-service/skeleton/catalog-info.yaml"
   )
@@ -253,33 +253,33 @@ test_scaffold_service() {
 }
 
 test_build_pipeline() {
-  log_header "Phase 2: Build Pipeline (Jenkins)"
+  log_header "Phase 2: Build Pipeline (Tekton)"
 
-  log_section "Validating Jenkins pipeline configuration"
+  log_section "Validating Tekton pipeline configuration"
 
-  # Check Jenkins is accessible
-  if ! kubectl get pod -n "$NAMESPACE" -l app.kubernetes.io/component=jenkins-controller &> /dev/null; then
-    log_error "Jenkins controller pod not found"
+  # Check the Tekton controller is running
+  if ! kubectl get deployment tekton-pipelines-controller -n "$TEKTON_NAMESPACE" &> /dev/null; then
+    log_error "Tekton Pipelines controller not found in $TEKTON_NAMESPACE"
     return 1
   fi
-  log_success "Jenkins is running"
+  log_success "Tekton Pipelines controller is running"
 
   # Validate golden path pipeline exists
-  if [ ! -f "jenkins-shared-library/vars/goldenPathPipeline.groovy" ]; then
+  local pipeline_file="platform/apps/tekton/golden-path-pipeline.yaml"
+  if [ ! -f "$pipeline_file" ]; then
     log_error "Golden path pipeline not found"
     return 1
   fi
   log_success "Golden path pipeline exists"
 
-  # Check pipeline stages are defined
-  local required_stages=("Checkout" "Build" "Security Scan" "Docker Build" "Docker Push")
-  local pipeline_file="jenkins-shared-library/vars/goldenPathPipeline.groovy"
+  # Check pipeline tasks are defined
+  local required_tasks=("fetch-source" "lint-and-test" "secrets-scan" "sonar-scan" "build-and-push" "scan-image" "gitops-promote")
 
-  for stage in "${required_stages[@]}"; do
-    if grep -q "stage('$stage')" "$pipeline_file" 2> /dev/null; then
-      log_verbose "Pipeline stage found: $stage"
+  for task in "${required_tasks[@]}"; do
+    if grep -q "name: $task" "$pipeline_file" 2> /dev/null; then
+      log_verbose "Pipeline task found: $task"
     else
-      log_warning "Pipeline stage may be missing: $stage"
+      log_warning "Pipeline task may be missing: $task"
     fi
   done
 
@@ -307,20 +307,21 @@ test_security_scanning() {
     log_warning "Harbor not found (may use external registry)"
   fi
 
-  # Validate security scanning pipeline stages
-  if grep -q "runSecretsCheck\|secretsScan" jenkins-shared-library/vars/*.groovy 2> /dev/null; then
+  # Validate security scanning pipeline tasks
+  local pipeline_file="platform/apps/tekton/golden-path-pipeline.yaml"
+  if grep -q "gitleaks" "$pipeline_file" 2> /dev/null; then
     log_success "Secrets scanning configured"
   else
     log_warning "Secrets scanning may not be configured"
   fi
 
-  if grep -q "sonarqube\|withSonarQubeEnv" jenkins-shared-library/vars/*.groovy 2> /dev/null; then
+  if grep -q "sonar-scan" "$pipeline_file" 2> /dev/null; then
     log_success "SAST scanning configured"
   else
     log_warning "SAST scanning may not be configured"
   fi
 
-  if grep -q "trivy" jenkins-shared-library/vars/*.groovy 2> /dev/null; then
+  if grep -q "trivy" "$pipeline_file" 2> /dev/null; then
     log_success "Container scanning configured"
   else
     log_warning "Container scanning may not be configured"
@@ -472,10 +473,9 @@ test_integration_points() {
     log_success "Pre-commit hooks configured"
   fi
 
-  # Check Jenkins shared library
-  if [ -d "jenkins-shared-library/vars" ]; then
-    local pipeline_count=$(find jenkins-shared-library/vars -name "*.groovy" | wc -l)
-    log_success "Jenkins shared library has $pipeline_count pipelines"
+  # Check Tekton pipeline definitions
+  if [ -f "platform/apps/tekton/golden-path-pipeline.yaml" ]; then
+    log_success "Tekton golden-path pipeline configured"
   fi
 
   # Check ArgoCD applications
@@ -567,10 +567,11 @@ test_no_manual_intervention() {
   fi
 
   # Check CI/CD automation
-  if [ -f "jenkins-shared-library/vars/goldenPathPipeline.groovy" ]; then
-    if grep -q "checkout scm" jenkins-shared-library/vars/goldenPathPipeline.groovy; then
-      log_success "CI/CD pipeline automation configured"
-    fi
+  if [ -f "platform/apps/tekton/golden-path-pipeline.yaml" ]; then
+    log_success "CI/CD pipeline automation configured"
+  fi
+  if [ -f "platform/apps/tekton/eventlistener-github-skeleton.yaml" ]; then
+    log_success "Tekton GitHub webhook automation configured"
   fi
 
   log_success "Automation validation completed - no manual intervention required"

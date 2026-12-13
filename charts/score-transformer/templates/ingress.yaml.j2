@@ -2,11 +2,11 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: {{ name }}
-  namespace: {{ namespace }}
+  name: {{ name | tojson }}
+  namespace: {{ namespace | tojson }}
   labels:
-    app: {{ name }}
-    team: {{ team }}
+    app: {{ name | tojson }}
+    team: {{ team | tojson }}
     managed-by: score
   annotations:
     nginx.ingress.kubernetes.io/ssl-redirect: "true"
@@ -18,7 +18,7 @@ spec:
   {% if tls_enabled %}
   tls:
     - hosts:
-        - {{ host }}
+        - {{ host | tojson }}
       secretName: {{ name }}-tls
   {% endif %}
   rules:
@@ -29,6 +29,6 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: {{ name }}
+                name: {{ name | tojson }}
                 port:
                   number: 80

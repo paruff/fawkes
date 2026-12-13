@@ -31,7 +31,7 @@ Run validation tests using the Makefile:
 make validate-plane-cluster  # AKS cluster
 make validate-plane-gitops  # GitOps/ArgoCD
 make validate-plane-portal  # Backstage
-make validate-at-e1-004  # Jenkins
+make validate-at-e1-004  # Tekton CI/CD
 make validate-plane-devsecops  # Security scanning
 make validate-plane-observability  # Observability
 ```

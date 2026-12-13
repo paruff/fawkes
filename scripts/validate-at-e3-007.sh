@@ -384,9 +384,9 @@ else
   ((TESTS_TOTAL++))
 fi
 
-# Test 55: BDD feature file exists
-run_test "BDD feature file for event tracking exists" \
-  "test -f tests/bdd/features/event-tracking.feature"
+# Test 55: the tracking library has tests
+run_test "Event tracking library has tests" \
+  "test -f design-system/src/analytics/analytics.test.ts"
 
 ################################################################################
 # Summary

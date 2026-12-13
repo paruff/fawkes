@@ -158,14 +158,11 @@ curl http://feedback.127.0.0.1.nip.io/health
 curl http://feedback.127.0.0.1.nip.io/metrics
 ```
 
-### BDD Tests
+### Acceptance Tests
 
 ```bash
-# Run feedback service tests
-behave tests/bdd/features/feedback-widget.feature --tags=@feedback
-
-# Run all tests
-make test-bdd COMPONENT=feedback
+# Gherkin scenarios against the real service on a throwaway PostgreSQL (needs Docker)
+cd services/feedback && pytest tests/acceptance -v
 ```
 
 ## Monitoring

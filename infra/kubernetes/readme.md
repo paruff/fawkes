@@ -7,14 +7,14 @@ This directory contains the **Infrastructure as Code (IaC)** and automation scri
 - **Cloud Providers:**
   Subdirectories for each supported cloud (e.g., `aws/`, `azure/`, `gcp/`) contain Terraform modules and scripts to provision Kubernetes clusters and supporting infrastructure.
 - **k8s/**
-  Contains configuration and manifests for platform tools deployed into Kubernetes (e.g., Jenkins, monitoring, security tools).
+  Contains configuration and manifests for platform tools deployed into Kubernetes (e.g., Tekton, monitoring, security tools).
 
 ## What Does This Provide?
 
 - **Kubernetes Infrastructure:**
   Automated creation of a Kubernetes cluster with namespaces for `platform`, `dev`, `test`, and `prod` to support environment isolation and secure delivery workflows.
 - **Platform Layer:**
-  Automated deployment of a Jenkins-based CI/CD pipeline in the `platform` namespace, including quality and security gates for visibility and control over your product code base.
+  Automated deployment of a Tekton-based CI/CD pipeline in the `tekton-pipelines` namespace, including quality and security gates for visibility and control over your product code base.
 - **DevSecOps by Design:**
   Integrates security and quality checks into the pipeline, supporting DORA best practices for elite software delivery performance.
 - **Rapid, Repeatable Delivery:**
@@ -27,7 +27,7 @@ This directory contains the **Infrastructure as Code (IaC)** and automation scri
 - **Environment Isolation:**
   Namespaces for platform services, development, testing, and production.
 - **CI/CD Automation:**
-  Jenkins pipelines with built-in quality and security testing.
+  Tekton pipelines with built-in quality and security testing.
 - **Observability & Compliance:**
   Integrated monitoring and policy-as-code for visibility and governance.
 
@@ -49,9 +49,9 @@ Fawkes uses **External Secrets Operator** to pull secrets from cloud vaults (AWS
 - Multi-cloud abstraction with consistent Kubernetes API.
 - Enables IRSA (AWS) / Workload Identity (Azure) for vault access without static credentials.
 
-### Example (Jenkins Admin Password)
+### Example (Tekton Pipeline Token)
 
-`infra/kubernetes/external-secrets/externalsecret-jenkins-admin.yaml` pulls `jenkins/admin/password` from the selected store and creates `Secret jenkins-admin` consumed by the Jenkins chart.
+`infra/kubernetes/external-secrets/externalsecret-tekton-token.yaml` pulls `tekton/pipeline/token` from the selected store and creates `Secret tekton-pipeline-token` consumed by Tekton.
 
 ### Migration Guide
 

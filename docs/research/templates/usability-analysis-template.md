@@ -16,7 +16,7 @@
 **Role**: [e.g., Senior Platform Engineer]
 **Experience**: [e.g., 7 years DevOps, 2 years with Fawkes]
 **Platform Familiarity**: [New User / Occasional / Regular / Power User]
-**Tech Stack**: [e.g., Java, Kubernetes, Jenkins]
+**Tech Stack**: [e.g., Java, Kubernetes, Tekton]
 **Team Context**: [e.g., Works on core services team, 8-person squad]
 
 ---

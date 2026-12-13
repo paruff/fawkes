@@ -130,10 +130,7 @@ Updated all three service templates with security workflows:
 
 #### BDD Feature Tests
 
-- `tests/bdd/features/security-plane-sbom.feature` (5 scenarios)
-- `tests/bdd/features/security-plane-signing.feature` (5 scenarios)
-- `tests/bdd/features/security-plane-policies.feature` (10 scenarios)
-- `tests/bdd/features/security-plane-scanning.feature` (11 scenarios)
+- `tests/unit/test_security_plane_wiring.py` (replaced the four security-plane BDD features, KL-19)
 
 **Total: 31 test scenarios covering all security plane functionality**
 

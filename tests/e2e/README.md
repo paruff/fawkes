@@ -75,7 +75,7 @@ The complete E2E test validates:
 1. **Pre-flight Checks** - Cluster access and tools
 2. **Component Health** - All platform components running
 3. **Scaffold** - Golden path templates available
-4. **Build Pipeline** - Jenkins CI/CD configured
+4. **Build Pipeline** - Tekton CI/CD configured
 5. **Security Scanning** - All security tools integrated
 6. **GitOps Deployment** - ArgoCD sync working
 7. **DORA Metrics** - Metrics collection functional
@@ -218,19 +218,13 @@ apt-get install kubectl jq curl bc
     path: test-reports/e2e/
 ```
 
-#### Jenkins Pipeline
+#### Tekton Task
 
-```groovy
-stage('E2E Tests') {
-    steps {
-        sh './tests/e2e/run-e2e-integration-test.sh --verbose'
-    }
-    post {
-        always {
-            archiveArtifacts 'test-reports/e2e/*.txt'
-        }
-    }
-}
+```yaml
+- name: e2e-tests
+  image: ghcr.io/paruff/fawkes-ci:latest
+  script: |
+    ./tests/e2e/run-e2e-integration-test.sh --verbose
 ```
 
 ## Test Output
@@ -255,7 +249,7 @@ Component Health Checks
 ========================================
 [✓] ArgoCD is healthy (3 pods running)
 [✓] Backstage is healthy (2 pods running)
-[✓] Jenkins is healthy (1 pods running)
+[✓] Tekton Pipelines controller is healthy (1 pods running)
 ...
 
 ============================================

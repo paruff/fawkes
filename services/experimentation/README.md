@@ -66,7 +66,9 @@ A/B testing framework with statistical analysis, variant assignment, and results
 
 ### Variant Assignment & Tracking
 
-- `POST /api/v1/experiments/{id}/assign` - Assign variant to user
+- `POST /api/v1/experiments/{id}/assign` - Assign variant to user. A `variant` of `null`
+  (with `assigned_at` also `null`) means the user is not in the experiment's traffic share:
+  treat it as "not in the experiment", not an error. An unknown or non-running experiment is a 404.
 - `POST /api/v1/experiments/{id}/track` - Track event
 - `GET /api/v1/experiments/{id}/stats` - Get statistical analysis
 
@@ -374,4 +376,4 @@ See [AGENTS.md §11](../../AGENTS.md) for full context.
 - [ ] Tests exist and are green before AI adds to them
 - [ ] Module is single-purpose (not a God class/file)
 - [ ] Clear, contextual error messages (no bare `raise Exception`)
-- [ ] Module is covered by BDD scenarios in `tests/bdd/`
+- [ ] Behaviour stakeholders read is covered by Gherkin next to the service (index: `tests/acceptance/README.md`); the rest by plain pytest

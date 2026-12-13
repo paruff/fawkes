@@ -23,11 +23,11 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "6.73.0"
+      version = "6.75.0"
     }
     kubernetes = {
       source  = "hashicorp/kubernetes"
-      version = "3.5.0"
+      version = "3.6.0"
     }
     random = {
       source  = "hashicorp/random"
@@ -134,7 +134,7 @@ resource "aws_security_group" "all_worker_mgmt" {
 
 module "vpc" {
   source  = "terraform-aws-modules/vpc/aws"
-  version = "6.8.0"
+  version = "6.9.0"
 
   name                 = "fawkes-vpc"
   cidr                 = var.vpc_cidr
@@ -160,7 +160,7 @@ module "vpc" {
 
 # EKS module node security group intentionally keeps the upstream module's
 # recommended all-egress rule (0.0.0.0/0). EKS nodes/pods require unrestricted
-# outbound (IMDS, ECR/image pulls, DNS, external APIs for Jenkins agents,
+# outbound (IMDS, ECR/image pulls, DNS, external APIs for Tekton sidecars,
 # DevLake, DataHub ingestion). The module exposes no per-rule toggle for just
 # egress; node_security_group_enable_recommended_rules = false would also
 # remove the required node-to-node / cluster-to-node ingress rules and break

@@ -32,21 +32,23 @@ Default admin:
 
 ## Integration Points
 
-### Jenkins Notifications
+### Pipeline Notifications
 
-Send build notifications to Mattermost channels:
+Send PipelineRun results to Mattermost channels from a Tekton Task step:
 
-```groovy
-stage('Notify') {
-    steps {
-        mattermostSend(
-            endpoint: 'http://mattermost.127.0.0.1.nip.io/hooks/xxx',
-            channel: 'ci-cd',
-            color: currentBuild.result == 'SUCCESS' ? 'good' : 'danger',
-            message: "Build ${env.JOB_NAME} #${env.BUILD_NUMBER}: ${currentBuild.result}"
-        )
-    }
-}
+```yaml
+- name: notify
+  image: curlimages/curl:8.10.1
+  env:
+    - name: WEBHOOK_URL
+      valueFrom:
+        secretKeyRef:
+          name: mattermost-webhook
+          key: url
+  script: |
+    curl -fsS -X POST "$WEBHOOK_URL" \
+      -H 'Content-Type: application/json' \
+      -d '{"text":"PipelineRun $(context.pipelineRun.name) finished"}'
 ```
 
 ### Alertmanager Integration
@@ -86,7 +88,7 @@ Create custom slash commands for platform operations:
 | ----------- | -------------------- | -------------------------- |
 | `/deploy`   | Trigger deployment   | `/deploy myapp production` |
 | `/rollback` | Rollback deployment  | `/rollback myapp`          |
-| `/status`   | Check service status | `/status jenkins`          |
+| `/status`   | Check service status | `/status tekton`           |
 | `/logs`     | View recent logs     | `/logs myapp --tail 50`    |
 
 ## Channels Structure

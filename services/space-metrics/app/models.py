@@ -5,11 +5,13 @@ Database models for SPACE metrics
 from datetime import timezone
 
 from sqlalchemy import JSON, Column, DateTime, Float, Integer, String
-from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.sql import func
 from sqlalchemy.types import TypeDecorator
 
-Base = declarative_base()
+
+class Base(DeclarativeBase):
+    pass
 
 
 class UtcDateTime(TypeDecorator):

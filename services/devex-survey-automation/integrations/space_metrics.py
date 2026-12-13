@@ -27,8 +27,13 @@ class SpaceMetricsClient:
                 "friction_experienced": data.get("friction_incidents", False),
             }
 
+            token = settings.space_metrics_token
+            headers = {"Authorization": f"Bearer {token}"} if token else {}
+
             async with httpx.AsyncClient() as client:
-                response = await client.post(f"{self.base_url}/api/v1/surveys/pulse/submit", json=payload, timeout=10.0)
+                response = await client.post(
+                    f"{self.base_url}/api/v1/surveys/pulse/submit", json=payload, headers=headers, timeout=10.0
+                )
 
                 if response.status_code in [200, 201]:
                     logger.info("✅ Pulse survey data submitted to space-metrics")

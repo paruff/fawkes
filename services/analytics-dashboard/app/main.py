@@ -5,11 +5,12 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import List, Optional
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from prometheus_client import make_asgi_app
 
-from .data_aggregator import DataAggregator
+from .data_aggregator import DataAggregator, UpstreamUnavailable
 from .metrics import MetricsCollector
 from .models import DashboardData, ExperimentResults, FeatureAdoption, FunnelData, UsageTrends, UserSegments
 
@@ -72,6 +73,12 @@ async def health_check():
     return {"status": "healthy", "service": "analytics-dashboard"}
 
 
+@app.exception_handler(UpstreamUnavailable)
+async def upstream_unavailable(_request: Request, error: UpstreamUnavailable) -> JSONResponse:
+    """Say which source is down rather than show numbers it did not provide."""
+    return JSONResponse(status_code=503, content={"detail": str(error)})
+
+
 @app.get("/api/v1/dashboard", response_model=DashboardData)
 async def get_dashboard_data(time_range: str = "7d", aggregator: DataAggregator = Depends(get_data_aggregator)):
     """
@@ -79,51 +86,31 @@ async def get_dashboard_data(time_range: str = "7d", aggregator: DataAggregator 
 
     Time ranges: 1h, 6h, 24h, 7d, 30d, 90d
     """
-    try:
-        data = await aggregator.get_dashboard_data(time_range)
-        return data
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch dashboard data: {e!s}")
+    return await aggregator.get_dashboard_data(time_range)
 
 
 @app.get("/api/v1/usage-trends", response_model=UsageTrends)
 async def get_usage_trends(time_range: str = "7d", aggregator: DataAggregator = Depends(get_data_aggregator)):
     """Get usage trends over time"""
-    try:
-        data = await aggregator.get_usage_trends(time_range)
-        return data
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch usage trends: {e!s}")
+    return await aggregator.get_usage_trends(time_range)
 
 
 @app.get("/api/v1/feature-adoption", response_model=FeatureAdoption)
 async def get_feature_adoption(time_range: str = "30d", aggregator: DataAggregator = Depends(get_data_aggregator)):
     """Get feature adoption metrics"""
-    try:
-        data = await aggregator.get_feature_adoption(time_range)
-        return data
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch feature adoption: {e!s}")
+    return await aggregator.get_feature_adoption(time_range)
 
 
 @app.get("/api/v1/experiment-results", response_model=list[ExperimentResults])
 async def get_experiment_results(status: str | None = None, aggregator: DataAggregator = Depends(get_data_aggregator)):
     """Get experiment results with statistical analysis"""
-    try:
-        data = await aggregator.get_experiment_results(status)
-        return data
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch experiment results: {e!s}")
+    return await aggregator.get_experiment_results(status)
 
 
 @app.get("/api/v1/user-segments", response_model=UserSegments)
 async def get_user_segments(time_range: str = "30d", aggregator: DataAggregator = Depends(get_data_aggregator)):
     """Get user segment analysis"""
-    try:
-        data = await aggregator.get_user_segments(time_range)
-        return data
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch user segments: {e!s}")
+    return await aggregator.get_user_segments(time_range)
 
 
 @app.get("/api/v1/funnel/{funnel_name}", response_model=FunnelData)
@@ -135,11 +122,7 @@ async def get_funnel_data(
 
     Available funnels: onboarding, deployment, service_creation
     """
-    try:
-        data = await aggregator.get_funnel_data(funnel_name, time_range)
-        return data
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch funnel data: {e!s}")
+    return await aggregator.get_funnel_data(funnel_name, time_range)
 
 
 @app.post("/api/v1/metrics/refresh")
@@ -162,8 +145,4 @@ async def export_data(format: str, time_range: str = "30d", aggregator: DataAggr
     if format not in ["json", "csv"]:
         raise HTTPException(status_code=400, detail="Format must be 'json' or 'csv'")
 
-    try:
-        data = await aggregator.export_data(format, time_range)
-        return data
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to export data: {e!s}")
+    return await aggregator.export_data(format, time_range)

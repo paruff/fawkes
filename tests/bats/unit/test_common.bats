@@ -371,7 +371,6 @@ EOF
   assert_file_exists "${TEST_TEMP_DIR}/kubectl.log"
   assert_file_contains "${TEST_TEMP_DIR}/kubectl.log" "delete namespace argocd"
   assert_file_contains "${TEST_TEMP_DIR}/kubectl.log" "delete namespace fawkes"
-  assert_file_contains "${TEST_TEMP_DIR}/kubectl.log" "delete namespace jenkins"
 }
 
 @test "cleanup_resources: continues on error when deleting namespaces" {

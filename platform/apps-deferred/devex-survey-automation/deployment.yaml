@@ -75,6 +75,11 @@ spec:
                   key: password
             - name: SPACE_METRICS_URL
               value: "http://space-metrics.fawkes.svc:8000"
+            - name: SPACE_METRICS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: space-metrics-secrets
+                  key: api-token
             - name: NPS_SERVICE_URL
               value: "http://nps-service.fawkes.svc:8000"
             - name: MATTERMOST_URL

@@ -302,7 +302,7 @@ curl -u admin:${SONAR_PASSWORD} \
 1. Verify rule is activated (not just added to profile)
 2. Check rule severity matches Quality Gate conditions
 3. Ensure Quality Gate is properly configured
-4. Review `waitForQualityGate()` configuration in Jenkins
+4. Review `sonar.qualitygate.wait=true` in the Tekton `sonar-scan` task
 
 ### False Positives
 

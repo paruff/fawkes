@@ -1,19 +1,38 @@
 ---
 name: kubernetes-manifests
-description: K8s manifest rules for Fawkes — labels, limits, security context. Load when editing platform/ or charts/.
+description: 'Use when editing Kubernetes manifests in platform/ or charts/: required labels, resource limits, security context, probes, pinned images'
 license: MIT
 compatibility: opencode
+when_to_use:
+- editing manifests under platform/ or charts/
+- adding a Deployment or container
+when_not_to_use:
+- reviewing an ArgoCD Application (use argocd-app-review)
+- auditing a Helm chart (use helm-chart-audit)
+inputs:
+  manifest:
+    type: path
+    description: Kubernetes manifest or Helm template being edited
+outputs:
+  manifest:
+    type: path
+    description: manifest with labels, limits, security context, probes and a pinned image
+escalation: If a workload cannot run as non-root or with a read-only filesystem, stop and report the exception for human review instead of dropping the setting
 ---
 
 # K8s Manifests — Fawkes
 
-Every deployment needs:
+## Process
+
+1. Give every deployment all of the following:
 
 - Labels: `app`, `version`, `component`, `managed-by: fawkes`
 - Resource limits (requests + limits)
 - Security context: `runAsNonRoot: true`, `readOnlyRootFilesystem: true`
 - Liveness + readiness probes
 - No `latest` image tags
+
+2. Start from the standard container block below, then run the validation commands at the end.
 
 ```yaml
 # Standard container block

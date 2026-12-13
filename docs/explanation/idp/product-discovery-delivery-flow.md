@@ -23,7 +23,7 @@ Fawkes introduces the **IP3dP** framework: **Internal Platform Product Discovery
 ### The Traditional IDP Anti-Pattern
 
 **Month 1**: Platform team decides "We need a developer portal!"
-**Month 2-6**: Build Backstage, integrate with GitHub, ArgoCD, Jenkins
+**Month 2-6**: Build Backstage, integrate with GitHub, ArgoCD, Tekton
 **Month 7**: Launch with fanfare, send Slack announcement
 **Month 8**: 12% adoption. Developers still use `kubectl` and Slack for everything.
 **Month 9**: Platform team confused: "Why don't they use it?"
@@ -111,7 +111,7 @@ graph TB
 - **Platform Analytics**: What features are used? What's ignored?
 
   - Backstage: 80% use service catalog, 10% use docs, 2% use templates
-  - Jenkins: 60% of pipelines copy-pasted from "blessed-pipeline" repo (hint: make template)
+  - Tekton: 60% of pipelines copy-pasted from "blessed-pipeline" repo (hint: make template)
 
 - **Support Tickets**: What breaks? What confuses people?
 
@@ -386,7 +386,7 @@ gantt
 
 **Request**: "Our builds are too slow, need faster build servers"
 
-**Traditional Approach**: Provision larger Jenkins agents, increase CPU/RAM.
+**Traditional Approach**: Provision larger Tekton sidecars, increase CPU/RAM.
 
 **IP3dP Approach**:
 

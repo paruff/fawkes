@@ -71,7 +71,7 @@
         "Section: Prerequisites \u2014 tools required (make, kubectl, helm, terraform, gh, docker), how to verify each is installed",
         "Section: Environment setup \u2014 how to run `make pre-commit-setup` and `make k8s-status`",
         "Section: Feature development loop \u2014 BDD first (write feature file) \u2192 implement \u2192 deploy locally \u2192 test \u2192 iterate",
-        "Section: Make targets \u2014 exact commands for `make deploy-local`, `make test-bdd`, `make lint`, `make validate`, `make sync`",
+        "Section: Make targets \u2014 exact commands for `make dev-up`, `make test-bdd`, `make lint`, `make validate`, `make sync`",
         "Section: PR checklist \u2014 conventional commit format, DORA CI logging requirement, PR < 400 lines, `Closes #NNN`",
         "Section: Definition of ready to merge \u2014 all CI gates listed with links to workflow files",
         "File linked from `docs/ai/index.md` and from the mkdocs.yml navigation (if applicable)",

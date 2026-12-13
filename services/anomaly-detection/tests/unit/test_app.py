@@ -9,12 +9,6 @@ from fastapi.testclient import TestClient
 
 NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
-PACKAGING_BUG = (
-    "app/main.py and app/detector.py use `from .models import detector`, but models/ is a sibling of app/ "
-    "(Dockerfile: COPY app, COPY models), so this import fails inside the service: models never initialise, /ready is "
-    "always 503 and the detection loop dies on start. Fix the import, then drop this marker."
-)
-
 
 def anomaly(metric: str = "error_rate", severity: str = "critical", confidence: float = 0.9) -> main.AnomalyScore:
     return main.AnomalyScore(
@@ -103,7 +97,6 @@ def test_health_is_up_and_reports_llm_configuration(client: TestClient, monkeypa
     assert body["prometheus_connected"] is False and body["llm_configured"] is False
 
 
-@pytest.mark.xfail(strict=True, reason=PACKAGING_BUG)
 def test_health_reports_models_loaded_once_initialised(client: TestClient) -> None:
     from models import detector
 
@@ -111,7 +104,6 @@ def test_health_reports_models_loaded_once_initialised(client: TestClient) -> No
     assert client.get("/health").json()["models_loaded"] is True
 
 
-@pytest.mark.xfail(strict=True, reason=PACKAGING_BUG)
 def test_models_endpoint_lists_the_algorithms(client: TestClient) -> None:
     body = client.get("/api/v1/models")
     assert body.status_code == 200 and len(body.json()["models"]) >= 4
@@ -127,7 +119,8 @@ def test_metrics_are_exposed_for_prometheus(client: TestClient) -> None:
 
 class Recorder:
     def __init__(self, status: int = 200) -> None:
-        self.status, self.posts = status, []
+        self.status: int = status
+        self.posts: list[tuple[str, list]] = []
 
     async def post(self, url: str, json: list, timeout: float):
         self.posts.append((url, json))
@@ -174,7 +167,7 @@ async def test_a_rejected_alert_does_not_raise() -> None:
         ("http_error_rate", "error rate", "high-error-rate"),
         ("container_cpu_usage", "exhaustion", "resource-exhaustion"),
         ("http_request_latency", "Downstream", "high-latency"),
-        ("jenkins_job_total", "Build configuration", "build-failures"),
+        ("tekton_pipelinerun_total", "Build configuration", "build-failures"),
     ],
 )
 def test_causes_and_runbooks_follow_the_kind_of_metric(metric: str, cause: str, runbook: str) -> None:

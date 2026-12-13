@@ -20,6 +20,16 @@ export const colors = {
     900: '#312e81',
   },
 
+  // Suite brand (DESIGN.md D14): Flame fills the one primary button, Night is
+  // the label colour on it. Links, focus rings and secondary buttons stay
+  // Indigo.
+  flame: {
+    400: '#fc8200', // hover on dark
+    500: '#f06300', // primary button fill
+    600: '#e85800', // hover on light
+  },
+  night: '#061723',
+
   // Secondary/accent colors
   secondary: {
     50: '#f0fdfa',

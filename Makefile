@@ -1,4 +1,4 @@
-.PHONY: test-policies test-coverage test-coverage-services test-infra test-live test-full clean doctor terraform-clean help deploy-local test-bdd validate validate-cluster sync pre-commit-setup format format-check lint lint-base lint-lang lint-tool lint-platform validate-research-structure validate-at-e0-001 validate-at-e0-002 validate-plane-cluster validate-plane-gitops validate-plane-portal validate-at-e1-004 validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-registry-harbor validate-plane-platform-e2e validate-at-beta-04 validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 validate-epic-3-final validate-discovery-metrics test-e2e-argocd test-e2e-integration test-e2e-integration-verbose test-e2e-integration-dry-run test-e2e-all terraform-test terraform-test-integration terraform-test-e2e terraform-test-cost terraform-test-all dev-up dev-down dev-status check-deps dojo-validate
+.PHONY: hooks-doctor lint-go test-policies test-coverage test-coverage-services test-infra test-live test-live-lan check-lan-cluster test-fullclean doctor terraform-clean help validate validate-cluster sync pre-commit-setup format format-check lint lint-base lint-lang lint-tool lint-platform validate-research-structure validate-at-e0-001 validate-at-e0-002 validate-plane-cluster validate-plane-gitops validate-plane-portal validate-at-e1-004 validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-registry-harbor validate-plane-platform-e2e validate-at-beta-04 validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 validate-epic-3-final validate-discovery-metrics test-e2e-argocd test-e2e-integration test-e2e-integration-verbose test-e2e-integration-dry-run test-e2e-all terraform-test terraform-test-integration terraform-test-e2e terraform-test-cost terraform-test-all dev-up dev-down dev-status check-deps dojo-validate
 
 # Variables
 NAMESPACE ?= fawkes-local
@@ -10,10 +10,20 @@ ARGO_NAMESPACE ?= argocd
 PLATFORM_NAMESPACE ?= fawkes
 # fawkes-dev-aks is 1 system + 1 user node (infra/azure/terraform.tfvars); raise for prod.
 AKS_MIN_NODES ?= 2
+# KUBE_CONTEXT=<context>: run cluster targets against that context only, through a
+# one-context kubeconfig, so a script can never switch the caller's context (#2903).
+ifdef KUBE_CONTEXT
+export KUBECONFIG := $(shell f=$$(mktemp -t fawkes-kubeconfig.XXXXXX) && kubectl config view --minify --flatten --context '$(KUBE_CONTEXT)' > $$f 2> /dev/null && echo $$f)
+ifeq ($(KUBECONFIG),)
+$(error KUBE_CONTEXT=$(KUBE_CONTEXT): no such kube context)
+endif
+endif
 # promtool from the same Prometheus 3.5.4 image the rules are tested against; never a host install.
 PROMTOOL_IMAGE ?= prom/prometheus:v3.5.4@sha256:a75c5a35bc21d7afe69551eefa3cb1e1fb1775fe759408007a66b54ec3de1f29
 # Kyverno CLI = appVersion of the chart platform/apps/kyverno deploys (3.9.2 -> v1.19.2); run in Docker, never installed.
 KYVERNO_CLI_IMAGE ?= ghcr.io/kyverno/kyverno-cli:v1.19.2
+# Same golangci-lint version and config as the Go Linting job in code-quality.yml.
+GOLANGCI_LINT_IMAGE ?= golangci/golangci-lint:v2.12.2
 # Shell scripts excluded from shfmt (contains intentional non-standard formatting)
 SHFMT_EXCLUDE_PATTERN := buildplatform.sh
 
@@ -52,12 +62,6 @@ dev-down: ## Tear down the local Fawkes k3d cluster
 dev-status: ## Print service URLs and credentials for the local environment
 	@./scripts/dev-status.sh
 
-deploy-local: ## Deploy component to local K8s (COMPONENT=backstage|argocd|all)
-	@./infra/local-dev/deploy-local.sh $(NAMESPACE) $(COMPONENT)
-
-test-bdd: ## Run BDD acceptance tests (DEPRECATED - tests/bdd/ removed, see KL-19)
-	@echo "BDD tests deprecated - use pytest tests/integration instead"
-	@exit 1
 
 validate: ## The local gate: every pre-commit hook on all files; needs no cluster
 	@pre-commit run --all-files
@@ -74,9 +78,17 @@ validate-research-structure: ## Validate user research repository structure
 sync: ## Sync to GitOps for environment (ENVIRONMENT=dev|prod)
 	@./infra/local-dev/sync-to-argocd.sh $(ENVIRONMENT)
 
-pre-commit-setup: ## Install pre-commit hooks
-	@pip install pre-commit
-	@pre-commit install
+# Pinned in requirements-dev.txt (ADR-034). macOS has no `pip`, so prefer uv.
+PRE_COMMIT_VERSION := $(shell sed -n 's/^pre-commit==//p' requirements-dev.txt)
+
+pre-commit-setup: ## Install the pinned pre-commit (uv, Python 3.14) and the git hooks
+	@if command -v uv > /dev/null; then \
+	  uv tool install --python 3.14 "pre-commit==$(PRE_COMMIT_VERSION)"; \
+	else \
+	  python3 -m pip install --user "pre-commit==$(PRE_COMMIT_VERSION)"; \
+	fi
+	@command -v pre-commit > /dev/null || echo "⚠️  pre-commit is not on PATH; add \$$HOME/.local/bin to PATH in ~/.zprofile"
+	@PATH="$$HOME/.local/bin:$$(python3 -m site --user-base)/bin:$$PATH" pre-commit install
 	@echo "✅ Pre-commit hooks installed"
 
 terraform-validate: ## Validate Terraform configurations
@@ -129,22 +141,25 @@ lint-lang: ## Run language hooks (Python, Shell, Go, Markdown)
 	@pre-commit run golangci-lint --all-files
 	@pre-commit run markdownlint --all-files
 
+lint-go: ## golangci-lint on tests/terratest exactly as CI runs it (Docker; the pre-commit hook lints nothing from the repo root)
+	docker run --rm -v "$(CURDIR)":/w -v "$(HOME)/go/pkg/mod":/go/pkg/mod -w /w/tests/terratest $(GOLANGCI_LINT_IMAGE) golangci-lint run --timeout=12m --config ../../.golangci.yml
+
 lint-tool: ## Run tool hooks (YAML lint, Terraform fmt/validate/tflint)
 	@pre-commit run yamllint --all-files
 	@pre-commit run terraform_fmt --all-files
-	@pre-commit run terraform_validate --all-files
+	@pre-commit run terraform_validate --hook-stage pre-push --all-files
 	@pre-commit run terraform_tflint --all-files
 	@pre-commit run terraform_docs --all-files
 	@pre-commit run terraform_tfsec --all-files
 
 lint-platform: ## Run platform hooks (K8s, ArgoCD, Helm, Backstage, MkDocs, security)
-	@pre-commit run kubeval --all-files
+	@pre-commit run kubeval --hook-stage pre-push --all-files
 	@pre-commit run kustomize-validate --all-files
 	@pre-commit run backstage-catalog-validate --all-files
-	@pre-commit run argocd-validate --all-files
+	@pre-commit run argocd-validate --hook-stage pre-push --all-files
 	@pre-commit run helm-lint --all-files
 	@pre-commit run check-k8s-secrets --all-files
-	@pre-commit run mkdocs-validate --all-files
+	@pre-commit run mkdocs-validate --hook-stage pre-push --all-files
 	@pre-commit run gitleaks --all-files
 
 format: ## Apply all code formatters (Ruff, shfmt, terraform fmt)
@@ -214,8 +229,16 @@ test-policies: ## Run Kyverno policy tests (tests/kyverno) against platform/poli
 
 test-infra: lint-tool lint-platform test-policies terraform-test ## IaC and manifest gates, no cluster: tflint/tfsec, kubeconform, helm lint, kyverno/argo render, Terratest validate
 
-test-live: validate-e1 ## Against a real cluster (KUBECONFIG): smoke + every E1 plane acceptance test; release gate, not per-PR
+test-live: validate-e1 ## Against a real cluster (KUBECONFIG): smoke + every E1 plane acceptance test; wide nightly/staging check, not per-PR
 	@pytest tests/smoke -m smoke -v
+
+# Release gate (#2724): the cluster/Argo CD smoke tests that hold on any k3s (see scripts/test-live-lan.sh).
+LAN_CONTEXT ?= k3s-lan
+test-live-lan: ## RELEASE GATE: cluster + Argo CD smoke tests on the LAN k3s (LAN_CONTEXT, default k3s-lan)
+	@LAN_CONTEXT=$(LAN_CONTEXT) ./scripts/test-live-lan.sh
+
+check-lan-cluster: ## Is the LAN k3s healthy, degraded or unreachable? (read-only; exit 0/1/2)
+	@LAN_CONTEXT=$(LAN_CONTEXT) ./scripts/check-lan-cluster.sh
 
 test-full: test-all test-infra test-live ## Everything, for the nightly/staging gate
 
@@ -236,7 +259,7 @@ test-e2e-all: test-e2e-argocd test-e2e-integration ## Run all E2E tests
 
 # Meta-targets for validation groups
 validate-e0: validate-at-e0-001 validate-at-e0-002 ## Run all Epic 0 validations
-validate-e1: validate-plane-cluster validate-plane-gitops validate-plane-portal validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-platform-e2e ## Run all Epic 1 validations (E1-004 Jenkins retired)
+validate-e1: validate-plane-cluster validate-plane-gitops validate-plane-portal validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-platform-e2e ## Run all Epic 1 validations (E1-004 is Tekton, not Jenkins)
 validate-e2: validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 ## Run all Epic 2 validations
 validate-e3: validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 ## Run all Epic 3 validations
 validate-all: validate-e0 validate-e1 validate-e2 validate-e3 validate-epic-3-final validate-discovery-metrics ## Run all acceptance validations
@@ -256,8 +279,8 @@ validate-plane-gitops: ## Run AT-E1-002 acceptance test validation for GitOps/Ar
 validate-plane-portal: ## Run AT-E1-003 acceptance test validation for Backstage Developer Portal
 	@./scripts/validate-plane-portal.sh --namespace $(PLATFORM_NAMESPACE)
 
-validate-at-e1-004: ## Run AT-E1-004 acceptance test validation for Jenkins CI/CD
-	@./scripts/validate-at-e1-004.sh --namespace $(PLATFORM_NAMESPACE)
+validate-at-e1-004: ## Run AT-E1-004 acceptance test validation for Tekton CI/CD (replaced Jenkins)
+	@./scripts/validate-golden-path-pipeline.sh --namespace $(PLATFORM_NAMESPACE)
 
 validate-plane-devsecops: ## Run AT-E1-005 acceptance test validation for DevSecOps Security Scanning
 	@./scripts/validate-plane-devsecops.sh --namespace $(PLATFORM_NAMESPACE)
@@ -388,14 +411,14 @@ docs-build: ## Build documentation
 	@mkdocs build
 
 # Development workflow
-dev-loop: deploy-local test-bdd ## Quick development loop: deploy + test
+dev-loop: dev-up test-live ## Quick development loop: deploy + test
 
 vibe-start: ## Start vibe coding session
 	@echo "🚀 Starting Fawkes vibe coding session..."
-	@echo "1. Write BDD feature: vim tests/bdd/features/my-feature.feature"
+	@echo "1. Write the acceptance test (see tests/acceptance/README.md)"
 	@echo "2. Generate code: Open Copilot Chat (Ctrl+Shift+I)"
-	@echo "3. Deploy local: make deploy-local COMPONENT=my-component"
-	@echo "4. Test: make test-bdd"
+	@echo "3. Deploy local: make dev-up"
+	@echo "4. Test: make test-live"
 	@echo "5. Iterate: Edit → Deploy → Test"
 	@echo "6. Sync: make sync ENVIRONMENT=dev"
 
@@ -512,3 +535,6 @@ dojo-validate: ## Run dojo lab validation (BELT=white MODULE=01 LAB=01)
 
 doctor: ## Are this clone's checks actually running? (hooks installed, tools, stamps, CI parity)
 	@bash scripts/shift-left.sh doctor
+
+hooks-doctor: ## Hooks installed and pinned? Prints the stage and CI check of every hook (#2730)
+	@bash scripts/hooks-doctor.sh

@@ -45,7 +45,7 @@ STUB
   export PATH="$stub:$PATH" IGNITE="$stub/ignite"
   # Verification is off unless a test turns it on, and then runs only stubs.
   export SESSION_VERIFY=0 FAWKES_REPO_UNIT=true FAWKES_REPO_RENDER=true
-  export FAWKES_PLANES_DIR="$stub/planes-none" FAWKES_LAN_CONTEXTS="nuc mmm4"
+  export FAWKES_PLANES_DIR="$stub/planes-none" FAWKES_LAN_CONTEXTS="nuc k3s-lan"
 }
 
 session() { run bash "$ROOT/scripts/session.sh" "$@"; }
@@ -114,7 +114,7 @@ verify() { SESSION_VERIFY=1 POWER=Running session "$@"; }
   [[ "$output" == *"0 failed"* ]]
   called "--context fawkes-dev-aks get nodes"
   called "--context nuc get nodes"
-  called "--context mmm4 get nodes"
+  called "--context k3s-lan get nodes"
 }
 
 @test "verify: a failing repo check fails the run and is named" {
@@ -127,7 +127,7 @@ verify() { SESSION_VERIFY=1 POWER=Running session "$@"; }
   KUBE_DOWN=nuc verify verify
   [ "$status" -ne 0 ]
   [[ "$output" == *"FAIL"*"nuc"*"unreachable"* ]]
-  called "--context mmm4 get nodes"
+  called "--context k3s-lan get nodes"
 }
 
 @test "verify: an application that is not Synced and Healthy fails the cluster" {

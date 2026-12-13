@@ -229,7 +229,7 @@ proxy:
 Pulse survey responses are automatically forwarded to:
 
 - URL: `http://space-metrics.fawkes.svc:8000/api/v1/surveys/pulse/submit`
-- No configuration needed if services are in same namespace
+- Needs `SPACE_METRICS_TOKEN`; the Deployment reads it from Secret `space-metrics-secrets`
 
 ### With Grafana
 

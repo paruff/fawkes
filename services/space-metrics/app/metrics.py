@@ -63,7 +63,8 @@ def calculate_devex_health_score(
 
     # Activity score (0-100)
     # Based on active developers and AI adoption
-    activity_components = []
+    # float, not int: active_developers_count is an int, but the adoption rate is a float.
+    activity_components: list[float] = []
     if activity.active_developers_count > 0:
         activity_components.append(min(100, activity.active_developers_count * 10))
     if activity.ai_tool_adoption_rate is not None:
@@ -87,7 +88,7 @@ def calculate_devex_health_score(
         eff_components.append(efficiency.valuable_work_percentage)
     if efficiency.flow_state_days is not None:
         # 5 days/week = 100, 3 days = 60, 1 day = 20
-        eff_components.append((efficiency.flow_state_days / 5) * 100)
+        eff_components.append(min(100, (efficiency.flow_state_days / 5) * 100))
     if efficiency.cognitive_load_avg is not None:
         # 1-2 = 100, 3 = 60, 4-5 = 20
         eff_components.append(max(20, 120 - (efficiency.cognitive_load_avg * 20)))

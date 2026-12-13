@@ -93,8 +93,11 @@ main() {
     else
       fail "login to $host rejected"
     fi
+  elif grep -q "\"$host\"" "${DOCKER_CONFIG:-$HOME/.docker}/config.json" 2> /dev/null; then
+    # shortcut: only checks an entry exists; the push below proves it works.
+    pass "using the existing docker login for $host"
   else
-    fail "no credentials: set REGISTRY_USERNAME/REGISTRY_PASSWORD or log in to the $PROVIDER CLI"
+    fail "no credentials: set REGISTRY_USERNAME/REGISTRY_PASSWORD, docker login, or log in to the $PROVIDER CLI"
   fi
 
   # 3. Push, then pull back and compare digests.
@@ -113,6 +116,17 @@ main() {
     docker rmi "$ref" > /dev/null 2>&1 || true
   else
     fail "push $ref"
+  fi
+
+  # Remove the test package (#2724): GHCR refuses to delete a package's last tagged version, and this
+  # package holds only the check image. ghcr only; needs gh with delete:packages.
+  if [ "$PROVIDER" = ghcr ] && command -v gh > /dev/null; then
+    local org="${REGISTRY#*/}" err
+    if err="$(gh api -X DELETE "/users/$org/packages/container/fawkes-registry-check" 2>&1)"; then
+      pass "cleanup: deleted package fawkes-registry-check"
+    else
+      echo "[WARN] could not delete $ref: $err"
+    fi
   fi
 
   # 4. Provider-specific extras

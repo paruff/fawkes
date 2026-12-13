@@ -59,6 +59,9 @@ webhook_key() { jq -n --arg t "$(rand 20)" '{secretToken: $t}'; }
 # slack-webhook-url, pagerduty-api-key) are optional in the Deployment: add them with put-secret.sh.
 smart_alerting_secrets() { jq -n --arg t "$(rand 32)" '{"alerting-api-token": $t}'; }
 
+# space-metrics: the token its write routes require; the survey service sends it.
+space_metrics_secrets() { jq -n --arg t "$(rand 32)" '{"api-token": $t}'; }
+
 # db_login <user> <database> [uri scheme]: a login for the shared CloudNativePG cluster.
 db_login() {
   jq -n --arg u "$1" --arg d "$2" --arg s "${3:-postgresql}" --arg p "$(rand 24)" \
@@ -73,6 +76,7 @@ store monitoring grafana-admin grafana_admin
 # HMAC key for the GitHub webhook; paste the same value into the webhook's "Secret" field.
 store fawkes github-webhook-secret webhook_key
 store fawkes smart-alerting-secrets smart_alerting_secrets
+store fawkes space-metrics-secrets space_metrics_secrets
 store fawkes db-shared-dev-credentials db_login app app
 store fawkes db-backstage-credentials db_login backstage_user backstage_db
 store fawkes db-datahub-credentials db_login datahub_user datahub

@@ -3,7 +3,7 @@
 # File: scripts/access-summary.sh
 # Purpose: Display access information for Fawkes platform services
 # Usage: ./scripts/access-summary.sh [service|provider]
-#   service: argocd, jenkins, backstage, grafana, prometheus, sonarqube, mattermost, focalboard
+#   service: argocd, backstage, grafana, prometheus, sonarqube, mattermost, focalboard
 #   provider: azure, aws, gcp
 # =============================================================================
 
@@ -88,38 +88,6 @@ show_argocd() {
     read -p "Start port-forward now? [y/N]: " START_PF
     if [[ "$START_PF" =~ ^[Yy]$ ]]; then
       port_forward "argocd-server" "$ARGO_NS" "8080" "80"
-    fi
-  fi
-}
-
-show_jenkins() {
-  print_service_header "🔷 Jenkins (CI/CD)"
-
-  if ! check_namespace "jenkins"; then
-    echo -e "${YELLOW}Jenkins namespace not found (not deployed)${NC}"
-    return 0
-  fi
-
-  local host
-  host=$(get_ingress_host "jenkins" "jenkins")
-  if [[ -n "$host" ]]; then
-    echo "   External URL: https://$host"
-  fi
-
-  echo "   Local URL:    http://localhost:8081"
-  echo "   Namespace:    jenkins"
-  echo ""
-  echo "   Username:     admin"
-
-  echo "   Password:     $(password_command jenkins "jenkins" jenkins-admin-password)"
-  echo ""
-  echo "   Port Forward: kubectl -n jenkins port-forward svc/jenkins 8081:8080"
-  echo ""
-
-  if [[ "$SERVICE" == "jenkins" ]]; then
-    read -p "Start port-forward now? [y/N]: " START_PF
-    if [[ "$START_PF" =~ ^[Yy]$ ]]; then
-      port_forward "jenkins" "jenkins" "8081" "8080"
     fi
   fi
 }
@@ -303,7 +271,6 @@ main() {
     all)
       show_cluster_info
       show_argocd
-      show_jenkins
       show_backstage
       show_grafana
       show_prometheus
@@ -311,7 +278,6 @@ main() {
       show_quick_commands
       ;;
     argocd) show_argocd ;;
-    jenkins) show_jenkins ;;
     backstage) show_backstage ;;
     grafana) show_grafana ;;
     prometheus) show_prometheus ;;
@@ -324,7 +290,7 @@ main() {
       ;;
     *)
       echo "Unknown service: $SERVICE"
-      echo "Usage: $0 [all|argocd|jenkins|backstage|grafana|prometheus|sonarqube|azure]"
+      echo "Usage: $0 [all|argocd|backstage|grafana|prometheus|sonarqube|azure]"
       exit 1
       ;;
   esac
