@@ -2,6 +2,7 @@ name: Commit Lint
 
 # A small standalone commit-format check, matching ci-pr-size.yml's pattern.
 # The commit-msg hook (conventional-commit-msg) uses the same regex locally.
+# It also adds the Hooks-Run trailer that the last step looks for (scripts/hook-trailer.sh).
 
 on:
   pull_request:
@@ -12,6 +13,9 @@ jobs:
     name: "📝 Conventional Commits Check"
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - name: job-start
         run: |
@@ -19,6 +23,9 @@ jobs:
           echo "sha:${{ github.sha }}"
           echo "workflow:${{ github.workflow }}"
           echo "job:${{ github.job }}"
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
 
       - name: Check commit messages
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3  # v9
@@ -49,6 +56,16 @@ jobs:
             } else {
               console.log(`✅ All ${commits.length} commit message(s) follow Conventional Commits`);
             }
+
+      # A clone without the hooks leaves no trace, so CI is the first signal (#2757).
+      # Warns only: the commit-msg hook adds "Hooks-Run: pre-commit"; making this fail is a later decision.
+      - name: Flag commits made without the git hooks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/commits" | scripts/hook-trailer.sh check
 
       - name: job-finish
         if: always()
