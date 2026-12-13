@@ -1,6 +1,6 @@
 # Design: the nightly verification follows a canary commit (B0a, #3057)
 
-Step 1 of #3057. It records the two owner decisions of 2026-12-12, what each plane will assert, and one
+Step 1 of #3057. The pipeline and gitops planes count as one delivery plane. It records the two owner decisions of 2026-12-12, what each plane will assert, and one
 problem found while reading the code that the owner must settle before step 4.
 
 ## Problem
@@ -19,8 +19,7 @@ error (exit 2), not a failed check.
 
 | Plane | Reads today | With `--expect-sha` it also requires |
 |---|---|---|
-| Pipeline | the latest `PipelineRun`'s `image-tag` result, its tasks, and a GHCR tag | a `PipelineRun` that built that SHA, whichever is latest; its tasks and GHCR tag are then checked for that run. No such run is a failure that names the latest run's SHA |
-| GitOps | the image tag at the gitops repo's HEAD against the live Rollout image | the tag at HEAD and the live image both carry that SHA, so the bump for that commit landed and Argo CD synced it |
+| Delivery (the pipeline and gitops planes) | the latest `PipelineRun`'s `image-tag` result, its tasks and a GHCR tag; the image tag at the gitops repo's HEAD against the live Rollout image | A `PipelineRun` that built that SHA, whichever is latest (no such run fails and names the latest run's SHA), its tasks and GHCR tag checked for that run; the tag at HEAD and the live image both carry the SHA, so the bump landed and Argo CD synced it |
 | Security | whether the live image's signature verifies | the live image is the one built from that SHA, so the signature checked is the canary's |
 | DORA | that the `dora:*` recording rules have values for the service | a successful GitHub Deployment on the app repo for that SHA (the event `gitops-promote` records), whatever its environment |
 
@@ -67,9 +66,9 @@ pipeline's marking step depend on it. **Gap in the issue:** none of its five ste
 ## Steps, and how they will be built
 
 1. This note.
-2. A failing bats test, then the pipeline plane's `--expect-sha`. A pull request whose only content is a red test
+2. A failing bats test, then `--expect-sha` in the delivery plane (pipeline and gitops). A pull request whose only content is a red test
    cannot merge, so the test and the minimal implementation that turns it green go in one PR, test commit first.
-3. `--expect-sha` in the gitops, security and DORA planes, one test each, red first.
+3. `--expect-sha` in the security and DORA planes, one test each, red first.
 4. The workflow creates the canary, waits on each stage with explicit deadlines (at most 20 minutes) and passes the SHA
    to every plane. Needs the marking decision above and #3055's cutover.
 5. Docs and the README badge.
