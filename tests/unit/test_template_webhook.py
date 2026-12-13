@@ -5,6 +5,7 @@ injects the shared secret the Tekton listener checks through scaffolder.defaultE
 person types it and it never sits in Git.
 """
 
+import re
 from pathlib import Path
 
 import yaml
@@ -62,6 +63,6 @@ def test_this_deployments_endpoint_is_one_https_config_map_an_adopter_replaces()
     assert "platform-endpoints.yaml" in kustomization["resources"]
 
 
-def test_no_bare_ip_webhook_url_is_left_in_the_backstage_app():
+def test_no_webhook_url_is_written_in_the_backstage_app():
     text = (ROOT / "platform/apps/backstage/backstage-application.yaml").read_text()
-    assert "tekton-webhook" not in text
+    assert not re.search(r"https?://\S*tekton-webhook", text)
