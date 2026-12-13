@@ -38,8 +38,30 @@ def test_webhook_step_takes_its_url_and_secret_from_the_environment():
 def test_backstage_injects_the_shared_secret_from_the_environment_not_git():
     env = _backstage()["appConfig"]["scaffolder"]["defaultEnvironment"]
     assert env["secrets"] == {"webhookSecret": "${GITHUB_WEBHOOK_SECRET}"}
-    assert env["parameters"]["webhookUrl"].startswith("http")
+    # The URL is per deployment (cloud, DNS name), so it is read from the environment, not written here (#3055).
+    assert env["parameters"]["webhookUrl"] == "${TEKTON_WEBHOOK_URL}"
     var = {e["name"]: e for e in _backstage()["extraEnvVars"]}["GITHUB_WEBHOOK_SECRET"]
     ref = var["valueFrom"]["secretKeyRef"]
     assert (ref["name"], ref["key"]) == ("github-webhook-secret", "secretToken")
     assert ref["optional"] is True  # a missing Secret must not stop the portal starting
+
+
+def test_backstage_reads_the_webhook_url_from_a_per_deployment_config_map():
+    var = {e["name"]: e for e in _backstage()["extraEnvVars"]}["TEKTON_WEBHOOK_URL"]
+    ref = var["valueFrom"]["configMapKeyRef"]
+    assert (ref["name"], ref["key"]) == ("platform-endpoints", "tekton-webhook-url")
+    assert ref["optional"] is True  # a missing ConfigMap must not stop the portal starting
+
+
+def test_this_deployments_endpoint_is_one_https_config_map_an_adopter_replaces():
+    config_map = yaml.safe_load((ROOT / "platform/apps/backstage/platform-endpoints.yaml").read_text())
+    assert config_map["kind"] == "ConfigMap" and config_map["metadata"]["name"] == "platform-endpoints"
+    url = config_map["data"]["tekton-webhook-url"]
+    assert url.startswith("https://") and url.endswith("/tekton-webhook")
+    kustomization = yaml.safe_load((ROOT / "platform/apps/backstage/kustomization.yaml").read_text())
+    assert "platform-endpoints.yaml" in kustomization["resources"]
+
+
+def test_no_bare_ip_webhook_url_is_left_in_the_backstage_app():
+    text = (ROOT / "platform/apps/backstage/backstage-application.yaml").read_text()
+    assert "tekton-webhook" not in text
