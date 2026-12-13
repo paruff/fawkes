@@ -24,7 +24,7 @@ shellcheck -x scripts/validate-golden-path-pipeline.sh scripts/validate-golden-p
 scripts/validate-golden-path-pipeline.sh --expect-sha zzz; echo "exit $?"   # 2
 ```
 
-- Red first, as the history shows: the test commit fails 6 of 9 (the other three already held); the commit after
+- Red first, as the history shows: the test commit fails 5 of 9 (the other four already held); the commit after
   it makes all 9 pass.
 - `kubectl` and `gh` are stubs reading data from the test's temp dir; nothing touches a cluster.
 - Not covered: a live run. That is step 4's canary.
