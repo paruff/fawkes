@@ -59,8 +59,10 @@ def test_build_targets_one_platform() -> None:
 
 
 def test_webhook_ingress_does_not_depend_on_a_hostname() -> None:
-    # The AKS public IP changes on every rebuild.
-    (rule,) = docs("eventlistener-github-skeleton.yaml")["Ingress"]["spec"]["rules"]
+    # The AKS public IP changes on every rebuild. This is the route on the bare IP; the TLS route has a
+    # host on purpose (#3055, see test_webhook_tls_ingress.py), and docs() would return only the last Ingress.
+    ingress = next(i for i in listener_docs("Ingress") if i["metadata"]["name"] == "github-push-listener")
+    (rule,) = ingress["spec"]["rules"]
     assert "host" not in rule
     assert rule["http"]["paths"][0]["path"] == "/tekton-webhook"
 
@@ -103,12 +105,15 @@ def test_listener_cannot_read_secrets() -> None:
 
 
 def test_webhook_is_rate_limited_and_only_open_to_github() -> None:
-    annotations = docs("eventlistener-github-skeleton.yaml")["Ingress"]["metadata"]["annotations"]
-    prefix = "nginx.ingress.kubernetes.io/"
-    for name in ("limit-rpm", "limit-connections", "proxy-body-size"):
-        assert annotations[prefix + name]
-    ranges = [ipaddress.ip_network(c) for c in annotations[prefix + "whitelist-source-range"].split(",")]
-    assert ranges and all(r.prefixlen >= 20 for r in ranges)
+    ingresses = listener_docs("Ingress")
+    assert len(ingresses) >= 1
+    for ingress in ingresses:  # every route to the listener, the IP one and the TLS one
+        annotations = ingress["metadata"]["annotations"]
+        prefix = "nginx.ingress.kubernetes.io/"
+        for name in ("limit-rpm", "limit-connections", "proxy-body-size"):
+            assert annotations[prefix + name], ingress["metadata"]["name"]
+        ranges = [ipaddress.ip_network(c) for c in annotations[prefix + "whitelist-source-range"].split(",")]
+        assert ranges and all(r.prefixlen >= 20 for r in ranges), ingress["metadata"]["name"]
 
 
 def test_ingress_does_not_trust_a_client_supplied_source_address() -> None:
