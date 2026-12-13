@@ -58,12 +58,11 @@ def test_build_targets_one_platform() -> None:
     assert "--customPlatform=linux/amd64,linux/arm64" not in text
 
 
-def test_webhook_ingress_does_not_depend_on_a_hostname() -> None:
-    # The AKS public IP changes on every rebuild. This is the route on the bare IP; the TLS route has a
-    # host on purpose (#3055, see test_webhook_tls_ingress.py), and docs() would return only the last Ingress.
-    ingress = next(i for i in listener_docs("Ingress") if i["metadata"]["name"] == "github-push-listener")
+def test_webhook_ingress_is_reached_by_name_not_by_ip() -> None:
+    # The AKS public IP changes on every rebuild, so the route is keyed on a DNS name (#3055).
+    (ingress,) = listener_docs("Ingress")
     (rule,) = ingress["spec"]["rules"]
-    assert "host" not in rule
+    assert rule["host"] == "hooks.platform.ufawkes.dev"
     assert rule["http"]["paths"][0]["path"] == "/tekton-webhook"
 
 
@@ -107,7 +106,7 @@ def test_listener_cannot_read_secrets() -> None:
 def test_webhook_is_rate_limited_and_only_open_to_github() -> None:
     ingresses = listener_docs("Ingress")
     assert len(ingresses) >= 1
-    for ingress in ingresses:  # every route to the listener, the IP one and the TLS one
+    for ingress in ingresses:  # every route to the listener
         annotations = ingress["metadata"]["annotations"]
         prefix = "nginx.ingress.kubernetes.io/"
         for name in ("limit-rpm", "limit-connections", "proxy-body-size"):
