@@ -44,3 +44,48 @@ def test_the_admission_policy_allows_exactly_the_java_values():
     expr = next(v["expression"] for v in policy["spec"]["validations"] if "param" in v["message"])
     for name, value in JAVA_PARAMS.items():
         assert f'"{name}"' in expr and f'"{value}"' in expr, name
+
+
+NODEJS_PARAMS = {
+    "language": "nodejs",
+    "repo-url": "https://github.com/paruff/nodejs-fawkes-path.git",
+    "image-name": "ghcr.io/paruff/nodejs-fawkes-path",
+    "gitops-repo": "paruff/nodejs-fawkes-path-gitops",
+    "app-repo": "paruff/nodejs-fawkes-path",
+}
+
+
+def _triggers() -> dict:
+    return {t["name"]: t for t in _doc("EventListener", "github-push-listener")["spec"]["triggers"]}
+
+
+def test_nodejs_push_trigger_filters_main_of_the_nodejs_repo():
+    node = _triggers()["github-push-nodejs-trigger"]
+    cel = next(i for i in node["interceptors"] if i["ref"]["name"] == "cel")
+    assert "refs/heads/main" in cel["params"][0]["value"]
+    assert "paruff/nodejs-fawkes-path'" in cel["params"][0]["value"]
+    assert "java-fawkes-path" not in cel["params"][0]["value"]
+    assert node["template"]["ref"] == "github-push-nodejs-template"
+    assert any(i["ref"]["name"] == "github" for i in node["interceptors"]), "the HMAC check must stay"
+
+
+def test_nodejs_template_starts_the_shared_pipeline_with_nodejs_values():
+    run = _doc("TriggerTemplate", "github-push-nodejs-template")["spec"]["resourcetemplates"][0]
+    assert run["spec"]["pipelineRef"] == {"name": "python-fawkes-path-pipeline"}
+    params = {p["name"]: p["value"] for p in run["spec"]["params"]}
+    assert params.pop("revision") == "$(tt.params.git-revision)"
+    assert params == NODEJS_PARAMS
+
+
+def test_the_admission_policy_allows_the_nodejs_values_and_still_the_java_ones():
+    policy = _doc("ValidatingAdmissionPolicy", "github-listener-pipelineruns")
+    expr = next(v["expression"] for v in policy["spec"]["validations"] if "param" in v["message"])
+    for params in (NODEJS_PARAMS, JAVA_PARAMS):
+        for name, value in params.items():
+            assert f'"{name}"' in expr and f'"{value}"' in expr, (name, value)
+
+
+def test_the_scaffolded_trigger_leaves_the_nodejs_repo_to_its_own_trigger():
+    scaffolded = _triggers()["github-push-scaffolded-trigger"]
+    cel = next(i for i in scaffolded["interceptors"] if i["ref"]["name"] == "cel")
+    assert "paruff/nodejs-fawkes-path" in cel["params"][0]["value"]
