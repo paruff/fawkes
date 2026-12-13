@@ -21,6 +21,7 @@ SUITES=(
   scripts/test-hooks-doctor.sh
   scripts/test-dojo-feedback-intent.sh
   scripts/test-coverage-services.sh
+  scripts/test-hook-venv.sh
   scripts/test-detect-drift.sh
 )
 

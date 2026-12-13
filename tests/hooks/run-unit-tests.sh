@@ -4,7 +4,15 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 PY=python3
-[ -x .venv/bin/python ] && PY=.venv/bin/python
+# A linked worktree has no .venv of its own. Fall back to the main checkout's: next to .git in a
+# normal clone, inside the repo directory in a bare one.
+common="$(git rev-parse --path-format=absolute --git-common-dir)"
+for venv in .venv "$common/../.venv" "$common/.venv"; do
+  if [ -x "$venv/bin/python" ]; then
+    PY="$venv/bin/python"
+    break
+  fi
+done
 "$PY" -m pytest --version > /dev/null 2>&1 || {
   echo "pytest missing: pip install -r requirements-dev.txt in the project venv" >&2
   exit 1
