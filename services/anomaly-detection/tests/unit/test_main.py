@@ -215,3 +215,18 @@ async def test_get_models():
     assert len(models) == 5
     assert all("name" in m for m in models)
     assert detector_module.models_initialized is True
+
+
+def test_timeline_ui_is_served_and_calls_its_own_api():
+    """The anomaly timeline is served by the service and calls the API it was loaded from (#2841)."""
+    from fastapi.testclient import TestClient
+
+    with patch("app.main.lifespan"):
+        from app.main import app
+
+        response = TestClient(app).get("/timeline")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    assert "${API_BASE_URL}/api/v1/anomalies" in response.text
+    assert "fawkes.local" not in response.text and "localhost:8000" not in response.text

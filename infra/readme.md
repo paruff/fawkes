@@ -47,7 +47,7 @@ Replace `aws` with your cloud provider (e.g., `azure`, `gcp`) and `dev` with you
 
 ### 4. Deploy Platform Services
 
-Once the infrastructure is ready, deploy platform services (e.g., Jenkins, SonarQube):
+Once the infrastructure is ready, deploy platform services (e.g., Tekton, SonarQube):
 
 ```sh
 ../scripts/ignite.sh --only-apps local
@@ -61,10 +61,10 @@ Refer to the [Platform Infrastructure Guide](platform/readme.md) for more detail
 
 After deployment, retrieve service URLs and credentials from the deployment output or using the following commands:
 
-- **Jenkins Admin Password**:
+- **Tekton Pipeline Status**:
 
   ```sh
-  kubectl get secret --namespace <namespace> jenkins -o jsonpath="{.data.jenkins-admin-password}" | base64 --decode
+  kubectl get pipelineruns -n tekton-pipelines
   ```
 
 - **SonarQube Default Credentials**:
@@ -95,7 +95,7 @@ Automated creation of a Kubernetes cluster with namespaces for `platform`, `dev`
 
 ### **2. Platform Layer**
 
-Automated deployment of a Jenkins-based CI/CD pipeline, including quality and security gates, to provide visibility and control over your product code base.
+Automated deployment of a Tekton-based CI/CD pipeline, including quality and security gates, to provide visibility and control over your product code base.
 
 ### **3. DevSecOps by Design**
 

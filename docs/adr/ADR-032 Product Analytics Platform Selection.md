@@ -229,7 +229,7 @@ If advanced features are needed in the future:
 
 Acceptance criteria validation: [AT-E3-011](../../scripts/validate-product-analytics.sh)
 
-BDD tests: [tests/bdd/features/product-analytics.feature](../../tests/bdd/features/product-analytics.feature)
+Acceptance scenarios: [tests/unit/acceptance/product_analytics.feature](../../tests/unit/acceptance/product_analytics.feature)
 
 ## References
 

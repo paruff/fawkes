@@ -80,7 +80,7 @@
 
 - name: "component: ci-cd"
   color: "5319e7"
-  description: "Related to Jenkins/CI-CD pipelines"
+  description: "Related to Tekton CI/CD pipelines"
 
 - name: "component: gitops"
   color: "5319e7"

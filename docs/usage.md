@@ -21,15 +21,7 @@ Fawkes is a **metrics-first platform** designed to help teams improve their **so
 
 ## Accessing Platform Services
 
-After deployment, you can access services such as Jenkins, SonarQube, and the Kubernetes Dashboard. These services support **Continuous Integration**, **Monitoring and Observability**, and **Streamlining Change Approval**.
-
-- **Jenkins:**
-  Access Jenkins via the provided URL (e.g., `http://<jenkins-lb>:8080`).
-  Retrieve the admin password using:
-
-  ```sh
-  kubectl get secret --namespace <namespace> jenkins -o jsonpath="{.data.jenkins-admin-password}" | base64 --decode
-  ```
+After deployment, you can access services such as SonarQube, Grafana, and the Kubernetes Dashboard. These services support **Continuous Integration**, **Monitoring and Observability**, and **Streamlining Change Approval**.
 
 - **SonarQube:**
   Access SonarQube via the provided URL (e.g., `http://<sonarqube-lb>:9000`).
@@ -74,14 +66,6 @@ After deployment, you can access services such as Jenkins, SonarQube, and the Ku
 
 ## Deploying Platform Services
 
-- **Jenkins Deployment:**
-  Deploy Jenkins using the provided script:
-
-  ```sh
-  cd platform/jenkins
-  ./jenkins-delta.sh -i
-  ```
-
 - **Other Services:**
   Each service directory contains deployment scripts or Helm charts. Refer to the respective README files for details.
 
@@ -98,17 +82,13 @@ You can also retrieve them using:
   terraform output
   ```
 
-- **Deployment Script Outputs:**
-  ```sh
-  ./jenkins-delta.sh -s
-  ```
-
 ---
 
 ## CI/CD and Developer Workflows
 
 - **Pipelines:**
-  Jenkins is pre-configured for CI/CD. Add your repositories and configure pipelines as needed.
+  Tekton (ADR-036) runs the golden-path pipeline on every push. See
+  `platform/apps/tekton/README.md`.
 
 - **Workspace Automation:**
   Use scripts in the `workspace/` directory to set up local development environments.
@@ -126,7 +106,7 @@ Fawkes is designed to help teams measure and improve the [Four Key DORA Metrics]
 
 ### How Fawkes Helps
 
-- **Automated CI/CD Pipelines:** Jenkins and other integrated tools provide metrics on deployment frequency and lead time.
+- **Automated CI/CD Pipelines:** Tekton and other integrated tools provide metrics on deployment frequency and lead time.
 - **Quality Gates:** SonarQube and automated tests help reduce change failure rate.
 - **Monitoring & Alerts:** Integrated monitoring and logging help track and reduce MTTR.
 - **Reporting:** Extract and visualize DORA metrics from pipeline logs, test reports, and monitoring dashboards.

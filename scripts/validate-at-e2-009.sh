@@ -329,20 +329,12 @@ test_annotations() {
 test_bdd_feature_exists() {
   print_test "BDD feature test exists"
 
-  if [[ -f "tests/bdd/features/ai-observability-dashboard.feature" ]]; then
-    print_pass "BDD feature file exists"
-
-    # Check for AT-E2-009 tag
-    if grep -q "@at-e2-009" "tests/bdd/features/ai-observability-dashboard.feature"; then
-      print_pass "BDD feature has AT-E2-009 tag"
-    else
-      print_fail "BDD feature missing AT-E2-009 tag"
-      return 1
-    fi
-
+  # The BDD feature was replaced by plain pytest over the dashboard and services (KL-19)
+  if [[ -f "tests/unit/test_ai_observability_dashboard.py" ]]; then
+    print_pass "AI observability dashboard tests exist"
     return 0
   else
-    print_fail "BDD feature file not found"
+    print_fail "AI observability dashboard tests not found"
     return 1
   fi
 }

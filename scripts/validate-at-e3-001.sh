@@ -562,11 +562,11 @@ validate_research_dashboard() {
   fi
 
   # Check for BDD feature
-  if [ -f "tests/bdd/features/research-insights-dashboard.feature" ]; then
+  if [ -f "services/insights/tests/acceptance/research_insights_dashboard.feature" ]; then
     record_test_result "AC6_DASHBOARD_BDD_EXISTS" "PASS" "Dashboard BDD feature tests exist"
 
     # Check feature has proper tags (@local or @AT-E3-001)
-    if grep -q "@local\|@AT-E3-001" "tests/bdd/features/research-insights-dashboard.feature"; then
+    if grep -q "@local\|@AT-E3-001" "services/insights/tests/acceptance/research_insights_dashboard.feature"; then
       record_test_result "AC6_DASHBOARD_BDD_TAGGED" "PASS" "Dashboard tests properly tagged"
     else
       record_test_result "AC6_DASHBOARD_BDD_TAGGED" "FAIL" "Dashboard tests not tagged"
@@ -632,8 +632,8 @@ validate_documentation() {
 
   # Check BDD features
   local bdd_features=(
-    "tests/bdd/features/user-personas.feature"
-    "tests/bdd/features/research-insights-dashboard.feature"
+    "tests/unit/acceptance/user_personas.feature"
+    "services/insights/tests/acceptance/research_insights_dashboard.feature"
   )
 
   local missing_features=0

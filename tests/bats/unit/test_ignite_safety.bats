@@ -100,7 +100,7 @@ esac"
   refute_output --partial "hunter2"
   refute_output --partial "secretpw"
   assert_output --partial "get secret argocd-initial-admin-secret"
-  run grep -nE 'echo .*\$\{?(ARGOCD_PASSWORD|jenkins_pwd|grafana_pwd)' "${LIB_DIR}/argocd.sh" "${LIB_DIR}/summary.sh"
+  run grep -nE 'echo .*\$\{?(ARGOCD_PASSWORD|grafana_pwd)' "${LIB_DIR}/argocd.sh" "${LIB_DIR}/summary.sh"
   assert_failure
 }
 

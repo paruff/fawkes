@@ -2,7 +2,7 @@
 
 ## Overview
 
-This directory contains observability configurations for Civo Kubernetes clusters running on the Fawkes platform. Since Civo doesn't provide native observability services like AWS CloudWatch or GCP Cloud Monitoring, this implementation relies entirely on the platform's observability stack (Prometheus, Grafana, Loki, Fluent Bit).
+This directory contains observability configurations for Civo Kubernetes clusters running on the Fawkes platform. Since Civo doesn't provide native observability services like AWS CloudWatch or GCP Cloud Monitoring, this implementation relies entirely on the platform's observability stack (Prometheus, Grafana, Loki, OpenTelemetry Collector).
 
 ## Architecture
 
@@ -12,12 +12,12 @@ Civo uses K3s (lightweight Kubernetes) instead of full Kubernetes, which has som
 ┌─────────────────────────────────────────────────────────┐
 │                  Civo K3s Cluster                       │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐ │
-│  │ Application  │  │  Fluent Bit  │  │  Prometheus  │ │
-│  │    Pods      │─>│  DaemonSet   │─>│   Scraping   │ │
-│  └──────────────┘  └──────────────┘  └──────────────┘ │
+│  │ Application  │  │  OpenTelemetry │  │Prometheus│ │
+│  │    Pods      │─>│   Collector    │─>│ Scraping │ │
+│  └──────────────┘  └──────────────────┘  └──────────┘ │
 └─────────────────────────────────────────────────────────┘
-           │                  │                  │
-           ├──────────────────┴──────────────────┘
+           │                     │                  │
+           ├─────────────────────┴──────────────────┘
            ▼
 ┌─────────────────────────────────────────────────────────┐
 │              Platform Observability Stack               │
@@ -40,7 +40,7 @@ Civo uses K3s (lightweight Kubernetes) instead of full Kubernetes, which has som
 | ----------------- | ----------------------------- | ---------------------------------- |
 | Kubernetes        | Full EKS/GKE                  | K3s (lightweight)                  |
 | Native Monitoring | CloudWatch/Cloud Monitoring   | None - rely on platform stack      |
-| Native Logging    | CloudWatch Logs/Cloud Logging | None - use Fluent Bit              |
+| Native Logging    | CloudWatch Logs/Cloud Logging | None - use OpenTelemetry Collector |
 | Tracing           | X-Ray/Cloud Trace             | Platform-level (Jaeger)            |
 | Cost API          | Rich billing APIs             | Simple API, limited granularity    |
 | Regions           | 20+ regions                   | 4 regions (NYC1, LON1, FRA1, PHX1) |
@@ -51,7 +51,7 @@ Civo uses K3s (lightweight Kubernetes) instead of full Kubernetes, which has som
 ```
 platform/observability/civo/
 ├── prometheus-config.yaml    # Prometheus scrape configs and recording rules
-├── fluent-bit-config.yaml    # Log collection and forwarding to Loki
+
 ├── alerts.yaml               # Civo-specific alerting rules
 └── README.md                 # This file
 
@@ -114,36 +114,41 @@ Custom ServiceMonitors for:
 - **cost-collector**: Scrapes cost metrics every 5 minutes
 - **cloud-provider-service**: Scrapes Civo API metrics every minute
 
-### 2. Fluent Bit Configuration
+### 2. OpenTelemetry Collector Configuration
 
-**File**: `fluent-bit-config.yaml`
+**File**: `platform/apps/opentelemetry/otel-collector-application.yaml`
 
-Deploys Fluent Bit as a DaemonSet to collect and forward logs to Loki (ADR-035).
+Deploys OpenTelemetry Collector as a DaemonSet to collect and forward logs to Loki (ADR-035). The Collector also handles metrics and traces, providing a unified observability pipeline.
 
 #### Input Sources
 
-- **Container Logs**: `/var/log/containers/*.log` (all pod logs)
-- **K3s System Logs**: systemd logs from `k3s.service`
-- **Node Syslog**: `/var/log/syslog` for system-level events
+- **Container Logs**: `/var/log/containers/*.log` (all pod logs) via filelog receiver
+- **Kubelet Metrics**: Container, pod, and node metrics via kubeletstats receiver
+- **Host Metrics**: CPU, memory, disk, network via hostmetrics receiver
+- **Application Metrics**: Prometheus endpoint scraping via prometheus receiver
+- **Application Logs/Traces**: OTLP (gRPC/HTTP) from instrumented applications
 
-#### Filters
+#### Processors
 
-1. **Kubernetes Metadata Enrichment**: Adds pod, namespace, labels, annotations
-2. **Civo Metadata**: Adds `cloud_provider=civo`, `cloud_region`, `cluster_name`, `environment`
-3. **JSON Parsing**: Parses structured JSON logs
-4. **Record Modification**: Removes unnecessary fields to reduce storage costs
+1. **Memory Limiter**: Prevents OOM with configurable limits (800 MiB)
+2. **K8s Attributes**: Enriches telemetry with Kubernetes metadata (namespace, pod, container, deployment, etc.)
+3. **Resource Detection**: Detects cloud provider, host, and container attributes
+4. **Transform**: Adds cluster and environment context to resources
+5. **Batch**: Efficiently batches telemetry for export
+6. **Attributes**: Maps filelog-extracted attributes to semantic conventions
 
 #### Outputs
 
-- **civo-k8s-logs**: Kubernetes pod logs → `civo-k8s-YYYY.MM.DD` index
-- **civo-host-logs**: System/host logs → `civo-host-YYYY.MM.DD` index
-- **civo-errors**: Error logs only → `civo-errors-YYYY.MM.DD` index (for alerting)
+- **Logs**: OTLP/HTTP to Loki (`/otlp/v1/logs`) with automatic label mapping
+- **Metrics**: Prometheus Remote Write to Prometheus
+- **Traces**: OTLP/gRPC to Tempo
 
 #### Resource Requirements
 
-- **CPU**: 100m request, 500m limit
-- **Memory**: 128Mi request, 512Mi limit
+- **CPU**: 150m request, 800m limit
+- **Memory**: 384Mi request, 768Mi limit
 - Runs on all nodes including control plane (tolerations configured)
+- Priority Class: `fawkes-node-agent` (1000000) for scheduling guarantee
 
 ### 3. Alerting Rules
 
@@ -182,7 +187,7 @@ Deploys Fluent Bit as a DaemonSet to collect and forward logs to Loki (ADR-035).
 
 #### Logging Alerts
 
-- **CivoFluentBitDown**: Fluent Bit down for 5 minutes (warning)
+- **CivoOtelCollectorDown**: OpenTelemetry Collector down for 5 minutes (warning)
 - **CivoHighLogVolume**: > 10k log records/sec for 15 minutes (warning)
 - **CivoLogForwardingFailing**: > 10 errors/sec for 5 minutes (critical)
 
@@ -271,7 +276,7 @@ kubectl create namespace logging --dry-run=client -o yaml | kubectl apply -f -
 
 ### Step 2: Confirm Loki is reachable
 
-Loki runs without multi-tenancy or auth in the MVP, so Fluent Bit needs no credentials secret.
+Loki runs without multi-tenancy or auth in the MVP, so OpenTelemetry Collector needs no credentials secret.
 
 ```bash
 kubectl get svc loki -n logging
@@ -289,22 +294,7 @@ export CIVO_REGION="NYC1"
 envsubst < platform/observability/civo/prometheus-config.yaml | kubectl apply -f -
 ```
 
-### Step 4: Deploy Fluent Bit
-
-```bash
-# Set additional environment variables
-export LOKI_HOST="loki.logging.svc.cluster.local"
-export LOKI_PORT="3100"
-
-# Deploy Fluent Bit DaemonSet
-envsubst < platform/observability/civo/fluent-bit-config.yaml | kubectl apply -f -
-
-# Verify Fluent Bit is running
-kubectl get pods -n logging -l app=fluent-bit
-kubectl logs -n logging -l app=fluent-bit --tail=50
-```
-
-### Step 5: Deploy Alerting Rules
+### Step 4: Deploy Alerting Rules
 
 ```bash
 # Deploy Prometheus alerting rules
@@ -479,24 +469,24 @@ kubectl get servicemonitors -n monitoring
 kubectl describe servicemonitor civo-cost-collector -n monitoring
 ```
 
-### Fluent Bit Not Forwarding Logs
+### OpenTelemetry Collector Not Forwarding Logs
 
 ```bash
-# Check Fluent Bit pods
-kubectl get pods -n logging -l app=fluent-bit
+# Check OTel Collector pods
+kubectl get pods -n monitoring -l app=otel-collector
 
 # Check logs for errors
-kubectl logs -n logging -l app=fluent-bit --tail=100
+kubectl logs -n monitoring -l app=otel-collector --tail=100
 
 # Common issues:
 # 1. Loki not reachable
-kubectl exec -n logging -it $(kubectl get pod -n logging -l app=fluent-bit -o jsonpath='{.items[0].metadata.name}') -- \
-  curl http://${LOKI_HOST}:${LOKI_PORT}/ready
+kubectl exec -n monitoring -it $(kubectl get pod -n monitoring -l app=otel-collector -o jsonpath='{.items[0].metadata.name}') -- \
+  curl http://loki.logging.svc.cluster.local:3100/ready
 
-# 2. Fluent Bit buffer full
+# 2. OTel Collector buffer full / memory pressure
 # Check metrics endpoint
-kubectl port-forward -n logging svc/fluent-bit 2020:2020
-curl http://localhost:2020/api/v1/metrics/prometheus
+kubectl port-forward -n monitoring svc/otel-collector 8888:8888
+curl http://localhost:8888/metrics | grep otelcol
 ```
 
 ### Alerts Not Reaching Mattermost
@@ -559,7 +549,7 @@ Based on typical usage for a production Civo cluster:
 | --------------------- | ---------------------------- | --------------------------- |
 | Prometheus            | 50GB storage, 2GB memory     | Included in cluster         |
 | Loki                  | 100GB logs, 30-day retention | $15-25                      |
-| Fluent Bit            | DaemonSet on all nodes       | Included (minimal overhead) |
+| OpenTelemetry Collector | DaemonSet on all nodes       | Included (minimal overhead) |
 | Grafana               | Dashboards and queries       | Included in platform        |
 | **Platform Overhead** |                              | **~$15-25/month**           |
 | **Civo Cluster**      | 3 nodes × g4s.kube.medium    | **~$90/month**              |
@@ -570,7 +560,7 @@ _Note: Civo clusters are significantly cheaper than EKS/GKE, with observability 
 ## Performance Impact
 
 - **Prometheus scraping**: < 1% CPU overhead per node
-- **Fluent Bit**: 100-200m CPU, 128-256Mi memory per node
+- **OpenTelemetry Collector**: 150-800m CPU, 384-768Mi memory per node
 - **Network overhead**: ~2-5% of application traffic (logs + metrics)
 - **Storage impact**: ~10-20GB logs per day for typical workloads
 
@@ -585,7 +575,7 @@ _Note: Civo clusters are significantly cheaper than EKS/GKE, with observability 
 2. **RBAC**:
 
    - Limit Prometheus scraping to necessary resources
-   - Restrict Fluent Bit to read-only access
+   - Restrict OpenTelemetry Collector to read-only access
    - Use separate service accounts per component
 
 3. **Network Security**:
@@ -596,7 +586,7 @@ _Note: Civo clusters are significantly cheaper than EKS/GKE, with observability 
 
 4. **Data Privacy**:
    - Redact sensitive data from logs (passwords, tokens, PII)
-   - Use log filters in Fluent Bit
+   - Use log filters in OpenTelemetry Collector
    - Encrypt logs at rest in Loki's object storage
 
 ## References
@@ -605,7 +595,7 @@ _Note: Civo clusters are significantly cheaper than EKS/GKE, with observability 
 - [Civo API Documentation](https://www.civo.com/api)
 - [K3s Documentation](https://docs.k3s.io/)
 - [Prometheus Documentation](https://prometheus.io/docs/)
-- [Fluent Bit Documentation](https://docs.fluentbit.io/)
+- [OpenTelemetry Collector Documentation](https://opentelemetry.io/docs/collector/)
 - [Loki Documentation](https://grafana.com/docs/loki/)
 - [Grafana Documentation](https://grafana.com/docs/)
 

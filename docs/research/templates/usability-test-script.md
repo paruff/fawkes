@@ -50,7 +50,7 @@
 **Required Access:**
 
 - [ ] Backstage: [URL]
-- [ ] Jenkins: [URL]
+- [ ] Tekton: [URL]
 - [ ] Grafana: [URL]
 - [ ] [Other relevant tools]
 

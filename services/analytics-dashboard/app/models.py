@@ -48,8 +48,8 @@ class FeatureAdoption(BaseModel):
 
     total_features: int
     features: list[FeatureUsage]
-    most_adopted: str = Field(description="Most adopted feature name")
-    least_adopted: str = Field(description="Least adopted feature name")
+    most_adopted: str | None = Field(None, description="Most adopted feature name")
+    least_adopted: str | None = Field(None, description="Least adopted feature name")
     adoption_trend: list[TimeSeriesDataPoint] = Field(description="Overall adoption over time")
 
 

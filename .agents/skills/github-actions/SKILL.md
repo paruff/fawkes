@@ -1,13 +1,30 @@
 ---
 name: github-actions
-description: GH Actions rules for Fawkes — pin SHA, timeout-minutes, path filtering. Load when editing workflows.
+description: 'Use when editing GitHub Actions workflows: pin actions to SHAs, set timeout-minutes, minimal permissions, DORA timestamps'
 license: MIT
 compatibility: opencode
+when_to_use:
+- creating or editing a file under .github/workflows
+- adding a job or step to a workflow
+when_not_to_use:
+- auditing workflow security risks (use workflow-security-audit)
+- creating a reusable workflow (use reusable-workflow-builder)
+inputs:
+  workflow_file:
+    type: path
+    description: workflow YAML being created or edited
+outputs:
+  workflow_file:
+    type: path
+    description: workflow meeting the five rules, with DORA job timestamps
+escalation: If an action has no known commit SHA, leave a visible TODO and report it rather than pinning to a tag or inventing a SHA
 ---
 
 # GitHub Actions — Fawkes
 
-Rules:
+## Process
+
+Apply these rules:
 
 1. Pin actions to SHA: `uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683`
 2. `timeout-minutes` on every job

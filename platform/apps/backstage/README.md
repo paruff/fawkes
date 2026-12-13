@@ -28,7 +28,7 @@ Backstage is the central developer portal for the Fawkes platform, providing a u
 │  ├─ Service Catalog                                             │
 │  ├─ Software Templates                                          │
 │  ├─ TechDocs                                                    │
-│  └─ Plugins (Kubernetes, ArgoCD, Jenkins)                       │
+│  └─ Plugins (Kubernetes, ArgoCD)                                 │
 └────────────────────────┬────────────────────────────────────────┘
                          │
                          ▼
@@ -85,13 +85,8 @@ Before deploying Backstage, you need to set up GitHub OAuth for authentication:
 3. **Deploy Backstage**:
 
    ```bash
-   # Apply via ArgoCD
-   kubectl apply -f platform/apps/backstage-application.yaml
-
-   # Or deploy directly with Helm
-   helm install backstage backstage/backstage \
-     -f platform/apps/backstage/values.yaml \
-     -n fawkes
+   # Argo CD owns the values (spec.source.helm.values in backstage-application.yaml);
+   # merge the PR and let it sync. There is no separate values.yaml.
    ```
 
 **For detailed OAuth setup instructions, see**: [GitHub OAuth Setup Guide](../../docs/how-to/security/github-oauth-setup.md)
@@ -204,17 +199,6 @@ Monitor deployment status:
 metadata:
   annotations:
     argocd/app-name: my-service
-```
-
-### Jenkins Plugin
-
-View build status:
-
-```yaml
-# In catalog-info.yaml
-metadata:
-  annotations:
-    jenkins.io/job-full-name: folder/my-service
 ```
 
 ## TechDocs

@@ -4,12 +4,14 @@ Database models for DevEx Survey Automation
 
 from datetime import timezone
 
-from sqlalchemy import JSON, Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text
-from sqlalchemy.orm import declarative_base, relationship
+from sqlalchemy import JSON, Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy.orm import DeclarativeBase, relationship
 from sqlalchemy.sql import func
 from sqlalchemy.types import TypeDecorator
 
-Base = declarative_base()
+
+class Base(DeclarativeBase):
+    pass
 
 
 class UtcDateTime(TypeDecorator):
@@ -28,6 +30,8 @@ class SurveyCampaign(Base):
     """Survey campaign tracking"""
 
     __tablename__ = "survey_campaigns"
+    # create_all does not add this to a table that already exists; the service is not deployed.
+    __table_args__ = (UniqueConstraint("type", "period", "year", name="uq_survey_campaign_type_period_year"),)
 
     id = Column(Integer, primary_key=True)
     type = Column(String(50), nullable=False)  # pulse, deep_dive

@@ -1,0 +1,40 @@
+# Plan: production-grade progressive delivery
+
+**Traces to:** [`intent.md`](intent.md) → [`spec.md`](spec.md) | **Epic:** #1806
+| **Status:** lives on [Project #7](https://github.com/users/paruff/projects/7), not here.
+
+Nothing starts until Beta (#1805) closes. Each issue holds its own files, steps and exit
+criteria. The rollout, rule and gate issues are small; none is over two days of agent work.
+
+## Issues
+
+| Issue | Spec § | Criterion | Route |
+| --- | --- | --- | --- |
+| #3029 Canary steps through ingress-nginx | 1 | AC-P3-02 | Claude Code |
+| #3030 Burn-rate AnalysisTemplate aborts a bad rollout | 4 | AC-P3-04 | Claude Code |
+| #3031 Availability SLO rule (Reliability) | 3 | AC-P3-03 | opencode |
+| #3032 Failed-deployment recovery time rule | 3 | AC-P3-03 | opencode |
+| #3033 Five-metric dashboard, rework rate separate | 3 | AC-P3-03 | opencode |
+| #3034 Protected GitHub environment approval | 2 | AC-P3-01 | Claude Code (security, human review) |
+| #3035 Backstage promote prompt and notification | 2 | AC-P3-01 | Claude Code |
+| #3036 Passing staging chaos run opens the request | 2 | AC-P3-01 | Claude Code |
+
+## Order
+
+| Issue | Depends on | Why |
+| --- | --- | --- |
+| #3029 | Beta closed | Needs the production Rollout path |
+| #3030 | #3029 | Analysis runs inside the canary steps |
+| #3031, #3032 | — | Rules are independent of the rollout |
+| #3033 | #3031, #3032 | Panels need the series |
+| #3034 | #2190 (approver role) | Uses the Beta role |
+| #3035 | #3034, #2629 | Calls the approval; needs Backstage behind HTTPS and sign-in |
+| #3036 | #3034 | Opens the request the approval answers |
+
+## Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| AKS comes down after the Production release (P3) | Capture each AC's evidence while it is up, and link it on the issue |
+| #3034 changes workflows and approvals | A human reviews it (`AGENTS.md` §6) |
+| Backstage still closed (#2629) | #3035 waits; #3034 can be proven with the GitHub UI first |

@@ -41,6 +41,8 @@ A person reviews and merges it; the `golden-paths` ApplicationSet generates the 
 - Set the ghcr package `<name>-fawkes-path` public (Package settings → Danger zone). There is no API for this,
   and the `org.opencontainers.image.source` label does not do it for personal-token pushes.
 
+Check all of it before the first run: `scripts/golden-path-preflight.sh paruff/<name>-fawkes-path paruff/<name>-fawkes-path-gitops` (exit 0 = every grant in place).
+
 ## 5. Run and verify
 
 ```bash

@@ -183,7 +183,7 @@ async def ready():
     return {"status": "READY", "service": "ai-code-review"}
 
 
-def verify_github_signature(payload_body: bytes, signature_header: str) -> bool:
+def verify_github_signature(payload_body: bytes, signature_header: str | None) -> bool:
     """Verify GitHub webhook signature."""
     if not GITHUB_WEBHOOK_SECRET:
         logger.error("GitHub webhook secret not configured; refusing the request")
@@ -252,6 +252,9 @@ async def process_pull_request_review(pr_data: dict, repo_data: dict):
 
         # Lazy import to avoid circular dependency and reduce startup time
         from .reviewer import ReviewEngine
+
+        # http_client is initialized in lifespan before this runs
+        assert http_client is not None
 
         # Initialize review engine
         engine = ReviewEngine(

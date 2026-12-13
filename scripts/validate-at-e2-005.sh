@@ -474,7 +474,7 @@ if [ $TESTS_FAILED -eq 0 ]; then
   echo "  1. Create work items via API"
   echo "  2. Test stage transitions"
   echo "  3. Verify flow metrics in Grafana dashboard"
-  echo "  4. Configure integrations with Backstage/Jenkins/ArgoCD"
+  echo "  4. Configure integrations with Backstage/Tekton/ArgoCD"
   echo ""
   log_success "AT-E2-005 validation completed successfully!"
   exit 0

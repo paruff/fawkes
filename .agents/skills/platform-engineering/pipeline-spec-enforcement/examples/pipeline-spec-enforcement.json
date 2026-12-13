@@ -1,0 +1,11 @@
+{
+  "skill": "pipeline-spec-enforcement",
+  "status": "pass | fail",
+  "spec_version": "1.0",
+  "stages": {
+    "present": ["lint", "unit-test", "build", "security-scan", "publish", "deploy"],
+    "missing": ["integration-test"],
+    "invalid": []
+  },
+  "schema_valid": true
+}

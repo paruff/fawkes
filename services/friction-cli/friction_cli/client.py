@@ -79,7 +79,7 @@ class InsightsClient:
         Raises:
             requests.HTTPError: If the API request fails
         """
-        params = {"limit": limit, "offset": offset}
+        params: dict[str, str | int] = {"limit": limit, "offset": offset}
         if category:
             params["category"] = category
         if priority:

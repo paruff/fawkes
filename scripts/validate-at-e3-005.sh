@@ -212,7 +212,7 @@ validate_touchpoints() {
   # Common touchpoints to look for
   local touchpoints=(
     "Backstage"
-    "Jenkins"
+    "Tekton"
     "ArgoCD"
     "Grafana"
     "Mattermost"

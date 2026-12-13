@@ -12,7 +12,7 @@ import logging
 import os
 from contextlib import asynccontextmanager
 from datetime import datetime
-from typing import List, Optional
+from typing import Any, List, Optional
 
 import asyncpg
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query
@@ -21,7 +21,7 @@ from prometheus_client import make_asgi_app
 from pydantic import BaseModel, EmailStr, Field
 
 # Import AI triage
-from .ai_triage import triage_feedback
+from .ai_triage import calculate_priority_score, triage_feedback
 
 # Import GitHub integration
 from .github_integration import create_github_issue, is_github_enabled, update_issue_status
@@ -39,6 +39,7 @@ from .notifications import (
     is_notification_enabled,
     notify_automation_summary,
     notify_duplicate_detected,
+    notify_high_priority_feedback,
     notify_issue_created,
 )
 
@@ -249,7 +250,7 @@ async def verify_admin_token(authorization: str | None = Header(None)):
     if not ADMIN_TOKEN:
         raise HTTPException(status_code=503, detail="Admin access is not configured")
 
-    token = authorization.replace("Bearer ", "")
+    token = authorization.replace("Bearer ", "")  # pragma: allowlist secret
     if not hmac.compare_digest(token.encode(), ADMIN_TOKEN.encode()):
         raise HTTPException(status_code=403, detail="Invalid admin token")
     return token
@@ -351,6 +352,20 @@ async def submit_feedback(feedback: FeedbackSubmission, background_tasks: Backgr
 
                 feedback_id = row["id"]
 
+                # Urgent feedback (P0/P1) alerts the team now, not at the next automation run
+                priority, _, _ = calculate_priority_score(
+                    feedback.feedback_type, feedback.category, feedback.comment, feedback.rating, compound
+                )
+                background_tasks.add_task(
+                    notify_high_priority_feedback,
+                    feedback_id,
+                    priority,
+                    feedback.category,
+                    feedback.rating,
+                    feedback.comment,
+                    sentiment,
+                )
+
                 logger.info(
                     f"Feedback submitted: ID={feedback_id}, type={feedback.feedback_type}, "
                     f"category={feedback.category}, rating={feedback.rating}, "
@@ -443,7 +458,7 @@ async def list_feedback(
 
             # Build query with filters
             where_clauses = []
-            params = []
+            params: list[Any] = []
             param_idx = 1
 
             if status:
@@ -836,12 +851,18 @@ async def automate_validated_feedback(
     try:
         async with db_pool.acquire() as conn:
             # Build query to fetch validated feedback
-            query_parts = ["SELECT * FROM feedback WHERE status = 'open' AND github_issue_url IS NULL"]
-            params = []
+            query_parts = [
+                (
+                    "SELECT id, rating, category, comment, email, page_url, sentiment_compound,"
+                    " feedback_type, browser_info, user_agent"
+                    " FROM feedback WHERE status = 'open' AND github_issue_url IS NULL"
+                )
+            ]
+            params: list[Any] = []
             param_idx = 1
 
             if min_rating:
-                query_parts.append(f"AND rating <= ${param_idx}")
+                query_parts.append(f"AND rating >= ${param_idx}")
                 params.append(min_rating)
                 param_idx += 1
 

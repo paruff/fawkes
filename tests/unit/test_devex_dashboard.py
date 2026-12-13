@@ -1,0 +1,102 @@
+"""The DevEx dashboard and its alerts against the metrics space-metrics really emits (KL-19).
+
+Replaces tests/bdd/features/devex-dashboard.feature, which had no step definitions and never ran.
+"""
+
+import json
+import re
+from functools import cache
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+ALERTS = ROOT / "platform/apps/prometheus/devex-alerting-rules.yaml"
+SERVICE_METRICS = ROOT / "services/space-metrics/app/metrics.py"
+
+
+@cache
+def dashboard() -> dict:
+    data = json.loads((ROOT / "platform/apps/grafana/dashboards/devex-dashboard.json").read_text())
+    return data.get("dashboard", data)
+
+
+def queries() -> list[str]:
+    d = dashboard()
+    return [t["expr"] for p in d["panels"] for t in p.get("targets", []) if t.get("expr")] + [
+        a["expr"] for a in d["annotations"]["list"] if a.get("expr")
+    ]
+
+
+@cache
+def alert_rules() -> list[dict]:
+    doc = yaml.safe_load(ALERTS.read_text())
+    groups = (
+        yaml.safe_load(doc["data"]["devex-alerts.yaml"])["groups"]
+        if doc["kind"] == "ConfigMap"
+        else doc["spec"]["groups"]
+    )
+    return [r for g in groups for r in g["rules"] if "alert" in r]
+
+
+def emitted() -> set[str]:
+    """space-metrics writes its exposition text by hand; every series it can emit has a `# TYPE` line."""
+    return set(re.findall(r"# TYPE (\w+)", SERVICE_METRICS.read_text()))
+
+
+def names(exprs: list[str]) -> set[str]:
+    return set(re.findall(r"\b(space_[a-z_]+)", " ".join(exprs)))
+
+
+def test_dashboard_has_its_sections_refresh_team_filter_and_annotations() -> None:
+    rows = [p["title"] for p in dashboard()["panels"] if p["type"] == "row"]
+    for section in ["SATISFACTION", "PERFORMANCE", "ACTIVITY", "COMMUNICATION", "EFFICIENCY", "HISTORICAL TRENDS"]:
+        assert any(section in r for r in rows), section
+    assert dashboard()["refresh"] == "5m"
+    assert [v["name"] for v in dashboard()["templating"]["list"]] == ["team"]
+    assert {a["name"] for a in dashboard()["annotations"]["list"]} >= {"Deployments", "Incidents"}
+
+
+def test_the_critical_alerts_are_defined() -> None:
+    wanted = {"DevExHealthScoreLow", "NPSScoreLow", "HighFrictionIncidents", "HighCognitiveLoad", "HighBurnoutRate"}
+    assert wanted <= {r["alert"] for r in alert_rules()}
+
+
+def test_the_health_score_panel_metric_is_emitted() -> None:
+    assert "space_devex_health_score" in names(queries()) & emitted()
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="23 of the 29 metrics the dashboard queries are never emitted by space-metrics (e.g. it queries "
+    "space_friction_incidents_total; the service emits space_friction_incidents), so most panels are empty (#2848).",
+)
+def test_every_dashboard_metric_is_emitted() -> None:
+    assert names(queries()) <= emitted()
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="The dashboard filters every panel by a `team` label that space-metrics never emits, so the team list is "
+    "empty (#2848).",
+)
+def test_the_team_label_the_dashboard_filters_on_is_emitted() -> None:
+    assert re.search(r"\{[^}]*team=", SERVICE_METRICS.read_text())
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="11 alert expressions use metrics space-metrics never emits, so those alerts can never fire (#2848).",
+)
+def test_every_alert_metric_is_emitted() -> None:
+    assert names([r["expr"] for r in alert_rules()]) <= emitted()
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="The rules are a plain ConfigMap; the Prometheus Operator loads only PrometheusRule objects, and the "
+    "ConfigMap is not deployed either (no devex_health group in live Prometheus) (#2848).",
+)
+def test_alerts_are_a_prometheus_rule() -> None:
+    assert yaml.safe_load(ALERTS.read_text())["kind"] == "PrometheusRule"

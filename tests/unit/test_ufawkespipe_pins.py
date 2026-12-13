@@ -6,7 +6,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-PIPE_SHA = "82f71c11a71824aa39304ccdb5ef022815449649"  # v3.1.0
+PIPE_SHA = "a16b0d5d1c92caec89decc179d5d1b6aa640539b"  # v3.1.1
 CALLERS = [
     path
     for pattern in (".github/workflows/*.yml", "templates/*/skeleton/.github/workflows/*.yml")

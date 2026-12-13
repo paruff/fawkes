@@ -154,14 +154,14 @@ developers with a golden path for building and deploying applications.
 
 ## Key Features
 - GitOps with ArgoCD
-- CI/CD with Jenkins
+- CI/CD with Tekton
 - Developer Portal with Backstage
 - Observability with Prometheus and Grafana
 - Security scanning with Trivy and SonarQube
 
 ## Quick Start
 1. Clone the repository
-2. Run `make deploy-local`
+2. Run `make dev-up`
 3. Access Backstage at http://backstage.local
 """,
             "filepath": "README.md",
@@ -178,7 +178,7 @@ Fawkes follows a microservices architecture deployed on Kubernetes.
 ## Components
 - **Backstage**: Developer portal and service catalog
 - **ArgoCD**: GitOps continuous delivery
-- **Jenkins**: CI/CD pipelines
+- **Tekton**: CI/CD pipelines
 - **Harbor**: Container registry
 - **Prometheus**: Metrics collection
 - **Grafana**: Visualization and dashboards

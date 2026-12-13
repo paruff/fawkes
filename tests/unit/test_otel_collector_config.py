@@ -148,11 +148,6 @@ def test_collector_has_requests_and_limits() -> None:
     assert {"requests", "limits"} <= values()["resources"].keys()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="memory_limiter.limit_mib is 800 but the container's memory limit is 768Mi, so the kernel kills the pod before "
-    "the limiter can start refusing data. Lower limit_mib (about 80% of the container limit) or raise the limit.",
-)
 def test_memory_limiter_acts_before_the_container_is_killed() -> None:
     container_mib = int(values()["resources"]["limits"]["memory"].removesuffix("Mi"))
     assert config()["processors"]["memory_limiter"]["limit_mib"] < container_mib

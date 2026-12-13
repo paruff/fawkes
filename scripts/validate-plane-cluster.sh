@@ -19,6 +19,7 @@ NC='\033[0m' # No Color
 RESOURCE_GROUP="${AZURE_RESOURCE_GROUP:-fawkes-rg}"
 CLUSTER_NAME="${AZURE_CLUSTER_NAME:-fawkes-aks}"
 MIN_NODES=4
+PLATFORM="${PLATFORM:-auto}" # aks | other | auto (AKS node labels on the current context)
 MAX_CPU_PERCENT=70
 MAX_MEMORY_PERCENT=70
 MAX_DISK_PERCENT=80
@@ -61,6 +62,7 @@ OPTIONS:
     -g, --resource-group    Azure resource group name (default: $RESOURCE_GROUP)
     -c, --cluster-name      AKS cluster name (default: $CLUSTER_NAME)
     -m, --min-nodes         Minimum required nodes (default: $MIN_NODES)
+    -p, --platform          aks | other | auto (default: auto, from AKS node labels)
     -v, --verbose           Verbose output
     -h, --help              Show this help message
 
@@ -91,7 +93,11 @@ record_test() {
 
   TOTAL_TESTS=$((TOTAL_TESTS + 1))
 
-  if [ "$status" = "PASS" ]; then
+  if [ "$status" = "SKIP" ]; then
+    # Not applicable on this platform: reported, never counted as a pass or a failure.
+    TOTAL_TESTS=$((TOTAL_TESTS - 1))
+    log_warning "SKIP $test_name: $message"
+  elif [ "$status" = "PASS" ]; then
     PASSED_TESTS=$((PASSED_TESTS + 1))
     log_success "$test_name: $message"
   else
@@ -110,6 +116,17 @@ record_test() {
 
 check_prerequisites() {
   log_info "Checking prerequisites..."
+
+  if [ "$PLATFORM" != "aks" ]; then
+    record_test "Prerequisites - Azure CLI" "SKIP" "not an AKS cluster (platform: $PLATFORM)"
+    record_test "Prerequisites - Azure Auth" "SKIP" "not an AKS cluster (platform: $PLATFORM)"
+    command -v kubectl &> /dev/null || {
+      record_test "Prerequisites - kubectl" "FAIL" "kubectl not installed"
+      return 1
+    }
+    record_test "Prerequisites - kubectl" "PASS" "kubectl installed"
+    return 0
+  fi
 
   # Check Azure CLI
   if ! command -v az &> /dev/null; then
@@ -138,6 +155,11 @@ check_prerequisites() {
 check_cluster_exists() {
   log_info "Checking if AKS cluster exists..."
 
+  if [ "$PLATFORM" != "aks" ]; then
+    record_test "Cluster Exists" "SKIP" "not an AKS cluster (platform: $PLATFORM); kubectl checks below cover it"
+    return 0
+  fi
+
   if az aks show --resource-group "$RESOURCE_GROUP" --name "$CLUSTER_NAME" &> /dev/null; then
     local provisioning_state=$(az aks show --resource-group "$RESOURCE_GROUP" --name "$CLUSTER_NAME" --query "provisioningState" -o tsv)
     local power_state=$(az aks show --resource-group "$RESOURCE_GROUP" --name "$CLUSTER_NAME" --query "powerState.code" -o tsv)
@@ -158,15 +180,23 @@ check_cluster_exists() {
 check_kubectl_configured() {
   log_info "Checking kubectl configuration..."
 
-  # Get credentials
-  if ! az aks get-credentials --resource-group "$RESOURCE_GROUP" --name "$CLUSTER_NAME" --overwrite-existing &> /dev/null; then
-    record_test "kubectl Configuration" "FAIL" "Failed to get cluster credentials"
-    return 1
+  # Test the current context; never fetch credentials (that would switch the
+  # caller's context and make every later test run against AKS).
+  local ctx server host
+  ctx="$(kubectl config current-context 2> /dev/null || echo none)"
+  if [ "$PLATFORM" = "aks" ]; then
+    server="$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}' 2> /dev/null)"
+    host="${server#https://}"
+    host="${host%%:*}"
+    if ! az aks show --resource-group "$RESOURCE_GROUP" --name "$CLUSTER_NAME" --query "[fqdn, privateFqdn]" -o tsv 2> /dev/null \
+      | tr '\t' '\n' | grep -qxF "$host"; then
+      record_test "kubectl Configuration" "FAIL" "current context '$ctx' ($host) is not $CLUSTER_NAME; run 'az aks get-credentials -g $RESOURCE_GROUP -n $CLUSTER_NAME' or pass KUBE_CONTEXT"
+      return 1
+    fi
   fi
 
-  # Test connection
   if kubectl cluster-info &> /dev/null; then
-    record_test "kubectl Configuration" "PASS" "kubectl can connect to cluster"
+    record_test "kubectl Configuration" "PASS" "kubectl reaches context '$ctx'"
     return 0
   else
     record_test "kubectl Configuration" "FAIL" "kubectl cannot connect to cluster"
@@ -426,6 +456,10 @@ main() {
         CLUSTER_NAME="$2"
         shift 2
         ;;
+      -p | --platform)
+        PLATFORM="$2"
+        shift 2
+        ;;
       -m | --min-nodes)
         MIN_NODES="$2"
         shift 2
@@ -446,6 +480,14 @@ main() {
     esac
   done
 
+  if [ "$PLATFORM" = "auto" ]; then
+    if [ -n "$(kubectl get nodes -l kubernetes.azure.com/cluster -o name 2> /dev/null)" ]; then
+      PLATFORM=aks
+    else
+      PLATFORM=other
+    fi
+  fi
+
   echo ""
   echo "========================================"
   echo "  AT-E1-001 Acceptance Test Validation"
@@ -453,6 +495,7 @@ main() {
   echo "Cluster: $CLUSTER_NAME"
   echo "Resource Group: $RESOURCE_GROUP"
   echo "Min Nodes: $MIN_NODES"
+  echo "Platform: $PLATFORM  Context: $(kubectl config current-context 2> /dev/null || echo none)"
   echo "========================================"
   echo ""
 

@@ -20,8 +20,8 @@ class ExperimentCreate(BaseModel):
     name: str = Field(..., description="Experiment name")
     description: str = Field(..., description="Experiment description")
     hypothesis: str = Field(..., description="Hypothesis being tested")
-    variants: list[VariantConfig] = Field(..., min_items=2, description="Experiment variants")
-    metrics: list[str] = Field(..., min_items=1, description="Metrics to track")
+    variants: list[VariantConfig] = Field(..., min_length=2, description="Experiment variants")
+    metrics: list[str] = Field(..., min_length=1, description="Metrics to track")
     target_sample_size: int = Field(default=1000, ge=10, description="Target sample size per variant")
     significance_level: float = Field(default=0.05, ge=0.01, le=0.1, description="Statistical significance level")
     traffic_allocation: float = Field(default=1.0, ge=0, le=1, description="Overall traffic allocation")
@@ -66,12 +66,15 @@ class ExperimentList(BaseModel):
 
 
 class VariantAssignment(BaseModel):
-    """Response model for variant assignment"""
+    """Response model for variant assignment
+
+    A null variant means the user is not in the experiment's traffic share.
+    """
 
     experiment_id: str
     user_id: str
-    variant: str
-    assigned_at: datetime
+    variant: str | None = None
+    assigned_at: datetime | None = None
 
     class Config:
         from_attributes = True

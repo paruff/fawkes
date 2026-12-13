@@ -70,9 +70,9 @@ resource "azurerm_dns_a_record" "wildcard" {
 
 # Optional: Additional A records for specific services
 # Uncomment and customize as needed
-# resource "azurerm_dns_a_record" "jenkins" {
+# resource "azurerm_dns_a_record" "tekton" {
 #   count               = var.dns_zone_name != null && var.create_dns_records ? 1 : 0
-#   name                = "jenkins"
+#   name                = "tekton"
 #   zone_name           = azurerm_dns_zone.fawkes[0].name
 #   resource_group_name = azurerm_resource_group.aks_rg.name
 #   ttl                 = 300

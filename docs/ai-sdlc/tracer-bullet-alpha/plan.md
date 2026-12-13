@@ -56,8 +56,18 @@ paruff/fawkes#1858, unused volume claim: the same unit test, then on AKS the
 
 paruff/fawkes#1808, crash-loop chat notification:
 `tests/unit/test_alertmanager_chat_webhook.py`, then on AKS
-`crashloop-notification.feature` with the webhook Secret created, and a real chat
+`make test-live` (`tests/smoke/test_prometheus_stack.py`) with the webhook Secret created, and a real chat
 message from a crash-looping test pod.
+
+paruff/fawkes#1808, Slack webhook kept in OpenBao: `tests/unit/test_openbao_secrets.py`
+and `tests/unit/test_alertmanager_chat_webhook.py`, then on AKS, after
+`scripts/put-secret.sh monitoring alertmanager-slack-webhook slack-webhook-url=-`,
+the Secret exists and the Alertmanager log shows no `slack-webhook-url: no such file`.
+
+paruff/fawkes#1857, restart count in the crash-loop message:
+`tests/unit/test_alertmanager_chat_webhook.py`, the rendered rule through
+`promtool test rules`, then on AKS a crash-looping test pod's Slack message gives
+its restart count.
 
 paruff/fawkes#1808, Argo CD metrics: `tests/unit/test_argocd_metrics_scraped.py`,
 then on AKS `argocd_app_sync_total` returns a series and

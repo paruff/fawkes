@@ -15,9 +15,51 @@ permissions:
   contents: write
   pull-requests: write
 
+env:
+  # The one place the gate is named (#2954). AKS proves Beta, so the nightly AKS verification gates
+  # releases. When AKS is retired, point this at the workflow that verifies the replacement cluster.
+  GATE_WORKFLOW: golden-path-verification.yml
+
 jobs:
+  # Release gate (#2724, #2954): no release PR or tag unless the gate workflow last passed on main, within 36 hours.
+  gate:
+    name: Release gate (AKS verification) is green
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: job-start
+        run: echo "job-start workflow=release-please job=gate sha=${{ github.sha }} time=$(date -u +%FT%TZ)"
+
+      - name: Require a recent green gate run on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          run=$(gh run list --repo "$REPO" --workflow "$GATE_WORKFLOW" --branch main \
+            --status completed --limit 1 --json conclusion,createdAt,url --jq '.[0] // empty')
+          if [ -z "$run" ]; then
+            echo "::error::$GATE_WORKFLOW has no completed run on main; run it (workflow_dispatch) before releasing."
+            exit 1
+          fi
+          conclusion=$(echo "$run" | jq -r .conclusion)
+          created=$(echo "$run" | jq -r .createdAt)
+          age_h=$(( ( $(date -u +%s) - $(date -u -d "$created" +%s) ) / 3600 ))
+          echo "latest gate run: $conclusion, ${age_h}h old: $(echo "$run" | jq -r .url)"
+          if [ "$conclusion" != success ] || [ "$age_h" -ge 36 ]; then
+            echo "::error::release gate is not green (conclusion=$conclusion, ${age_h}h old, limit 36h)."
+            exit 1
+          fi
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish workflow=release-please job=gate sha=${{ github.sha }} time=$(date -u +%FT%TZ)"
+
   release-please:
     name: Release Please
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

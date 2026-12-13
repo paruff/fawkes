@@ -13,16 +13,14 @@ platform/apps/
 ├── backstage/                         # Developer portal
 ├── cert-manager/                      # Certificate management
 ├── dashboard/                         # Kubernetes dashboard
-├── datahub/                          # Data catalog and lineage
 ├── devlake/                          # DORA metrics collection
 ├── eclipse-che/                       # Cloud development environments
 ├── external-secrets/                  # Cloud secrets integration
-├── fluent-bit/                       # Log collection
 ├── focalboard/                       # Project management
 ├── grafana/                          # Metrics visualization
 ├── harbor/                           # Container registry
 ├── ingress-nginx/                    # Ingress controller
-├── jenkins/                          # CI/CD pipelines
+├── tekton/                           # CI/CD pipelines
 ├── kyverno/                          # Policy enforcement
 ├── loki/                             # Log aggregation
 ├── mattermost/                       # Team collaboration
@@ -59,7 +57,7 @@ platform/apps/
 
 | Component               | Purpose                            | Namespace |
 | ----------------------- | ---------------------------------- | --------- |
-| [Jenkins](jenkins/)     | Build and deployment automation    | `fawkes`  |
+| [Tekton](tekton/)       | Build and deployment automation    | `tekton-pipelines` |
 | [Harbor](harbor/)       | Container registry with scanning   | `harbor`  |
 | [SonarQube](sonarqube/) | Code quality and security analysis | `fawkes`  |
 | [Trivy](trivy/)         | Container security scanning        | `fawkes`  |
@@ -72,7 +70,6 @@ platform/apps/
 | [Grafana](grafana/)             | Metrics visualization           | `monitoring` |
 | [OpenTelemetry](opentelemetry/) | Telemetry data pipeline         | `monitoring` |
 | [Loki](loki/)                   | Log aggregation and search      | `logging`    |
-| [Fluent Bit](fluent-bit/)       | Log collection                  | `logging`    |
 | [Tempo](tempo/)                 | Distributed tracing             | `monitoring` |
 
 ### Security
@@ -87,9 +84,10 @@ platform/apps/
 
 | Component                 | Purpose                   | Namespace |
 | ------------------------- | ------------------------- | --------- |
-| [DataHub](datahub/)       | Data catalog and lineage  | `fawkes`  |
 | [Weaviate](weaviate/)     | Vector database for AI/ML | `fawkes`  |
 | [PostgreSQL](postgresql/) | Relational database       | `fawkes`  |
+
+> **Note**: DataHub is parked (#2642). Its Application lives in `apps-deferred/datahub/` because its search index needs an Elasticsearch-compatible backend, which Loki (ADR-035) does not replace. See [datahub-overview.md](../../docs/data-platform/datahub-overview.md).
 
 > **Note**: DevLake was removed (decommissioned 2026-09-16). DORA metrics are now computed natively via PromQL recording rules (`platform/apps/prometheus/rules/dora.yml`). See ADR-038 and [KL-15](../docs/KNOWN_LIMITATIONS.md#kl-15---devlakes-live-api-is-blocked-on-an-unapproved-db-migration-deprecated-devlake-optional).
 
@@ -126,11 +124,11 @@ kubectl apply -f platform/bootstrap/platform-apps.yaml
 Each component can be deployed independently:
 
 ```bash
-# Example: Deploy Jenkins
-kubectl apply -f platform/apps/jenkins-application.yaml
+# Example: Deploy Tekton
+kubectl apply -f platform/apps/tekton-application.yaml
 
 # Wait for sync
-kubectl wait --for=condition=Synced application/jenkins -n argocd --timeout=5m
+kubectl wait --for=condition=Synced application/tekton -n argocd --timeout=5m
 ```
 
 ## Configuration

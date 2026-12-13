@@ -14,7 +14,7 @@
 #   type_hint_coverage: % of public functions with return type hints
 #   docstring_coverage: % of public functions with docstrings
 #   test_coverage:      1 if tests/unit/test_<service>*.py exists, else 0
-#   bdd_coverage:       1 if tests/bdd/features/<service>*.feature exists, else 0
+#   bdd_coverage:       1 if a .feature under services/<service>/ exists (kept Gherkin, KL-19), else 0
 #
 # EXIT CODES:
 #   0  All scanned services at >= 50% type-hint coverage
@@ -41,7 +41,7 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 METRICS_FILE="${METRICS_FILE:-${REPO_ROOT}/docs/METRICS.md}"
 SERVICES_DIR="${SERVICES_DIR:-${REPO_ROOT}/services}"
 TESTS_UNIT_DIR="${TESTS_UNIT_DIR:-${REPO_ROOT}/tests/unit}"
-TESTS_BDD_DIR="${TESTS_BDD_DIR:-${REPO_ROOT}/tests/bdd/features}"
+TESTS_BDD_DIR="${TESTS_BDD_DIR:-${REPO_ROOT}/services}"
 TODAY="$(date -u +%Y-%m-%d)"
 
 # ---------------------------------------------------------------------------
@@ -183,7 +183,7 @@ for service_dir in "${SERVICES_DIR}"/*/; do
   if [[ "${unit_count}" -gt 0 ]]; then unit_flag=1; fi
 
   # --- BDD coverage ---
-  bdd_count="$(find "${TESTS_BDD_DIR}" -maxdepth 1 -name "*${name}*.feature" 2> /dev/null || true | wc -l | awk '{print $1}')"
+  bdd_count="$( (find "${TESTS_BDD_DIR}" -path "*${name}*" -name "*.feature" 2> /dev/null || true) | wc -l | awk '{print $1}')"
   bdd_count="${bdd_count:-0}"
   bdd_flag=0
   if [[ "${bdd_count}" -gt 0 ]]; then bdd_flag=1; fi

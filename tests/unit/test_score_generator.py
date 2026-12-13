@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 _path = Path(__file__).resolve().parents[2] / "charts" / "score-transformer" / "generator.py"
@@ -45,6 +45,7 @@ def test_namespace_is_never_the_kubernetes_default(name, env, team):
 
 
 @given(name=label, env=envs, team=st.one_of(st.none(), label), replicas=st.one_of(st.none(), st.integers(1, 50)))
+@example(name="no", env="dev", team="yes", replicas=None)  # YAML 1.1 reads bare no/yes as booleans
 def test_deployment_renders_valid_yaml_matching_the_spec(name, env, team, replicas):
     """The Deployment parses as YAML and carries the SCORE name, namespace and replica count (default 2)."""
     g = _gen(name, env, team, replicas)

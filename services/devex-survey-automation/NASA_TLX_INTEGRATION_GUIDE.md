@@ -124,7 +124,7 @@ catalog:
 
 ### Option B: Post-Deployment Trigger
 
-Add to Jenkins shared library pipeline:
+Add to Tekton shared library pipeline:
 
 ```groovy
 // In vars/deployPipeline.groovy
@@ -297,7 +297,7 @@ Run the BDD feature tests:
 
 ```bash
 cd /home/runner/work/fawkes/fawkes
-behave tests/bdd/features/nasa_tlx_cognitive_load.feature --tags=@nasa-tlx
+pytest tests/acceptance -v  # from services/devex-survey-automation; needs Docker
 ```
 
 ## Rollout Plan

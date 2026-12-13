@@ -19,7 +19,7 @@ Never delete a failing test — fix the code instead.
 | Go unit        | `services/{name}/*_test.go` | `go test`    | Every PR           |
 | Python unit    | `tests/unit/`               | `pytest`     | Every PR           |
 | Integration    | `tests/integration/`        | `pytest`     | Every PR           |
-| BDD            | `tests/bdd/`                | `pytest-bdd` | Every PR           |
+| Product Gherkin | next to each service (`tests/acceptance/README.md`) | `pytest-bdd` | Every PR |
 | E2E / Platform | `tests/e2e/`                | gated        | Manual / scheduled |
 
 ## Go Test Pattern (Table-Driven)

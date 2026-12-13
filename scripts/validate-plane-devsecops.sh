@@ -21,7 +21,6 @@ VERBOSE=false
 REPORT_FILE="reports/at-e1-005-validation-$(date +%Y%m%d-%H%M%S).json"
 REPORT_DIR="reports"
 SONARQUBE_URL="http://sonarqube.127.0.0.1.nip.io"
-JENKINS_URL="http://jenkins.127.0.0.1.nip.io"
 
 # Test results
 TOTAL_TESTS=0
@@ -60,16 +59,14 @@ OPTIONS:
     -v, --verbose           Verbose output
     -r, --report            Report file path (default: $REPORT_FILE)
     -s, --sonarqube-url     SonarQube URL (default: $SONARQUBE_URL)
-    -j, --jenkins-url       Jenkins URL (default: $JENKINS_URL)
     -h, --help              Show this help message
 
 ENVIRONMENT VARIABLES:
     NAMESPACE               Override default namespace
     SONARQUBE_URL           Override SonarQube URL
-    JENKINS_URL             Override Jenkins URL
 
 ACCEPTANCE CRITERIA:
-    - SonarQube deployed and integrated with Jenkins
+    - SonarCloud quality gate integrated in the Tekton pipeline
     - Trivy scanning all container images
     - git-secrets or TruffleHog in pipelines
     - Quality gates enforced (fail on high/critical)
@@ -96,6 +93,8 @@ record_test() {
   if [ "$status" = "PASS" ]; then
     PASSED_TESTS=$((PASSED_TESTS + 1))
     log_success "$test_name: $message"
+  elif [ "$status" = "WARN" ]; then
+    log_warning "$test_name: $message"
   else
     FAILED_TESTS=$((FAILED_TESTS + 1))
     log_error "$test_name: $message"
@@ -189,7 +188,7 @@ validate_namespace() {
 
 # The golden path runs its security gates inside the Tekton pipeline: SonarCloud
 # (quality gate), Trivy (CRITICAL/HIGH fails the build), SBOM and cosign signing.
-# Self-hosted SonarQube, Trivy-in-Harbor and Jenkins are not part of the dev cluster.
+# Self-hosted SonarQube and Trivy-in-Harbor are not part of the dev cluster.
 PIPELINE="${PIPELINE:-python-fawkes-path-pipeline}"
 
 pipeline_json() { kubectl get pipeline "$PIPELINE" -n "$NAMESPACE" -o json 2> /dev/null; }
@@ -304,23 +303,6 @@ validate_security_policy() {
   fi
 }
 
-validate_bdd_tests() {
-  log_info "Checking BDD test coverage for security scanning..."
-
-  # Check for security-related BDD tests
-  if [ -f "tests/bdd/features/security-quality-gates.feature" ]; then
-    record_test "BDD Tests (Quality Gates)" "PASS" "Security quality gates BDD tests exist"
-  else
-    record_test "BDD Tests (Quality Gates)" "WARN" "Security quality gates BDD tests not found"
-  fi
-
-  if [ -f "tests/bdd/features/secrets-scanning.feature" ]; then
-    record_test "BDD Tests (Secrets)" "PASS" "Secrets scanning BDD tests exist"
-  else
-    record_test "BDD Tests (Secrets)" "WARN" "Secrets scanning BDD tests not found"
-  fi
-}
-
 # =============================================================================
 # Main Execution
 # =============================================================================
@@ -342,10 +324,6 @@ parse_args() {
         ;;
       -s | --sonarqube-url)
         SONARQUBE_URL="$2"
-        shift 2
-        ;;
-      -j | --jenkins-url)
-        JENKINS_URL="$2"
         shift 2
         ;;
       -h | --help)
@@ -380,7 +358,6 @@ main() {
   validate_secrets_scanning || true
   validate_security_documentation || true
   validate_security_policy || true
-  validate_bdd_tests || true
 
   echo ""
   log_info "=============================================="

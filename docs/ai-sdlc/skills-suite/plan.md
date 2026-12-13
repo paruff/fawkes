@@ -1,0 +1,21 @@
+# Plan: measure skill usage against rework
+
+**Traces to:** [`intent.md`](intent.md) | [`spec.md`](spec.md) | **Issue:** #2747
+
+## Issues
+
+Implementation issues, each under two days. Status lives on Project #7.
+
+- #3059 Document the `Skills-Used` trailer
+- #3060 Print the trailer from a Claude Code transcript
+- #3061 Report rework per skill in `weekly-metrics.sh`
+- #3062 Fix-or-cut review (after two weekly reports)
+
+Order: #3059, then #3060 and #3061 in parallel, then #3062.
+
+## Verification Strategy
+
+This issue ships documents only. Each implementation issue is verified test-first:
+fixture transcript for #3060, fixture PR JSON for #3061, `--dry-run` showing the
+table, `shellcheck`/`shfmt` clean. The per-skill table is read relative to baseline,
+never as an absolute rate (see the spec's known limits).

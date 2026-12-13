@@ -153,7 +153,7 @@ GitOps deployment with:
 
 #### 6. BDD Tests
 
-**Location**: `tests/bdd/features/analytics-dashboards.feature`
+**Location**: `services/analytics-dashboard/tests/acceptance/analytics_dashboards.feature` (run with the service's tests)
 
 Comprehensive test coverage with 30+ scenarios:
 
@@ -270,8 +270,8 @@ curl https://analytics.fawkes.idp/api/v1/dashboard?time_range=7d
 # Check Prometheus metrics
 curl https://analytics.fawkes.idp/metrics | grep analytics_
 
-# Run BDD tests
-behave tests/bdd/features/analytics-dashboards.feature
+# Run the acceptance scenarios
+(cd services/analytics-dashboard && pytest tests/acceptance)
 ```
 
 ## Usage
@@ -476,7 +476,7 @@ kubectl exec -n fawkes deployment/analytics-dashboard -- wget -q -O- http://loca
 
 ### Tests & Validation
 
-- `tests/bdd/features/analytics-dashboards.feature` - BDD tests (30+ scenarios)
+- `services/analytics-dashboard/tests/acceptance/analytics_dashboards.feature` - acceptance scenarios
 - `scripts/validate-analytics-dashboard.sh` - Validation script
 
 ### Documentation

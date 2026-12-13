@@ -70,8 +70,9 @@ class ConfigManager:
             config_data["api_key"] = os.getenv("FEEDBACK_API_KEY")
         if os.getenv("FEEDBACK_AUTHOR"):
             config_data["author"] = os.getenv("FEEDBACK_AUTHOR")
-        if os.getenv("FEEDBACK_OFFLINE_MODE"):
-            config_data["offline_mode"] = os.getenv("FEEDBACK_OFFLINE_MODE").lower() in ["true", "1", "yes"]
+        offline_mode = os.getenv("FEEDBACK_OFFLINE_MODE")
+        if offline_mode:
+            config_data["offline_mode"] = offline_mode.lower() in ["true", "1", "yes"]
 
         # If author not set, try to get from git config
         if not config_data.get("author"):

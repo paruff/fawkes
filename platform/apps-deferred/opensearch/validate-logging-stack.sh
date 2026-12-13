@@ -387,7 +387,7 @@ if [ $FAILED -eq 0 ]; then
   echo "1. Access OpenSearch Dashboards at: http://opensearch-dashboards.127.0.0.1.nip.io"
   echo "2. Create index pattern: otel-logs-*"
   echo "3. View logs in Discover tab"
-  echo "4. Run BDD tests: behave tests/bdd/features/centralized-logging.feature --tags=@local"
+  echo "4. Run the logging smoke tests: pytest tests/smoke/test_logging.py"
   exit 0
 else
   echo -e "${RED}✗ Some tests failed. Please review the output above.${NC}"

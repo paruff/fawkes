@@ -165,7 +165,7 @@ ALERTS_RECEIVED = Counter("smart_alerting_received_total", "Total alerts receive
 
 ALERTS_SUPPRESSED = Counter("smart_alerting_suppressed_total", "Total alerts suppressed", ["reason"])
 
-ALERT_GROUPS_CREATED = Counter("smart_alerting_grouped_total", "Total alert groups created")
+ALERT_GROUPS_CREATED = Counter("smart_alerting_grouped_total", "Total alert groups created", ["service"])
 
 ALERTS_ROUTED = Counter("smart_alerting_routed_total", "Total alerts routed", ["channel"])
 
@@ -342,7 +342,8 @@ async def get_alert_groups(limit: int = 50, _: None = Depends(verify_api_token))
         raise HTTPException(status_code=503, detail="Correlator not initialized")
 
     groups = await correlator.get_recent_groups(limit)
-    return groups
+    # The correlator stores plain dicts; FastAPI validates the annotation anyway.
+    return [AlertGroup(**group) for group in groups]
 
 
 @app.get("/api/v1/alert-groups/{group_id}")
@@ -355,7 +356,7 @@ async def get_alert_group(group_id: str, _: None = Depends(verify_api_token)) ->
     if not group:
         raise HTTPException(status_code=404, detail="Alert group not found")
 
-    return group
+    return AlertGroup(**group)
 
 
 @app.get("/api/v1/alerts/{alert_id}")
@@ -512,31 +513,36 @@ async def get_reduction_stats(_: None = Depends(verify_api_token)):
 
 async def process_alerts(alerts: list[Alert], source: str):
     """Process incoming alerts through correlation, suppression, and routing."""
+    if not correlator or not suppression_engine or not router or not redis_client:
+        logger.error("Cannot process alerts: service dependencies are not initialized")
+        return
+
     start_time = datetime.now(UTC)
 
     try:
         # Correlate alerts
         groups = await correlator.correlate_alerts(alerts)
-        ALERT_GROUPS_CREATED.inc(len(groups))
+        for group in groups:
+            ALERT_GROUPS_CREATED.labels(service=group["grouping_key"].split(":", 1)[0]).inc()
 
         # Apply suppression rules
         for group in groups:
             suppressed, reason = await suppression_engine.should_suppress(group)
-            group.suppressed = suppressed
-            group.suppression_reason = reason
+            group["suppressed"] = suppressed
+            group["suppression_reason"] = reason
 
             if suppressed:
-                ALERTS_SUPPRESSED.labels(reason=reason).inc(len(group.alerts))
-                await redis_client.incr("stats:total_suppressed", len(group.alerts))
+                ALERTS_SUPPRESSED.labels(reason=reason).inc(len(group["alerts"]))
+                await redis_client.incr("stats:total_suppressed", len(group["alerts"]))
             else:
                 # Route non-suppressed alerts
                 channels = await router.route_alert_group(group)
-                group.routed_to = channels
+                group["routed_to"] = channels
 
                 for channel in channels:
                     ALERTS_ROUTED.labels(channel=channel).inc()
 
-                await redis_client.incr("stats:total_routed", len(group.alerts))
+                await redis_client.incr("stats:total_routed", len(group["alerts"]))
 
         await redis_client.incr("stats:total_received", len(alerts))
         await redis_client.incr("stats:total_grouped", len(groups))

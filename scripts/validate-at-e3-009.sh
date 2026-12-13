@@ -247,16 +247,17 @@ validate_eslint_jsx_a11y() {
   fi
 }
 
-validate_jenkins_pipeline() {
-  log_info "Validating Jenkins accessibility testing stage..."
+validate_tekton_pipeline() {
+  log_info "Validating Tekton accessibility test coverage..."
 
-  # Check for Jenkins shared library accessibility test
-  local jenkins_a11y="jenkins-shared-library/vars/accessibilityTest.groovy"
+  # Jenkins was retired in favour of Tekton (ADR-036); a11y checks run in the
+  # golden-path pipeline's lint-and-test task.
+  local pipeline="platform/apps/tekton/golden-path-pipeline.yaml"
 
-  if [ -f "$jenkins_a11y" ]; then
-    record_test_result "jenkins_a11y_stage" "PASS" "Jenkins accessibility test stage exists"
+  if [ -f "$pipeline" ] && grep -q "name: lint-and-test" "$pipeline"; then
+    record_test_result "tekton_a11y_stage" "PASS" "Tekton golden-path pipeline has a lint-and-test task"
   else
-    record_test_result "jenkins_a11y_stage" "FAIL" "Jenkins accessibility test stage not found"
+    record_test_result "tekton_a11y_stage" "FAIL" "Tekton golden-path pipeline with lint-and-test task not found"
   fi
 
   # Check for accessibility testing in golden path templates
@@ -265,7 +266,7 @@ validate_jenkins_pipeline() {
 
   for template_dir in "${template_dirs[@]}"; do
     if [ -d "$template_dir" ]; then
-      if find "$template_dir" -name "Jenkinsfile" -exec grep -l "accessibilityTest\|a11y" {} \; 2> /dev/null | grep -q .; then
+      if grep -rqi "accessibility\|a11y\|jest-axe" "$template_dir" 2> /dev/null; then
         templates_with_a11y=$((templates_with_a11y + 1))
       fi
     fi
@@ -279,30 +280,15 @@ validate_jenkins_pipeline() {
 }
 
 validate_bdd_features() {
-  log_info "Validating BDD features for accessibility..."
+  log_info "Validating accessibility tests..."
 
-  local a11y_feature="tests/bdd/features/accessibility-testing.feature"
+  # The BDD feature was replaced by axe checks over every Storybook story (KL-19)
+  local a11y_tests="design-system/src/stories.a11y.test.tsx"
 
-  if [ -f "$a11y_feature" ]; then
-    record_test_result "bdd_feature_exists" "PASS" "Accessibility testing BDD feature exists"
-
-    # Check for WCAG scenarios
-    if grep -q "WCAG 2.1 AA" "$a11y_feature"; then
-      record_test_result "wcag_scenarios" "PASS" "WCAG 2.1 AA scenarios defined"
-    else
-      record_test_result "wcag_scenarios" "FAIL" "WCAG 2.1 AA scenarios not found"
-    fi
+  if [ -f "$a11y_tests" ]; then
+    record_test_result "a11y_tests_exist" "PASS" "Accessibility tests exist ($a11y_tests)"
   else
-    record_test_result "bdd_feature_exists" "FAIL" "Accessibility testing BDD feature not found"
-  fi
-
-  # Check for step definitions
-  local step_defs="tests/bdd/step_definitions/test_accessibility.py"
-
-  if [ -f "$step_defs" ]; then
-    record_test_result "bdd_step_defs" "PASS" "Accessibility step definitions exist"
-  else
-    record_test_result "bdd_step_defs" "FAIL" "Accessibility step definitions not found"
+    record_test_result "a11y_tests_exist" "FAIL" "Accessibility tests not found ($a11y_tests)"
   fi
 }
 
@@ -516,7 +502,7 @@ main() {
   validate_lighthouse_ci
   validate_accessibility_tests
   validate_eslint_jsx_a11y
-  validate_jenkins_pipeline
+  validate_tekton_pipeline
   validate_bdd_features
   validate_grafana_dashboard
   validate_documentation

@@ -331,6 +331,43 @@ spec:
             key: SECRET_ACCESS_KEY
 ```
 
+## Upgrading from 17 (PostgreSQL 17 → 18)
+
+A major-version upgrade is **one-way**: an 18 data directory cannot be opened by 17,
+so a failed upgrade cannot be rolled back in place. Before the Application syncs an
+18 image onto a cluster still on 17, take a logical backup.
+
+Backups to object storage are **not configured yet** (#2467, KL-22), so the dump below
+is the only recovery path. Take it before the sync, not after:
+
+```bash
+# Run inside the pod; the redirect writes the file to your machine, not the cluster
+kubectl exec db-shared-dev-1 -n fawkes -- pg_dumpall -U postgres > db-shared-dev-17-backup.sql
+```
+
+`pg_dumpall` output contains **password hashes** (it dumps the global catalog, including
+roles). Store it where credentials live, not in a repository.
+
+To restore into a fresh 17 cluster if the upgrade fails: create a new CloudNativePG
+`Cluster` pinned to the 17 image the old cluster used (check its `imageName` before the
+sync), then load the dump:
+
+```bash
+kubectl exec -i <new-17-cluster>-1 -n fawkes -- psql -U postgres < db-shared-dev-17-backup.sql
+```
+
+After restoring, check that what you had is back:
+
+```sql
+\l    -- databases, and their owners
+\du   -- roles
+\dx   -- extensions per database
+```
+
+The procedure that was run for the 17 → 18 move, and the checks used to verify it, are
+recorded in `docs/ai-sdlc/version-currency/plan.md` ("For PostgreSQL 17 to 18").
+Real, automated backups remain open in #2467.
+
 ## Monitoring
 
 ### Prometheus Metrics

@@ -44,7 +44,7 @@ body:
       options:
         - Infrastructure/Terraform
         - Backstage Portal
-        - CI/CD (Jenkins)
+        - CI/CD (Tekton)
         - GitOps (ArgoCD)
         - Observability (Prometheus/Grafana)
         - Security Scanning

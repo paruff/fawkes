@@ -170,6 +170,47 @@ groups:
       /
       (sum by (name) (dora:argocd_syncs:increase30d) > 0)
 
+  # Change Failure Rate from incidents (#1805 criterion 4), next to the failed-sync rate above.
+  # An incident is an ArgoCDAppDegraded alert that fires. It is a change failure when the app
+  # had a successful sync in the 70 minutes before it, judged only in the incident's first
+  # 10 minutes, so a fix deployed later in the same incident is not a second failure.
+  # ALERTS_FOR_STATE holds when the alert became active; with `for: 1m`, one at least 60s
+  # old is firing, so a Degraded blip that clears within a minute is not an incident.
+  # Unit: 1 while a change-caused incident is in its first 10 minutes, else 0.
+  - record: dora:change_incident:by_app
+    expr: |
+      (
+        group by (name) (
+          (max by (name) (time() - ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded"}) >= 60 < 600)
+          and on (name) group by (name) (
+            (increase(argocd_app_sync_total{phase="Succeeded"}[70m]) > 0)
+            or (argocd_app_sync_total{phase="Succeeded"} unless argocd_app_sync_total{phase="Succeeded"} offset 70m)
+          )
+        )
+      )
+      or on (name) 0 * group by (name) (argocd_app_info)
+
+  # Unit: change-caused incidents per app in 30 days (each one turns the series above on once).
+  - record: dora:change_incidents:increase30d_by_app
+    expr: |
+      resets(dora:change_incident:by_app[30d])
+      + dora:change_incident:by_app
+      - (dora:change_incident:by_app offset 30d or 0 * dora:change_incident:by_app)
+
+  # Unit: ratio, 0 to 1. Change-caused incidents over successful deployments.
+  - record: dora:change_failure_rate:incident_ratio30d_by_app
+    expr: |
+      dora:change_incidents:increase30d_by_app
+      / on (name)
+      (sum by (name) (dora:argocd_syncs:increase30d{phase="Succeeded"}) > 0)
+
+  # Unit: ratio, 0 to 1.
+  - record: dora:change_failure_rate:incident_ratio30d
+    expr: |
+      sum(dora:change_incidents:increase30d_by_app)
+      /
+      (sum(dora:argocd_syncs:increase30d{phase="Succeeded"}) > 0)
+
   # Unit: hours. Same proxy as the total: pipeline duration over 30 days.
   - record: dora:lead_time_hours:p50_30d_by_app
     expr: |

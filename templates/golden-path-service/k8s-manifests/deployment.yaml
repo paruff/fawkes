@@ -64,7 +64,7 @@ spec:
       containers:
         - name: web
           # Image from score.yaml containers.web.image
-          image: ghcr.io/my-team/my-service:latest
+          image: ghcr.io/my-team/my-service:0.1.0
           imagePullPolicy: IfNotPresent
 
           # Ports from score.yaml service.ports

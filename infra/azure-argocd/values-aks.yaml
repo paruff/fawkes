@@ -1,0 +1,75 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# AKS overrides, applied after the module's local-dev values.yaml (#2190, ADR-043).
+# No secret lives here: Dex reads the GitHub OAuth app from the Secret
+# argocd/argocd-github-oauth, which External Secrets fills from OpenBao
+# (platform/apps/openbao-secrets/externalsecrets.yaml; stored with scripts/put-secret.sh).
+global:
+  domain: argocd.platform.ufawkes.dev
+
+server:
+  ingress:
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+      nginx.ingress.kubernetes.io/ssl-redirect: "true"
+      nginx.ingress.kubernetes.io/backend-protocol: "HTTP"
+    hosts:
+      - argocd.platform.ufawkes.dev
+    tls: true
+
+dex:
+  enabled: true
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+configs:
+  cm:
+    url: https://argocd.platform.ufawkes.dev
+    dex.config: |
+      connectors:
+        - type: github
+          id: github
+          name: GitHub
+          config:
+            clientID: $argocd-github-oauth:clientID
+            clientSecret: $argocd-github-oauth:clientSecret
+            orgs:
+              - name: uFawkes
+                teams:
+                  - developers
+                  - approvers
+            teamNameField: slug
+  rbac:
+    # Signed-in users with no team get no access.
+    policy.default: ""
+    policy.csv: |
+      g, uFawkes:developers, role:developer
+      g, uFawkes:approvers, role:approver
+      p, role:developer, applications, get, */*, allow
+      p, role:developer, applications, sync, golden-paths/*, allow
+      g, role:approver, role:developer
+      p, role:approver, applications, sync, */*, allow
+    scopes: "[groups]"

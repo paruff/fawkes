@@ -444,18 +444,12 @@ Now that you're using Buildpacks, the Dockerfile is obsolete.
 
 3. Update your CI/CD pipeline to use `pack build` instead of `docker build`.
 
-   Example Jenkins pipeline snippet:
+   Example CI step (any pipeline that runs shell):
 
-   ```groovy
-   stage('Build Image') {
-     steps {
-       sh '''
-         pack build ${IMAGE_NAME}:${VERSION} \
-           --builder paketobuildpacks/builder:base \
-           --publish
-       '''
-     }
-   }
+   ```sh
+   pack build "${IMAGE_NAME}:${VERSION}" \
+     --builder paketobuildpacks/builder:base \
+     --publish
    ```
 
 4. Commit the changes:

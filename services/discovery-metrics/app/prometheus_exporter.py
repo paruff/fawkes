@@ -85,42 +85,42 @@ def update_prometheus_metrics(db: Session):
 
     # Interview metrics
     total_interviews = db.query(Interview).count()
-    discovery_interviews_total.set(total_interviews)
+    discovery_interviews_total.set(float(total_interviews))
 
-    completed_interviews = db.query(Interview).filter(Interview.status == InterviewStatus.COMPLETED).count()
-    discovery_interviews_completed.set(completed_interviews)
+    completed_interviews = db.query(Interview).filter(Interview.status == InterviewStatus.COMPLETED).count()  # type: ignore[arg-type]
+    discovery_interviews_completed.set(float(completed_interviews))
 
     # Interviews by status
     for status in InterviewStatus:
-        count = db.query(Interview).filter(Interview.status == status).count()
-        discovery_interviews_by_status.labels(status=status.value).set(count)
+        count = db.query(Interview).filter(Interview.status == status).count()  # type: ignore[arg-type]
+        discovery_interviews_by_status.labels(status=status.value).set(float(count))
 
     # Recent interviews
     now = datetime.now(timezone.utc)
     seven_days_ago = now - timedelta(days=7)
     thirty_days_ago = now - timedelta(days=30)
 
-    interviews_7d = db.query(Interview).filter(Interview.completed_date >= seven_days_ago).count()
-    discovery_interviews_last_7d.set(interviews_7d)
+    interviews_7d = db.query(Interview).filter(Interview.completed_date >= seven_days_ago).count()  # type: ignore[arg-type]
+    discovery_interviews_last_7d.set(float(interviews_7d))
 
-    interviews_30d = db.query(Interview).filter(Interview.completed_date >= thirty_days_ago).count()
-    discovery_interviews_last_30d.set(interviews_30d)
+    interviews_30d = db.query(Interview).filter(Interview.completed_date >= thirty_days_ago).count()  # type: ignore[arg-type]
+    discovery_interviews_last_30d.set(float(interviews_30d))
 
     # Insight metrics
     total_insights = db.query(DiscoveryInsight).count()
-    discovery_insights_total.set(total_insights)
+    discovery_insights_total.set(float(total_insights))
 
     validated_insights = (
         db.query(DiscoveryInsight)
-        .filter(DiscoveryInsight.status.in_([InsightStatus.VALIDATED, InsightStatus.IMPLEMENTED]))
+        .filter(DiscoveryInsight.status.in_([InsightStatus.VALIDATED, InsightStatus.IMPLEMENTED]))  # type: ignore[attr-defined]
         .count()
     )
-    discovery_insights_validated.set(validated_insights)
+    discovery_insights_validated.set(float(validated_insights))
 
     # Insights by status
-    for status in InsightStatus:
-        count = db.query(DiscoveryInsight).filter(DiscoveryInsight.status == status).count()
-        discovery_insights_by_status.labels(status=status.value).set(count)
+    for insight_status in InsightStatus:
+        count = db.query(DiscoveryInsight).filter(DiscoveryInsight.status == insight_status).count()  # type: ignore[arg-type]
+        discovery_insights_by_status.labels(status=insight_status.value).set(float(count))
 
     # Insights by category
     categories = (
@@ -128,20 +128,20 @@ def update_prometheus_metrics(db: Session):
     )
 
     for category, count in categories:
-        discovery_insights_by_category.labels(category=category).set(count)
+        discovery_insights_by_category.labels(category=category).set(float(count))
 
     # Insights by source
     sources = db.query(DiscoveryInsight.source, func.count(DiscoveryInsight.id)).group_by(DiscoveryInsight.source).all()
 
     for source, count in sources:
-        discovery_insights_by_source.labels(source=source).set(count)
+        discovery_insights_by_source.labels(source=source).set(float(count))
 
     # Recent insights
-    insights_7d = db.query(DiscoveryInsight).filter(DiscoveryInsight.captured_date >= seven_days_ago).count()
-    discovery_insights_last_7d.set(insights_7d)
+    insights_7d = db.query(DiscoveryInsight).filter(DiscoveryInsight.captured_date >= seven_days_ago).count()  # type: ignore[arg-type]
+    discovery_insights_last_7d.set(float(insights_7d))
 
-    insights_30d = db.query(DiscoveryInsight).filter(DiscoveryInsight.captured_date >= thirty_days_ago).count()
-    discovery_insights_last_30d.set(insights_30d)
+    insights_30d = db.query(DiscoveryInsight).filter(DiscoveryInsight.captured_date >= thirty_days_ago).count()  # type: ignore[arg-type]
+    discovery_insights_last_30d.set(float(insights_30d))
 
     # Validation rate
     if total_insights > 0:
@@ -164,19 +164,19 @@ def update_prometheus_metrics(db: Session):
 
     # Experiment metrics
     total_experiments = db.query(Experiment).count()
-    discovery_experiments_total.set(total_experiments)
+    discovery_experiments_total.set(float(total_experiments))
 
-    completed_experiments = db.query(Experiment).filter(Experiment.status == ExperimentStatus.COMPLETED).count()
-    discovery_experiments_completed.set(completed_experiments)
+    completed_experiments = db.query(Experiment).filter(Experiment.status == ExperimentStatus.COMPLETED).count()  # type: ignore[arg-type]
+    discovery_experiments_completed.set(float(completed_experiments))
 
     # Experiments by status
-    for status in ExperimentStatus:
-        count = db.query(Experiment).filter(Experiment.status == status).count()
-        discovery_experiments_by_status.labels(status=status.value).set(count)
+    for exp_status in ExperimentStatus:
+        count = db.query(Experiment).filter(Experiment.status == exp_status).count()  # type: ignore[arg-type]
+        discovery_experiments_by_status.labels(status=exp_status.value).set(float(count))
 
     # Validated experiments
-    validated_experiments = db.query(Experiment).filter(Experiment.validated is True).count()
-    discovery_experiments_validated.set(validated_experiments)
+    validated_experiments = db.query(Experiment).filter(Experiment.validated == True).count()  # type: ignore[arg-type]
+    discovery_experiments_validated.set(float(validated_experiments))
 
     # Average ROI
     avg_roi = db.query(func.avg(Experiment.roi_percentage)).filter(Experiment.roi_percentage.isnot(None)).scalar()
@@ -188,22 +188,22 @@ def update_prometheus_metrics(db: Session):
 
     # Feature metrics
     total_features = db.query(FeatureValidation).count()
-    discovery_features_total.set(total_features)
+    discovery_features_total.set(float(total_features))
 
     validated_features = (
         db.query(FeatureValidation)
-        .filter(FeatureValidation.status.in_([FeatureStatus.VALIDATED, FeatureStatus.BUILDING, FeatureStatus.SHIPPED]))
+        .filter(FeatureValidation.status.in_([FeatureStatus.VALIDATED, FeatureStatus.BUILDING, FeatureStatus.SHIPPED]))  # type: ignore[attr-defined]
         .count()
     )
-    discovery_features_validated.set(validated_features)
+    discovery_features_validated.set(float(validated_features))
 
-    shipped_features = db.query(FeatureValidation).filter(FeatureValidation.status == FeatureStatus.SHIPPED).count()
-    discovery_features_shipped.set(shipped_features)
+    shipped_features = db.query(FeatureValidation).filter(FeatureValidation.status == FeatureStatus.SHIPPED).count()  # type: ignore[arg-type]
+    discovery_features_shipped.set(float(shipped_features))
 
     # Features by status
-    for status in FeatureStatus:
-        count = db.query(FeatureValidation).filter(FeatureValidation.status == status).count()
-        discovery_features_by_status.labels(status=status.value).set(count)
+    for feat_status in FeatureStatus:
+        count = db.query(FeatureValidation).filter(FeatureValidation.status == feat_status).count()  # type: ignore[arg-type]
+        discovery_features_by_status.labels(status=feat_status.value).set(float(count))
 
     # Average time to ship
     avg_ship_time = (
@@ -230,8 +230,14 @@ def update_prometheus_metrics(db: Session):
     # Team performance metrics
     teams = db.query(TeamPerformance).all()
     for team in teams:
-        discovery_team_performance.labels(team=team.team_name, metric="interviews").set(team.interviews_conducted)
-        discovery_team_performance.labels(team=team.team_name, metric="insights").set(team.insights_generated)
-        discovery_team_performance.labels(team=team.team_name, metric="experiments").set(team.experiments_run)
-        discovery_team_performance.labels(team=team.team_name, metric="features_validated").set(team.features_validated)
-        discovery_team_performance.labels(team=team.team_name, metric="features_shipped").set(team.features_shipped)
+        discovery_team_performance.labels(team=team.team_name, metric="interviews").set(
+            float(team.interviews_conducted)
+        )
+        discovery_team_performance.labels(team=team.team_name, metric="insights").set(float(team.insights_generated))
+        discovery_team_performance.labels(team=team.team_name, metric="experiments").set(float(team.experiments_run))
+        discovery_team_performance.labels(team=team.team_name, metric="features_validated").set(
+            float(team.features_validated)
+        )
+        discovery_team_performance.labels(team=team.team_name, metric="features_shipped").set(
+            float(team.features_shipped)
+        )

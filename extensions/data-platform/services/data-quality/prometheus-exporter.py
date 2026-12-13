@@ -102,7 +102,7 @@ class MetricsExporter:
             results_dir: Directory containing validation results
         """
         self.results_dir = Path(results_dir)
-        self.last_update = {}
+        self.last_update: dict[str, float] = {}
         logger.info(f"Initialized MetricsExporter with results_dir: {results_dir}")
 
     def parse_checkpoint_result(self, result_data: dict[str, Any]) -> None:
@@ -240,7 +240,7 @@ class MetricsHandler(BaseHTTPRequestHandler):
     # Note: Using a class attribute for simplicity in single-threaded HTTP server
     # For production multi-threaded environments, consider passing exporter through
     # handler constructor or using a thread-safe approach
-    exporter: MetricsExporter = None
+    exporter: MetricsExporter | None = None
 
     def do_GET(self):
         """Handle GET requests."""

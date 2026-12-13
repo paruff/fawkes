@@ -397,16 +397,10 @@ kubectl exec -n logging opensearch-cluster-master-0 -- \
 
 ### BDD Acceptance Tests
 
-Run the centralized logging BDD tests:
+Run the centralized logging smoke tests (read-only, against the current cluster):
 
 ```bash
-# Run all logging tests
-behave tests/bdd/features/centralized-logging.feature --tags=@local
-
-# Run specific scenarios
-behave tests/bdd/features/centralized-logging.feature --tags=@log-forwarding
-behave tests/bdd/features/centralized-logging.feature --tags=@kubernetes-enrichment
-behave tests/bdd/features/centralized-logging.feature --tags=@trace-correlation
+pytest tests/smoke/test_logging.py -v
 ```
 
 ### Manual Testing
@@ -523,7 +517,7 @@ Create alerts for:
 - [OpenTelemetry Collector README](../opentelemetry/README.md)
 - [OpenTelemetry Documentation](https://opentelemetry.io/docs/collector/)
 - [OpenSearch Documentation](https://opensearch.org/docs/latest/)
-- [BDD Test: Centralized Logging](../../tests/bdd/features/centralized-logging.feature)
+- [Logging smoke tests](../../../tests/smoke/test_logging.py)
 
 ## Support
 

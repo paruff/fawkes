@@ -38,7 +38,7 @@ The app-of-apps pattern is an ArgoCD best practice where a single "root" Applica
                         │                          │
                         │ • argocd                 │
                         │ • backstage              │
-                        │ • jenkins                │
+                        │ • tekton                 │
                         │ • prometheus             │
                         │ • openbao                │
                         │ • ... (auto-discovered)  │
@@ -193,7 +193,7 @@ fawkes-app           Synced        Healthy
 fawkes-infra         Synced        Healthy
 fawkes-networking    Synced        Healthy
 backstage            Synced        Healthy
-jenkins              Synced        Healthy
+tekton               Synced        Healthy
 ...
 ```
 

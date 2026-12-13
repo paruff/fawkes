@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
+from sqlalchemy import text
+
 
 class HealthStatus(str, Enum):
     """Health status values."""
@@ -80,7 +82,7 @@ async def check_database(engine) -> HealthCheck:
     """Check database connectivity."""
     try:
         async with engine.connect() as conn:
-            await conn.execute("SELECT 1")
+            await conn.execute(text("SELECT 1"))
         return HealthCheck(name="database", status=HealthStatus.HEALTHY, message="Connected")
     except Exception as e:
         return HealthCheck(name="database", status=HealthStatus.UNHEALTHY, message=str(e))

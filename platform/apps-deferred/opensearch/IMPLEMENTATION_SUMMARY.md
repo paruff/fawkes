@@ -157,7 +157,7 @@ kubectl exec -n logging opensearch-cluster-master-0 -- \
 ### BDD Acceptance Tests
 
 ```bash
-behave tests/bdd/features/centralized-logging.feature --tags=@local
+pytest tests/smoke/test_logging.py -v
 ```
 
 **Test Scenarios**:
@@ -286,7 +286,7 @@ Set up alerts for:
 - [Architecture: Observability Stack](docs/architecture.md#4-observability-stack)
 - [ADR-011: Centralized Log Management](docs/adr/ADR-011%20Centralized%20Log%20Management.md)
 - [ADR-013: Distributed Tracing](docs/adr/ADR-013%20Distributed%20Tracing.md)
-- [BDD Test: Centralized Logging](tests/bdd/features/centralized-logging.feature)
+- [Logging smoke tests](../../../tests/smoke/test_logging.py)
 
 ## Security Summary
 

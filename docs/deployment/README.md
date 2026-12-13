@@ -13,7 +13,7 @@ All platform components are deployed using GitOps with ArgoCD. The general patte
 1. **Update secrets** - Replace placeholder values in `platform/apps/*/secrets.yaml`
 2. **Apply bootstrap** - `kubectl apply -f platform/bootstrap/app-of-apps.yaml`
 3. **Monitor deployment** - `argocd app list` and `kubectl get pods -n fawkes`
-4. **Verify** - Run BDD tests with `behave tests/bdd/features/`
+4. **Verify** - Run the cluster acceptance tests with `make test-live`
 
 ## Prerequisites
 
@@ -31,7 +31,7 @@ ArgoCD sync waves ensure proper ordering:
 | -10  | Networking | Ingress controller, cert-manager    |
 | -5   | Operators  | CloudNativePG, External Secrets     |
 | -4   | Databases  | PostgreSQL clusters                 |
-| 0    | Core Apps  | Jenkins, SonarQube, Harbor          |
+| 0    | Core Apps  | Tekton, SonarQube, Harbor          |
 | 5    | Portal     | Backstage, Grafana                  |
 | 10   | Additional | Mattermost, Focalboard, Eclipse Che |
 

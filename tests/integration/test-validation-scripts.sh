@@ -1,7 +1,7 @@
 #!/bin/bash
 # =============================================================================
 # Script: test-validation-scripts.sh
-# Purpose: Test AT-E1-004 and AT-E1-009 validation scripts
+# Purpose: Test AT-E1-004 (Tekton) and AT-E1-009 validation scripts
 # Usage: ./tests/integration/test-validation-scripts.sh
 # =============================================================================
 
@@ -94,12 +94,12 @@ main() {
 
   local failed=0
 
-  # Test AT-E1-004 script
+  # Test AT-E1-004 script (Tekton golden path; Jenkins retired per ADR-036)
   log_info "Testing AT-E1-004 validation script..."
-  test_script_exists "$ROOT_DIR/scripts/validate-at-e1-004.sh" "AT-E1-004 script" || failed=$((failed + 1))
-  test_script_executable "$ROOT_DIR/scripts/validate-at-e1-004.sh" "AT-E1-004 script" || failed=$((failed + 1))
-  test_script_syntax "$ROOT_DIR/scripts/validate-at-e1-004.sh" "AT-E1-004 script" || failed=$((failed + 1))
-  test_script_help "$ROOT_DIR/scripts/validate-at-e1-004.sh" "AT-E1-004 script" || failed=$((failed + 1))
+  test_script_exists "$ROOT_DIR/scripts/validate-golden-path-pipeline.sh" "AT-E1-004 script" || failed=$((failed + 1))
+  test_script_executable "$ROOT_DIR/scripts/validate-golden-path-pipeline.sh" "AT-E1-004 script" || failed=$((failed + 1))
+  test_script_syntax "$ROOT_DIR/scripts/validate-golden-path-pipeline.sh" "AT-E1-004 script" || failed=$((failed + 1))
+  test_script_help "$ROOT_DIR/scripts/validate-golden-path-pipeline.sh" "AT-E1-004 script" || failed=$((failed + 1))
   echo ""
 
   # Test AT-E1-009 script

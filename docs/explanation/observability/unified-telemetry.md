@@ -33,7 +33,7 @@ graph TB
     A[Application Pod] --> B[Datadog Agent]
     A --> C[New Relic Agent]
     A --> D[Prometheus Exporter]
-    A --> E[Fluentd Sidecar]
+    A --> E[Log Forwarder]
 
     B --> F[Datadog Backend]
     C --> G[New Relic Backend]
@@ -450,7 +450,7 @@ processors:
 ### Fawkes 1.0 (2022): Prometheus + Vendor Sprawl
 
 **Metrics**: Prometheus exporters (custom per service)
-**Logs**: Fluentd + Elasticsearch
+**Logs**: Log forwarder + Elasticsearch
 **Traces**: Jaeger (limited adoption)
 
 **Problems:**

@@ -28,7 +28,7 @@ Before starting, ensure the following:
 
 ## Output from from systems to Delivery team
 
-1. Platform URL to include Jenkins, SonarQube, Nexus
+1. Platform URL to include Tekton, SonarQube, Nexus
 2. AT env URL to load balancer
 3. Demo env URL to load balancer
 4. URL to ELK load balancer, Centralized log platform

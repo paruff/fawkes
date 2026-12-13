@@ -2,12 +2,12 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ name }}
-  namespace: {{ namespace }}
+  name: {{ name | tojson }}
+  namespace: {{ namespace | tojson }}
   labels:
-    app: {{ name }}
-    team: {{ team }}
-    environment: {{ environment }}
+    app: {{ name | tojson }}
+    team: {{ team | tojson }}
+    environment: {{ environment | tojson }}
     managed-by: score
   annotations:
     score.dev/source: "score.yaml"
@@ -19,13 +19,13 @@ spec:
   {% endif %}
   selector:
     matchLabels:
-      app: {{ name }}
+      app: {{ name | tojson }}
   template:
     metadata:
       labels:
-        app: {{ name }}
-        team: {{ team }}
-        environment: {{ environment }}
+        app: {{ name | tojson }}
+        team: {{ team | tojson }}
+        environment: {{ environment | tojson }}
       annotations:
         {% if extensions.fawkes and extensions.fawkes.observability and extensions.fawkes.observability.metrics %}
         prometheus.io/scrape: "{{ extensions.fawkes.observability.metrics.enabled | lower }}"

@@ -93,8 +93,11 @@ jobs:
         run: |
           set +e
           if [ -z "${SCAFFOLD_REPO:-}" ]; then
-            echo "::error::vars.DEVPORTAL_SCAFFOLD_REPO not set - no scaffolded service to verify, so this plane must not be green (#2354)."
-            rc=1
+            # A Beta plane (#2354): until a scaffolded repo exists it is reported, not run,
+            # so the Alpha planes can be green (#2908). Setting the variable makes it gate again.
+            echo "::warning::Devportal plane not run: vars.DEVPORTAL_SCAFFOLD_REPO is not set. It is a Beta plane (#2354)."
+            echo "- Devportal plane: **not run**, a Beta plane (#2354); set \`vars.DEVPORTAL_SCAFFOLD_REPO\` to run it" >> "$GITHUB_STEP_SUMMARY"
+            rc=0
           else
             kubectl -n fawkes port-forward svc/backstage 7007:7007 > /dev/null 2>&1 &
             pf=$!

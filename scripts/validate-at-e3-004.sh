@@ -388,7 +388,7 @@ else
 fi
 
 print_test "BDD feature file for Penpot integration exists"
-if [ -f "../tests/bdd/features/penpot-integration.feature" ]; then
+if [ -f "../tests/unit/acceptance/penpot_integration.feature" ]; then
   print_pass
 else
   print_fail "Penpot integration BDD tests not found"

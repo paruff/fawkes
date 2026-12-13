@@ -264,7 +264,7 @@ def check_documentation():
     docs = {
         "NASA-TLX README": "services/devex-survey-automation/NASA_TLX_README.md",
         "Integration Guide": "services/devex-survey-automation/NASA_TLX_INTEGRATION_GUIDE.md",
-        "BDD Feature Tests": "tests/bdd/features/nasa_tlx_cognitive_load.feature",
+        "Acceptance Tests": "services/devex-survey-automation/tests/acceptance/nasa_tlx.feature",
         "Unit Tests": "services/devex-survey-automation/tests/unit/test_nasa_tlx.py",
     }
 

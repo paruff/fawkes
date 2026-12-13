@@ -2,6 +2,23 @@
 
 This directory contains acceptance test runners for Fawkes platform validation.
 
+## Product and UX features (Gherkin)
+
+Product and UX behaviour is written as Gherkin so stakeholders can read it (KL-19). The old `tests/bdd/` suite is
+retired: every other check moved to plain pytest in `tests/unit/` (repo files), `tests/smoke/` (a live cluster, via
+`make test-live`), next to its service, or to Terratest and Jest. Each feature lives next to the
+service it describes and runs in that service's CI job (`service-python-tests.yml`), so breaking the behaviour fails
+CI. Every step checks the real service, dashboard or config.
+
+| Feature | Service | Covers |
+| ------- | ------- | ------ |
+| [Research Insights Dashboard](../../services/insights/tests/acceptance/research_insights_dashboard.feature) | insights | AT-E3-001 |
+| [Journey Mapping](../unit/acceptance/journey_mapping.feature) | docs (unit job) | AT-E3-005 |
+| [User Personas](../unit/acceptance/user_personas.feature) | docs (unit job) | — |
+| [Usability Testing](../unit/acceptance/usability_testing.feature) | docs (unit job) | — |
+| [Feedback Widget](../../services/feedback/tests/acceptance/feedback_widget.feature) | feedback | AT-E3-003 |
+| [Feedback-to-Issue Automation](../../services/feedback/tests/acceptance/feedback_automation.feature) | feedback | AT-E3-003 |
+
 ## Test IDs and Coverage
 
 ### Epic 0: Code Quality Standards
@@ -17,7 +34,7 @@ This directory contains acceptance test runners for Fawkes platform validation.
 | AT-E1-001 | Infrastructure   | Local 4-node K8s cluster deployed      | ✅ Implemented |
 | AT-E1-002 | GitOps           | ArgoCD manages all platform components | ✅ Implemented |
 | AT-E1-003 | Developer Portal | Backstage with 3 templates functional  | ✅ Implemented |
-| AT-E1-004 | CI/CD            | Jenkins pipelines build/test/deploy    | ✅ Implemented |
+| AT-E1-004 | CI/CD            | Tekton pipeline builds/tests/deploys   | ✅ Implemented |
 | AT-E1-005 | Security         | DevSecOps scanning integrated          | ✅ Implemented |
 | AT-E1-006 | Observability    | Prometheus/Grafana stack deployed      | 🚧 Pending     |
 | AT-E1-008 | Templates        | 3 golden paths work end-to-end         | 🚧 Pending     |
@@ -240,10 +257,10 @@ pre-commit --version
    - Checks ConfigMap configuration
    - Measures API response time
 
-3. **BDD Tests** (`tests/bdd/features/backstage-deployment.feature`)
-   - Service accessibility
-   - Authentication success and failure
-   - Core service functionality
+3. **Config and live checks** (`tests/unit/test_backstage_values.py`, `tests/smoke/test_backstage.py`)
+   - Chart values land where the chart reads them
+   - Health endpoints, readiness, no public ingress
+   - TechDocs configuration (login and SSO flows are not automated)
    - High availability configuration
    - External PostgreSQL connection
    - Secure ingress configuration
@@ -306,7 +323,7 @@ curl -f http://backstage.local/api/catalog/entities | \
    - Checks application health
    - Tests with timeout handling
 
-3. **BDD Tests** (`tests/bdd/test_argocd_bootstrap.py`)
+3. **Smoke Tests** (`tests/smoke/test_argocd.py`)
    - Scenario: Root Applications are healthy after ignite
    - Validates Applications are Synced and Healthy
 
@@ -335,64 +352,49 @@ kubectl get applications -n argocd -o json | \
   jq -s 'length'
 ```
 
-## AT-E1-004: Jenkins CI/CD
+## AT-E1-004: Tekton CI/CD
+
+Jenkins was retired in favour of Tekton (ADR-036). This acceptance test now
+validates the golden-path Tekton pipeline that replaced it.
 
 ### Acceptance Criteria
 
-- [x] Jenkins deployed with Kubernetes plugin
-- [x] Jenkins Configuration as Code (JCasC) working
-- [x] 3 golden path Jenkinsfiles in shared library:
-  - Java (Maven/Gradle)
-  - Python (pytest)
-  - Node.js (npm)
-- [x] Dynamic agent provisioning on K8s pods
-- [x] SonarQube integrated for code scanning
-- [x] Trivy integrated for container scanning
+- [x] Tekton Pipelines and Triggers controllers healthy
+- [x] Golden-path PipelineRun builds, tests, scans and pushes an image
+- [x] SonarCloud quality gate and Trivy image scan run in the pipeline
+- [x] Cosign signing and GitOps promotion
 - [x] Pipeline success rate >95% (synthetic runs)
 - [x] Build time P95 <10 minutes
 
 ### Test Components
 
-1. **Comprehensive Validation** (`scripts/validate-at-e1-004.sh`)
+1. **Comprehensive Validation** (`scripts/validate-golden-path-pipeline.sh`)
 
    - Checks prerequisites (kubectl, cluster access)
-   - Validates namespace exists
-   - Verifies Jenkins deployment and pods
-   - Checks Jenkins service
-   - Validates JCasC configuration (ConfigMap and files)
-   - Verifies 3 golden path Jenkinsfiles in shared library
-   - Checks Kubernetes plugin configuration
-   - Validates agent templates (jnlp-agent, maven-agent, python-agent, node-agent)
-   - Verifies SonarQube integration
-   - Checks Trivy integration
-   - Tests Jenkins API accessibility
-   - Validates ingress configuration
-   - Checks admin credentials secret
+   - Finds the latest `python-fawkes-path-pipeline` PipelineRun
+   - Verifies the run completed successfully
+   - Checks every expected task (`fetch-source`, `lint-and-test`, `sonar-scan`, `build-and-push`, `scan-image`, `gitops-promote`)
+   - Confirms the built image was pushed to GHCR
 
-2. **BDD Tests** (`tests/bdd/features/golden-path-tekton.feature`)
-   - Golden Path CI/CD pipeline tests against the current Tekton-based pipeline
+2. **Smoke tests** (`tests/smoke/test_tekton.py`)
+   - Controllers, the live Pipeline matching the repo, the latest build, and the webhook rejecting forged pushes
 
 ### Test Reports
 
 Test reports are generated in JSON format at:
 
 ```
-reports/at-e1-004-validation-YYYYMMDD-HHMMSS.json
+reports/golden-path-pipeline-validation-YYYYMMDD-HHMMSS.json
 ```
 
 ### Validation Commands
 
-Manual validation commands from the issue:
-
 ```bash
-# Check Jenkins API
-curl -f http://jenkins.local/api/json
+# Run the validator
+make validate-at-e1-004
 
-# List jobs and count golden-path jobs (must be 3)
-jenkins-cli list-jobs | grep -c golden-path
-
-# Run synthetic pipeline
-jenkins-cli build golden-path-java -s -v
+# Inspect the latest pipeline run
+kubectl get pipelinerun -n fawkes -l tekton.dev/pipeline=python-fawkes-path-pipeline
 ```
 
 ## AT-E1-009: Harbor Container Registry
@@ -465,8 +467,8 @@ docker push harbor.127.0.0.1.nip.io/library/hello-world:test
 - [x] Final test report generated
 - [x] Synthetic user scenario:
   1. Developer scaffolds app via Backstage
-  2. Code pushed to Git triggers Jenkins build
-  3. Jenkins builds, tests, scans, pushes to Harbor
+  2. Code pushed to Git triggers a Tekton PipelineRun
+  3. Tekton builds, tests, scans, pushes to GHCR
   4. ArgoCD detects new image and deploys
   5. App accessible via ingress
   6. DORA metrics updated
@@ -546,7 +548,7 @@ The AT-E1-012 test validates the following phases:
 2. **Synthetic User Scenario**
 
    - Step 1: Verifies Backstage templates (≥3 templates)
-   - Step 2: Validates Jenkins CI/CD pipeline configuration
+   - Step 2: Validates Tekton CI/CD pipeline configuration
    - Step 3: Checks security scanning integration (SonarQube, Trivy, secrets)
    - Step 4: Verifies ArgoCD auto-sync capability
    - Step 5: Confirms ingress controller deployment
@@ -556,14 +558,14 @@ The AT-E1-012 test validates the following phases:
 3. **Automation Verification**
 
    - ArgoCD auto-sync enabled
-   - Jenkins SCM automation
+   - Tekton webhook automation
    - Pre-commit hooks configured
    - GitOps app-of-apps pattern
 
 4. **Component Health Checks**
 
    - Backstage deployment
-   - Jenkins controller
+   - Tekton controller
    - ArgoCD server
    - Prometheus
    - Grafana
@@ -594,7 +596,7 @@ The AT-E1-012 test validates the following phases:
   - Kubernetes cluster (AT-E1-001)
   - ArgoCD (AT-E1-002)
   - Backstage (AT-E1-003)
-  - Jenkins (AT-E1-004)
+  - Tekton CI/CD (AT-E1-004)
   - Security scanning (AT-E1-005)
   - Observability stack (AT-E1-006)
   - Harbor (AT-E1-009)
@@ -645,7 +647,7 @@ AT-E1-012 orchestrates and validates:
 - AT-E1-001: Infrastructure
 - AT-E1-002: GitOps/ArgoCD
 - AT-E1-003: Backstage
-- AT-E1-004: Jenkins CI/CD
+- AT-E1-004: Tekton CI/CD
 - AT-E1-005: Security Scanning
 - AT-E1-006: Observability
 - AT-E1-009: Harbor Registry
@@ -658,7 +660,7 @@ as separate test executions.
 
 ### Acceptance Criteria
 
-- [x] SonarQube deployed and integrated with Jenkins
+- [x] SonarCloud quality gate integrated in the Tekton pipeline
 - [x] Trivy scanning all container images
 - [x] git-secrets or Gitleaks in pipelines
 - [x] Quality gates enforced (fail on high/critical)
@@ -674,10 +676,10 @@ as separate test executions.
    - Validates SonarQube deployment and database
    - Checks SonarQube accessibility and API
    - Verifies Trivy integration in Harbor
-   - Checks Trivy integration in Jenkins shared library
+   - Checks Trivy integration in the Tekton pipeline
    - Validates secrets scanning (Gitleaks) integration
    - Verifies quality gates configuration
-   - Checks Jenkins security scanning integration
+   - Checks Tekton security scanning integration
    - Validates security documentation
    - Checks SBOM generation capability
    - Verifies security policy-as-code deployment (optional)
@@ -702,7 +704,7 @@ as separate test executions.
    - Creates summary report
    - Tracks vulnerable images
 
-4. **BDD Tests** (`tests/bdd/features/`)
+4. **Tests** (`tests/unit/test_security_plane_wiring.py`, `tests/unit/test_quality_gates_wiring.py`)
    - `security-quality-gates.feature` - Quality gates configuration and enforcement
 
 ### Test Reports
@@ -755,7 +757,7 @@ make validate-plane-devsecops
 - kubectl with cluster access
 - SonarQube deployed in cluster
 - Harbor with Trivy scanner deployed
-- Jenkins with shared library configured
+- Tekton Pipelines with the golden-path pipeline configured
 - curl (for API testing)
 - jq (optional, for JSON processing)
 - trivy CLI (for image scanning)
@@ -781,17 +783,17 @@ brew install aquasecurity/trivy/trivy  # macOS
 curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
 ```
 
-**Jenkins shared library not found:**
+**Tekton pipeline not found:**
 
-- Ensure repository is cloned completely with submodules
-- Check `jenkins-shared-library/vars/` directory exists
+- Check the `tekton` ArgoCD Application is `Synced`/`Healthy`
+- Check `kubectl get pipeline -n fawkes python-fawkes-path-pipeline` exists
 
 ## Adding New Acceptance Tests
 
 1. Create validation script in `scripts/validate-at-e1-XXX.sh` or `scripts/validate-at-e2-XXX.sh`
 2. Create E2E tests in `tests/e2e/` if needed
 3. Create integration tests in `tests/integration/` if needed
-4. Add BDD feature file in `tests/bdd/features/` if applicable
+4. Add a Gherkin feature next to the service (and index it above) if stakeholders read it; otherwise plain pytest
 5. Update `run-test.sh` to include the new test ID
 6. Add Makefile target for convenience
 7. Update this README with test details
@@ -934,7 +936,7 @@ make validate-at-e2-002
 ./scripts/validate-at-e2-002.sh
 
 # Run BDD tests
-pytest tests/bdd -k "rag" -v --tb=short
+pytest tests/unit/test_rag_service_manifests.py -v --tb=short
 ```
 
 ### Prerequisites
@@ -1019,7 +1021,7 @@ kubectl get configmap rag-service-config -n fawkes -o yaml
    - Phase 10: ArgoCD Application (sync status, health status)
    - Generates test summary with pass/fail counts and JSON report
 
-2. **BDD Tests** (`tests/bdd/features/datahub-deployment.feature`)
+2. **Tests** (`tests/unit/test_datahub_manifests.py`)
    - Service deployment and accessibility
    - GraphQL API health
    - Metadata storage with PostgreSQL
@@ -1059,7 +1061,7 @@ make validate-at-e2-003
 ./scripts/validate-at-e2-003.sh --namespace fawkes
 
 # Run BDD tests
-pytest tests/bdd -k "datahub" -v --tb=short
+pytest tests/unit/test_datahub_manifests.py -v --tb=short
 ```
 
 ### Prerequisites
@@ -1157,7 +1159,7 @@ kubectl logs -n fawkes job/manual-run
    - Phase 9: ArgoCD Application (sync and health status)
    - Generates test summary with pass/fail counts
 
-2. **BDD Tests** (to be created in `tests/bdd/features/`)
+2. **Tests** (none in the repository yet)
    - Data quality configuration
    - Database connections
    - Expectation suite validation
@@ -1188,7 +1190,6 @@ make validate-at-e2-004
 ./scripts/validate-at-e2-004.sh --namespace fawkes
 
 # Run BDD tests (when available)
-pytest tests/bdd -k "data_quality or great_expectations" -v --tb=short
 ```
 
 ### Prerequisites
@@ -1300,7 +1301,7 @@ The VSM service uses an 8-stage value stream:
    - Phase 9: ArgoCD Application (sync and health status)
    - Generates JSON test report
 
-2. **BDD Tests** (`tests/bdd/features/`)
+2. **Tests** (`services/vsm/tests/`)
    - VSM service deployment and accessibility
    - Work item creation and tracking
    - Stage transitions with validation
@@ -1331,7 +1332,7 @@ make validate-at-e2-005
 ./scripts/validate-at-e2-005.sh --namespace fawkes
 
 # Run BDD tests (when available)
-pytest tests/bdd -k "vsm or value_stream" -v --tb=short
+(cd services/vsm && pytest tests -v --tb=short)
 ```
 
 ### API Endpoints
@@ -1550,7 +1551,7 @@ kubectl port-forward -n fawkes svc/hasura 8080:8080
      - Metrics integrated in main application
    - Generates JSON test report
 
-2. **BDD Tests** (`tests/bdd/features/feedback-widget.feature`)
+2. **Tests** (`services/feedback/tests/acceptance/feedback_widget.feature`)
    - Feedback service deployment and health
    - Database cluster operational
    - Feedback submission with validation
@@ -1618,7 +1619,7 @@ make validate-at-e2-010
 ./scripts/validate-at-e2-010.sh --namespace fawkes --verbose
 
 # Run BDD tests
-pytest tests/bdd -k "feedback" -v --tb=short
+(cd services/feedback && pytest tests/acceptance -v --tb=short)
 ```
 
 ### Feedback Service API Endpoints
@@ -1859,7 +1860,7 @@ Reports are saved in the `reports/` directory by default.
      - Components can communicate
      - BDD test coverage
 
-2. **BDD Tests** (`tests/bdd/features/multi-channel-feedback.feature`)
+2. **Tests** (`tests/unit/acceptance/multi_channel_feedback.feature`)
 
    - Backstage widget functional
    - CLI tool working
@@ -1903,9 +1904,7 @@ make validate-at-e3-003
 ./scripts/validate-at-e3-003.sh --namespace fawkes --monitoring-ns monitoring --verbose
 
 # Run BDD tests
-pytest tests/bdd -k "at-e3-003 or multi-channel" -v
-behave tests/bdd/features --tags=@at-e3-003
-behave tests/bdd/features --tags=@multi-channel
+pytest tests/unit/acceptance/test_multi_channel_feedback.py -v
 ```
 
 ### Manual Validation
@@ -2020,7 +2019,7 @@ The test passes when:
 - [Feedback Service README](../../services/feedback/README.md)
 - [CLI Tool README](../../services/feedback-cli/README.md)
 - [Bot README](../../services/feedback-bot/README.md)
-- [Multi-Channel Feedback BDD Tests](../bdd/features/multi-channel-feedback.feature)
+- [Multi-Channel Feedback](../unit/acceptance/multi_channel_feedback.feature)
 
 ## AT-E3-006: Feature Flags Platform (Unleash)
 
@@ -2059,7 +2058,7 @@ The feature flags platform uses:
    - Prometheus metrics validation
    - Resource utilization checks
 
-2. **BDD Tests** (`tests/bdd/features/feature-flags-unleash.feature`)
+2. **Tests** (`tests/unit/test_unleash_manifests.py`)
    - Unleash deployment health
    - Database connectivity
    - API accessibility
@@ -2086,7 +2085,7 @@ make validate-at-e3-006
 ./scripts/validate-at-e3-006.sh --namespace fawkes
 
 # Run BDD tests
-pytest tests/bdd -k "unleash or feature.flags" -v
+pytest tests/unit/test_unleash_manifests.py -v
 ```
 
 ### Key Features Validated
@@ -2243,7 +2242,7 @@ The event tracking infrastructure consists of:
    - Plausible integration configuration
    - Documentation completeness
 
-2. **BDD Tests** (`tests/bdd/features/event-tracking.feature`)
+2. **Jest tests** (`design-system/src/analytics/analytics.test.ts`)
    - Event schema defined and accessible
    - Tracking library deployed and functional
    - 60+ predefined events available
@@ -2277,7 +2276,7 @@ make validate-at-e3-007
 ./scripts/validate-at-e3-007.sh --namespace fawkes
 
 # Run BDD tests
-pytest tests/bdd -k "event.tracking or AT-E3-007" -v
+(cd design-system && npx jest src/analytics)
 ```
 
 ### Event Categories
@@ -2434,9 +2433,9 @@ curl http://localhost:8000/api/health
 ### Related Documentation
 
 - [Event Tracking Implementation Summary](../../EVENT_TRACKING_IMPLEMENTATION.md)
-- [Event Schema Source](../../design-system/backstage-plugin/src/lib/eventSchema.ts)
-- [Event Tracker Source](../../design-system/backstage-plugin/src/lib/eventTracker.ts)
-- [BDD Feature File](../bdd/features/event-tracking.feature)
+- [Event Schema Source](../../design-system/src/analytics/eventSchema.ts)
+- [Event Tracker Source](../../design-system/src/analytics/eventTracker.ts)
+- [Tests](../../design-system/src/analytics/analytics.test.ts)
 
 ## AT-E3-008: Continuous Discovery Process
 
@@ -2628,7 +2627,7 @@ kubectl get deployment unleash -n fawkes
    - Data sanitization procedures
    - GDPR compliance
 
-5. **BDD Tests** (`tests/bdd/features/usability-testing.feature`)
+5. **Tests** (`tests/unit/acceptance/usability_testing.feature`)
    - 15+ test scenarios
    - Comprehensive coverage
 

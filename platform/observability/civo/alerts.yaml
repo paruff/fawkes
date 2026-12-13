@@ -270,40 +270,41 @@ spec:
             runbook_url: "https://docs.k3s.io/troubleshooting"
 
     # ===== Civo Logging Alerts =====
+    # OpenTelemetry Collector replaces Fluent Bit (ADR-035)
     - name: civo.logging
       interval: 5m
       rules:
-        - alert: CivoFluentBitDown
-          expr: up{job="fluent-bit", cloud_provider="civo"} == 0
+        - alert: CivoOtelCollectorDown
+          expr: up{job="otel-collector", cloud_provider="civo"} == 0
           for: 5m
           labels:
             severity: warning
             cloud_provider: civo
           annotations:
-            summary: "Civo Fluent Bit down"
-            description: "Fluent Bit log collector is down in Civo cluster {{ $labels.cluster_name }}. Logs are not being forwarded to Loki."
-            runbook_url: "https://docs.fluentbit.io/manual/troubleshooting"
+            summary: "Civo OpenTelemetry Collector down"
+            description: "OpenTelemetry Collector log collector is down in Civo cluster {{ $labels.cluster_name }}. Logs are not being forwarded to Loki."
+            runbook_url: "https://opentelemetry.io/docs/collector/troubleshooting/"
 
         - alert: CivoHighLogVolume
-          expr: rate(fluentbit_output_proc_records_total{cloud_provider="civo"}[5m]) > 10000
+          expr: rate(otelcol_receiver_accepted_log_records{cloud_provider="civo"}[5m]) > 10000
           for: 15m
           labels:
             severity: warning
             cloud_provider: civo
           annotations:
             summary: "Civo high log volume"
-            description: "Fluent Bit is processing {{ $value | humanize }} log records per second in Civo cluster {{ $labels.cluster_name }}. This may impact Loki performance."
+            description: "OpenTelemetry Collector is receiving {{ $value | humanize }} log records per second in Civo cluster {{ $labels.cluster_name }}. This may impact Loki performance."
 
         - alert: CivoLogForwardingFailing
-          expr: rate(fluentbit_output_errors_total{cloud_provider="civo"}[5m]) > 10
+          expr: rate(otelcol_exporter_enqueue_failed_log_records{cloud_provider="civo"}[5m]) > 10
           for: 5m
           labels:
             severity: critical
             cloud_provider: civo
           annotations:
             summary: "Civo log forwarding failing"
-            description: "Fluent Bit is experiencing {{ $value | humanize }} errors per second forwarding logs to Loki in Civo cluster {{ $labels.cluster_name }}"
-            runbook_url: "https://docs.fluentbit.io/manual/troubleshooting"
+            description: "OpenTelemetry Collector is experiencing {{ $value | humanize }} errors per second forwarding logs to Loki in Civo cluster {{ $labels.cluster_name }}"
+            runbook_url: "https://opentelemetry.io/docs/collector/troubleshooting/"
 
 ---
 # Alertmanager configuration for Mattermost integration

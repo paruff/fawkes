@@ -7,7 +7,7 @@ required for core Fawkes functionality.
 
 Core Fawkes includes everything needed to run a production-grade Internal Developer
 Platform: GitOps with ArgoCD, observability with Prometheus/Grafana, CI/CD with
-Jenkins, security scanning, secrets management, and developer portals with Backstage.
+Tekton, security scanning, secrets management, and developer portals with Backstage.
 
 Extensions add **advanced capabilities** that introduce additional operational
 complexity, resource requirements, and specialist knowledge to manage. They are

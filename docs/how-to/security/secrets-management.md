@@ -63,17 +63,19 @@ Your commit has been blocked. Please remove secrets and try again.
 
 ### Pipeline Protection
 
-Every Jenkins pipeline includes a **Secrets Scan** stage:
+Every Tekton golden-path pipeline includes a **Secrets Scan** task:
 
-```groovy
-stage('Secrets Scan') {
-    steps {
-        container('gitleaks') {
-            // Gitleaks scans entire repository
-            sh 'gitleaks detect --source . --verbose'
-        }
-    }
-}
+```yaml
+- name: secrets-scan
+  params:
+    - name: source-path
+      value: $(workspaces.source.path)
+  taskSpec:
+    steps:
+      - name: gitleaks
+        image: docker.io/zricethezav/gitleaks:8.24.0
+        script: |
+          gitleaks detect --source $(params.source-path) --verbose
 ```
 
 **Pipeline fails immediately** if secrets are detected, preventing deployment of vulnerable code.
@@ -320,7 +322,7 @@ git commit -m "Add feature (secrets removed)"
 
 ### If Pipeline Fails on Secrets Scan
 
-1. **Download the Gitleaks report** from Jenkins artifacts
+1. **Download the Gitleaks report** from PipelineRun artifacts
 2. **Review detected secrets** in `gitleaks-report.json`
 3. **Fix the issues** in your code
 4. **Push the fix**:

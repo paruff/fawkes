@@ -199,7 +199,7 @@ npm run test:bdd  # BDD tests
 
 ## CI/CD Pipeline
 
-Each app includes a `Jenkinsfile` that defines the CI/CD pipeline:
+Each app includes a `PipelineRun` that defines the CI/CD pipeline:
 
 1. **Build**: Compile and package the application
 2. **Test**: Run unit and BDD tests with coverage
@@ -268,4 +268,4 @@ See [AGENTS.md §11](../../AGENTS.md) for full context.
 - [ ] Tests exist and are green before AI adds to them
 - [ ] Module is single-purpose (not a God class/file)
 - [ ] Clear, contextual error messages (no bare `raise Exception`)
-- [ ] Module is covered by BDD scenarios in `tests/bdd/`
+- [ ] Behaviour stakeholders read is covered by Gherkin next to the service (index: `tests/acceptance/README.md`); the rest by plain pytest

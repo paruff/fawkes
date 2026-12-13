@@ -7,7 +7,7 @@ Supports multiple notification channels including Mattermost and webhooks.
 
 import logging
 import os
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 import httpx
 
@@ -41,6 +41,8 @@ async def send_mattermost_notification(
     if not is_notification_enabled():
         logger.debug("Notifications not enabled, skipping")
         return False
+
+    assert MATTERMOST_WEBHOOK_URL is not None  # Guaranteed by is_notification_enabled()
 
     try:
         payload = {"text": message, "username": username, "icon_emoji": icon_emoji}
@@ -110,7 +112,7 @@ async def notify_issue_created(
 
 
 async def notify_duplicate_detected(
-    feedback_id: int, duplicates: list[dict[str, any]], category: str, comment_preview: str
+    feedback_id: int, duplicates: list[dict[str, Any]], category: str, comment_preview: str
 ) -> bool:
     """
     Send notification when duplicate issues are detected.

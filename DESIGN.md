@@ -194,7 +194,7 @@ until someone changes the code or the rule.
 
 | Rule                               | Departure the code keeps                                                                                   |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Primary button: Flame, Night label | Indigo 600 `#4f46e5` with a white label (`Button.css`, `--fawkes-primary-600`); docs site primary is Indigo |
+| Primary button: Flame, Night label | Docs site primary is Indigo 600 `#4f46e5` (`docs/stylesheets/ufawkes-brand.css`), not Flame |
 | Radii 4px and 8px                  | `radii.ts` has 0, 2, 4, 6, 8, 12, 16, 24px and full; buttons use 6px (`Button.css`)                        |
 | Spacing in multiples of 8px        | 4px base scale (`spacing.ts`); its steps of 8px and up line up                                             |
 | Breakpoints 767px and 640px        | 640, 768, 1024, 1280, 1536px (`breakpoints.ts`)                                                            |

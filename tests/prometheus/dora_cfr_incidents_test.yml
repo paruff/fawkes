@@ -1,0 +1,111 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# Change Failure Rate from incidents (#1805 criterion 4). Its own file because the rules judge a
+# 10-minute window, which needs a 1m evaluation interval; dora_rules_test.yml evaluates hourly.
+# Run from the repo root:
+#   docker run --rm -v "$PWD:/w" -w /w/tests/prometheus --entrypoint promtool \
+#     prom/prometheus@sha256:a75c5a35bc21d7afe69551eefa3cb1e1fb1775fe759408007a66b54ec3de1f29 \
+#     test rules dora_cfr_incidents_test.yml
+rule_files:
+  - ../../platform/apps/prometheus/rules/dora.yml
+evaluation_interval: 1m
+fuzzy_compare: true
+
+tests:
+  # Change Failure Rate from incidents (#1805 criterion 4). An incident is an
+  # ArgoCDAppDegraded alert that fires; it counts as a change failure when the app had a
+  # successful sync in the 70 minutes before it. One deploy at 10m, Degraded from 20m.
+  - name: an incident right after a deploy is a change failure
+    interval: 1m
+    input_series:
+      - series: 'argocd_app_info{name="svc",health_status="Healthy"}'
+        values: '1x180'
+      - series: 'argocd_app_sync_total{name="svc",phase="Succeeded"}'
+        values: '0x9 1x170'
+      - series: 'ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded",name="svc"}'
+        values: '_x19 1140x31'
+    promql_expr_test:
+      - expr: dora:change_incidents:increase30d_by_app
+        eval_time: 150m
+        exp_samples:
+          - labels: 'dora:change_incidents:increase30d_by_app{name="svc"}'
+            value: 1
+      - expr: dora:change_failure_rate:incident_ratio30d_by_app
+        eval_time: 150m
+        exp_samples:
+          - labels: 'dora:change_failure_rate:incident_ratio30d_by_app{name="svc"}'
+            value: 1
+      - expr: dora:change_failure_rate:incident_ratio30d
+        eval_time: 150m
+        exp_samples:
+          - labels: 'dora:change_failure_rate:incident_ratio30d'
+            value: 1
+
+  # Degraded three hours after the only deploy: an incident, but not caused by a change.
+  - name: an incident long after the last deploy is not a change failure
+    interval: 1m
+    input_series:
+      - series: 'argocd_app_info{name="svc",health_status="Healthy"}'
+        values: '1x300'
+      - series: 'argocd_app_sync_total{name="svc",phase="Succeeded"}'
+        values: '0x9 1x290'
+      - series: 'ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded",name="svc"}'
+        values: '_x199 11940x31'
+    promql_expr_test:
+      - expr: dora:change_failure_rate:incident_ratio30d_by_app
+        eval_time: 280m
+        exp_samples:
+          - labels: 'dora:change_failure_rate:incident_ratio30d_by_app{name="svc"}'
+            value: 0
+
+  # A fix deployed 30 minutes into the incident is a second deploy, not a second failure.
+  - name: a fix deployed during an incident is not counted as another failure
+    interval: 1m
+    input_series:
+      - series: 'argocd_app_info{name="svc",health_status="Healthy"}'
+        values: '1x180'
+      - series: 'argocd_app_sync_total{name="svc",phase="Succeeded"}'
+        values: '0x9 1x40 2x130'
+      - series: 'ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded",name="svc"}'
+        values: '_x19 1140x41'
+    promql_expr_test:
+      - expr: dora:change_failure_rate:incident_ratio30d_by_app
+        eval_time: 150m
+        exp_samples:
+          - labels: 'dora:change_failure_rate:incident_ratio30d_by_app{name="svc"}'
+            value: 0.5
+
+  # Degraded for under a minute: the alert never fires, so it is not an incident.
+  - name: a Degraded blip shorter than the alert's for is not an incident
+    interval: 1m
+    input_series:
+      - series: 'argocd_app_info{name="svc",health_status="Healthy"}'
+        values: '1x180'
+      - series: 'argocd_app_sync_total{name="svc",phase="Succeeded"}'
+        values: '0x9 1x170'
+      - series: 'ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded",name="svc"}'
+        values: '_x19 1140 stale'
+    promql_expr_test:
+      - expr: dora:change_failure_rate:incident_ratio30d_by_app
+        eval_time: 150m
+        exp_samples:
+          - labels: 'dora:change_failure_rate:incident_ratio30d_by_app{name="svc"}'
+            value: 0

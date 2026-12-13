@@ -2,16 +2,16 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ name }}
-  namespace: {{ namespace }}
+  name: {{ name | tojson }}
+  namespace: {{ namespace | tojson }}
   labels:
-    app: {{ name }}
-    team: {{ team }}
+    app: {{ name | tojson }}
+    team: {{ team | tojson }}
     managed-by: score
 spec:
   type: ClusterIP
   selector:
-    app: {{ name }}
+    app: {{ name | tojson }}
   ports:
   {% for port_name, port_spec in ports.items() %}
     - name: {{ port_name }}

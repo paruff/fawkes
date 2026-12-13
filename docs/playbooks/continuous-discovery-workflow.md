@@ -439,7 +439,7 @@ Use the template from `docs/research/templates/interview-guide.md`:
 
 ## Key Quotes
 
-> "I spend 2 hours every week debugging Jenkins pipelines because
+> "I spend 2 hours every week debugging Tekton PipelineRuns because
 > the error messages don't tell me what's actually wrong."
 
 > "I'd love to use Backstage, but I can't find my team's services.
@@ -447,7 +447,7 @@ Use the template from `docs/research/templates/interview-guide.md`:
 
 ## Pain Points
 
-- 🔴 **HIGH**: Jenkins error messages unhelpful (2 hours/week lost)
+- 🔴 **HIGH**: Tekton error messages unhelpful (2 hours/week lost)
 - 🟡 **MEDIUM**: Backstage search UX (confusing, not intuitive)
 - 🟢 **LOW**: Git hooks slow on large repos
 
@@ -459,13 +459,13 @@ Use the template from `docs/research/templates/interview-guide.md`:
 
 ## Opportunities
 
-- Improve Jenkins error messages (link to logs, suggest fixes)
+- Improve Tekton error messages (link to logs, suggest fixes)
 - Revamp Backstage search (fuzzy matching, filters)
 - Create onboarding templates
 
 ## Next Steps
 
-- Validate Jenkins error message pain with 3 more developers
+- Validate Tekton error message pain with 3 more developers
 - Show Backstage search prototype to participant
 ```
 
@@ -482,7 +482,7 @@ platform-research/
 ├── synthesis/
 │   └── 2024-01-bi-weekly-synthesis.md
 └── insights/
-    └── jenkins-error-messages-insight.md
+    └── tekton-error-messages-insight.md
 ```
 
 ---
@@ -549,8 +549,8 @@ Errors & Friction:
 ```markdown
 # Cross-Reference with Interviews
 
-Interview Insight: "Jenkins error messages confusing"
-Analytics Data: Jenkins pipeline failure rate 22% (vs. 15% industry avg)
+Interview Insight: "Tekton error messages confusing"
+Analytics Data: Tekton PipelineRun failure rate 22% (vs. 15% industry avg)
 → **Validated problem**: Both qualitative and quantitative evidence
 
 Interview Insight: "Backstage search doesn't work"
@@ -569,7 +569,7 @@ H1: Backstage search is hard to discover (UI placement issue)
 H2: Developers don't trust search results (relevance issue)
 → Test: Interview 5 users about search experience
 
-H3: Jenkins errors overwhelming (too much noise)
+H3: Tekton errors overwhelming (too much noise)
 → Test: Implement error categorization, measure time-to-resolution
 ```
 
@@ -598,7 +598,7 @@ H3: Jenkins errors overwhelming (too much noise)
 - **Something Broke** (35%): Platform reliability issues
 
   - "ArgoCD not syncing" (6 tickets)
-  - "Jenkins build stuck" (4 tickets)
+  - "Tekton PipelineRun stuck" (4 tickets)
 
 - **Feature Request** (15%): Missing capabilities
 
@@ -611,7 +611,7 @@ H3: Jenkins errors overwhelming (too much noise)
 
 1. ArgoCD sync failures (6 tickets) - **SPIKE**
 2. Production deployment process unclear (8 tickets) - **TREND**
-3. Jenkins build queue long (4 tickets)
+3. Tekton PipelineRun queue long (4 tickets)
 4. Backstage catalog out of date (3 tickets)
 5. Vault permissions confusing (2 tickets)
 ```
@@ -633,7 +633,7 @@ H3: Jenkins errors overwhelming (too much noise)
   - Root cause: Network timeouts to Git repo
   - Solution: Increase timeout, add retry logic
 
-- Jenkins build queue → **Capacity problem**
+- Tekton PipelineRun queue → **Capacity problem**
   - Root cause: Too few executors
   - Solution: Auto-scaling agents
 ```
@@ -731,7 +731,7 @@ to a colleague?
 ### Detractors Frustrated By:
 
 - "Too complex, steep learning curve" (mentioned 5x)
-- "Jenkins pipelines confusing" (mentioned 4x)
+- "Tekton pipelines confusing" (mentioned 4x)
 - "Platform feels slow" (mentioned 3x)
 
 ## Action Items
@@ -829,17 +829,17 @@ so I can debug incidents in minutes, not hours."
 
 **Priority**: P1 (slows incident response)
 
-## Theme 3: Jenkins Pain
+## Theme 3: Tekton Pain
 
-**Insight**: Jenkins pipeline failures are common and confusing because
+**Insight**: Tekton PipelineRun failures are common and confusing because
 error messages don't explain root cause.
 
 **Evidence**:
 
-- 10 interviews mentioned Jenkins frustration
-- Support: 22 Jenkins-related tickets this month
+- 10 interviews mentioned Tekton frustration
+- Support: 22 Tekton-related tickets this month
 - Analytics: 22% pipeline failure rate (vs. 15% industry avg)
-- NPS: Jenkins mentioned in 12 detractor responses
+- NPS: Tekton mentioned in 12 detractor responses
 
 **User Need**: "As any developer, I need clear error messages from CI
 so I can fix my pipeline without asking for help."
@@ -1130,7 +1130,7 @@ automated rollback, then migration failure rate will drop from 18% to <5%.
 - **Priority**: P0
 - **Action**: Build deployment wizard in Backstage
 
-### Insight 2: Jenkins Error Messages Unhelpful
+### Insight 2: Tekton Error Messages Unhelpful
 
 - **Who**: All developers
 - **What**: Can't debug CI failures quickly
@@ -1159,7 +1159,7 @@ automated rollback, then migration failure rate will drop from 18% to <5%.
 
 ### New Opportunities
 
-- 🆕 Jenkins error message improvements
+- 🆕 Tekton error message improvements
 - 🆕 Unified observability dashboard
 
 ### De-prioritized
@@ -1176,7 +1176,7 @@ automated rollback, then migration failure rate will drop from 18% to <5%.
 > "The platform is great once you know how to use it, but the learning
 > curve is steep. Better docs would help." — Backend Engineer (Passive, NPS 7)
 
-> "Jenkins is my biggest frustration. The error messages don't tell me
+> "Tekton is my biggest frustration. The error messages don't tell me
 > what's wrong, so I waste time guessing." — Full-Stack Engineer (Detractor, NPS 5)
 
 ---
@@ -1301,7 +1301,7 @@ RICE Score = ([Reach] × [Impact] × [Confidence]) / [Effort]
 |------------|-------|--------|-----------|--------|------------|------|
 | [This one] | [R] | [I] | [C] | [E] | [Score] | ? |
 | Deployment Wizard | 250 | 3 | 100% | 1.5 | **500** | #1 |
-| Jenkins Errors | 250 | 2 | 80% | 1.0 | **400** | #2 |
+| Tekton Errors | 250 | 2 | 80% | 1.0 | **400** | #2 |
 | Observability Tab | 150 | 2 | 80% | 2.0 | **120** | #3 |
 
 ---

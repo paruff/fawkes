@@ -16,7 +16,7 @@ Sentiment classification:
 """
 
 import logging
-from typing import Dict, Tuple
+from typing import Any, Dict, Tuple
 
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
@@ -122,7 +122,7 @@ def get_sentiment_emoji(sentiment: str) -> str:
     return emoji_map.get(sentiment, "❓")
 
 
-def batch_analyze_sentiments(comments: list[str]) -> list[dict[str, any]]:
+def batch_analyze_sentiments(comments: list[str]) -> list[dict[str, Any]]:
     """
     Analyze sentiment for multiple comments.
 
@@ -151,7 +151,7 @@ def batch_analyze_sentiments(comments: list[str]) -> list[dict[str, any]]:
     return results
 
 
-def aggregate_sentiment_stats(sentiments: list[str]) -> dict[str, any]:
+def aggregate_sentiment_stats(sentiments: list[str]) -> dict[str, Any]:
     """
     Calculate aggregate sentiment statistics.
 

@@ -13,7 +13,7 @@ This document provides API references for all Epic 1 platform components, includ
 
 - ArgoCD REST API
 - Backstage Plugin APIs
-- Jenkins REST API & Webhooks
+- Tekton REST API & Webhooks
 - Prometheus Query API
 - Grafana API
 - Harbor Registry API
@@ -28,7 +28,7 @@ This document provides API references for all Epic 1 platform components, includ
 1. [Authentication](#authentication)
 2. [ArgoCD API](#argocd-api)
 3. [Backstage APIs](#backstage-apis)
-4. [Jenkins API](#jenkins-api)
+4. [Tekton API](#tekton-api)
 5. [Prometheus API](#prometheus-api)
 6. [Grafana API](#grafana-api)
 7. [Harbor API](#harbor-api)
@@ -46,7 +46,7 @@ Different components use different authentication methods:
 | ---------- | --------------- | -------------------------------- |
 | ArgoCD     | Bearer Token    | `argocd account get-user-token`  |
 | Backstage  | Session Cookie  | OAuth flow via UI                |
-| Jenkins    | API Token       | User settings → API Token        |
+| Tekton     | Bearer Token    | `tkn` CLI or service account       |
 | Prometheus | None (internal) | Port-forward only                |
 | Grafana    | API Key         | Settings → API Keys              |
 | Harbor     | Basic Auth      | Username/password                |
@@ -292,82 +292,55 @@ GET /techdocs/default/component/{name}/index.html
 
 ---
 
-## Jenkins API
+## Tekton API
 
-**Base URL:** `https://jenkins.fawkes.local`
-**Authentication:** Username + API token (Basic Auth)
+**Base URL:** `https://tekton.fawkes.local`
+**Authentication:** Bearer token in `Authorization` header
 
-### Get Jenkins Info
-
-```http
-GET /api/json
-```
-
-### List Jobs
+### Get PipelineRuns
 
 ```http
-GET /api/json?tree=jobs[name,url,color]
+GET /apis/tekton.dev/v1beta1/namespaces/tekton-pipelines/pipelineruns
 ```
 
-**Response:**
+### Get PipelineRun Details
 
+```http
+GET /apis/tekton.dev/v1beta1/namespaces/tekton-pipelines/pipelineruns/{name}
+```
+
+### Trigger PipelineRun
+
+```http
+POST /apis/tekton.dev/v1beta1/namespaces/tekton-pipelines/pipelineruns
+```
+
+**Request Body:**
 ```json
 {
-  "jobs": [
-    {
-      "name": "payment-service-pipeline",
-      "url": "https://jenkins.fawkes.local/job/payment-service-pipeline/",
-      "color": "blue"
+  "apiVersion": "tekton.dev/v1beta1",
+  "kind": "PipelineRun",
+  "metadata": {
+    "name": "my-pipeline-run",
+    "namespace": "tekton-pipelines"
+  },
+  "spec": {
+    "pipelineRef": {
+      "name": "python-fawkes-path-pipeline"
     }
-  ]
+  }
 }
 ```
 
-### Get Job Info
+### Get PipelineRun Status
 
 ```http
-GET /job/{job-name}/api/json
+GET /apis/tekton.dev/v1beta1/namespaces/tekton-pipelines/pipelineruns/{name}
 ```
 
-### Trigger Build
+### Tekton Webhook Events
 
-```http
-POST /job/{job-name}/build
-```
-
-**With Parameters:**
-
-```http
-POST /job/{job-name}/buildWithParameters?BRANCH=main&TAG=v1.0.0
-```
-
-### Get Build Status
-
-```http
-GET /job/{job-name}/{build-number}/api/json
-```
-
-**Response:**
-
-```json
-{
-  "number": 42,
-  "result": "SUCCESS",
-  "duration": 120000,
-  "timestamp": 1702731600000,
-  "building": false
-}
-```
-
-### Get Console Output
-
-```http
-GET /job/{job-name}/{build-number}/consoleText
-```
-
-### Jenkins Webhook Events
-
-Jenkins sends webhooks to registered URLs on build events:
+Tekton sends webhooks to registered URLs on PipelineRun events:
 
 **Webhook Payload:**
 
@@ -378,8 +351,8 @@ Jenkins sends webhooks to registered URLs on build events:
     "number": 42,
     "phase": "COMPLETED",
     "status": "SUCCESS",
-    "url": "https://jenkins.fawkes.local/job/payment-service-pipeline/42/",
-    "full_url": "https://jenkins.fawkes.local/job/payment-service-pipeline/42/",
+    "url": "https://tekton.fawkes.local/pipelineruns/payment-service-pipeline/42/",
+    "full_url": "https://tekton.fawkes.local/pipelineruns/payment-service-pipeline/42/",
     "timestamp": "2024-12-16T10:00:00Z",
     "duration": 120000,
     "parameters": {
@@ -810,9 +783,9 @@ DevLake receives deployment events from ArgoCD:
 }
 ```
 
-#### Jenkins Build Webhook
+#### Tekton PipelineRun Webhook
 
-**Endpoint:** `POST /webhooks/jenkins`
+**Endpoint:** `POST /webhooks/tekton`
 
 **Payload:**
 
@@ -906,8 +879,8 @@ kubectl get policyreport {name} -n {namespace} -o json
 ### Use Case 1: Trigger Deployment from External System
 
 ```bash
-# 1. Trigger Jenkins build
-curl -X POST https://jenkins.fawkes.local/job/payment-service/buildWithParameters \
+# 1. Trigger Tekton PipelineRun
+tkn pipelinerun start payment-service-pipeline -n tekton-pipelines \
   -u user:token \
   -d "BRANCH=main&TAG=v1.0.0"
 
@@ -968,7 +941,7 @@ kubectl get policyreport -n my-service
 | ---------- | ----------- | -------------- |
 | ArgoCD     | 30 req/min  | Per user/token |
 | Backstage  | 100 req/min | Per session    |
-| Jenkins    | 60 req/min  | Per API token  |
+| Tekton     | 60 req/min  | Per service account  |
 | Prometheus | Unlimited   | Internal only  |
 | Grafana    | 100 req/min | Per API key    |
 | Harbor     | 100 req/min | Per user       |
@@ -1011,18 +984,18 @@ All APIs follow a consistent error format:
 
 ## SDK & Client Libraries
 
-| Language   | ArgoCD             | Jenkins          | Prometheus                 | Grafana                     |
+| Language   | ArgoCD             | Tekton           | Prometheus                 | Grafana                     |
 | ---------- | ------------------ | ---------------- | -------------------------- | --------------------------- |
-| Python     | `argocd-python`    | `python-jenkins` | `prometheus-api-client`    | `grafana-client`            |
+| Python     | `argocd-python`    | `tekton-python` | `prometheus-api-client`    | `grafana-client`            |
 | Go         | `argocd-client-go` | -                | `prometheus/client_golang` | `grafana-api-golang-client` |
-| JavaScript | -                  | `jenkins`        | `prom-client`              | `grafana-api-client`        |
+| JavaScript | -                  | `tekton`        | `prom-client`              | `grafana-api-client`        |
 
 ---
 
 ## Related Documentation
 
 - [Backstage Plugins API](./backstage-plugins.md)
-- [Jenkins Webhook API](./jenkins-webhook.md)
+- [Tekton Webhook API](./tekton-webhook.md)
 - [DORA Metrics API](../dora-metrics-api.md)
 - [DORA Metrics Database Schema](../dora-metrics-database-schema.md)
 - [Epic 1 Platform Operations Runbook](../../runbooks/epic-1-platform-operations.md)

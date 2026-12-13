@@ -59,7 +59,7 @@ class Interview(Base):
     scheduled_date = Column(DateTime)
     completed_date = Column(DateTime, nullable=True)
     duration_minutes = Column(Integer, nullable=True)
-    status = Column(SQLEnum(InterviewStatus), default=InterviewStatus.SCHEDULED)
+    status: InterviewStatus = Column(SQLEnum(InterviewStatus), default=InterviewStatus.SCHEDULED)  # type: ignore[var-annotated,assignment]
     insights_generated = Column(Integer, default=0)
     notes = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
@@ -79,7 +79,7 @@ class DiscoveryInsight(Base):
     description = Column(Text)
     category = Column(String(100))
     priority = Column(String(50))
-    status = Column(SQLEnum(InsightStatus), default=InsightStatus.DRAFT)
+    status: InsightStatus = Column(SQLEnum(InsightStatus), default=InsightStatus.DRAFT)  # type: ignore[var-annotated,assignment]
     source = Column(String(100))  # interview, survey, analytics, support
     interview_id = Column(Integer, ForeignKey("interviews.id"), nullable=True)
     captured_date = Column(DateTime, default=datetime.utcnow)
@@ -103,7 +103,7 @@ class Experiment(Base):
     description = Column(Text)
     hypothesis = Column(Text)
     insight_id = Column(Integer, ForeignKey("discovery_insights.id"), nullable=True)
-    status = Column(SQLEnum(ExperimentStatus), default=ExperimentStatus.PLANNED)
+    status: ExperimentStatus = Column(SQLEnum(ExperimentStatus), default=ExperimentStatus.PLANNED)  # type: ignore[var-annotated,assignment]
     start_date = Column(DateTime, nullable=True)
     end_date = Column(DateTime, nullable=True)
     duration_days = Column(Integer, nullable=True)
@@ -128,7 +128,7 @@ class FeatureValidation(Base):
     feature_name = Column(String(255))
     description = Column(Text)
     experiment_id = Column(Integer, ForeignKey("experiments.id"), nullable=True)
-    status = Column(SQLEnum(FeatureStatus), default=FeatureStatus.PROPOSED)
+    status: FeatureStatus = Column(SQLEnum(FeatureStatus), default=FeatureStatus.PROPOSED)  # type: ignore[var-annotated,assignment]
     proposed_date = Column(DateTime, default=datetime.utcnow)
     validated_date = Column(DateTime, nullable=True)
     shipped_date = Column(DateTime, nullable=True)

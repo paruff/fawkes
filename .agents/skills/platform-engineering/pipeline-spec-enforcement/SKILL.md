@@ -1,11 +1,28 @@
 ---
 name: pipeline-spec-enforcement
-description: "Ensure every Fawkes project adheres to pipeline-spec.yaml, guaranteeing consistency across all services. Use when validating pipeline structure, required stages, or stage ordering."
+description: "Ensure a Fawkes project adheres to pipeline-spec.yaml: required stages, stage order, artifacts and environments"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- validating pipeline structure, required stages or stage ordering
+when_not_to_use:
+- editing CI workflows (use github-actions)
+inputs:
+  pipeline_spec:
+    type: path
+    description: pipeline-spec.yaml of the project
+outputs:
+  pipeline_spec_report:
+    type: json
+    description: pipeline-spec-report.json
+  missing_stages:
+    type: text
+    description: missing-stages.txt
+escalation: If the input is missing or ambiguous, stop and ask instead of guessing
+
 ---
 
 # Skill: Pipeline Spec Enforcement
@@ -34,13 +51,6 @@ Ensure every Fawkes project adheres to pipeline-spec.yaml, guaranteeing consiste
 
 - `pipeline-spec-report.json`
 - `missing-stages.txt`
-
-## Sub-Skills
-
-| Skill                                          | Purpose                       |
-| ---------------------------------------------- | ----------------------------- |
-| `pipeline-spec-enforcement/stage-contracts`    | Validate stage inputs/outputs |
-| `pipeline-spec-enforcement/artifact-contracts` | Validate required artifacts   |
 
 ## Required Stages
 
@@ -71,21 +81,20 @@ Ensure every Fawkes project adheres to pipeline-spec.yaml, guaranteeing consiste
 
 ## Output Format
 
-```json
-{
-  "skill": "pipeline-spec-enforcement",
-  "status": "pass | fail",
-  "spec_version": "1.0",
-  "stages": {
-    "present": ["lint", "unit-test", "build", "security-scan", "publish", "deploy"],
-    "missing": ["integration-test"],
-    "invalid": []
-  },
-  "schema_valid": true
-}
-```
+Example output: [`examples/pipeline-spec-enforcement.json`](examples/pipeline-spec-enforcement.json)
 
 ## Success Criteria
 
 - No missing or invalid stages
 - No schema violations
+
+## Process
+
+1. Validate the schema of pipeline-spec.yaml.
+2. Check required stages are present and in order.
+3. Run Artifact and Stage Contract validation (see sub-skills.md).
+4. Write pipeline-spec-report.json and missing-stages.txt.
+
+## Sub-skills
+
+[`sub-skills.md`](sub-skills.md) holds: Artifact Contract Validation, Stage Contract Validation. Load it when the task names one of them.

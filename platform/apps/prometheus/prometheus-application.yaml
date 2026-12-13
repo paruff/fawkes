@@ -214,6 +214,34 @@ spec:
                   (sum by (name) (dora:argocd_syncs:increase30d{phase="Failed"}) or 0 * sum by (name) (dora:argocd_syncs:increase30d))
                   /
                   (sum by (name) (dora:argocd_syncs:increase30d) > 0)
+              # Change Failure Rate from incidents (#1805): see rules/dora.yml for the definition.
+              - record: "dora:change_incident:by_app"
+                expr: |
+                  (
+                    group by (name) (
+                      (max by (name) (time() - ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded"}) >= 60 < 600)
+                      and on (name) group by (name) (
+                        (increase(argocd_app_sync_total{phase="Succeeded"}[70m]) > 0)
+                        or (argocd_app_sync_total{phase="Succeeded"} unless argocd_app_sync_total{phase="Succeeded"} offset 70m)
+                      )
+                    )
+                  )
+                  or on (name) 0 * group by (name) (argocd_app_info)
+              - record: "dora:change_incidents:increase30d_by_app"
+                expr: |
+                  resets(dora:change_incident:by_app[30d])
+                  + dora:change_incident:by_app
+                  - (dora:change_incident:by_app offset 30d or 0 * dora:change_incident:by_app)
+              - record: "dora:change_failure_rate:incident_ratio30d_by_app"
+                expr: |
+                  dora:change_incidents:increase30d_by_app
+                  / on (name)
+                  (sum by (name) (dora:argocd_syncs:increase30d{phase="Succeeded"}) > 0)
+              - record: "dora:change_failure_rate:incident_ratio30d"
+                expr: |
+                  sum(dora:change_incidents:increase30d_by_app)
+                  /
+                  (sum(dora:argocd_syncs:increase30d{phase="Succeeded"}) > 0)
               - record: "dora:outage_age_hours:current_by_app"
                 expr: |
                   avg by (name) (time() - ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded"}) / 3600
@@ -457,6 +485,14 @@ spec:
             userKey: admin-user
             passwordKey: admin-password
 
+          # GitHub OAuth app, stored with scripts/put-secret.sh (docs/MULTI_PROVIDER_SETUP.md).
+          # Optional so a missing Secret leaves the admin login working.
+          envValueFrom:
+            GF_AUTH_GITHUB_CLIENT_ID:
+              secretKeyRef: {name: grafana-github-oauth, key: clientID, optional: true}
+            GF_AUTH_GITHUB_CLIENT_SECRET:
+              secretKeyRef: {name: grafana-github-oauth, key: clientSecret, optional: true}
+
           # Keeps the verified image: the chart's default is the -distroless variant.
           image:
             tag: "13.3.2"
@@ -517,10 +553,20 @@ spec:
               jsonData:
                 maxLines: 1000
 
-          # Not exposed: no authentication in front of it on a public load
-          # balancer. Reach it with kubectl port-forward (see README.md).
+          # HTTPS plus GitHub sign-in, else closed (#2437, ADR-043). The host is the
+          # server.root_url below; its DNS record points at the ingress-nginx load balancer.
           ingress:
-            enabled: false
+            enabled: true
+            ingressClassName: nginx
+            annotations:
+              cert-manager.io/cluster-issuer: letsencrypt-prod
+              nginx.ingress.kubernetes.io/ssl-redirect: "true"
+            hosts:
+              - grafana.platform.ufawkes.dev
+            tls:
+              - secretName: grafana-tls
+                hosts:
+                  - grafana.platform.ufawkes.dev
 
           defaultDashboardsEnabled: true
           defaultDashboardsTimezone: UTC
@@ -532,9 +578,25 @@ spec:
             plugins:
               preinstall_auto_update: false
             server:
-              root_url: http://localhost:3000
+              root_url: https://grafana.platform.ufawkes.dev
             auth.anonymous:
               enabled: false
+            # GitHub is the only way in (#2437 rule 3): no password form, and no basic
+            # auth, which would still accept the admin password over the API.
+            auth:
+              disable_login_form: true
+            auth.basic:
+              enabled: false
+            # GitHub sign-in (ADR-043, #2190). Only uFawkes members get in, and the
+            # role comes from the team: approvers edit, developers view, nobody else
+            # gets a role so is denied. The built-in admin stays as break-glass.
+            auth.github:
+              enabled: true
+              allow_sign_up: true
+              scopes: user:email,read:org
+              allowed_organizations: uFawkes
+              role_attribute_strict: true
+              role_attribute_path: "contains(groups[*], '@uFawkes/approvers') && 'Editor' || contains(groups[*], '@uFawkes/developers') && 'Viewer'"
 
         # ============================================================
         # Node Exporter
@@ -609,6 +671,14 @@ spec:
             nodeExporterRecording: true
             prometheus: true
             prometheusOperator: true
+          # The chart's crash-loop text names the pod but not how often it restarted (#1857).
+          additionalRuleAnnotations:
+            KubePodCrashLooping:
+              description: >-
+                Pod {{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }}) is in
+                CrashLoopBackOff and has restarted
+                {{ with printf `kube_pod_container_status_restarts_total{namespace="%s",pod="%s",container="%s"}` $labels.namespace $labels.pod $labels.container | query }}{{ . | first | value | printf "%.0f" }}{{ else }}an unknown number of{{ end }}
+                times.
 
   destination:
     server: https://kubernetes.default.svc

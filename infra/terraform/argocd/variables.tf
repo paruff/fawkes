@@ -57,3 +57,9 @@ variable "kubeconfig_path" {
   description = "Path to the kubeconfig file used by Kubernetes and Helm providers"
   type        = string
 }
+
+variable "extra_values_files" {
+  description = "Paths to Helm values files applied after the module's base values.yaml, for per-environment overrides such as host, TLS and SSO"
+  type        = list(string)
+  default     = []
+}

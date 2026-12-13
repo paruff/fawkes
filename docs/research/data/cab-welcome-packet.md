@@ -286,9 +286,9 @@ As a CAB member, you will:
 
 ### Key Documents
 
-- **CAB Charter**: [Link to docs/CUSTOMER_ADVISORY_BOARD.md]
-- **Project Governance**: [Link to docs/GOVERNACE.md]
-- **Project Charter**: [Link to docs/CHARTER.md]
+- **CAB Charter**: [Customer Advisory Board](../../CUSTOMER_ADVISORY_BOARD.md)
+- **Project Governance**: [Governance](../../GOVERNANCE.md)
+- **Project Charter**: [Charter](../../CHARTER.md)
 - **Current Roadmap**: [Link to roadmap doc or Mattermost pinned post]
 
 ### Fawkes Resources

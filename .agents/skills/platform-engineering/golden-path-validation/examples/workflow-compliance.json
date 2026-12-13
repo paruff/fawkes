@@ -1,0 +1,18 @@
+{
+  "skill": "workflow-compliance",
+  "status": "pass | fail",
+  "workflows": {
+    "ci.yml": {
+      "exists": true,
+      "triggers_valid": true,
+      "jobs_valid": true,
+      "issues": []
+    },
+    "cd.yml": {
+      "exists": true,
+      "triggers_valid": true,
+      "jobs_valid": true,
+      "issues": []
+    }
+  }
+}

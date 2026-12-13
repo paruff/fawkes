@@ -15,18 +15,25 @@ The Golden Path is a standardized CI/CD pipeline that:
 
 ## Quick Start
 
-### 1. Add a Jenkinsfile
+### 1. Point the pipeline at your repository
 
-Create a `Jenkinsfile` in your repository root:
+CI/CD is Tekton (ADR-036): the GitHub webhook starts a `python-fawkes-path-pipeline`
+PipelineRun for a push, and the run's params select your repo and image:
 
-```groovy
-@Library('fawkes-pipeline-library') _
-
-goldenPathPipeline {
-    appName = 'my-service'
-    language = 'java'  // java, python, node, go
-}
+```yaml
+params:
+  - name: language
+    value: java        # python or java today
+  - name: repo-url
+    value: https://github.com/paruff/my-service.git
+  - name: image-name
+    value: ghcr.io/paruff/my-service
+  - name: gitops-repo
+    value: paruff/my-service-gitops
 ```
+
+See `platform/apps/tekton/golden-path-pipeline.yaml` for every param and
+`platform/apps/tekton/eventlistener-github-skeleton.yaml` for the webhook wiring.
 
 ### 2. Push to Main Branch
 
@@ -338,23 +345,6 @@ Language-specific dependency scanning:
 - **Node.js**: `npm audit`
 - **Go**: `govulncheck`
 
-## Notifications
-
-Build notifications are sent to Mattermost:
-
-```groovy
-goldenPathPipeline {
-    notifyChannel = 'my-team-builds'
-}
-```
-
-Notifications include:
-
-- ✅/❌ Build status
-- Build number and duration
-- Commit SHA and branch
-- Link to Jenkins build
-
 ## DORA Metrics
 
 The pipeline automatically records:
@@ -396,17 +386,14 @@ Before merging:
 
 #### Build Timeout
 
-Increase timeout in Jenkinsfile:
-
-```groovy
-timeoutMinutes = 60
-```
+Step timeouts (for example `timeout: 5m` on `secrets-scan`) are set on the tasks in
+`platform/apps/tekton/golden-path-pipeline.yaml`; a PipelineRun cannot change them.
 
 #### SonarQube Fails
 
-1. Check SonarQube project exists
-2. Verify credentials in Jenkins
-3. Check `sonar-project.properties`
+1. Check the run's `sonar-host-url` and `sonar-organization` params
+2. Check the SonarQube project exists for the `repo-url`
+3. The scan takes its settings from the task, not from `sonar-project.properties`
 
 #### Docker Push Fails
 
@@ -414,19 +401,18 @@ timeoutMinutes = 60
 2. Check network connectivity
 3. Ensure image name is valid
 
-#### BDD Tests Not Running
+#### Longer Test Suites Not Running
 
-1. Ensure `runBddTests = true`
-2. Check step definitions exist
-3. Verify feature files are in correct location
+The golden-path pipeline deliberately runs unit tests only (its `lint-and-test`
+tasks run `pytest tests/unit` or `mvn verify`; longer suites are Phase 2, #1805).
 
 ### Debug Mode
 
-View detailed logs in Jenkins console output:
+View the run's logs with `kubectl`:
 
-1. Go to Jenkins build
-2. Click "Console Output"
-3. Search for stage name
+1. `kubectl get pipelineruns -n fawkes` — find your run
+2. `kubectl get taskruns -n fawkes -l tekton.dev/pipelineRun=<run-name>` — the failed task
+3. `kubectl logs -n fawkes <taskrun-pod> -c <step>` — the step's output
 
 ### Getting Help
 
@@ -436,7 +422,7 @@ View detailed logs in Jenkins console output:
 
 ## Best Practices
 
-1. **Keep Jenkinsfiles minimal** - Use default configurations
+1. **Keep the PipelineRun params minimal** - language, repo-url, image-name, gitops-repo
 2. **Test locally first** - Run tests before pushing
 3. **Use feature flags** - Deploy to main frequently
 4. **Monitor builds** - Watch for increasing durations
@@ -501,7 +487,6 @@ The platform automatically translates this into:
 ```
 my-service/
 ├── score.yaml              # Workload definition (SCORE spec)
-├── Jenkinsfile             # CI/CD pipeline
 ├── Dockerfile              # Container build
 ├── src/                    # Application code
 └── tests/                  # Tests
@@ -571,9 +556,8 @@ extensions:
 
 ## Next Steps
 
-1. Add Jenkinsfile to your repository
+1. Point the pipeline at your repository (params above)
 2. Create `score.yaml` for workload definition (recommended)
-3. Configure BDD tests (optional)
-4. Push to main branch
-5. Monitor build in Jenkins
-6. Verify deployment in ArgoCD
+3. Push to main branch — the webhook starts a PipelineRun
+4. Monitor the PipelineRun (`kubectl get pipelineruns -n fawkes`)
+5. Verify deployment in ArgoCD

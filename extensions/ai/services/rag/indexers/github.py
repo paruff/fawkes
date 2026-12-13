@@ -82,7 +82,7 @@ class RateLimiter:
         self.reset_time = None
         self.last_check = None
 
-    def update(self, headers: dict[str, str]):
+    def update(self, headers: dict[str, str] | Any):
         """Update rate limit info from GitHub API response headers."""
         if "X-RateLimit-Remaining" in headers:
             self.remaining = int(headers["X-RateLimit-Remaining"])
@@ -143,7 +143,7 @@ class GitHubIndexer:
         )
 
         # Weaviate client
-        self.weaviate_client = None
+        self.weaviate_client: weaviate.Client | None = None
         if not dry_run:
             self._connect_weaviate()
 
@@ -305,7 +305,7 @@ class GitHubIndexer:
 
         return None
 
-    def scan_repo_for_docs(self, repo_full_name: str, paths: list[str] = None) -> list[dict[str, Any]]:
+    def scan_repo_for_docs(self, repo_full_name: str, paths: list[str] | None = None) -> list[dict[str, Any]]:
         """
         Scan repository for documentation files.
 
@@ -319,7 +319,7 @@ class GitHubIndexer:
         if paths is None:
             paths = ["", "docs", "documentation"]
 
-        files_to_index = []
+        files_to_index: list[dict[str, Any]] = []
 
         for path in paths:
             self._scan_path_recursive(repo_full_name, path, files_to_index)
@@ -453,6 +453,7 @@ class GitHubIndexer:
         _ = file_info.get("sha", "")  # Use commit SHA as version
 
         try:
+            assert self.weaviate_client is not None
             with self.weaviate_client.batch as batch:
                 batch.batch_size = 10
 
@@ -483,6 +484,7 @@ class GitHubIndexer:
 
     def _needs_reindex(self, filepath: str, file_hash: str) -> bool:
         """Check if file needs re-indexing."""
+        assert self.weaviate_client is not None
         try:
             result = (
                 self.weaviate_client.query.get(SCHEMA_NAME, ["fileHash"])
@@ -509,6 +511,7 @@ class GitHubIndexer:
 
     def _delete_existing_chunks(self, filepath: str) -> int:
         """Delete existing chunks for a filepath."""
+        assert self.weaviate_client is not None
         try:
             result = (
                 self.weaviate_client.query.get(SCHEMA_NAME, ["filepath"])
@@ -530,6 +533,7 @@ class GitHubIndexer:
             for doc in documents:
                 doc_id = doc.get("_additional", {}).get("id")
                 if doc_id:
+                    assert self.weaviate_client is not None
                     self.weaviate_client.data_object.delete(doc_id, class_name=SCHEMA_NAME)
                     deleted_count += 1
 

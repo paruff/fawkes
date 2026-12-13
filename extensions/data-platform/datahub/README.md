@@ -43,7 +43,7 @@ Automated ingestion is configured via CronJobs:
 
 - **PostgreSQL** (Backstage, Harbor, SonarQube): Daily at 2 AM UTC
 - **Kubernetes resources**: Hourly
-- **GitHub & Jenkins**: Every 6 hours
+- **GitHub**: Every 6 hours
 
 CronJobs are automatically deployed. See `ingestion/README.md` for details.
 
@@ -81,10 +81,9 @@ datahub ingest -c ingestion/postgres.yaml
 # Kubernetes resources
 datahub ingest -c ingestion/kubernetes.yaml
 
-# GitHub and Jenkins
+# GitHub
 export GITHUB_TOKEN="your-token"
-export JENKINS_TOKEN="your-token"
-datahub ingest -c ingestion/github-jenkins.yaml
+datahub ingest -c ingestion/github.yaml
 ```
 
 See `ingestion/README.md` for comprehensive ingestion documentation.

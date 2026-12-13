@@ -195,10 +195,12 @@ Prometheus scrape configuration.
 serverFiles:
   prometheus.yml:
     scrape_configs:
-      - job_name: "jenkins"
+      # Tekton is scraped via ServiceMonitor (platform/apps/tekton/tekton-servicemonitor.yaml)
+      # This static config is kept for reference
+      - job_name: "tekton-pipelines-controller"
         static_configs:
-          - targets: ["jenkins.jenkins.svc.cluster.local:8080"]
-        metrics_path: "/prometheus"
+          - targets: ["tekton-pipelines-controller.tekton-pipelines.svc.cluster.local:9090"]
+        metrics_path: "/metrics"
         scrape_interval: 30s
 ```
 

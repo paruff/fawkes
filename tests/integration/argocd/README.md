@@ -36,7 +36,7 @@ This directory contains integration tests for ArgoCD GitOps validation (AT-E1-00
 pytest tests/smoke/test_argocd.py -m smoke -v
 
 # Run all tests tagged with @gitops
-pytest tests/bdd -v -m gitops
+pytest tests/smoke/test_argocd.py -v
 ```
 
 ## Acceptance Criteria (AT-E1-002)
