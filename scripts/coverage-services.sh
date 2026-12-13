@@ -22,6 +22,8 @@ for dir in "$root"/services/*/; do
   pytest_rc=0
   out="$(cd "$dir" && uv run --no-project --python "$py" "${reqs[@]}" --with pytest-cov python -m pytest tests -q \
     --cov=. --cov-config=/dev/null --cov-report=term -p no:cacheprovider 2>&1)" || pytest_rc=$?
+  # Show the failing run's output (stderr, so the table stays clean) or CI names no test.
+  [ "$pytest_rc" -eq 0 ] || printf '::group::%s pytest output\n%s\n::endgroup::\n' "$svc" "$out" >&2
   line="$(grep -E '^TOTAL' <<< "$out" || true)"
   if [ -z "$line" ]; then
     echo "| $svc | - | NO RESULT (tests failed to run) |"

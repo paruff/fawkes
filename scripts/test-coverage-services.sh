@@ -7,7 +7,7 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/scripts" "$work/bin" "$work/services/demo/tests"
 cp "$script" "$work/scripts/"
 touch "$work/services/demo/requirements.txt"
-printf '#!/usr/bin/env bash\necho "TOTAL 10 1 90%%"\nexit "${FAKE_PYTEST_EXIT:-0}"\n' > "$work/bin/uv"
+printf '#!/usr/bin/env bash\necho "FAILED tests/test_demo.py::test_boom"\necho "TOTAL 10 1 90%%"\nexit "${FAKE_PYTEST_EXIT:-0}"\n' > "$work/bin/uv"
 chmod +x "$work/bin/uv"
 failed=0
 check() { # name, fake pytest exit, floor, expected exit
@@ -21,4 +21,15 @@ check() { # name, fake pytest exit, floor, expected exit
 check "passing tests above the floor" 0 60 0
 check "passing tests below the floor" 0 95 1
 check "failing tests above the floor" 1 60 1
+# A failing service must show which test failed, or CI names nothing.
+out="$(PATH="$work/bin:$PATH" FAKE_PYTEST_EXIT=1 FAIL_UNDER=60 "$work/scripts/coverage-services.sh" 2>&1 || true)"
+if grep -q "test_demo.py::test_boom" <<< "$out"; then echo "PASS  failing run shows pytest output"; else
+  echo "FAIL  failing run hides pytest output"
+  failed=1
+fi
+out="$(PATH="$work/bin:$PATH" FAKE_PYTEST_EXIT=0 FAIL_UNDER=60 "$work/scripts/coverage-services.sh" 2>&1 || true)"
+if grep -q "test_boom" <<< "$out"; then
+  echo "FAIL  passing run should stay quiet"
+  failed=1
+else echo "PASS  passing run stays quiet"; fi
 exit "$failed"
