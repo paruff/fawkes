@@ -1,0 +1,33 @@
+name: Space Metrics CI/CD
+
+# Calls the shared golden path (lint and test, build, scan, SBOM, sign, GitOps
+# PR) so the image the cluster pulls is published by CI, not from a laptop
+# (#2964). service-python-tests.yml excludes this service for that reason.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "services/space-metrics/**"
+      - ".github/workflows/space-metrics-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "services/space-metrics/**"
+      - ".github/workflows/space-metrics-ci.yml"
+  workflow_dispatch:
+
+jobs:
+  golden-path:
+    uses: ./.github/workflows/reusable-python-service-golden-path.yml
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      security-events: write
+      pull-requests: write # GitOps update PR (main-protection forbids direct push)
+    with:
+      service-name: space-metrics
+      image-name: fawkes-space-metrics
+      manifest-dir: platform/apps/space-metrics
+      platforms: linux/amd64
