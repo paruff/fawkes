@@ -5,7 +5,7 @@
 #          Docker HEALTHCHECK, and for database services a write and a read
 #          against a real Postgres.
 # Usage: scripts/smoke-service-image.sh <service> <image>
-#        <service> is the directory under services/, e.g. vsm or samples/sample-python-app
+#        <service> is the directory under services/, e.g. vsm or space-metrics
 # =============================================================================
 set -euo pipefail
 
@@ -46,14 +46,6 @@ case "$service" in
     health="/healthz"
     kubeconfig=1
     ;;
-  samples/sample-java-app)
-    port=8080
-    # what its k8s manifest probes; Spring enables these by itself only in a cluster
-    health="/actuator/health/readiness"
-    extra_env=(-e MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED=true)
-    requests=('GET|/actuator/health/liveness||200' 'GET|/api/health||200')
-    ;;
-  samples/sample-nodejs-app) port=3000 ;;
   smart-alerting) redis=1 ;;
   insights)
     database=sqlalchemy

@@ -438,11 +438,11 @@ test_backstage_catalog() {
     return 1
   fi
 
-  # Check catalog-info files exist in sample apps
-  local catalog_files=$(find services/samples -name "catalog-info.yaml" 2> /dev/null | wc -l)
+  # Check catalog-info files exist in the services
+  local catalog_files=$(find services -maxdepth 2 -name "catalog-info.yaml" 2> /dev/null | wc -l)
 
   if [ "$catalog_files" -gt 0 ]; then
-    log_success "Found $catalog_files catalog-info.yaml files in sample apps"
+    log_success "Found $catalog_files catalog-info.yaml files in services"
   else
     log_warning "No catalog-info.yaml files found"
   fi
@@ -450,7 +450,7 @@ test_backstage_catalog() {
   # Validate catalog file structure
   log_section "Validating catalog file structure"
 
-  local sample_catalog="services/samples/sample-python-app/catalog-info.yaml"
+  local sample_catalog="services/space-metrics/catalog-info.yaml"
   if [ -f "$sample_catalog" ]; then
     if grep -q "kind: Component" "$sample_catalog"; then
       log_success "Catalog file structure is valid"
