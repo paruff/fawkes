@@ -184,7 +184,7 @@ jobs:
 
       - name: Configure Azure credentials (OIDC)
         if: ${{ steps.select-roots.outputs.roots != '' && vars.TF_STATE_STORAGE_ACCOUNT != '' }}
-        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
@@ -352,7 +352,7 @@ jobs:
 
       - name: Configure Azure credentials (OIDC)
         if: ${{ vars.TF_STATE_STORAGE_ACCOUNT != '' }}
-        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
@@ -444,7 +444,7 @@ jobs:
           terraform_wrapper: false
 
       - name: Configure Azure credentials (OIDC)
-        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
@@ -539,7 +539,7 @@ jobs:
           terraform_wrapper: false
 
       - name: Configure Azure credentials (OIDC)
-        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
