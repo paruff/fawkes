@@ -126,6 +126,78 @@ tests:
           - labels: 'dora:change_failure_rate:ratio30d_by_app{name="two"}'
             value: 0
 
+  # Canary deploys (#3057, option A): the nightly run reports each canary it pushes through
+  # fawkes_canary_*, shaped like the series it travels through, and the rules subtract it.
+  # svc synced 5 times, 2 of them canaries: 3 real. `other` has no canary and is untouched.
+  - name: canary syncs do not count as deployments
+    interval: 1h
+    input_series:
+      - series: 'argocd_app_sync_total{name="svc",phase="Succeeded"}'
+        values: '_ 5x5'
+      - series: 'fawkes_canary_argocd_syncs_total{name="svc",phase="Succeeded"}'
+        values: '_ 2x5'
+      - series: 'argocd_app_sync_total{name="other",phase="Succeeded"}'
+        values: '_ 1x5'
+      - series: 'argocd_app_sync_total{name="svc",phase="Failed"}'
+        values: '_ 2x5'
+      - series: 'fawkes_canary_argocd_syncs_total{name="svc",phase="Failed"}'
+        values: '_ 1x5'
+    promql_expr_test:
+      - expr: dora:argocd_syncs:increase30d{phase="Succeeded"}
+        eval_time: 4h
+        exp_samples:
+          - labels: 'dora:argocd_syncs:increase30d{name="svc",phase="Succeeded"}'
+            value: 3
+          - labels: 'dora:argocd_syncs:increase30d{name="other",phase="Succeeded"}'
+            value: 1
+      - expr: dora:deployment_frequency:rate30d
+        eval_time: 4h
+        exp_samples:
+          - labels: 'dora:deployment_frequency:rate30d'
+            value: 0.13333333333333333
+      - expr: dora:deployment_frequency:rate30d_by_app
+        eval_time: 4h
+        exp_samples:
+          - labels: 'dora:deployment_frequency:rate30d_by_app{name="svc"}'
+            value: 0.1
+          - labels: 'dora:deployment_frequency:rate30d_by_app{name="other"}'
+            value: 0.03333333333333333
+      # 1 real failure of 1 + 3 + 1 real syncs.
+      - expr: dora:change_failure_rate:ratio30d
+        eval_time: 4h
+        exp_samples:
+          - labels: 'dora:change_failure_rate:ratio30d'
+            value: 0.2
+
+  # Two real fast runs (under 600s) and two slow canary runs. Counted, the median is the 600s
+  # bucket edge (0.1667h); without the canaries it is 300s (0.0833h).
+  - name: canary runs do not move lead time
+    interval: 1h
+    input_series:
+      - series: 'tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success",pipeline="svc-pipeline",le="600"}'
+        values: '_ 2x5'
+      - series: 'tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success",pipeline="svc-pipeline",le="1800"}'
+        values: '_ 4x5'
+      - series: 'tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success",pipeline="svc-pipeline",le="+Inf"}'
+        values: '_ 4x5'
+      - series: 'fawkes_canary_pipelinerun_duration_seconds_bucket{status="success",pipeline="svc-pipeline",le="600"}'
+        values: '_ 0x5'
+      - series: 'fawkes_canary_pipelinerun_duration_seconds_bucket{status="success",pipeline="svc-pipeline",le="1800"}'
+        values: '_ 2x5'
+      - series: 'fawkes_canary_pipelinerun_duration_seconds_bucket{status="success",pipeline="svc-pipeline",le="+Inf"}'
+        values: '_ 2x5'
+    promql_expr_test:
+      - expr: dora:lead_time_hours:p50_30d
+        eval_time: 4h
+        exp_samples:
+          - labels: 'dora:lead_time_hours:p50_30d'
+            value: 0.08333333333333333
+      - expr: dora:lead_time_hours:p50_30d_by_app
+        eval_time: 4h
+        exp_samples:
+          - labels: 'dora:lead_time_hours:p50_30d_by_app{name="svc",pipeline="svc-pipeline"}'
+            value: 0.08333333333333333
+
   # A first-ever failed sync counts too.
   - name: change failure rate includes the first failed sync
     interval: 1h

@@ -59,7 +59,13 @@ what lets the DORA plane and humans tell a canary apart. Excluding it from the P
 | B. Separate identity | The canary builds under its own `Pipeline` or deploys as its own Argo CD `Application`, so the label differs | It stops being the real path, which is the point of the canary |
 | C. Take the deployment signal from GitHub Deployments | `dora:*` read deployments by `environment`, so `canary` falls out | Replaces the data source of the rules; the largest change |
 
-This note does not choose. The owner or the design review picks one before step 4, because the workflow and the
+**Chosen by the owner, 2026-12-14: option A.** The rules subtract `fawkes_canary_argocd_syncs_total{name,phase}` and
+`fawkes_canary_pipelinerun_duration_seconds_bucket{status,pipeline,le}` (shaped like the series they travel through; see
+`dora:canary_syncs:increase30d` and `dora:pipelinerun_duration_bucket:increase30d` in `dora.yml`, tested in
+`tests/prometheus/dora_rules_test.yml`). The nightly run in step 4 must emit them. Known gap: `dora:change_incident:by_app`
+reads Argo CD's raw 70-minute sync counter, so a canary sync can briefly mark an incident as change-caused.
+
+The options were left open when this note was written: the owner or the design review picks one before step 4, because the workflow and the
 pipeline's marking step depend on it. **Gap in the issue:** none of its five steps covers marking the
 `PipelineRun`, the exclusion in `dora.yml` or its promtool test. Add a step between 3 and 4 for them.
 
