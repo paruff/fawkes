@@ -120,6 +120,7 @@ Thumbs.db
 
 # Python tooling caches & virtual envs
 .venv/
+.venv-hooks
 .tox/
 .pytest_cache/
 .mypy_cache/
