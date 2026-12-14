@@ -37,6 +37,9 @@ EXTERNAL_SERIES = {
     "argocd_app_info",  # Argo CD controller metrics
     "tekton_pipelines_controller_pipelinerun_duration_seconds_bucket",  # Tekton controller
     "ALERTS_FOR_STATE",  # Prometheus itself, from the ArgoCDAppDegraded alert
+    # The nightly canary run reports its own sync and run duration so the rules can subtract them (#3057).
+    "fawkes_canary_argocd_syncs_total",
+    "fawkes_canary_pipelinerun_duration_seconds_bucket",
     "fawkes_repo_deployment_frequency_per_day",  # services/dora-metrics/app/main.py
     "fawkes_repo_lead_time_hours",  # services/dora-metrics/app/main.py
 }
