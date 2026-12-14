@@ -90,3 +90,10 @@ def test_oauth_secret_is_synced_from_openbao_with_the_argocd_label() -> None:
     assert es["spec"]["dataFrom"] == [{"extract": {"key": "argocd/argocd-github-oauth"}}]
     labels = es["spec"]["target"]["template"]["metadata"]["labels"]
     assert labels["app.kubernetes.io/part-of"] == "argocd"
+
+
+def test_the_built_in_admin_password_login_is_off() -> None:
+    # #2437 rule 3: the UI is public behind HTTPS, so GitHub is the only way in. The module's
+    # local-dev values leave `admin.enabled: "true"`, which would keep the initial-admin-secret
+    # password route open on argocd.platform.ufawkes.dev (#3052). Recovery is a values edit.
+    assert _values()["configs"]["cm"]["admin.enabled"] == "false"
