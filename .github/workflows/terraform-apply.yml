@@ -31,6 +31,9 @@ on:
       - "**/*.tf"
       - "infra/**"
       - ".github/workflows/terraform-apply.yml"
+  # Plans the AKS Argo CD root on main without a code change (#3049): a re-run of an old run reuses
+  # that run's commit, and the AKS jobs otherwise start only on a push that touches infra/azure-argocd.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -108,6 +111,12 @@ jobs:
           HAS_AZURE: ${{ vars.TF_STATE_STORAGE_ACCOUNT != '' }}
         run: |
           set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "roots=" >> "$GITHUB_OUTPUT"
+            echo "aks_root=true" >> "$GITHUB_OUTPUT"
+            echo "- Manual run: AKS Argo CD root selected (self-hosted jobs); no other root is planned" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           if [[ "$EVENT_NAME" == "pull_request" ]]; then base="$PR_BASE_SHA"; else base="$PUSH_BEFORE_SHA"; fi
           if [[ -z "$base" || "$base" =~ ^0+$ ]]; then
             echo "::error::No base commit to diff against; cannot select changed root modules"
@@ -312,9 +321,14 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    # Empty when the approval is rejected: the job then fails without running a step, which is not a failed apply.
+    outputs:
+      started: ${{ steps.start.outputs.started }}
     steps:
       - name: job-start
+        id: start
         run: |
+          echo "started=true" >> "$GITHUB_OUTPUT"
           echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           echo "sha:${{ github.sha }}"
           echo "workflow:${{ github.workflow }}"
@@ -417,7 +431,7 @@ jobs:
   aks-plan:
     name: AKS Terraform Plan (self-hosted)
     needs: terraform-plan
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.terraform-plan.outputs.aks_root == 'true'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.terraform-plan.outputs.aks_root == 'true'
     runs-on: [self-hosted, fawkes-lan]
     timeout-minutes: 45
     permissions:
@@ -425,6 +439,9 @@ jobs:
       id-token: write
     outputs:
       changes: ${{ steps.plan.outputs.changes }}
+      # The `Plan: N to add, ...` line, so a reader needs no log (the raw log has colour codes).
+      plan_summary: ${{ steps.plan.outputs.plan_summary }}
+      to_add: ${{ steps.plan.outputs.to_add }}
     steps:
       - name: job-start
         run: |
@@ -476,6 +493,8 @@ jobs:
           TF_STATE_RESOURCE_GROUP: ${{ vars.TF_STATE_RESOURCE_GROUP }}
           TF_STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
           TF_STATE_CONTAINER: ${{ vars.TF_STATE_CONTAINER }}
+          # Set only for a first install, where the Argo CD release does not exist yet (guard below).
+          AKS_ALLOW_ADD: ${{ vars.AKS_ALLOW_ADD }}
         run: |
           set -euo pipefail
           cd infra/azure-argocd
@@ -490,13 +509,27 @@ jobs:
             echo "::error::Terraform plan failed in infra/azure-argocd"
             exit 1
           fi
+          plan_text=$(terraform show -no-color "$RUNNER_TEMP/aks-argocd.tfplan")
+          plan_summary=$(printf '%s\n' "$plan_text" | grep -E '^Plan: ' || echo "No resource changes.")
+          to_add=$(printf '%s\n' "$plan_summary" | sed -n 's/^Plan: \([0-9]*\) to add.*/\1/p')
+          to_add=${to_add:-0}
           {
             echo "## infra/azure-argocd plan"
+            echo "**$plan_summary**"
             echo '```'
-            terraform show -no-color "$RUNNER_TEMP/aks-argocd.tfplan"
+            printf '%s\n' "$plan_text"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           if [[ $plan_exit -eq 2 ]]; then echo "changes=true" >> "$GITHUB_OUTPUT"; else echo "changes=false" >> "$GITHUB_OUTPUT"; fi
+          echo "plan_summary=$plan_summary" >> "$GITHUB_OUTPUT"
+          echo "to_add=$to_add" >> "$GITHUB_OUTPUT"
+          # The live Argo CD release is imported into the state, so a plan that adds resources means
+          # the state or backend is wrong. Never approve that apply (#3049). A first install on a new
+          # cluster does create the release: set the repo variable AKS_ALLOW_ADD=true for it.
+          if [[ "$to_add" != 0 && "${AKS_ALLOW_ADD:-}" != true ]]; then
+            echo "::error::The plan creates $to_add resource(s) in infra/azure-argocd. The live release is imported, so this is a state or backend problem. Do not apply. ($plan_summary)"
+            exit 1
+          fi
 
       - name: Upload plan artifact
         if: steps.plan.outputs.changes == 'true'
@@ -513,16 +546,21 @@ jobs:
   aks-apply:
     name: AKS Terraform Apply (self-hosted)
     needs: aks-plan
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.aks-plan.outputs.changes == 'true'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.aks-plan.outputs.changes == 'true'
     runs-on: [self-hosted, fawkes-lan]
     timeout-minutes: 60
     environment: terraform-apply
     permissions:
       contents: read
       id-token: write
+    # Empty when the approval is rejected: the job then fails without running a step, which is not a failed apply.
+    outputs:
+      started: ${{ steps.start.outputs.started }}
     steps:
       - name: job-start
+        id: start
         run: |
+          echo "started=true" >> "$GITHUB_OUTPUT"
           echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           echo "sha:${{ github.sha }}"
           echo "workflow:${{ github.workflow }}"
@@ -592,7 +630,7 @@ jobs:
   alert-on-apply-failure:
     name: Alert on failed apply
     needs: [terraform-apply, aks-apply]
-    if: always() && (needs.terraform-apply.result == 'failure' || needs.aks-apply.result == 'failure')
+    if: always() && ((needs.terraform-apply.result == 'failure' && needs.terraform-apply.outputs.started == 'true') || (needs.aks-apply.result == 'failure' && needs.aks-apply.outputs.started == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
