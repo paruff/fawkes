@@ -317,9 +317,12 @@ def test_series_in_expr() -> None:
 def test_lead_time_rules_cover_30_days_not_the_life_of_tekton() -> None:
     for ref in (True, False):
         rules = {r["record"]: r["expr"] for r in _rules(ROOT, ref) if "record" in r}
+        # The reference rules read Tekton's buckets through a helper that also removes canary runs (#3057).
+        helper = rules.get("dora:pipelinerun_duration_bucket_all:increase30d", "")
         for name in ("dora:lead_time_hours:p50_30d", "dora:lead_time_hours:p50_30d_by_app"):
-            assert "increase(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{" in rules[name], name
-            assert "[30d]" in rules[name], name
+            expr = rules[name] + helper
+            assert "increase(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{" in expr, name
+            assert "[30d]" in expr, name
 
 
 def test_open_outage_age_is_not_labelled_recovery_time() -> None:
