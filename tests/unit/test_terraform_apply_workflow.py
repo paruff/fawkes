@@ -101,3 +101,13 @@ def test_no_alert_address_is_written_into_the_workflow() -> None:
     assert "@" not in "".join(
         line for line in _text().splitlines() if "backup_alert_email" in line.lower() or "BACKUP_ALERT" in line
     ).replace("secrets.BACKUP_ALERT_EMAIL", "")
+
+
+def test_self_hosted_jobs_install_terraform_without_the_node_wrapper() -> None:
+    # setup-terraform's default wrapper is a Node script (`#!/usr/bin/env node`); the nas runner
+    # image has no node, so the AKS plan died with "node: No such file or directory" (#3049).
+    # Nothing in these jobs reads the wrapper's stdout/stderr/exitcode outputs.
+    for job in AKS_JOBS:
+        (setup,) = [s for s in _jobs()[job]["steps"] if s.get("uses", "").startswith("hashicorp/setup-terraform@")]
+        assert setup["with"].get("terraform_wrapper") is False, job
+        assert not any(".outputs.stdout" in str(s) or ".outputs.exitcode" in str(s) for s in _jobs()[job]["steps"]), job

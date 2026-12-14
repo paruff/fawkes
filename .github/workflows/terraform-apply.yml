@@ -440,6 +440,8 @@ jobs:
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
         with:
           terraform_version: ${{ env.TF_VERSION }}
+          # The default wrapper is a Node script and the nas runner image has no node (#3049).
+          terraform_wrapper: false
 
       - name: Configure Azure credentials (OIDC)
         uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6
@@ -533,6 +535,8 @@ jobs:
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
         with:
           terraform_version: ${{ env.TF_VERSION }}
+          # The default wrapper is a Node script and the nas runner image has no node (#3049).
+          terraform_wrapper: false
 
       - name: Configure Azure credentials (OIDC)
         uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6
