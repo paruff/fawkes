@@ -35,12 +35,12 @@ The ApplicationSet's matrix list gets two elements instead of one, and the templ
 
 | env | Application | path | namespace | sync |
 |---|---|---|---|---|
-| staging | `<svc>-staging` | `.` (base, as today) | `fawkes` | automated, prune, selfHeal |
+| staging | `<svc>-staging` | `overlays/beta` | `staging` | automated, prune, selfHeal |
 | prod | `<svc>-prod` | `overlays/prod` | `prod` | automated, prune, selfHeal |
 
 Production syncs automatically because the merge of the approved PR is the approval. There is no second gate in Argo CD.
 
-- The `golden-paths` AppProject adds `prod` to `destinations`. `CreateNamespace=false` stays, so the namespace
+- The `golden-paths` AppProject adds `staging` and `prod` to `destinations`. `CreateNamespace=false` stays, so the namespace
   comes from a `Namespace` manifest in `platform/` carrying the four required labels.
 - `applicationsSync: create-update` stays. The existing `<svc>` Application is therefore not deleted when the new
   names appear, and two Applications would own the same objects in `fawkes`. Step 3 must remove the old
@@ -90,16 +90,37 @@ notification). Which one is open question 3.
 5. CODEOWNERS and ruleset on each `-gitops` repo (the owner applies it if the token cannot).
 6. The golden-path template scaffolds the prod overlay pin, CODEOWNERS and the Application pair.
 
-## Open questions for the owner
+## Decisions (owner, 2026-12-15)
 
-1. **Namespace name.** The prod overlays set `fawkes-python-prod` (one per service). The decision says "a `prod`
-   namespace". Recommended: one `prod` namespace for all services, set in each overlay. It is one `Namespace` manifest and one AppProject destination. The
-   cost is that two services cannot share a resource name, which the golden path already avoids.
-2. **Staging path.** Recommended: keep `.` in `fawkes` so nothing that exists moves. The alternative is
-   `overlays/beta` in its own namespace, which is cleaner but moves running services.
-3. **Production DORA event:** a `-gitops` workflow (needs a token and `.github/workflows/` in three repos) or an
-   Argo CD notification (needs the notifications controller configured). Recommended: the workflow, because it records the merge and the approver.
-4. **Ruleset bypass:** confirm nobody, including the owner, is a bypass actor. Otherwise the rule is advice.
+1. **Namespace:** one `prod` namespace for all services, set in each `overlays/prod`.
+2. **Staging:** `overlays/beta` in its own namespace, not path `.` in `fawkes`. This moves running services (see below).
+3. **Production DORA event:** a workflow in each `-gitops` repo on push to `overlays/prod/**`.
+4. **Ruleset bypass:** no bypass actors, including the owner.
+
+### What decision 2 changes
+
+Staging stops being the current single environment. Each `-gitops` repo already has `overlays/beta`
+(it sets `fawkes-<svc>-beta` today); this design asks for one shared `staging` namespace, to match `prod`
+(open point: the owner said "its own namespace" and has not said whether that is one `staging` namespace or one per
+service; one `staging` is assumed here, as for production).
+
+Moving staging out of `fawkes` touches everything that reads the namespace:
+
+- the golden-path Rollouts' analysis queries (the namespace is an argument) and each overlay's Ingress host;
+- Tekton's `gitops-promote`, which edits `base/deployment.yaml` and must keep doing so for staging;
+- the nightly `golden-path-verification` planes, which look in `fawkes` today (pipeline, gitops, security, DORA,
+  progressive delivery), and `scripts/validate-golden-path-*.sh`;
+- the `golden-paths` AppProject: it allows only `fawkes` and needs `staging` and `prod`;
+- `Namespace` manifests for `staging` and `prod` in `platform/`, with the four required labels, because
+  `CreateNamespace=false` stays;
+- the old `<svc>` Applications (`applicationsSync: create-update` never deletes them): they own the same
+  objects in `fawkes` and must be removed by hand, by the owner, in the same window.
+
+`overlays/prod` also changes: its namespace is `prod`, not `fawkes-<svc>-prod`.
+
+Cut-over order, to keep the services up: create the namespaces; deploy `<svc>-staging` beside the old
+Application; check it Healthy; update the verification scripts to the new namespace; remove the old Application.
+The nightly run is red between the last two steps, so do them in one sitting.
 
 ## Out of scope
 
