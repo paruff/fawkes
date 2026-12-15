@@ -46,19 +46,19 @@ jobs:
           fi
           echo "base_sha=$BASE" >> "$GITHUB_OUTPUT"
 
-          if git diff --name-only "$BASE" HEAD -- '*.py' '*.sh' '*.go' | grep -q .; then
+          if git diff --name-only "$BASE" HEAD -- '*.py' '*.sh' '*.go' | grep . > /dev/null; then
             echo "language=true" >> "$GITHUB_OUTPUT"
           else
             echo "language=false" >> "$GITHUB_OUTPUT"
           fi
 
-          if git diff --name-only "$BASE" HEAD | grep -Eq '^infra/.*\.(tf|tfvars)$'; then
+          if git diff --name-only "$BASE" HEAD | grep -E '^infra/.*\.(tf|tfvars)$' > /dev/null; then
             echo "terraform=true" >> "$GITHUB_OUTPUT"
           else
             echo "terraform=false" >> "$GITHUB_OUTPUT"
           fi
 
-          if git diff --name-only "$BASE" HEAD -- 'infra/kubernetes/**' 'platform/**' 'charts/**' 'tests/prometheus/**' | grep -q .; then
+          if git diff --name-only "$BASE" HEAD -- 'infra/kubernetes/**' 'platform/**' 'charts/**' 'tests/prometheus/**' | grep . > /dev/null; then
             echo "platform=true" >> "$GITHUB_OUTPUT"
           else
             echo "platform=false" >> "$GITHUB_OUTPUT"
@@ -193,7 +193,7 @@ jobs:
           pre-commit run ruff-format --from-ref "$BASE" --to-ref HEAD
           pre-commit run shellcheck --from-ref "$BASE" --to-ref HEAD
           pre-commit run mypy --from-ref "$BASE" --to-ref HEAD
-          if git diff --name-only "$BASE" HEAD -- '*.go' | grep -q .; then
+          if git diff --name-only "$BASE" HEAD -- '*.go' | grep . > /dev/null; then
             pre-commit run golangci-lint --from-ref "$BASE" --to-ref HEAD
           else
             echo "No Go file changes detected; skipping golangci-lint"
@@ -277,6 +277,10 @@ jobs:
 
       - name: Run tool hooks
         id: pre-commit
+        env:
+          # terraform_tflint runs `tflint --init`, which downloads plugins through GitHub's API; unauthenticated
+          # calls share the runner IP's small limit and fail with 403 (#3141). terraform-checks.yml does the same.
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           BASE="${{ needs.detect-changes.outputs.base_sha }}"
           pre-commit run yamllint --from-ref "$BASE" --to-ref HEAD
