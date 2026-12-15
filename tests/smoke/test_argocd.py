@@ -6,14 +6,22 @@ Replaces tests/bdd/features/argocd-deployment.feature and argocd_bootstrap.featu
 import base64
 import json
 import subprocess
+import urllib.request
 from functools import cache
+from urllib.parse import urlparse
 
 import pytest
 
 pytestmark = pytest.mark.smoke
 
 NS = "argocd"
-CORE_DEPLOYMENTS = ["argocd-server", "argocd-repo-server", "argocd-applicationset-controller", "argocd-redis"]
+CORE_DEPLOYMENTS = [
+    "argocd-server",
+    "argocd-repo-server",
+    "argocd-applicationset-controller",
+    "argocd-redis",
+    "argocd-dex-server",  # GitHub sign-in; Ready without listening on 2026-12-15 (#3052)
+]
 
 
 @cache
@@ -49,10 +57,23 @@ def test_every_pod_is_running_and_ready() -> None:
     assert bad == []
 
 
-def test_ui_ingress_routes_the_nip_io_host_through_nginx() -> None:
+def external_url() -> str:
+    """The URL Argo CD is configured to be reached at (argocd-cm `url`)."""
+    return kubectl("-n", NS, "get", "cm", "argocd-cm")["data"]["url"].rstrip("/")
+
+
+def test_ui_ingress_routes_the_configured_host_through_nginx() -> None:
     spec = kubectl("-n", NS, "get", "ingress", "argocd-server")["spec"]
     assert spec["ingressClassName"] == "nginx"
-    assert spec["rules"][0]["host"] == "argocd.127.0.0.1.nip.io"
+    assert spec["rules"][0]["host"] == urlparse(external_url()).hostname
+
+
+def test_dex_answers_with_its_issuer_over_the_public_host() -> None:
+    """Ready is not enough: sign-in needs Dex to listen and describe itself (#3052, #3113)."""
+    url = f"{external_url()}/api/dex/.well-known/openid-configuration"
+    with urllib.request.urlopen(url, timeout=20) as response:
+        assert response.status == 200
+        assert json.load(response)["issuer"] == f"{external_url()}/api/dex"
 
 
 def test_server_service_is_clusterip_on_http_and_https() -> None:
