@@ -17,6 +17,7 @@ printf '%s\\n' "ghcr.io/a/clean:1" "ghcr.io/a/bad:2" "ghcr.io/a/clean:1" "ghcr.i
 
 FAKE_TRIVY = """#!/bin/sh
 # The last argument is the image. bad:2 has findings, broken:9 cannot be scanned.
+echo "$@" >> "$STUB_DIR/trivy.args"
 for last; do :; done
 echo "$last" >> "$STUB_DIR/trivy.images"
 case "$last" in
@@ -96,3 +97,10 @@ def test_an_unscannable_image_is_an_error_not_a_pass(tmp_path: Path) -> None:
     result = _run(tmp_path, env=env)
     assert result.returncode == 2, result.stdout + result.stderr
     assert "ghcr.io/a/broken:9" in result.stderr
+
+
+def test_scans_the_registry_image_not_a_local_copy(tmp_path: Path) -> None:
+    """`--image-src remote` needs no Docker daemon and gives the same answer on any machine (#3054)."""
+    _run(tmp_path)
+    calls = (tmp_path / "trivy.args").read_text().splitlines()
+    assert calls and all("--image-src remote" in call for call in calls)
