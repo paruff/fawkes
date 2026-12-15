@@ -97,3 +97,17 @@ def test_the_built_in_admin_password_login_is_off() -> None:
     # local-dev values leave `admin.enabled: "true"`, which would keep the initial-admin-secret
     # password route open on argocd.platform.ufawkes.dev (#3052). Recovery is a values edit.
     assert _values()["configs"]["cm"]["admin.enabled"] == "false"
+
+
+def _quantity_mi(value: str) -> int:
+    assert value.endswith("Mi"), f"expected a Mi quantity, got {value}"
+    return int(value[: -len("Mi")])
+
+
+def test_dex_has_the_memory_to_start() -> None:
+    # On 2026-12-15 Dex never listened on 5556 (GitHub sign-in: connection refused). With a 128Mi limit the
+    # container's file cache sat at the limit (5M refaults a minute, 99% of CPU in the kernel) because the
+    # 267 MB argocd-dex binary it runs cannot stay resident. 512Mi is the floor (#3052).
+    resources = _values()["dex"]["resources"]
+    assert _quantity_mi(resources["limits"]["memory"]) >= 512
+    assert _quantity_mi(resources["requests"]["memory"]) >= 256

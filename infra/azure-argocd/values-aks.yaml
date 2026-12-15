@@ -37,13 +37,15 @@ server:
 
 dex:
   enabled: true
+  # 128Mi starved Dex: it runs a 267 MB binary, and a limit below what must stay resident makes the
+  # container thrash its file cache and never listen (GitHub sign-in failed, #3052).
   resources:
     requests:
-      cpu: 25m
-      memory: 64Mi
+      cpu: 50m
+      memory: 256Mi
     limits:
-      cpu: 200m
-      memory: 128Mi
+      cpu: 500m
+      memory: 512Mi
 
 configs:
   cm:
