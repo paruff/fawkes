@@ -440,7 +440,7 @@ spec:
             description: JSON list of ignored (unfixed) CRITICAL/HIGH CVEs
         steps:
           - name: trivy-scan
-            image: docker.io/aquasec/trivy:0.74.0
+            image: docker.io/aquasec/trivy:0.77.0
             # A stalled vuln-DB download (flaky network, GHCR rate limit) hung
             # this step for 5+ hours with no feedback until TaskRunTimeout
             # killed the whole PipelineRun - a real failure seen on this
@@ -458,7 +458,7 @@ spec:
                 "$(params.image)"
 
           - name: trivy-ignored-cves
-            image: docker.io/aquasec/trivy:0.74.0
+            image: docker.io/aquasec/trivy:0.77.0
             script: |
               #!/bin/sh
               set -eu
@@ -501,7 +501,7 @@ spec:
               mountPath: /sbom
         steps:
           - name: sbom
-            image: docker.io/aquasec/trivy:0.74.0
+            image: docker.io/aquasec/trivy:0.77.0
             timeout: 10m
             env:
               - name: DOCKER_CONFIG
