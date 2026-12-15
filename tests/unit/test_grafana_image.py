@@ -14,7 +14,7 @@ def grafana() -> dict:
 
 
 def test_image_is_the_patched_release() -> None:
-    assert grafana()["image"]["tag"] == "13.3.2"
+    assert grafana()["image"]["tag"] == "13.4.0"
 
 
 def test_no_extra_plugin_is_downloaded() -> None:
