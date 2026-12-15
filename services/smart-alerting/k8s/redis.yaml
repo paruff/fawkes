@@ -58,7 +58,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: redis
-          image: valkey/valkey:9.2.1-alpine
+          image: valkey/valkey:9.2.2-alpine
           imagePullPolicy: IfNotPresent
           args: ["valkey-server", "--save", "", "--appendonly", "no"]
           ports:
