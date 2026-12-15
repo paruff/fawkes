@@ -530,7 +530,7 @@ spec:
 
           # Keeps the verified image: the chart's default is the -distroless variant.
           image:
-            tag: "13.3.2"
+            tag: "13.4.0"
 
           # Bumped from the original 256Mi/512Mi: this is the one consolidated
           # Grafana, serving Loki, Tempo and Prometheus panels.
