@@ -85,7 +85,7 @@ For custom pipelines, add the `scan-image` task:
   taskSpec:
     steps:
       - name: trivy-scan
-        image: docker.io/aquasec/trivy:0.74.0
+        image: docker.io/aquasec/trivy:0.77.0
         script: |
           trivy image --severity HIGH,CRITICAL --exit-code 1 $(params.image)
 ```

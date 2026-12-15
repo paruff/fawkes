@@ -256,7 +256,7 @@ spec:
             type: string
         steps:
           - name: trivy-scan
-            image: docker.io/aquasec/trivy:0.74.0
+            image: docker.io/aquasec/trivy:0.77.0
             timeout: 10m
             script: |
               #!/bin/sh
