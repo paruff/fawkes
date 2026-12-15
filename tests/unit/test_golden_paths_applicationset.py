@@ -14,7 +14,8 @@ def test_golden_paths_applicationset_shape() -> None:
     doc = yaml.safe_load(APPSET.read_text())
     assert doc["kind"] == "ApplicationSet"
     assert doc["spec"]["goTemplateOptions"] == ["missingkey=error"]
-    assert doc["spec"]["template"]["spec"]["project"] == "golden-paths"
+    # One project per environment (#3053).
+    assert doc["spec"]["template"]["spec"]["project"] == "golden-paths-{{ .env }}"
     assert doc["spec"]["syncPolicy"]["applicationsSync"] == "create-update"  # #2323
 
 
