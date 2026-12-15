@@ -1,0 +1,127 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# The read-only access of the golden-path verifier account (fawkes/golden-path-verifier): the one the
+# GOLDEN_PATH_KUBECONFIG secret logs in as, for the nightly verification, `Detect Bootstrap Drift` and the AKS
+# smoke tests. Owner-approved 2026-12-15 (#3113, #3141).
+#
+# It is NOT synced by Argo CD: review it, then apply by hand with
+#   kubectl --context fawkes-dev-aks diff  -f docs/runbooks/golden-path-verifier/read-rbac.yaml
+#   kubectl --context fawkes-dev-aks apply -f docs/runbooks/golden-path-verifier/read-rbac.yaml
+# The ClusterRole and ClusterRoleBinding already exist on the cluster, applied by hand without a manifest; this file
+# is the first version in Git and keeps every rule they had. Apply adds the rules marked "added".
+# Revoke the additions by re-applying the previous version of this file.
+#
+# Read-only by construction: get and list only, no secrets (the one Secret it may read, the Backstage plane token,
+# is in portforward-rbac.yaml), and ConfigMaps only in the argocd namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: golden-path-verifier
+rules:
+  # --- already on the cluster ---
+  - apiGroups: [""]
+    resources: ["pods", "services", "persistentvolumeclaims", "events"]
+    verbs: ["get", "list"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list"]
+  - apiGroups: ["argoproj.io"]
+    resources: ["applications", "rollouts", "analysisruns", "analysistemplates"]
+    verbs: ["get", "list"]
+  - apiGroups: ["tekton.dev"]
+    resources: ["pipelineruns", "taskruns"]
+    verbs: ["get", "list"]
+  - apiGroups: ["postgresql.cnpg.io"]
+    resources: ["clusters"]
+    verbs: ["get", "list"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["services/proxy"]
+    verbs: ["get"]
+  # --- added: AppProjects and ApplicationSets, so `kubectl diff` of platform/bootstrap can read them ---
+  - apiGroups: ["argoproj.io"]
+    resources: ["appprojects", "applicationsets"]
+    verbs: ["get", "list"]
+  # --- added: what the platform smoke tests read ---
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["get", "list"]
+  - apiGroups: ["apps"]
+    resources: ["statefulsets"]
+    verbs: ["get", "list"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list"]
+  - apiGroups: ["external-secrets.io"]
+    resources: ["externalsecrets", "clustersecretstores"]
+    verbs: ["get", "list"]
+  - apiGroups: ["cert-manager.io"]
+    resources: ["certificates"]
+    verbs: ["get", "list"]
+  - apiGroups: ["admissionregistration.k8s.io"]
+    resources: ["validatingwebhookconfigurations"]
+    verbs: ["get", "list"]
+  - apiGroups: ["triggers.tekton.dev"]
+    resources: ["eventlisteners"]
+    verbs: ["get", "list"]
+  - apiGroups: ["apiextensions.k8s.io"]
+    resources: ["customresourcedefinitions"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: golden-path-verifier
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: golden-path-verifier
+subjects:
+  - kind: ServiceAccount
+    name: golden-path-verifier
+    namespace: fawkes
+---
+# added: argocd-cm holds the URL the Argo CD smoke test checks; ConfigMaps are readable in this one namespace only.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: golden-path-verifier-argocd-config
+  namespace: argocd
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: golden-path-verifier-argocd-config
+  namespace: argocd
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: golden-path-verifier-argocd-config
+subjects:
+  - kind: ServiceAccount
+    name: golden-path-verifier
+    namespace: fawkes
