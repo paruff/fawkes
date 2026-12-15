@@ -59,9 +59,12 @@ spec:
   source:
     repoURL: https://charts.chaos-mesh.org
     chart: chaos-mesh
-    targetRevision: 2.8.4
+    targetRevision: 2.8.10
     helm:
       valuesObject:
+        # Chart 2.8.10 defaults to cr.chaos-mesh.dev; keep the ghcr.io images that were scanned (#3054).
+        images:
+          registry: ghcr.io
         chaosDaemon:
           runtime: containerd
           socketPath: /run/containerd/containerd.sock
