@@ -88,3 +88,11 @@ def test_the_generated_secret_has_no_empty_value() -> None:
     data = json.loads(out)
     assert data["alerting-api-token"]
     assert all(data.values()), data
+
+
+def test_a_local_host_is_not_issued_by_a_public_acme_issuer() -> None:
+    """Let's Encrypt refuses `.local` names, so its certificate never issued (#3134); use the internal issuer."""
+    (ingress,) = [d for d in _k8s_docs() if d["kind"] == "Ingress" and d["metadata"]["name"] == "smart-alerting"]
+    hosts = [h for t in ingress["spec"]["tls"] for h in t["hosts"]]
+    assert all(h.endswith(".local") for h in hosts)
+    assert ingress["metadata"]["annotations"]["cert-manager.io/cluster-issuer"] == "selfsigned-issuer"

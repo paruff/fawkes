@@ -64,11 +64,6 @@ def test_every_secret_store_is_valid() -> None:
     assert not_ready("clustersecretstores.external-secrets.io") == []
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="fawkes/smart-alerting-tls asks Let's Encrypt for a .local name, which it refuses (#3134). "
-    "Fix the host, then drop this marker.",
-)
 def test_every_certificate_is_ready() -> None:
     assert not_ready("certificates.cert-manager.io") == []
 
