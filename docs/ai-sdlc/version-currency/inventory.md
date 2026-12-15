@@ -59,7 +59,7 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 | nginx | `design-system/` | 1.30.8 (2026-11-23) | 1.30.8 (2026-11-23) | 1.28 EOL 2026-04-14 | current (#2379). Verified live on kind v1.31.6: image builds, pod starts, nginx/1.30.8 worker processes serve on port 6006, `wget 127.0.0.1:6006/` returns `remote file exists` |
 | distroless Python | `.security-plane/templates/` | debian13 | debian13 base | debian13 LTS 2028-06-30 | current (#2379). Verified live on kind v1.31.6: image pulls, `python3` runs, pod log `distroless python3-debian13 works` |
 | Kaniko | Tekton pipelines | v1.23.2 (2024-07-10) | v1.24.0 (2025-05-23) | **repo archived** | behind #2385 |
-| Trivy | Tekton pipelines; `security-and-terraform.yml` | 0.74.0 (2026-08-14), v0.73.0 | v0.76.2 (2026-11-05) | n/r | behind #2385 |
+| Trivy | Tekton pipelines; `security-and-terraform.yml` | 0.77.0 (#3054) | 0.77.0 | n/r | current (#3054): one version everywhere; the 0.74.0 image had 47 high or critical findings, 0.77.0 has 2 |
 | alpine/git, bitnami/kubectl, sonar-scanner-cli, busybox | Tekton | v2.45.2, 1.31.2 (2024-10-23), 11.2, 1.36 | n/r (kubectl follows Kubernetes 1.37) | kubectl 1.31 past EOL | behind #2385 |
 | ZAP | Tekton DAST task | 2.16.1 (2025-03-25) | v2.17.0 (2025-12-15) | n/r | behind #2385 |
 | Fluent Bit | `platform/observability/civo/` | 2.2.0 (2023-11-09) | v5.2.1 (2026-11-25) | n/r | behind #2377 |

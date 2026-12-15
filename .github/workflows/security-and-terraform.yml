@@ -63,10 +63,10 @@ jobs:
       - name: Install Trivy
         uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
         with:
-          # GitHub release tags are v-prefixed (v0.73.0); Docker image tags are not.
+          # GitHub release tags are v-prefixed (v0.77.0); Docker image tags are not.
           # setup-trivy passes this verbatim to trivy's contrib/install.sh, which
           # resolves it against github.com/aquasecurity/trivy/releases/<version>.
-          version: v0.73.0
+          version: v0.77.0
 
       # --skip-dirs on the command line replaces the skip-dirs list in trivy.yaml, so every directory to skip must be
       # listed here. tests/kyverno holds deliberately non-compliant Pods for `kyverno test` (never applied to a cluster).
