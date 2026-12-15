@@ -23,7 +23,7 @@ MONITORING_NS="monitoring"
 SAMPLE_NS="sample-apps"
 
 # Helm chart versions (pinned)
-ARGOCD_CHART_VERSION="10.20.0"
+ARGOCD_CHART_VERSION="10.20.9"
 BACKSTAGE_CHART_VERSION="2.11.0"
 PROMETHEUS_CHART_VERSION="93.11.1"
 # Dev-only Grafana admin password; override with GRAFANA_ADMIN_PASSWORD. Never reuse in production.

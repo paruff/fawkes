@@ -57,13 +57,13 @@ variable "chart_name" {
 }
 
 variable "chart_version" {
-  description = "Exact argo-cd chart version (ADR-040); 10.20.0 is Argo CD v3.6.3"
+  description = "Exact argo-cd chart version (ADR-040); 10.20.9 is Argo CD v3.6.6"
   type        = string
-  default     = "10.20.0"
+  default     = "10.20.9"
 
   validation {
     condition     = can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+$", var.chart_version))
-    error_message = "chart_version must be an exact version such as 10.20.0 (ADR-040)."
+    error_message = "chart_version must be an exact version such as 10.20.9 (ADR-040)."
   }
 }
 

@@ -94,7 +94,7 @@ terraform output -raw argocd_admin_password
 cat > terraform.tfvars <<EOF
 kubeconfig_path = "~/.kube/config"
 namespace = "argocd"
-chart_version = "10.20.0"
+chart_version = "10.20.9"
 EOF
 
 # Apply
@@ -122,7 +122,7 @@ What affects this platform:
 | release_name    | Helm release name for ArgoCD     | string | "argocd"                               | no       |
 | chart_repo      | Helm chart repository URL        | string | "https://argoproj.github.io/argo-helm" | no       |
 | chart_name      | Helm chart name                  | string | "argo-cd"                              | no       |
-| chart_version   | Exact chart version (ADR-040)    | string | "10.20.0"                              | no       |
+| chart_version   | Exact chart version (ADR-040)    | string | "10.20.9"                              | no       |
 | namespace       | Kubernetes namespace             | string | "argocd"                               | no       |
 | kubeconfig_path | Path to kubeconfig file          | string | -                                      | yes      |
 
@@ -205,7 +205,7 @@ Install ArgoCD CLI:
 brew install argocd
 
 # Linux
-curl -sSL -o argocd https://github.com/argoproj/argo-cd/releases/download/v3.6.3/argocd-linux-amd64
+curl -sSL -o argocd https://github.com/argoproj/argo-cd/releases/download/v3.6.6/argocd-linux-amd64
 chmod +x argocd
 sudo mv argocd /usr/local/bin/
 ```
