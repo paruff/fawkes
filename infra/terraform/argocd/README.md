@@ -205,7 +205,7 @@ Install ArgoCD CLI:
 brew install argocd
 
 # Linux
-curl -sSL -o argocd https://github.com/argoproj/argo-cd/releases/download/v3.6.6/argocd-linux-amd64
+curl -sSL -o argocd https://github.com/argoproj/argo-cd/releases/download/v3.6.3/argocd-linux-amd64
 chmod +x argocd
 sudo mv argocd /usr/local/bin/
 ```

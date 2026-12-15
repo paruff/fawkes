@@ -12,7 +12,7 @@ This is an `infra/` change: it needs a second human reviewer, and the CI-gated a
 approval after the plan is read. AKS gets the version from the default in `infra/terraform/argocd/variables.tf`.
 
 Pins moved together because the pin guard requires one version: the two `variables.tf` defaults, the module README
-and `terraform.tfvars.example`, the root README (including the CLI download link), and `scripts/dev-up.sh` (local
+and `terraform.tfvars.example`, the root README, and `scripts/dev-up.sh` (local
 clusters). That is seven files with the inventory row, over the five-file guideline.
 
 ## Verification Strategy
@@ -24,3 +24,5 @@ clusters). That is seven files with the inventory row, over the five-file guidel
   tags) and no create or destroy. Argo CD restarts its components, so sign-in and syncs pause briefly.
 - After the apply: Argo CD server reports v3.6.6 (`/api/version`), every Application is Synced and Healthy, Dex
   answers (smoke tests in `tests/smoke/test_argocd.py`), and GitHub sign-in works.
+
+The Argo CD CLI (v3.6.3 in `pre-commit.yml` and the root README) is tracked separately in the inventory and is not changed here.
