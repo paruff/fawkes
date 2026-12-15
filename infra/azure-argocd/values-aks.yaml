@@ -75,6 +75,8 @@ configs:
       g, uFawkes:approvers, role:approver
       p, role:developer, applications, get, */*, allow
       p, role:developer, applications, sync, golden-paths/*, allow
+      p, role:developer, applications, sync, golden-paths-staging/*, allow
       g, role:approver, role:developer
       p, role:approver, applications, sync, */*, allow
+      p, role:approver, applications, sync, golden-paths-prod/*, allow
     scopes: "[groups]"

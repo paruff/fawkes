@@ -111,3 +111,11 @@ def test_dex_has_the_memory_to_start() -> None:
     resources = _values()["dex"]["resources"]
     assert _quantity_mi(resources["limits"]["memory"]) >= 512
     assert _quantity_mi(resources["requests"]["memory"]) >= 256
+
+
+def test_developers_sync_staging_only_and_approvers_sync_production() -> None:
+    """One AppProject per environment is what lets RBAC tell them apart (#3053)."""
+    csv = _values()["configs"]["rbac"]["policy.csv"]
+    assert "p, role:developer, applications, sync, golden-paths-staging/*, allow" in csv
+    assert "golden-paths-prod" not in "\n".join(ln for ln in csv.splitlines() if "role:developer" in ln)
+    assert "p, role:approver, applications, sync, golden-paths-prod/*, allow" in csv
