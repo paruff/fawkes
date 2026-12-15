@@ -90,6 +90,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SCAFFOLD_REPO: ${{ vars.DEVPORTAL_SCAFFOLD_REPO }}
+          BACKSTAGE_TOKEN: ${{ secrets.BACKSTAGE_TOKEN }}
         run: |
           set +e
           if [ -z "${SCAFFOLD_REPO:-}" ]; then

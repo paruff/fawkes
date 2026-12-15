@@ -22,3 +22,10 @@ def test_an_unset_scaffold_repo_is_reported_not_failed() -> None:
     assert "::warning::" in branch and "::error::" not in branch
     assert "GITHUB_STEP_SUMMARY" in branch and "#2354" in branch
     assert "rc=1" not in branch
+
+
+def test_devportal_step_passes_the_backstage_token() -> None:
+    """Backstage answers 401 to anonymous catalog calls, so the step must hand the script a token (#2354)."""
+    text = WORKFLOW.read_text()
+    step = text.split("Devportal plane (", 1)[1].split("- name: Generate docs", 1)[0]
+    assert "BACKSTAGE_TOKEN: ${{ secrets.BACKSTAGE_TOKEN }}" in step
