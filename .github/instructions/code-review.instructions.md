@@ -52,15 +52,7 @@ cite the exact file and line. Prefer inline suggestions over prose-only comments
       or `ServiceMonitor`)
 - [ ] No silent exception swallowing — errors are logged with context
 
-### 5. Code quality
-
-- [ ] No functions longer than 50 lines — suggest splitting if exceeded
-- [ ] No TODO/FIXME/HACK comments introduced (use GitHub issues instead)
-- [ ] Type hints present on all new Python functions
-- [ ] Docstrings on all public functions and classes
-- [ ] No duplicated logic — suggest extracting shared utilities
-
-### 6. Infrastructure / YAML
+### 5. Infrastructure / YAML
 
 - [ ] Helm chart `version` bumped in `Chart.yaml` if values changed
 - [ ] Kubernetes resources have `requests` and `limits` set
@@ -68,7 +60,7 @@ cite the exact file and line. Prefer inline suggestions over prose-only comments
 - [ ] Terraform variables have `description` fields
 - [ ] YAML is valid — no duplicate keys, correct indentation
 
-### 7. PR hygiene
+### 6. PR hygiene
 
 - [ ] PR title follows `feat|fix|chore|docs(scope): description` format
 - [ ] PR description explains _why_, not just _what_
@@ -85,14 +77,14 @@ Use these prefixes so the author knows priority:
   broken test.
 - `[IMPORTANT]` — Should fix before merge. Missing tests, missing type hints,
   silent exceptions.
-- `[SUGGESTION]` — Nice to fix but not blocking. Style, naming, minor
-  refactoring.
+- `[MINOR]` — Worth fixing, not blocking. At most three per review.
 - `[NOTE]` — Informational only. No action required.
 
 ---
 
 ## What NOT to comment on
 
-- Formatting (tabs vs spaces, line length) — handled by `.trunk/trunk.yaml`
-- Personal style preferences with no correctness impact
-- Changes outside the diff scope of this PR
+Follow [`REVIEW.md`](../../REVIEW.md): its skip paths, its Minor cap, and its rule to
+drop anything `pre-commit` already enforces (formatting, naming, line length, docstrings,
+type hints, TODO comments). Don't comment outside this PR's diff. After the first round,
+review only new commits, and stop after three rounds.

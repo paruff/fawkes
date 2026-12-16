@@ -52,7 +52,7 @@ Each batch is one PR under 400 lines against `main`. Each edits its own row belo
 | 3 | `.github/workflows/review-tier.yml`: label, and the `owner-review` check for `high`. Needs `actionlint` clean, pinned SHAs, `timeout-minutes`, DORA log lines | A workflow test (`tests/unit/`) asserts the pins, timeout and permissions; it fails before the file exists |
 | 4 | `scripts/review-rounds.py` with unit tests on fixture comment lists; `review.md` calls it | Round 1, 2, 3 and 4 fixtures fail against an empty stub |
 | 5 | `scripts/review-eval.py`, tests, three seed cases from reverts and post-merge fixes found in git history, the `REVIEW.md` section | Scorer tests fail against an empty stub |
-| 6 | Instructions trimmed; template gains Testing, Risk, How to revert | A test that the instructions contain no style-level check and the template has the three headings fails first |
+| 6 (in review) | `code-review.instructions.md` loses the Code quality section and `[SUGGESTION]`, gains a pointer to `REVIEW.md`'s skip rules, the Minor cap and the round cap; the template gains Testing, Risk and How to revert. 11 tests | All 11 failed before the edits: the 7 style checks were present and the 3 headings absent; the Minor-cap test also failed |
 
 ## Verification Strategy
 
