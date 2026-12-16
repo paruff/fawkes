@@ -6,8 +6,11 @@ planned and applied by dedicated jobs on the self-hosted runner `nas`. The repo 
 those jobs must never run on pull_request events (fork code would run on the LAN).
 """
 
+import os
+import subprocess
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -156,3 +159,71 @@ def test_a_rejected_approval_does_not_raise_the_failed_apply_alert() -> None:
             f"needs.{job}.result == 'failure' && needs.{job}.outputs.started == 'true'"
             in _jobs()["alert-on-apply-failure"]["if"]
         ), job
+
+
+# --- Dependabot pull requests cannot plan (#3093) ---------------------------------------------------------------------
+# Dependabot-triggered runs get Dependabot's secret store, not the Actions secrets, so `azure/login` has no client-id
+# and the plan fails before it reads any state. They are validated (fmt, init -backend=false, validate, tflint) instead.
+
+
+def _select_roots_script() -> str:
+    step = next(s for s in _jobs()["terraform-plan"]["steps"] if s.get("id") == "select-roots")
+    return step["run"]
+
+
+def _select_roots(tmp_path: Path, actor: str, event: str = "pull_request") -> tuple[str, str]:
+    """Runs the real "Select changed root modules" script on a repo where infra/azure changed; returns (roots, aks_root)."""
+    repo = tmp_path / "repo"
+    (repo / "infra/azure").mkdir(parents=True)
+    git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.com"]
+    subprocess.run([*git[:3], "init", "-q"], check=True)
+    (repo / "infra/azure/versions.tf").write_text("# v1\n")
+    subprocess.run([*git, "add", "-A"], check=True)
+    subprocess.run([*git, "commit", "-q", "-m", "base"], check=True)
+    base = subprocess.run([*git, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+    (repo / "infra/azure/versions.tf").write_text("# v2\n")
+    subprocess.run([*git, "commit", "-q", "-am", "bump"], check=True)
+    head = subprocess.run([*git, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+    out, summary = tmp_path / "output", tmp_path / "summary"
+    env = {
+        **os.environ,
+        "EVENT_NAME": event,
+        "ACTOR": actor,
+        "PR_BASE_SHA": base,
+        "PUSH_BEFORE_SHA": base,
+        "HEAD_SHA": head,
+        "HAS_AWS": "false",
+        "HAS_AZURE": "true",
+        "GITHUB_OUTPUT": str(out),
+        "GITHUB_STEP_SUMMARY": str(summary),
+    }
+    subprocess.run(
+        ["bash", "-c", _select_roots_script()], cwd=repo, env=env, check=True, capture_output=True, text=True
+    )
+    values = dict(line.split("=", 1) for line in out.read_text().splitlines() if "=" in line)
+    return values["roots"], values["aks_root"]
+
+
+def test_a_dependabot_pull_request_plans_no_root(tmp_path: Path) -> None:
+    roots, aks_root = _select_roots(tmp_path, actor="dependabot[bot]")
+    assert roots == ""  # so the Azure login, the plan and the PR comment steps (all `roots != ''`) are skipped
+    assert aks_root == "false"
+
+
+def test_a_person_changing_infra_azure_still_gets_it_planned(tmp_path: Path) -> None:
+    roots, _ = _select_roots(tmp_path, actor="paruff")
+    assert roots == "infra/azure"
+
+
+def test_dependabot_is_only_skipped_on_pull_requests(tmp_path: Path) -> None:
+    """A merge to main plans and applies as usual, whoever the actor is."""
+    roots, _ = _select_roots(tmp_path, actor="dependabot[bot]", event="push")
+    assert roots == "infra/azure"
+
+
+@pytest.mark.parametrize(
+    "step", ["Terraform fmt check", "Terraform init and validate (per module, no backend)", "Run TFLint"]
+)
+def test_dependabot_pull_requests_still_run_the_checks_that_need_no_credentials(step: str) -> None:
+    found = next(s for s in _jobs()["terraform-plan"]["steps"] if s.get("name") == step)
+    assert "if" not in found, f"{step} must run for every actor"

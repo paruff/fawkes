@@ -104,6 +104,7 @@ jobs:
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
+          ACTOR: ${{ github.actor }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE_SHA: ${{ github.event.before }}
           HEAD_SHA: ${{ github.sha }}
@@ -115,6 +116,16 @@ jobs:
             echo "roots=" >> "$GITHUB_OUTPUT"
             echo "aks_root=true" >> "$GITHUB_OUTPUT"
             echo "- Manual run: AKS Argo CD root selected (self-hosted jobs); no other root is planned" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # Dependabot-triggered runs get Dependabot's secret store, not the Actions secrets, so the Azure login has no
+          # client-id and a plan cannot run (#3093). Such a PR is gated by fmt, validate and tflint below; the merge to
+          # main plans and applies as usual.
+          if [[ "$EVENT_NAME" == "pull_request" && "$ACTOR" == "dependabot[bot]" ]]; then
+            echo "roots=" >> "$GITHUB_OUTPUT"
+            echo "aks_root=false" >> "$GITHUB_OUTPUT"
+            echo "- Dependabot PR: no root planned (it cannot read the Actions secrets); fmt, validate and tflint are the gate" >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::Terraform plan skipped for a Dependabot PR: fmt, validate and tflint still run"
             exit 0
           fi
           if [[ "$EVENT_NAME" == "pull_request" ]]; then base="$PR_BASE_SHA"; else base="$PUSH_BEFORE_SHA"; fi
