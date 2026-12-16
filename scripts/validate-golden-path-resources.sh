@@ -19,6 +19,8 @@ BLUE='\033[0;34m'
 NC='\033[0m'
 
 NAMESPACE="${NAMESPACE:-fawkes}"
+# The golden-path workload (python-fawkes-path) runs in staging and prod (#3053); platform services stay in NAMESPACE.
+WORKLOAD_NAMESPACE="${WORKLOAD_NAMESPACE:-staging}"
 GOLDEN_PATH_DEPLOYMENTS=("python-fawkes-path" "dora-metrics" "smart-alerting")
 REPORT_FILE="reports/golden-path-resources-validation-$(date +%Y%m%d-%H%M%S).json"
 REPORT_DIR="reports"
@@ -71,11 +73,11 @@ check_cluster_access() {
 }
 
 check_resource_requests_limits() {
-  local deployment="$1"
+  local deployment="$1" ns="${2:-$NAMESPACE}"
   log_info "Checking CPU/memory requests and limits for '$deployment'..."
   local dep_json
-  if ! dep_json=$(kubectl get rollout.argoproj.io "$deployment" -n "$NAMESPACE" -o json 2> /dev/null || kubectl get deployment "$deployment" -n "$NAMESPACE" -o json 2> /dev/null); then
-    record_test "Resource Limits: $deployment" "FAIL" "Rollout or Deployment '$deployment' not found in namespace '$NAMESPACE'"
+  if ! dep_json=$(kubectl get rollout.argoproj.io "$deployment" -n "$ns" -o json 2> /dev/null || kubectl get deployment "$deployment" -n "$ns" -o json 2> /dev/null); then
+    record_test "Resource Limits: $deployment" "FAIL" "Rollout or Deployment '$deployment' not found in namespace '$ns'"
     return
   fi
 
@@ -214,7 +216,11 @@ main() {
     exit 1
   }
   for dep in "${GOLDEN_PATH_DEPLOYMENTS[@]}"; do
-    check_resource_requests_limits "$dep"
+    if [ "$dep" = "python-fawkes-path" ]; then
+      check_resource_requests_limits "$dep" "$WORKLOAD_NAMESPACE"
+    else
+      check_resource_requests_limits "$dep"
+    fi
   done
   check_actual_usage
   check_pvcs_bound
