@@ -23,7 +23,8 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m'
 
-NAMESPACE="${NAMESPACE:-fawkes}"
+# The golden-path workload runs in staging and prod, not in fawkes (#3053); platform planes keep NAMESPACE.
+NAMESPACE="${WORKLOAD_NAMESPACE:-staging}"
 ARGOCD_NAMESPACE="${ARGOCD_NAMESPACE:-argocd}"
 # python-fawkes-path's desired-state manifests were extracted to their own repo in
 # #1813/#1804 (paruff/python-fawkes-path-gitops) - there is no local file to read
@@ -90,13 +91,15 @@ check_application_status() {
   log_info "Checking python-fawkes-path Application status..."
   local app_json
   # ArgoCD Application CRs always live in the ArgoCD namespace, not the
-  # workload's own namespace - $NAMESPACE (fawkes/fawkes-alpha/etc.) is where
+  # workload's own namespace - $NAMESPACE (staging or prod) is where
   # the Deployment/pods live, which is a different thing (see check_pods_ready).
-  if ! app_json=$(kubectl get application python-fawkes-path -n "$ARGOCD_NAMESPACE" -o json 2> /dev/null); then
-    record_test "Application Exists" "FAIL" "Application 'python-fawkes-path' not found in namespace '$ARGOCD_NAMESPACE'"
+  # One Application per environment (#3053): python-fawkes-path-staging, python-fawkes-path-prod.
+  local app_name="${APP_NAME:-python-fawkes-path-$NAMESPACE}"
+  if ! app_json=$(kubectl get application "$app_name" -n "$ARGOCD_NAMESPACE" -o json 2> /dev/null); then
+    record_test "Application Exists" "FAIL" "Application '$app_name' not found in namespace '$ARGOCD_NAMESPACE'"
     return 1
   fi
-  record_test "Application Exists" "PASS" "Application 'python-fawkes-path' found"
+  record_test "Application Exists" "PASS" "Application '$app_name' found"
 
   local sync_status health_status
   sync_status=$(echo "$app_json" | jq -r '.status.sync.status // "Unknown"')
