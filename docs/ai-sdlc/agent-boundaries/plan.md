@@ -104,7 +104,7 @@ Each batch is one PR under 400 lines, opened against `main`.
 
 | Batch | Delivers | Test first |
 | --- | --- | --- |
-| 1 | This plan; `scripts/check-agent-boundaries.py` with unit tests on fixtures | Tests for every rule above fail before the checker exists |
+| 1 (in review) | This plan (#3187, merged); `scripts/check-agent-boundaries.py` with 22 unit tests on fixtures. Run on the repo it reports 16 problems, which batches 2 and 3 fix | 18 of the 22 tests failed against an empty stub before the checker existed; the other 4 are the "valid input passes" cases |
 | 2 | The four agents get boundary frontmatter; both mounts as symlinks; bodies stop promising missing files (F6); `scripts/check-agents.sh` removed, its checks now in the new checker | The checker fails on today's agents; passes after |
 | 3 | Seven `sdlc/` process commands; the nine tool commands fixed (F5) | The checker fails on missing process commands and the hardcoded path |
 | 4 | `PreToolUse` write-scope hook for Claude Code; the checker wired into pre-commit (`.pre-commit-config.yaml`, `.shift-left.yml`) | A hook test that a write outside `fawkes.writes` is blocked |
