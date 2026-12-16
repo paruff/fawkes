@@ -50,7 +50,7 @@ Each batch is one PR under 400 lines against `main`. Each edits its own row belo
 | 1 | This plan | none: documents only |
 | 2 | `scripts/review-tier.py` with unit tests; one `CODEOWNERS` line per High-tier path | Tests for each tier and each High-tier path fail against an empty stub |
 | 3 | `.github/workflows/review-tier.yml`: label, and the `owner-review` check for `high`. Needs `actionlint` clean, pinned SHAs, `timeout-minutes`, DORA log lines | A workflow test (`tests/unit/`) asserts the pins, timeout and permissions; it fails before the file exists |
-| 4 | `scripts/review-rounds.py` with unit tests on fixture comment lists; `review.md` calls it | Round 1, 2, 3 and 4 fixtures fail against an empty stub |
+| 4 (in review) | `scripts/review-rounds.py` with 8 unit tests on fixture comment lists; `review.md` runs it first and ends with the marker. Evidence: the tests cover round 1 to 4 and the exit code 2 with the message | All 9 tests errored on collection before the script existed; the `review.md` test failed until the command named the script and marker |
 | 5 | `scripts/review-eval.py`, tests, three seed cases from reverts and post-merge fixes found in git history, the `REVIEW.md` section | Scorer tests fail against an empty stub |
 | 6 | Instructions trimmed; template gains Testing, Risk, How to revert | A test that the instructions contain no style-level check and the template has the three headings fails first |
 
