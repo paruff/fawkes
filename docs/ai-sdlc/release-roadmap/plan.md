@@ -49,15 +49,20 @@ Sources: [Octopus, Future of Platform Engineering](https://octopus.com/blog/futu
 | R2 | Does the control plane change the 0.4 to 0.6 bar? | No (my call). The AC-BETA criteria stay as written; the control plane is the next line |
 | R3 | How are releases named? | By the value they deliver, not Alpha/Beta (owner, 2026-12-16). The `AC-BETA-*` IDs stay, because a test and many issues cite them |
 | R4 | Can a release wait on an adopter? | No (owner, 2026-12-16). Every criterion is provable by a non-maintainer on a Fawkes-owned cluster, and Fawkes picks the tools it integrates first |
-| R5 | What does a version number mean? | A step in continuous development (owner, 2026-12-16). The owner ruled out tying 1.0 to Beta. This plan proposes 1.0 for the release that earns the open-source reading of 1.0: adoptable without replacing your tools, with a stability promise (my proposal, Q5) |
+| R5 | What does a version number mean? | A step in continuous development (owner, 2026-12-16). The owner ruled out tying 1.0 to Beta. 1.0 goes on the release that earns the open-source reading of 1.0: bring the tools you have, Fawkes fills the gaps, with a stability promise (owner, 2026-12-16) |
 | R6 | Where does the full issue list live? | In GitHub milestones of the same names. This plan names only each milestone's goal issues |
+| R7 | What is 0.7? | A single pane of glass: the service catalog plus value stream mapping from issue to production (owner, 2026-12-16) |
+| R8 | What comes after 1.0? | Software factory before Scale. Each feature or value function is its own minor release, 1.1, 1.2 and so on (owner, 2026-12-16) |
+| R9 | Which tools, in what order? | Suite 1 in 0.8: GitLab, Jira, Jenkins, Datadog, PagerDuty (owner, 2026-12-16). Suite 2 in a 1.x step (table below; my proposal) |
+| R10 | Housekeeping | #1805 retitled to the 0.4 to 0.6 milestones, #2304 closed as superseded (owner, 2026-12-16) |
 
 ## Milestones
 
 ```text
 0.4 Golden paths you can trust ─► 0.5 Self-serve delivery ─► 0.6 Install from releases
   ─► 0.7 One front door ─► 0.8 Live status ─► 1.0 Bring your own tools
-  ─► Scale  ·  Software factory          (Continuous improvement runs beside all of them)
+  ─► Software factory, one minor per step (1.1, 1.2, …) ─► Scale
+                                        (Continuous improvement runs beside all of them)
 ```
 
 Each milestone ships when its criteria have evidence linked on their issues: a CI run, a
@@ -70,14 +75,14 @@ PRs under 400 lines.
 | **0.4 Golden paths you can trust** | Python, Java and JavaScript services go from commit to staging on verified paths; every UI is behind GitHub sign-in; no high or critical finding in any deployed image | AC-BETA-02, 04, 06 | #2992, #3052, #3054, #3058 |
 | **0.5 Self-serve delivery** | A developer who isn't a maintainer scaffolds in Backstage and ships to production through a reviewed promotion; DORA shows real per-service numbers | AC-BETA-01, 05 | #2354, #3053, #3057, #2355 |
 | **0.6 Install from releases** | An empty Azure subscription becomes a working Fawkes from tagged releases, through CI-gated apply only; docs match what was built | AC-BETA-03, 07 | #2353, #2636 |
-| **0.7 One front door** | Every service has one Backstage page linking its repo, pipeline, board, image, dashboards and on-call, in whatever tools the team uses | AC-CP-01 | #3177; config system #3076 |
-| **0.8 Live status** | That page shows live status from non-Fawkes tools (GitLab, Jira, Jenkins, Datadog, PagerDuty first) | AC-CP-02 | #3178; #2976 |
-| **1.0 Bring your own tools** | DORA metrics for services built and deployed by tools Fawkes doesn't run, plus the 1.0 stability promise | AC-CP-03, 04, AC-1.0-01 | #3179, #3180 |
+| **0.7 One front door** | A single pane of glass: every service has one Backstage page linking its repo, pipeline, board, image, dashboards and on-call in the team's own tools, and a value stream map from issue to production with flow metrics | AC-CP-01, 05 | #3177; config system #3076; VSM service (ADR-027) |
+| **0.8 Live status** | That page and the value stream show live data from tool suite 1: GitLab, Jira, Jenkins, Datadog, PagerDuty | AC-CP-02 | #3178; #2976 |
+| **1.0 Bring your own tools** | Bring the tools you have; Fawkes fills the gaps (no observability, a thin security plane, no CI/CD). DORA for services built by tools Fawkes doesn't run, plus the 1.x stability promise | AC-CP-03, 04, AC-1.0-01, 02 | #3179, #3180, #3184 |
+| **Software factory** (1.1, 1.2, …) | Prompt to production, with agents doing the work behind gates; each feature or value function ships as its own minor | Spec to write | #3181; #3129 |
 | **Scale** | Separate production cluster, SLOs, load proven, serverless on Kubernetes, EKS | Spec to write | #2356, #1806 |
-| **Software factory** | Prompt to production, with agents doing the work behind gates | Spec to write | #3181; #3129 |
 | **Continuous improvement** | The way Fawkes is built keeps getting measurably better | Standing | #2748, #3182, #3183 |
 
-`#1805` stays the epic for 0.4 to 0.6 and closes on AC-BETA-01 to 07.
+Epic #1805, retitled "Delivery you can trust", is the epic for 0.4 to 0.6 and closes on AC-BETA-01 to 07.
 
 ### Control-plane criteria (draft)
 
@@ -86,6 +91,12 @@ The control plane adopts a team's tools in three depths, each useful without the
 - **AC-CP-01 (0.7).** A non-maintainer registers a repo Fawkes didn't create in under 10
   minutes, following a doc in `docs/`. Its page links to at least five of the tool
   categories below. Nothing is installed in the team's tools.
+- **AC-CP-05 (0.7).** Each service's page shows its value stream from issue to production
+  (work item, commit, PR, build, staging, production), with time in each stage and flow
+  metrics (lead time, cycle time, WIP, throughput). In 0.7 the map uses data Fawkes already
+  has (GitHub, Tekton, Argo CD) and links stages held in other tools. Their data joins in 0.8.
+  The VSM service exists (`services/vsm`, ADR-027, ADR-029), but its manifests are parked in
+  `platform/apps-deferred/vsm-service/`, so nothing deploys it today.
 - **AC-CP-02 (0.8).** For one non-Fawkes tool in each of source, planning, CI and
   observability, the service page shows live status from the tool's API. Read-only tokens
   come from OpenBao through External Secrets. No UI is reachable without sign-in (#2437).
@@ -97,17 +108,27 @@ The control plane adopts a team's tools in three depths, each useful without the
 - **AC-1.0-01 (1.0).** The stability promise: an upgrade from the previous minor release
   runs in CI against what adopters pin (Terraform modules, Helm charts, Argo CD root app),
   and a deprecation policy is published. Within 1.x those artifacts don't break.
+- **AC-1.0-02 (1.0).** Fawkes fills the gaps: for each category the adopter leaves empty in
+  the deployment configuration, Fawkes runs its own component and the service page shows it
+  like a team's own tool. A gap report says which categories the team covers, which Fawkes
+  covers and which nobody does.
 
-| Category | Standard or common API | Commonly used tools |
-| --- | --- | --- |
-| Source control | Git, SCM REST APIs, webhooks | GitHub, GitLab, Bitbucket, Azure Repos |
-| Container registry | OCI Distribution API | GHCR, Harbor, Docker Hub, ECR, ACR, Artifactory |
-| Planning | REST APIs | Jira, GitHub Issues/Projects, Linear, Azure Boards |
-| CI | CDEvents, vendor REST APIs | GitHub Actions, GitLab CI, Jenkins, Azure Pipelines, CircleCI, Tekton |
-| CD | CDEvents, vendor REST APIs | Argo CD, Flux, Spinnaker, Octopus |
-| Observability | OpenTelemetry, PromQL | Prometheus/Grafana, Datadog, New Relic, Dynatrace, Splunk |
-| Incidents and on-call | Vendor REST APIs, webhooks | PagerDuty, Opsgenie, incident.io, Grafana OnCall |
-| Code quality and security | SARIF, vendor REST APIs | SonarQube, Snyk, Trivy, Dependabot |
+| Category | Standard or common API | Fawkes fills the gap with | Suite 1 (0.8) | Suite 2 (1.x, proposed) | Later |
+| --- | --- | --- | --- | --- | --- |
+| Source control | Git, SCM REST APIs, webhooks | GitHub | GitLab | Azure Repos, Bitbucket | |
+| Container registry | OCI Distribution API | GHCR | (GitLab registry) | ACR, Harbor, Artifactory | ECR, Docker Hub |
+| Planning | REST APIs | GitHub Issues/Projects | Jira | Azure Boards, Linear | |
+| CI | CDEvents, vendor REST APIs | Tekton | Jenkins, GitLab CI | Azure Pipelines, GitHub Actions | CircleCI |
+| CD | CDEvents, vendor REST APIs | Argo CD | | Flux | Spinnaker, Octopus |
+| Observability | OpenTelemetry, PromQL | Prometheus, Grafana, Loki, Tempo (uFawkesObs) | Datadog | New Relic | Dynatrace, Splunk |
+| Incidents and on-call | Vendor REST APIs, webhooks | Grafana alerting | PagerDuty | Opsgenie | incident.io |
+| Code quality and security | SARIF, vendor REST APIs | Trivy, cosign, Kyverno, gitleaks (uFawkesSec) | | SonarQube, Snyk | |
+
+Why suite 2 looks like this: Azure DevOps covers source, planning and CI in one integration,
+and it's common where AKS is (Fawkes's first cloud). GitHub Actions matters because many
+teams on GitHub build there and not in Tekton. Flux is the other common GitOps engine. Linear,
+New Relic, Opsgenie, SonarQube and Snyk round out the second most common choice in each
+category. These are judgments from general industry knowledge, not survey data.
 
 Whether a maintained Backstage plugin exists for each tool is **not verified**; the 0.7 goal
 checks before anything is promised. Spec decision C11 (GitHub only) holds through 0.6 and is
@@ -153,11 +174,10 @@ every layer catches some problems, and every miss is fixed at its source.
 
 | ID | Question | My default |
 | --- | --- | --- |
-| Q1 | Retitle #1805 from "Tracer Bullet Beta" to the 0.4 to 0.6 milestone names? | Yes |
-| Q2 | Which tools does 0.8 support first? | GitLab, Jira, Jenkins, Datadog, PagerDuty; each needs a free tier or trial Fawkes can test against |
-| Q3 | After 1.0, Scale or Software factory first? | Software factory, the differentiator; Scale items move up when Fawkes's own verification needs them |
-| Q4 | Close #2304 (path to Beta phase 6)? Java evidence was accepted on #2352 and the footprint measurement moved off the path | Yes, as superseded by this plan |
-| Q5 | Is 1.0 "Bring your own tools"? | Yes |
+| Q6 | Is suite 2 right (Azure DevOps, Bitbucket, Linear, GitHub Actions, Flux, New Relic, Opsgenie, SonarQube, Snyk, ACR, Harbor, Artifactory)? | Yes, with Azure DevOps first |
+| Q7 | 0.7 now holds the front door and the value stream map. Split VSM into its own minor if it outgrows the milestone? | Yes: the value stream becomes its own minor after 0.7 and later milestones move up one. Decide when #3177's spec is sized |
+
+Q1 to Q5 were answered on 2026-12-16 and are recorded as R5 and R7 to R10.
 
 ## What this plan doesn't do
 
