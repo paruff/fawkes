@@ -31,6 +31,7 @@ standard APIs. A software factory comes after that.
 | R2 | Does the control plane change the Beta bar? | No (my call). Beta stays the spec in `client-scale-delivery/`. The control plane is the next release line, so Beta's evidence work isn't reopened |
 | R3 | How is Beta split? | Into minor releases that each close a set of AC-BETA criteria (my call, below) |
 | R4 | What version is Beta? | The minor release in which AC-BETA-07 passes. In this draft that's `0.6.0` (my call, open as Q1) |
+| R6 | Does `1.0.0` mean anything special? | No (owner, 2026-12-16). A version number is a step in continuous development, not a GA milestone. Releases go up by one minor version when their criteria pass, and the major version only changes for a breaking change to what adopters pin |
 | R5 | Can a release wait on an adopter? | No (owner, 2026-12-16). No release waits on adopter engagement. Every criterion must be provable by a non-maintainer on a Fawkes-owned cluster, and Fawkes picks the tools it integrates first |
 
 ## Release line
@@ -171,11 +172,10 @@ scaffolds what the reference repo runs.
 
 | ID | Question | My default |
 | --- | --- | --- |
-| Q1 | Is Beta `0.6.0`, or does Beta get its own label (`1.0.0-beta`, or `0.x` until GA)? | `0.6.0`, with "Beta" in the release notes. `1.0.0` reserved for GA |
+| Q1 | Is Beta `0.6.0`, with "Beta" only in the release notes? | Yes. No version is held back for a label (R6) |
 | Q2 | Which tools does 0.8 support first, one per category? | Fawkes picks them (R5), by standard API first and popularity second: GitLab, Jira, Jenkins, Datadog, PagerDuty. Each needs a free tier or trial Fawkes can test against |
 | Q3 | After 0.9, Scale first or Software factory first? | Software factory, because it's the differentiator. Scale items move up when Fawkes's own verification needs them |
 | Q4 | Does the frontend golden path wait for the control plane, or run beside 0.7? | Beside 0.7. It reuses the Node.js path and has no dependency on the control plane |
-| Q5 | What does GA (`1.0.0`) mean? | Spec written once 0.9 ships |
 
 ## What this plan doesn't do
 
