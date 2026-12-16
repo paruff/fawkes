@@ -10,7 +10,12 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-EXPERIMENTS = sorted((ROOT / "platform/apps/chaos-mesh/experiments").glob("python-fawkes-path-*.yaml"))
+# The one-shot experiments. The Schedule wrapping pod-kill has its own test (test_chaos_pod_kill_schedule.py).
+EXPERIMENTS = sorted(
+    p
+    for p in (ROOT / "platform/apps/chaos-mesh/experiments").glob("python-fawkes-path-*.yaml")
+    if not p.name.endswith("-schedule.yaml")
+)
 RUNBOOK = ROOT / "docs/runbooks/chaos-testing.md"
 
 

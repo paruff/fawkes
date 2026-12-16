@@ -1,0 +1,46 @@
+"""A Chaos Mesh Schedule kills one staging pod on a cron, with nobody applying it each time (#1805 chaos criterion).
+
+The criterion: "A chaos experiment runs against staging without a human manually triggering each step". The one-shot
+PodChaos in python-fawkes-path-pod-kill.yaml needs a person to apply it; this Schedule re-creates it on a cron.
+"""
+
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+SCHEDULE = ROOT / "platform/apps/chaos-mesh/experiments/python-fawkes-path-pod-kill-schedule.yaml"
+
+
+def _doc() -> dict:
+    return yaml.safe_load(SCHEDULE.read_text())
+
+
+def test_it_is_a_chaos_mesh_schedule_in_the_chaos_mesh_namespace() -> None:
+    doc = _doc()
+    assert (doc["apiVersion"], doc["kind"]) == ("chaos-mesh.org/v1alpha1", "Schedule")
+    assert doc["metadata"]["namespace"] == "chaos-mesh"
+
+
+def test_it_runs_on_a_five_field_cron() -> None:
+    assert len(_doc()["spec"]["schedule"].split()) == 5
+
+
+def test_it_kills_one_staging_pod_of_the_golden_path_service() -> None:
+    spec = _doc()["spec"]
+    assert spec["type"] == "PodChaos"
+    pod_chaos = spec["podChaos"]
+    assert (pod_chaos["action"], pod_chaos["mode"]) == ("pod-kill", "one")
+    assert pod_chaos["selector"]["namespaces"] == ["staging"]
+    assert pod_chaos["selector"]["labelSelectors"] == {"app": "python-fawkes-path"}
+
+
+def test_runs_never_overlap_and_history_is_bounded() -> None:
+    spec = _doc()["spec"]
+    assert spec["concurrencyPolicy"] == "Forbid"
+    assert 0 < spec["historyLimit"] <= 10
+    assert 0 < spec["startingDeadlineSeconds"] <= 600
+
+
+def test_it_carries_the_platform_labels() -> None:
+    assert {"app", "component", "managed-by"} <= set(_doc()["metadata"]["labels"])
