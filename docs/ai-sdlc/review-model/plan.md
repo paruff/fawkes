@@ -48,7 +48,7 @@ Each batch is one PR under 400 lines against `main`. Each edits its own row belo
 | Batch | Delivers | Test first |
 | --- | --- | --- |
 | 1 | This plan | none: documents only |
-| 2 | `scripts/review-tier.py` with unit tests; one `CODEOWNERS` line per High-tier path | Tests for each tier and each High-tier path fail against an empty stub |
+| 2 (in review) | `scripts/review-tier.py` with 31 unit tests; one `CODEOWNERS` line per High-tier path, generated from the script's list. Evidence: this PR's own diff (`CODEOWNERS`, `scripts/`, `tests/`, `docs/`) reports `high`; a docs-only diff reports `low` | All 31 tests errored on collection before the script existed; once it did, 30 passed and the CODEOWNERS test failed until the lines were added |
 | 3 | `.github/workflows/review-tier.yml`: label, and the `owner-review` check for `high`. Needs `actionlint` clean, pinned SHAs, `timeout-minutes`, DORA log lines | A workflow test (`tests/unit/`) asserts the pins, timeout and permissions; it fails before the file exists |
 | 4 | `scripts/review-rounds.py` with unit tests on fixture comment lists; `review.md` calls it | Round 1, 2, 3 and 4 fixtures fail against an empty stub |
 | 5 | `scripts/review-eval.py`, tests, three seed cases from reverts and post-merge fixes found in git history, the `REVIEW.md` section | Scorer tests fail against an empty stub |
