@@ -21,7 +21,8 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m'
 
-NAMESPACE="${NAMESPACE:-fawkes}"
+# The golden-path workload runs in staging and prod, not in fawkes (#3053); the other namespaces are platform.
+NAMESPACE="${WORKLOAD_NAMESPACE:-staging}"
 MONITORING_NAMESPACE="${MONITORING_NAMESPACE:-monitoring}"
 LOGGING_NAMESPACE="${LOGGING_NAMESPACE:-logging}"
 SERVICE_NAME="python-fawkes-path"
