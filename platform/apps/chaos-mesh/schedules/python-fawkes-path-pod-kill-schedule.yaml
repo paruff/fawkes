@@ -19,17 +19,15 @@
 # OR OTHER DEALINGS IN THE SOFTWARE.
 
 # ============================================================================
-# FILE: platform/apps/chaos-mesh/experiments/python-fawkes-path-pod-kill-schedule.yaml
+# FILE: platform/apps/chaos-mesh/schedules/python-fawkes-path-pod-kill-schedule.yaml
 # PURPOSE: epic #1805 chaos criterion - kill one python-fawkes-path pod in staging
 #          every day, with nobody applying anything each time.
 # The one-shot PodChaos (python-fawkes-path-pod-kill.yaml) stays manual. This Schedule
 # creates that same fault on a cron. Pod-kill of ONE pod on a 2-replica Rollout: the
 # service stays up while the Rollout replaces it.
-# NOT wired into any Argo CD Application yet: wiring it makes the fault run on its own
-# against a shared cluster, so it needs the owner's approval (an Application or
-# kustomization change). Until then apply by hand:
-#   kubectl apply -f platform/apps/chaos-mesh/experiments/python-fawkes-path-pod-kill-schedule.yaml
-#   kubectl delete -f platform/apps/chaos-mesh/experiments/python-fawkes-path-pod-kill-schedule.yaml
+# Synced by the chaos-mesh-experiments Argo CD Application (owner-approved 2026-12-16), so it runs with nobody
+# applying anything. To stop it, delete this file in a PR, or pause it:
+#   kubectl annotate schedule python-fawkes-path-pod-kill-schedule -n chaos-mesh experiment.chaos-mesh.org/pause=true
 # 06:00 UTC is three hours after the nightly golden-path-verification (03:00 UTC), so the
 # nightly run never sees a half-replaced pod.
 # ============================================================================

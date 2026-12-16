@@ -9,7 +9,10 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-SCHEDULE = ROOT / "platform/apps/chaos-mesh/experiments/python-fawkes-path-pod-kill-schedule.yaml"
+SCHEDULES = ROOT / "platform/apps/chaos-mesh/schedules"
+SCHEDULE = SCHEDULES / "python-fawkes-path-pod-kill-schedule.yaml"
+APPLICATION = ROOT / "platform/apps/chaos-mesh/chaos-mesh-experiments-application.yaml"
+PATH_BASED = ROOT / "platform/bootstrap/path-based-applications.yaml"
 
 
 def _doc() -> dict:
@@ -44,3 +47,24 @@ def test_runs_never_overlap_and_history_is_bounded() -> None:
 
 def test_it_carries_the_platform_labels() -> None:
     assert {"app", "component", "managed-by"} <= set(_doc()["metadata"]["labels"])
+
+
+def test_an_argocd_application_syncs_only_the_schedules_directory() -> None:
+    """Wired into Argo CD (owner-approved 2026-12-16): the Schedule runs without anyone applying it."""
+    app = yaml.safe_load(APPLICATION.read_text())
+    assert app["kind"] == "Application"
+    assert app["spec"]["source"]["path"] == "platform/apps/chaos-mesh/schedules"
+    assert app["spec"]["destination"]["namespace"] == "chaos-mesh"
+    assert app["spec"]["syncPolicy"]["automated"] == {"prune": True, "selfHeal": True}
+    # chaos-mesh creates the namespace and the CRDs; this Application must not.
+    assert "CreateNamespace=false" in app["spec"]["syncPolicy"]["syncOptions"]
+    assert int(app["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"]) > 0
+
+
+def test_the_schedules_directory_holds_only_the_schedule() -> None:
+    assert [p.name for p in SCHEDULES.iterdir()] == ["python-fawkes-path-pod-kill-schedule.yaml"]
+
+
+def test_the_application_is_listed_in_the_path_based_applicationset() -> None:
+    text = PATH_BASED.read_text()
+    assert 'path: "platform/apps/chaos-mesh/chaos-mesh-experiments-application.yaml"' in text
