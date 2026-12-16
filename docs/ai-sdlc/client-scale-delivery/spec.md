@@ -2,6 +2,12 @@
 
 **Traces to:** [`intent.md`](intent.md) | **Plan:** [`plan.md`](plan.md) | **Redefines:** [`../path-to-beta/plan.md`](../path-to-beta/plan.md)
 
+> **Milestones (2026-12-16):** Goal 1's criteria now ship as three milestones named for their
+> value: 0.4 Golden paths you can trust (AC-BETA-02, 04, 06), 0.5 Self-serve delivery
+> (AC-BETA-01, 05) and 0.6 Install from releases (AC-BETA-03, 07). The criteria and their IDs
+> are unchanged. Goal 2 is the Scale milestone. See the
+> [release roadmap](../release-roadmap/plan.md).
+
 Repo facts were checked against `main` at `0904e2a9` on 2026-11-27, with no
 cluster reachable. Anything said here about a cluster is quoted from the cited
 docs, not observed.

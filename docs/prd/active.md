@@ -1,12 +1,12 @@
-# PRD: Fawkes — Composable Internal Developer Platform (Active PRD v0.1)
+# PRD: Fawkes — Composable Internal Developer Platform (Active PRD v0.2)
 
-**Traces to:** uFawkes.dev/VISION.md → suite-release plan Phase 6 (fawkes Alpha)
-**Status:** Active — single source of truth for the 30-day cycle
+**Traces to:** uFawkes.dev/VISION.md → suite-release plan Phase 7
+**Status:** Active — single source of truth for the 30-day cycle. Updated 2026-12-16
 **Owner:** @paruff | **Repo:** paruff/fawkes | **Horizon:** Rolling 30 days
 
 > **Suite vision:** uFawkes.dev/VISION.md (7 products + 3 golden paths)
-> **Current phase:** fawkes Alpha → Beta (client-scale delivery)
-> **Board:** Project #7 (rendered view of this PRD — never edit by hand)
+> **Current milestone:** 0.4 Golden paths you can trust. Milestones are named for the value they deliver, not Alpha/Beta: [release roadmap](../ai-sdlc/release-roadmap/plan.md)
+> **Board:** Project #7 (rendered view of this PRD — never edit by hand); every open issue sits in a GitHub milestone of the same name
 
 1. Problem
 
@@ -15,6 +15,8 @@ Fawkes solves the problem of platform engineering being assembled ad hoc — tea
 · Plans and docs drift from execution. The GitHub Project 7 board and the written plans are out of sync, which means the board cannot be trusted as a signal for what to do next.
 · The loop closes too late. Learning happens at the end of a session, if at all, rather than feeding the next planning step.
 · Improvement is implied, not measured. DORA is the stated goal, but the connection between a day's work and lead time / change-failure rate is not yet explicit.
+
+Adopting organizations have a second problem: they already run Git hosts, CI, planning and observability tools, and a platform that asks them to replace those tools stalls. The adoption bet (2026-12-16) is that Fawkes becomes the front door to the tools a team already has, through a Backstage control plane and standard APIs, and measures delivery whichever tools do the work.
 
 The product opportunity is to make Fawkes self-improving: the platform should demonstrate the same DORA-driven, learning-in-the-loop behavior it teaches through the Dojo.
 
@@ -26,6 +28,8 @@ Goals (next 30 days):
 2. DORA visibility: every deployment produces a measurable event for lead time, change-failure rate, and MTTR, using the existing dora-instrumentor skill to instrument GitHub Actions and capture ArgoCD sync completion.
 3. Closed learning loop: each session ends with one logged observation per gate (plan, execute, verify), and the next session's plan must cite or act on one prior observation.
 4. Contributor-grade onboarding: the "Path 0 → Path A → Path B" progression stays intact, with no regression in clone-to-running time.
+5. Ship milestone 0.4, Golden paths you can trust (AC-BETA-02, 04, 06), and keep 0.5 and 0.6 moving: [release roadmap](../ai-sdlc/release-roadmap/plan.md). No milestone waits on adopter engagement.
+6. Continuous improvement: skills, agents and commands carry frontmatter that sets their boundaries, and `REVIEW.md` follows the layered review model. Every repeated review comment moves into a skill, lint rule or doc.
 
 Non-goals (explicitly out of scope for this cycle):
 
@@ -39,18 +43,19 @@ User Primary need Evidence of success
 Solo platform engineer (owner) Trust the board, see DORA move, learn without a separate retro ritual Board and PRD agree; lead-time trend visible
 Evaluator (Path A) Clone → running platform in ~20 min with 5 core components make dev-up succeeds; make dev-status prints URLs
 Dojo learner (Path 0) One stack + one belt, no Kubernetes required Docker Compose stack runs in ~10 min; Dojo lab passes
-Adopting team (Path B/C) Full core platform on EKS or multi-cloud Terraform-provisioned EKS; enterprise extensions attachable
+Adopting team (Path B/C) Full core platform on AKS first, from tagged releases Empty subscription to working platform through CI-gated apply (0.6)
+Adopting team that keeps its tools One front door to their existing Git host, CI, planning and observability tools Every service on one Backstage page with live status and DORA (0.7 to 1.0)
 
 4. Product scope
 
 4.1 Core platform (must remain intact)
 
-ArgoCD GitOps reconciliation, Backstage portal, Jenkins CI/CD, Prometheus/Grafana DORA dashboards, Vault dev-mode secrets, and the sample application that demonstrates CI/CD + DORA. The platform is Kubernetes-orchestrated, multi-cloud ready, with Terraform/Crossplane for IaC.
+ArgoCD GitOps reconciliation, Backstage portal, Tekton CI/CD, Prometheus/Grafana DORA dashboards (PromQL rules, ADR-038), OpenBao secrets through External Secrets (ADR-037), and the sample application that demonstrates CI/CD + DORA. The platform is Kubernetes-orchestrated, multi-cloud ready, with Terraform/Crossplane for IaC.
 
 4.2 Composable stacks (separate repos, integrated via golden paths)
 
 · uFawkesObs — Prometheus, Grafana, Loki; Brown Belt observability labs.
-· uFawkesPipe — Jenkins, Buildpacks, DevSecOps; Yellow Belt CI/CD labs.
+· uFawkesPipe — CI/CD pipelines, Buildpacks, DevSecOps; Yellow Belt CI/CD labs.
 · uFawkesDevX — developer experience + golden-path templates; Green Belt GitOps labs.
 · uFawkesSec — security plane (DefectDojo, Infisical, Trivy, Falco) with policy-as-code.
 
