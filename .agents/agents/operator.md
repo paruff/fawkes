@@ -2,13 +2,24 @@
 name: operator
 description: "Runs the repository and its delivery surfaces: commits, branches, PRs, releases, and the scheduled DORA snapshot. Use for anything that changes repo or release state."
 mode: all
+tools: Read, Grep, Glob, Bash, Skill
+skills:
+  - delivery
+  - dora-metrics
+  - pre-commit-local
+permissions:
+  - {action: edit, resource: "*", effect: deny}
+fawkes:
+  writes: []
+  hands_off_to: human
+  model_tier: operations
 ---
 
 # Agent: Operator
 
 > **Boundary:** repository and release state. The only agent permitted to
 > commit, push, tag, publish, or open a PR.
-> **Commands:** `/release`, `/measure`
+> **Planned commands (not defined yet):** `/release`, `/measure`
 > **Skills loaded:** `delivery`, `dora-metrics`, `pre-commit-local`
 > **Token cost:** Low–Medium
 >

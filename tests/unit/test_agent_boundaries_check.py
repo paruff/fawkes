@@ -5,6 +5,7 @@ docs/ai-sdlc/agent-boundaries/plan.md.
 """
 
 import importlib.util
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -227,3 +228,22 @@ def test_complete_repo_passes(tmp_path: Path) -> None:
 def test_main_fails_when_there_are_errors(tmp_path: Path) -> None:
     repo = make_repo(tmp_path, mounts=False)
     assert checker.main(["--root", str(repo)]) == 1
+
+
+# --- the real repository ------------------------------------------------------
+
+
+def test_the_repos_own_agents_and_mounts_pass() -> None:
+    names = checker.agent_names(ROOT)
+    assert names == {"planner", "builder", "verifier", "operator"}
+    errors = checker.check_mounts(ROOT)
+    for name in sorted(names):
+        errors += checker.check_agent(ROOT / ".agents" / "agents" / f"{name}.md", ROOT, names)
+    assert errors == []
+
+
+@pytest.mark.parametrize("mount", checker.MOUNTS)
+def test_the_mounts_are_not_gitignored(mount: str) -> None:
+    """A fresh clone must get the mounts, so git must be able to track them."""
+    ignored = subprocess.run(["git", "check-ignore", "-q", mount], cwd=ROOT, check=False)
+    assert ignored.returncode == 1, f"{mount} is gitignored: a fresh clone would not have it"

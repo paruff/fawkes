@@ -2,6 +2,29 @@
 name: builder
 description: "Implements a planned feature: writes code, manifests, and tests against a committed plan.md. Use when plan.md exists and the work is scoped. Loads the language and manifest skills."
 mode: all
+tools: Read, Grep, Glob, Write, Edit, Bash, Skill
+skills:
+  - lang-python
+  - lang-go
+  - kubernetes-manifests
+  - terraform-modules
+  - github-actions
+  - pre-commit-local
+permissions:
+  - {action: edit, resource: "*", effect: deny}
+  - {action: edit, resource: "services/**", effect: allow}
+  - {action: edit, resource: "tests/**", effect: allow}
+  - {action: edit, resource: "scripts/**", effect: allow}
+  - {action: edit, resource: "design-system/**", effect: allow}
+  - {action: edit, resource: "platform/**", effect: allow}
+  - {action: edit, resource: "charts/**", effect: allow}
+  - {action: edit, resource: "templates/**", effect: allow}
+  - {action: edit, resource: "infra/**", effect: allow}
+  - {action: edit, resource: "docs/ai-sdlc/**", effect: allow}
+fawkes:
+  writes: ["services/**", "tests/**", "scripts/**", "design-system/**", "platform/**", "charts/**", "templates/**", "infra/**", "docs/ai-sdlc/**"]
+  hands_off_to: verifier
+  model_tier: implementation
 ---
 
 # Agent: Builder
@@ -54,3 +77,6 @@ open the PR — `@operator` does that after verification passes.
 - If the implementation must deviate from `plan.md`, update `plan.md` in the
   same diff and record why. Never let code and plan disagree.
 - Do not add a dependency without recording it in the plan.
+- `.github/workflows/`, `AGENTS.md` and the Argo CD `Application` manifests are outside
+  this agent's write scope (the frontmatter denies them). They need the owner's approval
+  (AGENTS.md §6): stop and ask.
