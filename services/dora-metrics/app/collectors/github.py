@@ -35,8 +35,15 @@ class GitHubCollector(RepoSourceCollector):
         )
         return result.stdout
 
-    def list_merged_prs(self, repo: str, since: datetime, until: datetime) -> list[MergedPR]:
-        since_str = since.date().isoformat()
+    def list_merged_prs(
+        self, repo: str, since: datetime, until: datetime, title_prefix: str | None = None
+    ) -> list[MergedPR]:
+        # Both date bounds and the title go into the search: filtering in Python meant listing every merged PR of
+        # the window, which on a busy repo is more than the limit below. The dates are whole days, so the
+        # in-window check further down still trims the edges.
+        search = f"merged:{since.date().isoformat()}..{until.date().isoformat()}"
+        if title_prefix:
+            search += f' in:title "{title_prefix}"'
         raw = self._run_gh(
             "pr",
             "list",
@@ -45,7 +52,7 @@ class GitHubCollector(RepoSourceCollector):
             "--state",
             "merged",
             "--search",
-            f"merged:>={since_str}",
+            search,
             "--json",
             "number,title,mergedAt",
             "--limit",
@@ -60,6 +67,9 @@ class GitHubCollector(RepoSourceCollector):
         for pr in prs_json:
             merged_at = datetime.fromisoformat(pr["mergedAt"])
             if not (since <= merged_at < until):
+                continue
+            # GitHub matches title words, not a prefix, so check the prefix here before the per-PR call below.
+            if title_prefix and not pr["title"].startswith(title_prefix):
                 continue
             commits_raw = self._run_gh(
                 "pr",
