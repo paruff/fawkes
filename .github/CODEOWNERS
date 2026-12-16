@@ -1,1 +1,19 @@
+# Default owner for every path.
 * @paruff
+
+# High-tier paths (REVIEW.md, "Risk sets the depth"; scripts/review-tier.py is the
+# source). The owner reads these diffs. Later lines win, so keep them after `*`.
+/infra/ @paruff
+/.github/workflows/ @paruff
+/.github/CODEOWNERS @paruff
+/AGENTS.md @paruff
+/platform/apps/openbao/ @paruff
+/platform/apps/openbao-secrets/ @paruff
+/platform/apps/external-secrets/ @paruff
+/platform/apps/sealed-secrets/ @paruff
+/platform/apps/kyverno/ @paruff
+/platform/policies/ @paruff
+/platform/apps/argocd/ @paruff
+*-application.yaml @paruff
+*rbac* @paruff
+**/secrets/ @paruff
