@@ -141,7 +141,6 @@ jobs:
           images: ghcr.io/paruff/${{ inputs.image-name != '' && inputs.image-name || inputs.service-name }}
           tags: |
             type=sha,prefix=
-            type=raw,value=latest
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
