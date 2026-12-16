@@ -56,6 +56,7 @@ Sources: [Octopus, Future of Platform Engineering](https://octopus.com/blog/futu
 | R9 | Which tools, in what order? | Suite 1 in 0.8: GitLab, Jira, Jenkins, Datadog, PagerDuty (owner, 2026-12-16). Suite 2 and the cloud provider suites in 1.x steps (owner, 2026-12-16; table below) |
 | R11 | What are 0.7 and 1.0 called? | 0.7 Heads-up display, 1.0 Come as you are (owner, 2026-12-16) |
 | R12 | Is the value stream map its own release? | Only if it's too large for 0.7; then it becomes the next minor and later milestones move up one (owner, 2026-12-16) |
+| R13 | How are the 1.x minors ordered? | Alternating: the Software factory spec and its first step (prompt to production), then the Azure suite, then the next factory step, and so on (owner, 2026-12-16) |
 | R10 | Housekeeping | #1805 retitled to the 0.4 to 0.6 milestones, #2304 closed as superseded (owner, 2026-12-16) |
 
 ## Milestones
@@ -193,11 +194,7 @@ every layer catches some problems, and every miss is fixed at its source.
 
 ## Open questions for the owner
 
-| ID | Question | My default |
-| --- | --- | --- |
-| Q8 | How are the 1.x minors ordered between the Software factory steps and the More tools and clouds suites? | Alternate: Software factory spec and first step (prompt to production), then the Azure suite, then the next factory step, and so on |
-
-Q1 to Q7 were answered on 2026-12-16 and are recorded as R5 and R7 to R12.
+None. Q1 to Q8 were answered on 2026-12-16 and are recorded as R5 and R7 to R13.
 
 ## What this plan doesn't do
 
