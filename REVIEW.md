@@ -70,6 +70,14 @@ it, then fix it at the source. That's a test or hook, a skill, this file, or `AG
 (with the owner's approval). When the same review comment shows up a third time, it moves
 into one of those places.
 
+## Review evals
+
+A revert, an incident or a bug found after merge also becomes a case in
+`tests/review-evals/`: the diff the reviewer should have flagged, and what it must say. A
+case with `must_flag: []` is a clean diff the reviewer must leave alone. When the reviewer's
+prompt or model changes, run it on each case's diff, save the findings and score them with
+`scripts/review-eval.py`; report recall and false positives in the PR.
+
 ## UI
 
 The design system and docs site follow [`DESIGN.md`](DESIGN.md).
