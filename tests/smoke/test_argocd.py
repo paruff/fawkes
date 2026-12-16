@@ -3,7 +3,6 @@
 Replaces tests/bdd/features/argocd-deployment.feature and argocd_bootstrap.feature. Run with `make test-live`.
 """
 
-import base64
 import json
 import subprocess
 import urllib.request
@@ -82,9 +81,10 @@ def test_server_service_is_clusterip_on_http_and_https() -> None:
     assert {80, 443} <= {p["port"] for p in spec["ports"]}
 
 
-def test_initial_admin_password_is_in_a_secret_not_a_config() -> None:
-    secret = kubectl("-n", NS, "get", "secret", "argocd-initial-admin-secret")
-    assert base64.b64decode(secret["data"]["password"])  # decodes and is non-empty
+def test_no_admin_password_is_in_the_config() -> None:
+    # Reads the ConfigMap only: the verifier account has no access to Secrets, by design (read-rbac.yaml).
+    keys = kubectl("-n", NS, "get", "cm", "argocd-cm").get("data", {})
+    assert [k for k in keys if "password" in k.lower()] == []
 
 
 @pytest.mark.parametrize("crd", ["applications", "applicationsets", "appprojects"])
