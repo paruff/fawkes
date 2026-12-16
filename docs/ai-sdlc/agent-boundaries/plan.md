@@ -105,7 +105,7 @@ Each batch is one PR under 400 lines, opened against `main`.
 | Batch | Delivers | Test first |
 | --- | --- | --- |
 | 1 (in review) | This plan (#3187, merged); `scripts/check-agent-boundaries.py` with 22 unit tests on fixtures. Run on the repo it reports 16 problems, which batches 2 and 3 fix | 18 of the 22 tests failed against an empty stub before the checker existed; the other 4 are the "valid input passes" cases |
-| 2 | The four agents get boundary frontmatter; both mounts as symlinks; bodies stop promising missing files (F6); `scripts/check-agents.sh` removed, its checks now in the new checker | The checker fails on today's agents; passes after |
+| 2 (in review) | The four agents get boundary frontmatter; both mounts as symlinks; bodies stop promising missing files (F6); `scripts/check-agents.sh` removed, its checks now in the new checker. Evidence: `opencode debug agents` lists all four with their `edit` rules, and a headless Claude Code run lists `builder`, `operator`, `planner`, `verifier` among its subagents. The checker drops from 16 problems to the 10 that batch 3 fixes | A test that the repo's own agents and mounts pass failed with 6 errors before this batch (2 mounts, 4 missing `fawkes` blocks) |
 | 3 | Seven `sdlc/` process commands; the nine tool commands fixed (F5) | The checker fails on missing process commands and the hardcoded path |
 | 4 | `PreToolUse` write-scope hook for Claude Code; the checker wired into pre-commit (`.pre-commit-config.yaml`, `.shift-left.yml`) | A hook test that a write outside `fawkes.writes` is blocked |
 

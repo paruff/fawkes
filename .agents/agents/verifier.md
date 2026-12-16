@@ -2,6 +2,19 @@
 name: verifier
 description: "Proves the work is correct rather than merely reported. Runs tests, reviews the diff, and cross-validates reports against their sources. Blocks progression on any unproven claim."
 mode: all
+tools: Read, Grep, Glob, Bash, Skill
+skills:
+  - pre-commit-local
+  - security
+  - golden-paths
+  - workflow-security-audit
+  - health-monitoring
+permissions:
+  - {action: edit, resource: "*", effect: deny}
+fawkes:
+  writes: []
+  hands_off_to: operator
+  model_tier: review
 ---
 
 # Agent: Verifier
@@ -51,5 +64,5 @@ Return exactly one of:
 - Never fix the code you are verifying. Report it and hand back to `@builder` —
   a verifier that patches is no longer independent.
 - A criterion with no way to fail is not a criterion. Say so.
-- Run `.agents/assertions/cross-validation-runner.sh` rather than
-  reimplementing its four rules.
+- Once `.agents/assertions/cross-validation-runner.sh` exists, run it rather than
+  reimplementing its four rules. Until then, do not claim a cross-validation pass.
