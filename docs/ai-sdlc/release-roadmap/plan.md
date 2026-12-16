@@ -1,186 +1,166 @@
-# Plan: release roadmap — Beta in small releases, then a control plane, then a software factory
+# Plan: release roadmap — milestones named for the value they deliver
 
 **Traces to:** uFawkes.dev
 [suite release plan](https://github.com/paruff/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/plan.md)
-(Phase 7, fawkes Beta) | **Beta bar:** [`../client-scale-delivery/spec.md`](../client-scale-delivery/spec.md)
-| **Evidence:** [`../client-scale-delivery/evidence.md`](../client-scale-delivery/evidence.md)
-| **Status:** Draft, 2026-12-16. Not approved. No issues have been created from it.
+(Phase 7) | **PRD:** [`../../prd/active.md`](../../prd/active.md) | **Delivery bar for 0.4 to 0.6:**
+[`../client-scale-delivery/spec.md`](../client-scale-delivery/spec.md) and its
+[`evidence.md`](../client-scale-delivery/evidence.md) | **Status:** Draft, 2026-12-16, for owner review.
 
 Repo facts below were checked against `main` at `5173ac90` on 2026-12-16. No cluster was
 reached while it was written.
 
 ## Why
 
-Fawkes is at `v0.3.167`, and Release Please only bumps the patch number. Beta is one
-large step: seven acceptance criteria (AC-BETA-01 to 07), none passed yet. A release that
-lands only when all seven pass hides progress and goes against the small-batch delivery
-Fawkes teaches. This plan breaks Beta into minor releases, each of which closes criteria
-that are verified.
+Fawkes is at `v0.3.167`, and Release Please only bumps the patch number. The next step,
+until now called "Beta", is seven acceptance criteria (AC-BETA-01 to 07), none passed yet. A
+release that lands only when all seven pass hides progress and goes against the small-batch
+delivery Fawkes teaches. This plan replaces Alpha/Beta with milestones named for the value
+each one delivers, each a minor release that ships when its criteria have evidence.
 
-The owner also made a broader bet on adoption (2026-12-16): Fawkes should be the front
-door to the tools a team already has, not only a stack the team replaces its tools with.
-Teams adopt Fawkes through a control plane, Backstage, that points developers at their
-existing source control, registries, planning, CI, CD and observability tools through
-standard APIs. A software factory comes after that.
+The owner also made a broader bet on adoption: Fawkes becomes the front door to the tools
+a team already has, not only a stack that replaces them.
 
-## Decisions so far
+### What organizations look for when they adopt an IDP
+
+This shapes what each milestone has to prove. Most published numbers come from vendor
+surveys, so treat them as direction, not fact.
+
+| Driver | What the organization wants | Where Fawkes answers it |
+| --- | --- | --- |
+| Automation and efficiency | Less toil and fewer tickets; ticket-driven ops is the frustration platforms exist to remove. Octopus's 2026 report found automation and efficiency, not developer experience, is why most platforms get funded | Golden paths (0.4), self-serve delivery (0.5) |
+| Standards with guardrails | Security, compliance and cost rules applied once, by default. Adoption suffers when teams can bypass them | Signed images, sign-in, policy (0.4); install from releases (0.6) |
+| Visibility | One place to see every service, its owner, its health and its delivery metrics. Measurement is still weak in most platforms | One front door (0.7), live status (0.8), DORA (0.5, 1.0) |
+| Keep existing investments | Teams already run Git hosts, CI, planning and observability tools; replacing them blocks adoption, the most-cited platform challenge | The control-plane line (0.7 to 1.0) |
+| AI readiness | Perforce's 2026 survey links mature platforms to AI success | Software factory |
+| Avoid the "portal trap" | A portal without automation behind it looks good and changes little | The portal ships after delivery works (0.4 to 0.6 come first) |
+
+Sources: [Octopus, Future of Platform Engineering](https://octopus.com/blog/future-of-platform-engineering),
+[Perforce, State of Platform Engineering 2026](https://www.perforce.com/press-releases/state-of-platform-engineering-2026),
+[VMware Weave, State of Platform Engineering Vol 4](https://www.vmware.com/docs/vmw-weave-state-of-platform-engineering-report-vol-4-2025),
+[platformengineering.org, challenges in 2026](https://platformengineering.org/blog/the-biggest-challenges-platform-engineering-teams-are-facing-in-2026),
+[Forrester via Computer Weekly](https://www.computerweekly.com/feature/Forrester-The-role-of-internal-developer-platforms-in-DevOps),
+[The New Stack, 8 reasons to adopt](https://thenewstack.io/8-real-world-reasons-to-adopt-platform-engineering/?p=22749978).
+
+## Decisions
 
 | ID | Question | Answer |
 | --- | --- | --- |
-| R1 | Why the control plane? | A broader bet on how Fawkes gets adopted, not one particular team (owner, 2026-12-16) |
-| R2 | Does the control plane change the Beta bar? | No (my call). Beta stays the spec in `client-scale-delivery/`. The control plane is the next release line, so Beta's evidence work isn't reopened |
-| R3 | How is Beta split? | Into minor releases that each close a set of AC-BETA criteria (my call, below) |
-| R4 | What version is Beta? | The minor release in which AC-BETA-07 passes. In this draft that's `0.6.0` (my call, open as Q1) |
-| R6 | Does `1.0.0` mean anything special? | No (owner, 2026-12-16). A version number is a step in continuous development, not a GA milestone. Releases go up by one minor version when their criteria pass, and the major version only changes for a breaking change to what adopters pin |
-| R5 | Can a release wait on an adopter? | No (owner, 2026-12-16). No release waits on adopter engagement. Every criterion must be provable by a non-maintainer on a Fawkes-owned cluster, and Fawkes picks the tools it integrates first |
+| R1 | Why the control plane? | A broader bet on how Fawkes gets adopted, not one team (owner, 2026-12-16) |
+| R2 | Does the control plane change the 0.4 to 0.6 bar? | No (my call). The AC-BETA criteria stay as written; the control plane is the next line |
+| R3 | How are releases named? | By the value they deliver, not Alpha/Beta (owner, 2026-12-16). The `AC-BETA-*` IDs stay, because a test and many issues cite them |
+| R4 | Can a release wait on an adopter? | No (owner, 2026-12-16). Every criterion is provable by a non-maintainer on a Fawkes-owned cluster, and Fawkes picks the tools it integrates first |
+| R5 | What does a version number mean? | A step in continuous development (owner, 2026-12-16). The owner ruled out tying 1.0 to Beta. This plan proposes 1.0 for the release that earns the open-source reading of 1.0: adoptable without replacing your tools, with a stability promise (my proposal, Q5) |
+| R6 | Where does the full issue list live? | In GitHub milestones of the same names. This plan names only each milestone's goal issues |
 
-## Release line
+## Milestones
 
 ```text
-0.4 Secure golden paths ─► 0.5 Self-serve, measured ─► 0.6 Install from releases = Beta
-        ─► 0.7 Front door: link ─► 0.8 Front door: status ─► 0.9 DORA from any pipeline
-        ─► Scale (spec Goal 2) and Software factory, ordered later (Q3)
+0.4 Golden paths you can trust ─► 0.5 Self-serve delivery ─► 0.6 Install from releases
+  ─► 0.7 One front door ─► 0.8 Live status ─► 1.0 Bring your own tools
+  ─► Scale  ·  Software factory          (Continuous improvement runs beside all of them)
 ```
 
-Each minor release ships only when its acceptance criteria have evidence linked on their
-issues (a CI run, a PipelineRun, an Argo CD sync, or a Grafana screenshot from a live
-query), the same rule `evidence.md` enforces. Patch releases carry on as they do today in
-between. Every issue stays under two days of agent work, and every PR stays under 400 lines.
+Each milestone ships when its criteria have evidence linked on their issues: a CI run, a
+PipelineRun, an Argo CD sync, or a Grafana screenshot from a live query. A merged PR is not
+evidence. Patch releases carry on in between. Issues stay under two days of agent work and
+PRs under 400 lines.
 
-### 0.4 — Secure golden paths
+| Milestone | Value | Closes | Goal issues |
+| --- | --- | --- | --- |
+| **0.4 Golden paths you can trust** | Python, Java and JavaScript services go from commit to staging on verified paths; every UI is behind GitHub sign-in; no high or critical finding in any deployed image | AC-BETA-02, 04, 06 | #2992, #3052, #3054, #3058 |
+| **0.5 Self-serve delivery** | A developer who isn't a maintainer scaffolds in Backstage and ships to production through a reviewed promotion; DORA shows real per-service numbers | AC-BETA-01, 05 | #2354, #3053, #3057, #2355 |
+| **0.6 Install from releases** | An empty Azure subscription becomes a working Fawkes from tagged releases, through CI-gated apply only; docs match what was built | AC-BETA-03, 07 | #2353, #2636 |
+| **0.7 One front door** | Every service has one Backstage page linking its repo, pipeline, board, image, dashboards and on-call, in whatever tools the team uses | AC-CP-01 | new 0.7 goal; config system #3076 |
+| **0.8 Live status** | That page shows live status from non-Fawkes tools (GitLab, Jira, Jenkins, Datadog, PagerDuty first) | AC-CP-02 | new 0.8 goal; #2976 |
+| **1.0 Bring your own tools** | DORA metrics for services built and deployed by tools Fawkes doesn't run, plus the 1.0 stability promise | AC-CP-03, 04, AC-1.0-01 | new 1.0 goals |
+| **Scale** | Separate production cluster, SLOs, load proven, serverless on Kubernetes, EKS | Spec to write | #2356, #1806 |
+| **Software factory** | Prompt to production, with agents doing the work behind gates | Spec to write | new spec goal; #3129 |
+| **Continuous improvement** | The way Fawkes is built keeps getting measurably better | Standing | #2748, new agents/commands goal, new review goal |
 
-The work closest to done. It makes the three language paths real and every UI safe to open.
+`#1805` stays the epic for 0.4 to 0.6 and closes on AC-BETA-01 to 07.
 
-| Closes | Waiting on today |
-| --- | --- |
-| AC-BETA-02 Golden paths | JavaScript reference repo (#2992). Python and Java accepted on #2352 |
-| AC-BETA-04 Single sign-on | GitHub sign-in proven on AKS (#2190, #3052), prod approver role (#3034), Backstage Ingress and patched image (#2629, #2375) |
-| AC-BETA-06 No known P0 security issues | #3054 re-measured. Kyverno `verifyImages` (#3058) |
+### Control-plane criteria (draft)
 
-### 0.5 — Self-serve and measured
+The control plane adopts a team's tools in three depths, each useful without the next.
 
-A developer who isn't a maintainer ships a service on their own, and the DORA dashboard
-shows it truthfully.
-
-| Closes | Waiting on today |
-| --- | --- |
-| AC-BETA-01 Self-serve delivery | A non-maintainer's own run (#2354), on the Fawkes cluster, which the spec already accepts when there's no adopter (R5). Staging and prod namespaces (#3053). Nightly `golden-path-verification` green against staging. Canary rollback proven once (#1805) |
-| AC-BETA-05 Real DORA metrics | Per-service dashboard view. Empty known-gaps list in the drift test (#2310, #2314). Screenshots (#3033). Canary deploys subtracted from `dora:*` rules (#3057) |
-
-### 0.6 — Install from releases (Beta)
-
-An adopter goes from an empty Azure subscription to AC-BETA-01 using tagged Fawkes
-releases only. Then the docs describe what was built.
-
-| Closes | Waiting on today |
-| --- | --- |
-| AC-BETA-03 Infrastructure from versioned releases | Run in Fawkes's own `fawkes-verify-rg`, not an adopter's subscription (R5). Tagged Terraform modules, Helm charts and Argo CD root app. Empty-subscription runbook (#2353). `RELEASE_PLEASE_TOKEN` (#3051) |
-| AC-BETA-07 Claims match reality | The other six. Last by design |
-
-Closing 0.6 closes #1805.
-
-### 0.7 to 0.9 — The control plane (the adoption bet)
-
-Backstage becomes the front door to the team's existing tools. Adoption happens in three
-depths, and each one is a release on its own, because each one is useful without the next.
-
-| Depth | What the developer gets | How it works |
-| --- | --- | --- |
-| **0.7 Link** | One page per service with links to its repo, pipeline, board, image, dashboards and on-call | Catalog descriptors and annotations only. No API calls, no credentials. Works with any tool that has a URL |
-| **0.8 Status** | That page also shows live status: last build, open issues, deploy state, alerts | Backstage plugins that read each tool's public API with a read-only token stored in OpenBao |
-| **0.9 DORA from any pipeline** | DORA metrics for services built and deployed by tools other than Tekton and Argo CD | External CI/CD sends standard events, CDEvents or OpenTelemetry, to the collector. The existing recording rules (ADR-038) compute DORA from them |
-
-0.9 makes Fawkes's DORA showcase work for tools Fawkes doesn't run. That's what keeps
-"bring your own tools" from becoming "lose your metrics".
-
-#### Proposed acceptance criteria (draft)
-
-- **AC-CP-01 (0.7).** A repo that Fawkes didn't create is registered in Backstage in
-  under 10 minutes by a non-maintainer, following a doc in `docs/`. Its page links to at
-  least five of the categories below. No Fawkes component is installed in their tools.
-- **AC-CP-02 (0.8).** For one tool in each of source, planning, CI and observability
-  that isn't part of the Fawkes stack, the service page shows live status from that tool's
-  API. Tokens come from OpenBao through External Secrets. No UI is reachable without
-  sign-in (the #2437 rule still applies).
-- **AC-CP-03 (0.9).** A service built and deployed by a non-Fawkes CI/CD tool shows
-  deployment frequency and lead time on the DORA dashboard from real events. Its
-  change-failure rate comes from incidents in a non-Fawkes incident tool.
-- **AC-CP-04 (0.9).** An adopter-facing doc lists every supported tool, its depth (link,
-  status, DORA) and the standard it uses, and a test fails if the doc and the shipped
-  plugin config disagree.
-
-#### Tools by category (which ones is open, Q2)
-
-The bet is on standard APIs first and popular tools second. The tools below are commonly
-used. That a Backstage plugin exists for each, and is maintained, is **not verified**: the
-0.7 spec checks every one before anything is promised.
+- **AC-CP-01 (0.7).** A non-maintainer registers a repo Fawkes didn't create in under 10
+  minutes, following a doc in `docs/`. Its page links to at least five of the tool
+  categories below. Nothing is installed in the team's tools.
+- **AC-CP-02 (0.8).** For one non-Fawkes tool in each of source, planning, CI and
+  observability, the service page shows live status from the tool's API. Read-only tokens
+  come from OpenBao through External Secrets. No UI is reachable without sign-in (#2437).
+- **AC-CP-03 (1.0).** A service built and deployed by a non-Fawkes CI/CD tool shows
+  deployment frequency, lead time and change failure rate on the DORA dashboard, from
+  CDEvents or OpenTelemetry events fed into the existing recording rules (ADR-038).
+- **AC-CP-04 (1.0).** An adopter doc lists every supported tool, its depth (link, status,
+  DORA) and the standard it uses; a test fails when the doc and the shipped config disagree.
+- **AC-1.0-01 (1.0).** The stability promise: an upgrade from the previous minor release
+  runs in CI against what adopters pin (Terraform modules, Helm charts, Argo CD root app),
+  and a deprecation policy is published. Within 1.x those artifacts don't break.
 
 | Category | Standard or common API | Commonly used tools |
 | --- | --- | --- |
 | Source control | Git, SCM REST APIs, webhooks | GitHub, GitLab, Bitbucket, Azure Repos |
 | Container registry | OCI Distribution API | GHCR, Harbor, Docker Hub, ECR, ACR, Artifactory |
-| Planning | REST APIs (no shared standard) | Jira, GitHub Issues/Projects, Linear, Azure Boards |
+| Planning | REST APIs | Jira, GitHub Issues/Projects, Linear, Azure Boards |
 | CI | CDEvents, vendor REST APIs | GitHub Actions, GitLab CI, Jenkins, Azure Pipelines, CircleCI, Tekton |
 | CD | CDEvents, vendor REST APIs | Argo CD, Flux, Spinnaker, Octopus |
 | Observability | OpenTelemetry, PromQL | Prometheus/Grafana, Datadog, New Relic, Dynatrace, Splunk |
 | Incidents and on-call | Vendor REST APIs, webhooks | PagerDuty, Opsgenie, incident.io, Grafana OnCall |
 | Code quality and security | SARIF, vendor REST APIs | SonarQube, Snyk, Trivy, Dependabot |
 
-Spec decision C11 (GitHub only) still holds for Beta. The control-plane releases are
-where it gets relaxed, one category at a time.
-
-### After 0.9 — Scale and Software factory
-
-**Scale** is Goal 2 in the Beta spec, unchanged: a separate production cluster, SLOs and
-alerting, load proven at a target rate, serverless on Kubernetes (Knative, KEDA), Valkey,
-AKS to EKS, and incident practice.
-
-**Software factory** (outline only, spec written later). Fawkes already practices the
-loop in its own repo: intent → spec → plan in `docs/ai-sdlc/`, issues routed to agents by
-label, agent PRs behind CI gates and human review, and DORA on the result. The software
-factory packages that loop for adopters, so a team gets it the way it gets a golden path.
-Its first deliverable is the prompt-to-product golden path below.
-
-Whether Scale or Software factory comes first is open (Q3).
+Whether a maintained Backstage plugin exists for each tool is **not verified**; the 0.7 goal
+checks before anything is promised. Spec decision C11 (GitHub only) holds through 0.6 and is
+relaxed one category at a time from 0.7. The deployment configuration file (#3076 to #3081)
+is how an adopter names their tools.
 
 ## Golden-path catalog
 
-What Fawkes has today: Python, Java and Node.js service templates (`templates/`), plus
-`slo` and `tekton-otel` add-ons. This table lists the paths teams ask for most, from
-general industry knowledge, not from research done for this plan. Demand is my estimate.
+Fawkes has Python, Java and Node.js service paths, plus `slo` and `tekton-otel` add-ons.
+Demand is an estimate from general industry knowledge, not research done for this plan.
+Each path follows the same pattern: a reference repo `paruff/<name>-fawkes-path` and its
+`-gitops` repo pass `golden-path-verification`, and the Backstage template scaffolds what the
+reference repo runs. A path ships in whichever milestone it's ready for.
 
-| Golden path | What a team gets | Demand | Builds on | Proposed release |
+| Golden path | Demand | Builds on | Milestone | Issue |
 | --- | --- | --- | --- | --- |
-| Backend API service (Python, Java, Node.js) | Service, pipeline, deploy, DORA | High | Exists | 0.4 (gates Beta) |
-| Web frontend (SPA or server-rendered) | Static or SSR app, preview environment per PR, CDN or ingress, web vitals | High | Node.js path | First after Beta (Q4) |
-| Scheduled job or batch | CronJob, retries, run history, alert on failure | Medium | Any language path | Control-plane line, small |
-| Event-driven worker | Queue or stream consumer that scales on lag | Medium | KEDA (Scale) | Scale |
-| Serverless function | Scale-to-zero HTTP function | High | Knative (Scale, spec C3) | Scale |
-| Prompt-to-product | Idea → intent → spec → plan → issues → agent PRs → deployed service, with gates | High (assumed) | Software factory | Software factory, first deliverable |
-| AI agent or LLM app | Model access, evals in CI, `gen_ai` tracing, cost dashboard | High | Observability skill, uFawkesAI | Software factory |
-| Data pipeline | Scheduled ETL with data-quality checks | Medium | Batch path | Later |
-| ML model serving | Model packaging, canary, drift metrics | Medium | Serverless or API path | Later |
-| Docs site | TechDocs or static site published from the repo | Medium | Backstage TechDocs | Control-plane line, small |
-| Library or package | Versioned package published to a registry, no deploy | Medium | CI only | Later |
-| Infrastructure module | Terraform module with plan in CI and tagged releases | Medium | `infra/` conventions, AC-BETA-03 | Later |
+| Backend API service (Python, Java, Node.js) | High | Exists | 0.4 | #2992 |
+| Web frontend (static or SSR, cached) | High | Node.js path | 0.7 (beside it) | #3127 |
+| Serverless function | High | Knative or KEDA (Scale) | Scale | #3128 |
+| Prompt to production | High (assumed) | Software factory | Software factory | #3129 |
+| AI agent or LLM app | High | `observability` skill, uFawkesAI | Software factory | #1156 (telemetry) |
+| Scheduled job or batch | Medium | Any language path | Unscheduled | none yet |
+| Event-driven worker | Medium | KEDA (Scale) | Scale | none yet |
+| Docs site | Medium | Backstage TechDocs | Unscheduled | none yet |
+| Data pipeline, ML serving, library, infrastructure module | Medium | Batch, serverless, CI, `infra/` | Unscheduled | none yet |
 
-Each new path follows the Beta pattern: a reference repo `paruff/<name>-fawkes-path`
-and its `-gitops` repo pass `golden-path-verification`, and the Backstage template
-scaffolds what the reference repo runs.
+## Continuous improvement
+
+Fawkes's own process is part of the product: it has to show the loop it teaches. This
+milestone is standing, not released, and it follows the layered review model in
+[How the Claude Code team does code review](https://claude.dev/blog/solving-code-review-at-anthropic/):
+every layer catches some problems, and every miss is fixed at its source.
+
+| Layer | Today | Next | Issue |
+| --- | --- | --- | --- |
+| **Skills** | 37 skill families in `.agents/skills/` with a linter; 156 skills still carry schema warnings on the allowlist. The linter needs Python 3.10+ and fails on the system 3.9 | Graduate the rest; strict mode; routing baseline; rework per skill | #2748, #2741, #3059 to #3062 |
+| **Agents** | `planner`, `builder`, `verifier`, `operator` in `.agents/agents/`, with name, description and `mode` only. Not exposed to Claude Code (no `.claude/agents/`) | Frontmatter that sets boundaries: allowed tools, paths each may write, what it must hand off, model tier | new agents/commands goal |
+| **Commands** | Nine tool commands (`argocd-diff`, `helm-template`, …). None guide the process | Commands for each step: intent, spec, plan, build, verify, review, ship | new agents/commands goal |
+| **Review** | [`REVIEW.md`](../../../REVIEW.md) points at the suite rules and lists checks | Failure modes per area, risk tiers set by the change, skip paths, nit cap, round cap, every finding answered | new review goal |
+| **Learning loop** | Session learning log in the PRD; `[improvement]` issues | Every revert or incident becomes a review eval case; repeated review comments move into a skill, lint rule, `AGENTS.md` or `REVIEW.md` | new review goal; #2977 to #2980, #3172 |
 
 ## Open questions for the owner
 
 | ID | Question | My default |
 | --- | --- | --- |
-| Q1 | Is Beta `0.6.0`, with "Beta" only in the release notes? | Yes. No version is held back for a label (R6) |
-| Q2 | Which tools does 0.8 support first, one per category? | Fawkes picks them (R5), by standard API first and popularity second: GitLab, Jira, Jenkins, Datadog, PagerDuty. Each needs a free tier or trial Fawkes can test against |
-| Q3 | After 0.9, Scale first or Software factory first? | Software factory, because it's the differentiator. Scale items move up when Fawkes's own verification needs them |
-| Q4 | Does the frontend golden path wait for the control plane, or run beside 0.7? | Beside 0.7. It reuses the Node.js path and has no dependency on the control plane |
+| Q1 | Retitle #1805 from "Tracer Bullet Beta" to the 0.4 to 0.6 milestone names? | Yes |
+| Q2 | Which tools does 0.8 support first? | GitLab, Jira, Jenkins, Datadog, PagerDuty; each needs a free tier or trial Fawkes can test against |
+| Q3 | After 1.0, Scale or Software factory first? | Software factory, the differentiator; Scale items move up when Fawkes's own verification needs them |
+| Q4 | Close #2304 (path to Beta phase 6)? Java evidence was accepted on #2352 and the footprint measurement moved off the path | Yes, as superseded by this plan |
+| Q5 | Is 1.0 "Bring your own tools"? | Yes |
 
 ## What this plan doesn't do
 
-- It doesn't change the Beta bar, the AC-BETA criteria or their issues.
-- It creates no issues and moves nothing on Project #7. Once approved, each release gets
-  one `goal` issue, and its plan links issues rather than listing tasks.
-- The suite release plan in uFawkes.dev isn't edited here. If approved, Phase 7 there
-  should link this plan.
+- It doesn't change the AC-BETA criteria or their evidence rules.
+- It lists goal issues, not tasks. Every open issue is assigned to a GitHub milestone.
+- It doesn't edit the uFawkes.dev suite plan. Phase 7 there should link this plan.
