@@ -1,0 +1,96 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+name: Review tier
+
+# Labels each pull request risk:low, risk:medium or risk:high from the paths it changes
+# (scripts/review-tier.py, the code form of REVIEW.md "Risk sets the depth"). For a
+# high-tier PR the `owner-review` check passes only after the repository owner approves
+# the current head commit. The owner's own PRs pass with a notice: GitHub does not let an
+# author approve their own PR, and their merge is the review. Making `owner-review` a
+# required check is a repository setting the owner decides (#3183).
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: review-tier-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  owner-review:
+    name: owner-review
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      PR: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      AUTHOR: ${{ github.event.pull_request.user.login }}
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Set the risk label
+        id: tier
+        run: |
+          set -euo pipefail
+          tier="$(gh api "repos/${REPO}/pulls/${PR}/files" --paginate \
+            --jq '.[] | "\(.status[0:1] | ascii_upcase)\t\(.filename)"' \
+            | python3 scripts/review-tier.py)"
+          echo "tier=${tier}" >> "$GITHUB_OUTPUT"
+          echo "risk tier: ${tier}"
+          for t in low medium high; do
+            gh label create "risk:${t}" --repo "${REPO}" --force \
+              --description "Review tier set by scripts/review-tier.py" >/dev/null
+          done
+          others="$(printf 'risk:%s,' low medium high | sed "s/risk:${tier},//; s/,\$//")"
+          gh pr edit "${PR}" --repo "${REPO}" --add-label "risk:${tier}" --remove-label "${others}"
+      - name: Hold high-tier PRs for the owner
+        if: steps.tier.outputs.tier == 'high'
+        run: |
+          set -euo pipefail
+          if [ "${AUTHOR}" = "${OWNER}" ]; then
+            echo "::notice::High-tier PR authored by the owner; the owner's merge is the review."
+            exit 0
+          fi
+          approved="$(gh api "repos/${REPO}/pulls/${PR}/reviews" --paginate | jq -s 'add' \
+            | jq -r --arg o "${OWNER}" --arg h "${HEAD_SHA}" \
+              '[.[] | select(.user.login == $o)] | last | select(.state == "APPROVED" and .commit_id == $h) | .id')"
+          if [ -z "${approved}" ]; then
+            echo "::error::High-tier change: ${OWNER} must approve commit ${HEAD_SHA}"
+            exit 1
+          fi
+          echo "owner approved ${HEAD_SHA}"
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"

@@ -49,7 +49,7 @@ Each batch is one PR under 400 lines against `main`. Each edits its own row belo
 | --- | --- | --- |
 | 1 | This plan | none: documents only |
 | 2 | `scripts/review-tier.py` with unit tests; one `CODEOWNERS` line per High-tier path | Tests for each tier and each High-tier path fail against an empty stub |
-| 3 | `.github/workflows/review-tier.yml`: label, and the `owner-review` check for `high`. Needs `actionlint` clean, pinned SHAs, `timeout-minutes`, DORA log lines | A workflow test (`tests/unit/`) asserts the pins, timeout and permissions; it fails before the file exists |
+| 3 (in review) | `.github/workflows/review-tier.yml`: `risk:<tier>` label, and the `owner-review` check. Owner-authored PRs pass with a notice, because GitHub doesn't let an author approve their own PR. Needs Batch 2 (`scripts/review-tier.py`) merged first. Evidence: `actionlint` exits 0; 8 workflow tests. Not verified: a live run on a real PR, which only happens once it's on `main` | All 8 workflow tests failed before the file existed |
 | 4 | `scripts/review-rounds.py` with unit tests on fixture comment lists; `review.md` calls it | Round 1, 2, 3 and 4 fixtures fail against an empty stub |
 | 5 | `scripts/review-eval.py`, tests, three seed cases from reverts and post-merge fixes found in git history, the `REVIEW.md` section | Scorer tests fail against an empty stub |
 | 6 | Instructions trimmed; template gains Testing, Risk, How to revert | A test that the instructions contain no style-level check and the template has the three headings fails first |
