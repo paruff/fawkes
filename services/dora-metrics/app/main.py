@@ -59,7 +59,7 @@ def _compute_metrics() -> tuple[float, float | None]:
     collector = get_collector("github")
     until = datetime.now(UTC)
     since = until - timedelta(days=WINDOW_DAYS)
-    merged_prs = collector.list_merged_prs(REPO, since=since, until=until)
+    merged_prs = collector.list_merged_prs(REPO, since=since, until=until, title_prefix=RELEASE_TITLE_PREFIX)
     release_prs = [pr for pr in merged_prs if pr.title.startswith(RELEASE_TITLE_PREFIX)]
 
     deployment_frequency = len(release_prs) / WINDOW_DAYS
