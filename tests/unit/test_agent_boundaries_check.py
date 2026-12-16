@@ -63,6 +63,8 @@ def make_repo(tmp_path: Path, mounts: bool = True) -> Path:
     agents.mkdir(parents=True)
     (agents / "builder.md").write_text(VALID_BUILDER)
     (agents / "verifier.md").write_text(VALID_VERIFIER)
+    (agents / "planner.md").write_text(VALID_VERIFIER.replace("name: verifier", "name: planner"))
+    (agents / "operator.md").write_text(VALID_VERIFIER.replace("name: verifier", "name: operator"))
     skill = tmp_path / ".agents" / "skills" / "lang-python"
     skill.mkdir(parents=True)
     (skill / "SKILL.md").write_text("---\nname: lang-python\n---\n")
@@ -217,12 +219,31 @@ def test_missing_process_commands_are_reported(tmp_path: Path) -> None:
         assert any(f"sdlc/{step}.md" in e for e in errors)
 
 
+def write_process_commands(repo: Path, agent_for: dict[str, str] | None = None) -> None:
+    for step, agent in (agent_for or checker.PROCESS_STEPS).items():
+        body = f"---\ndescription: step\ncontext: fork\nagent: {agent}\n---\nDo $ARGUMENTS.\n"
+        command_errors(repo, body, f"sdlc/{step}.md")
+
+
 def test_complete_repo_passes(tmp_path: Path) -> None:
     repo = make_repo(tmp_path)
-    for step in checker.PROCESS_STEPS:
-        command_errors(repo, "---\ndescription: step\nagent: builder\n---\nDo $ARGUMENTS.\n", f"sdlc/{step}.md")
+    write_process_commands(repo)
     assert checker.check_repo(repo) == []
     assert checker.main(["--root", str(repo)]) == 0
+
+
+def test_process_command_must_run_as_its_planned_agent(tmp_path: Path) -> None:
+    repo = make_repo(tmp_path)
+    write_process_commands(repo, {**checker.PROCESS_STEPS, "ship": "builder"})
+    assert any("sdlc/ship.md" in e and "operator" in e for e in checker.check_repo(repo))
+
+
+def test_process_command_must_fork_so_claude_code_uses_the_agent(tmp_path: Path) -> None:
+    repo = make_repo(tmp_path)
+    write_process_commands(repo)
+    path = repo / ".agents" / "commands" / "sdlc" / "plan.md"
+    path.write_text(path.read_text().replace("context: fork\n", ""))
+    assert any("sdlc/plan.md" in e and "context: fork" in e for e in checker.check_repo(repo))
 
 
 def test_main_fails_when_there_are_errors(tmp_path: Path) -> None:
@@ -247,3 +268,7 @@ def test_the_mounts_are_not_gitignored(mount: str) -> None:
     """A fresh clone must get the mounts, so git must be able to track them."""
     ignored = subprocess.run(["git", "check-ignore", "-q", mount], cwd=ROOT, check=False)
     assert ignored.returncode == 1, f"{mount} is gitignored: a fresh clone would not have it"
+
+
+def test_the_whole_repo_passes() -> None:
+    assert checker.check_repo(ROOT) == []

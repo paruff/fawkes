@@ -16,7 +16,16 @@ from typing import Any
 
 import yaml
 
-PROCESS_STEPS = ("intent", "spec", "plan", "build", "verify", "review", "ship")
+# Each process command runs as one agent: step -> agent (plan.md, "Process commands").
+PROCESS_STEPS = {
+    "intent": "planner",
+    "spec": "planner",
+    "plan": "planner",
+    "build": "builder",
+    "verify": "verifier",
+    "review": "verifier",
+    "ship": "operator",
+}
 MODEL_TIERS = {"planning", "implementation", "review", "operations"}
 # Agents defined in uFawkesAI's canonical OpenCode config, not in this repo.
 SUITE_AGENTS = {"fast", "medium"}
@@ -148,9 +157,19 @@ def check_repo(root: Path) -> list[str]:
     commands = root / ".agents" / "commands"
     for path in sorted(commands.rglob("*.md")):
         errors += check_command(path, root, names)
-    for step in PROCESS_STEPS:
-        if not (commands / "sdlc" / f"{step}.md").is_file():
+    for step, agent in PROCESS_STEPS.items():
+        path = commands / "sdlc" / f"{step}.md"
+        if not path.is_file():
             errors.append(f".agents/commands/sdlc/{step}.md: process command missing")
+            continue
+        fm, _, _ = split_frontmatter(path)
+        if fm is None:
+            continue  # check_command already reported it
+        where = f".agents/commands/sdlc/{step}.md"
+        if fm.get("agent") != agent:
+            errors.append(f"{where}: must run as agent '{agent}', got {fm.get('agent')!r}")
+        if fm.get("context") != "fork":
+            errors.append(f"{where}: needs 'context: fork' so Claude Code runs it as the agent")
     return errors
 
 

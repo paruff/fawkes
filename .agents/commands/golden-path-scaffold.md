@@ -139,7 +139,7 @@ echo "Scaffolding $SERVICE_NAME in $TARGET_DIR..."
 mkdir -p "$TARGET_DIR"
 
 # Template directory
-TEMPLATE_DIR="/Users/philruff/projects/github/paruff/fawkes/templates"
+TEMPLATE_DIR="$(git rev-parse --show-toplevel)/templates"
 
 # Function to render template
 render() {

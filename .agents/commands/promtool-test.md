@@ -31,7 +31,7 @@ Run `promtool test rules` against the DORA test files.
 set -euo pipefail
 
 MODE="${1:-all}"
-TEST_DIR="/Users/philruff/projects/github/paruff/fawkes/tests/prometheus"
+TEST_DIR="$(git rev-parse --show-toplevel)/tests/prometheus"
 IMAGE="prom/prometheus@sha256:a75c5a35bc21d7afe69551eefa3cb1e1fb1775fe759408007a66b54ec3de1f29"
 
 run_test() {
