@@ -8,10 +8,10 @@ chart `2.8.4` (`platform/apps/chaos-mesh/chaos-mesh-application.yaml`).
 
 | Experiment | File | Kind | Effect |
 | --- | --- | --- | --- |
-| Pod kill | `platform/apps/chaos-mesh/experiments/python-fawkes-path-pod-kill.yaml` | `PodChaos` | Kills one `app=python-fawkes-path` pod in namespace `fawkes` once. |
+| Pod kill | `platform/apps/chaos-mesh/experiments/python-fawkes-path-pod-kill.yaml` | `PodChaos` | Kills one `app=python-fawkes-path` pod in namespace `staging` once. |
 | Network delay | `platform/apps/chaos-mesh/experiments/python-fawkes-path-network-delay.yaml` | `NetworkChaos` | Adds 300ms ± 50ms latency to one pod for 60s. |
 
-Both objects live in namespace `chaos-mesh` and select pods in namespace `fawkes`.
+Both objects live in namespace `chaos-mesh` and select pods in namespace `staging`.
 
 Neither file is in an Argo CD Application or kustomization, on purpose: Argo CD
 would run them as soon as they merged. **Nothing runs them automatically yet.** Wiring
@@ -31,7 +31,7 @@ them into the canary step is #1942.
 - Check that the target exists, or the experiment selects nothing:
 
   ```bash
-  kubectl get pods -n fawkes -l app=python-fawkes-path
+  kubectl get pods -n staging -l app=python-fawkes-path
   ```
 
 - Tell the channel the platform team uses, and note the start time. An alert or
@@ -48,7 +48,7 @@ kubectl apply -f platform/apps/chaos-mesh/experiments/python-fawkes-path-network
 Watch what it does:
 
 ```bash
-kubectl get pods -n fawkes -l app=python-fawkes-path -w      # pod kill: one pod terminates, a new one starts
+kubectl get pods -n staging -l app=python-fawkes-path -w      # pod kill: one pod terminates, a new one starts
 kubectl describe podchaos python-fawkes-path-pod-kill -n chaos-mesh
 kubectl describe networkchaos python-fawkes-path-network-delay -n chaos-mesh
 ```
@@ -111,11 +111,11 @@ Pausing removes the fault. Paused time still counts toward `duration`, so after
 
 | What you see | Meaning | What to do |
 | --- | --- | --- |
-| `Selected=False`, nothing happens | The selector matched no pods: `python-fawkes-path` is not running in `fawkes`, or its label changed. | Check `kubectl get pods -n fawkes -l app=python-fawkes-path`. Delete the experiment, fix the target, re-apply. |
+| `Selected=False`, nothing happens | The selector matched no pods: `python-fawkes-path` is not running in `staging`, or its label changed. | Check `kubectl get pods -n staging -l app=python-fawkes-path`. Delete the experiment, fix the target, re-apply. |
 | `AllInjected` stays `False`, `Events` shows failures | Chaos daemon could not inject the fault. | Check `kubectl logs -n chaos-mesh daemonset/chaos-daemon` and `deployment/chaos-controller-manager`. On AKS and kind the runtime must be containerd (set in the Application values). |
 | `kubectl delete` hangs; `kubectl get <kind> <name> -n chaos-mesh -o yaml` shows a `deletionTimestamp` | The controller cannot remove a fault, often because the target pod no longer exists. Its finalizer blocks deletion. | Read the controller logs first. Then, only if deletion stays blocked, force-clean (below). |
-| Latency stays high after the experiment is deleted | A fault was left on the pod after a forced clean. | Restart the pod: `kubectl delete pod -n fawkes <pod>`. The Deployment or Rollout replaces it without the fault. |
-| Pod does not come back after a pod kill | Not a Chaos Mesh fault. The workload itself cannot start. | Treat it as an incident: `kubectl describe pod` and `kubectl get events -n fawkes`. |
+| Latency stays high after the experiment is deleted | A fault was left on the pod after a forced clean. | Restart the pod: `kubectl delete pod -n staging <pod>`. The Deployment or Rollout replaces it without the fault. |
+| Pod does not come back after a pod kill | Not a Chaos Mesh fault. The workload itself cannot start. | Treat it as an incident: `kubectl describe pod` and `kubectl get events -n staging`. |
 
 Force-clean removes the finalizer without waiting for faults to be restored, so
 it can leave a fault behind. Use it only when normal deletion stays blocked:
@@ -138,8 +138,8 @@ done
 - The canary `AnalysisTemplate` returned "no data" in its 2026-09-17 live check,
   because Prometheus did not scrape `python-fawkes-path`. Until that is fixed, the
   analysis cannot detect an experiment's effect. See `docs/DEPLOYMENT_STRATEGY.md`.
-- The experiments target namespace `fawkes`. Re-point them when
-  `python-fawkes-path` moves to the phased `fawkes-alpha`/`fawkes-beta` namespaces.
+- The experiments are applied by hand. Epic #1805 asks for an experiment that runs in staging without a person
+  triggering each step; that needs a Chaos Mesh `Schedule` or a workflow, and is not done.
 
 ## References
 
