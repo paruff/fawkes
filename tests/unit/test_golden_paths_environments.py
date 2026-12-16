@@ -83,6 +83,14 @@ def test_each_environment_has_its_own_project_limited_to_its_namespace() -> None
         assert project["spec"]["sourceRepos"] == ["https://github.com/paruff/*-fawkes-path-gitops.git"]
 
 
+def test_each_project_may_create_only_a_namespace_at_cluster_scope() -> None:
+    """CreateNamespace=true makes Argo CD apply a cluster-scoped Namespace; without this whitelist the sync fails
+    with 'resource :Namespace is not permitted in project' (#3053). Nothing else cluster-scoped is allowed."""
+    for env in ("staging", "prod"):
+        whitelist = _project(env)["spec"].get("clusterResourceWhitelist")
+        assert whitelist == [{"group": "", "kind": "Namespace"}], f"{env}: {whitelist}"
+
+
 def test_the_projects_are_part_of_the_bootstrap() -> None:
     resources = yaml.safe_load((BOOTSTRAP / "kustomization.yaml").read_text())["resources"]
     assert {"project-golden-paths-staging.yaml", "project-golden-paths-prod.yaml"} <= set(resources)

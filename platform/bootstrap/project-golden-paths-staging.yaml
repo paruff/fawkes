@@ -50,6 +50,10 @@ spec:
   destinations:
     - namespace: staging
       server: https://kubernetes.default.svc
+  # CreateNamespace=true applies a cluster-scoped Namespace; allow that and nothing else cluster-scoped (#3053).
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
   namespaceResourceWhitelist:
     - group: "*"
       kind: "*"
