@@ -74,3 +74,14 @@ def test_permissions_are_checked_before_the_tests_run() -> None:
 def test_the_platform_smoke_files_are_run() -> None:
     text = steps_text()
     assert all(f in text for f in SMOKE_FILES)
+
+
+def test_python_comes_from_setup_python_not_the_runners_venv_module() -> None:
+    # The self-hosted runner has no python3-venv, so `python3 -m venv` fails (run 49801713266).
+    steps = job()["steps"]
+    names = [s.get("name", "") for s in steps]
+    setup = next(i for i, s in enumerate(steps) if s.get("uses", "").startswith("actions/setup-python@"))
+    install = next(i for i, n in enumerate(names) if "pytest" in n.lower() and "install" in n.lower())
+    assert setup < install
+    assert "python-version" in steps[setup]["with"]
+    assert "-m venv" not in steps_text()
