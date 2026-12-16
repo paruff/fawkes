@@ -8,7 +8,10 @@ RUN apt-get update && apt-get upgrade -y \
 
 # Install dependencies
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# pip vendors its own copies of certifi, urllib3, msgpack and setuptools, which Trivy reports even though the
+# app never loads them. Nothing needs pip at runtime, so remove it once the dependencies are installed.
+RUN pip install --no-cache-dir -r requirements.txt \
+    && pip uninstall -y pip
 
 # Copy application code
 COPY app/ ./app/
