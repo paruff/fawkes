@@ -473,6 +473,17 @@ repos:
         pass_filenames: false
         files: ^\.agents/skills/(skill-router/|_lint/)
 
+  # Agents and commands (#3182): each agent declares its write paths, tools, hand-off and
+  # write-scope hook, and the seven sdlc commands exist. Needs uv (the hook installs pyyaml).
+  - repo: local
+    hooks:
+      - id: agent-boundaries
+        name: Agent and command boundaries
+        entry: scripts/shift-left.sh require-tool uv -- uv run --python 3.14 --no-project --with pyyaml python scripts/check-agent-boundaries.py
+        language: script
+        pass_filenames: false
+        files: ^(\.agents/(agents|commands)/|\.claude/agents$|\.opencode/agents$|scripts/(check-agent-boundaries\.py|hooks/agent-write-scope\.py)$)
+
   # Unit tests (pre-push): what code-quality.yml runs as `pytest tests/unit/`, about 25s.
   - repo: local
     hooks:

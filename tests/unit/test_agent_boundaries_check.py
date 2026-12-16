@@ -31,6 +31,12 @@ fawkes:
   writes: ["services/**", "tests/**"]
   hands_off_to: verifier
   model_tier: implementation
+hooks:
+  PreToolUse:
+    - matcher: "Edit|Write"
+      hooks:
+        - type: command
+          command: 'uv run --python 3.14 --no-project --with pyyaml python "${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/agent-write-scope.py" builder'
 ---
 Body.
 """
@@ -46,6 +52,12 @@ fawkes:
   writes: []
   hands_off_to: human
   model_tier: review
+hooks:
+  PreToolUse:
+    - matcher: "Edit|Write"
+      hooks:
+        - type: command
+          command: 'uv run --python 3.14 --no-project --with pyyaml python "${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/agent-write-scope.py" verifier'
 ---
 Body.
 """
@@ -63,8 +75,8 @@ def make_repo(tmp_path: Path, mounts: bool = True) -> Path:
     agents.mkdir(parents=True)
     (agents / "builder.md").write_text(VALID_BUILDER)
     (agents / "verifier.md").write_text(VALID_VERIFIER)
-    (agents / "planner.md").write_text(VALID_VERIFIER.replace("name: verifier", "name: planner"))
-    (agents / "operator.md").write_text(VALID_VERIFIER.replace("name: verifier", "name: operator"))
+    (agents / "planner.md").write_text(VALID_VERIFIER.replace("verifier", "planner"))
+    (agents / "operator.md").write_text(VALID_VERIFIER.replace("verifier", "operator"))
     skill = tmp_path / ".agents" / "skills" / "lang-python"
     skill.mkdir(parents=True)
     (skill / "SKILL.md").write_text("---\nname: lang-python\n---\n")
@@ -145,6 +157,25 @@ def test_skills_must_exist(tmp_path: Path) -> None:
     repo = make_repo(tmp_path)
     rewrite(repo, "builder", "  - lang-python\n", "  - lang-cobol\n")
     assert any("lang-cobol" in e for e in agent_errors(repo, "builder"))
+
+
+def test_agent_must_declare_the_write_scope_hook(tmp_path: Path) -> None:
+    repo = make_repo(tmp_path)
+    path = repo / ".agents" / "agents" / "builder.md"
+    path.write_text(path.read_text().split("hooks:\n")[0] + "---\nBody.\n")
+    assert any("agent-write-scope.py builder" in e for e in agent_errors(repo, "builder"))
+
+
+def test_the_write_scope_hook_must_name_its_own_agent(tmp_path: Path) -> None:
+    repo = make_repo(tmp_path)
+    rewrite(repo, "builder", 'agent-write-scope.py" builder', 'agent-write-scope.py" verifier')
+    assert any("agent-write-scope.py builder" in e for e in agent_errors(repo, "builder"))
+
+
+def test_the_write_scope_hook_must_cover_edit_and_write(tmp_path: Path) -> None:
+    repo = make_repo(tmp_path)
+    rewrite(repo, "builder", 'matcher: "Edit|Write"', 'matcher: "Bash"')
+    assert any("Edit|Write" in e for e in agent_errors(repo, "builder"))
 
 
 def test_name_must_match_the_file_name(tmp_path: Path) -> None:

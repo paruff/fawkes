@@ -67,6 +67,24 @@ def skill_exists(root: Path, name: str) -> bool:
     return any(skills.rglob(f"{name}/SKILL.md")) or any(skills.rglob(f"{name}/skill.md"))
 
 
+def has_write_scope_hook(fm: dict[str, Any], agent: str) -> bool:
+    """Claude Code has no write-path field, so each agent runs the guard as its own hook."""
+    hooks = fm.get("hooks")
+    entries = hooks.get("PreToolUse") if isinstance(hooks, dict) else None
+    for entry in entries if isinstance(entries, list) else []:
+        if not isinstance(entry, dict):
+            continue
+        matcher = str(entry.get("matcher", ""))
+        commands = [str(h.get("command", "")) for h in entry.get("hooks") or [] if isinstance(h, dict)]
+        if (
+            "Edit" in matcher
+            and "Write" in matcher
+            and any(f'agent-write-scope.py" {agent}' in c or f"agent-write-scope.py {agent}" in c for c in commands)
+        ):
+            return True
+    return False
+
+
 def check_agent(path: Path, root: Path, names: set[str]) -> list[str]:
     where = str(path.relative_to(root))
     fm, _, err = split_frontmatter(path)
@@ -110,6 +128,11 @@ def check_agent(path: Path, root: Path, names: set[str]) -> list[str]:
     if allowed != sorted(writes):
         errors.append(f"{where}: fawkes.writes {sorted(writes)} must equal the edit allow rules {allowed}")
 
+    if not has_write_scope_hook(fm, path.stem):
+        errors.append(
+            f"{where}: needs a PreToolUse hook on Edit|Write that runs "
+            f"scripts/hooks/agent-write-scope.py {path.stem}, so Claude Code enforces writes"
+        )
     tools = set(as_list(fm.get("tools")))
     if not writes and tools & WRITE_TOOLS:
         errors.append(f"{where}: writes is empty, so tools must not include {sorted(tools & WRITE_TOOLS)} (Edit/Write)")
