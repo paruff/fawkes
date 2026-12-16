@@ -65,14 +65,15 @@ spec:
               files:
                 - path: "platform/apps/golden-paths/*/config.yaml"
           # One Application per service and environment (#3053). Staging is the beta overlay, production the prod
-          # overlay; each environment has its own AppProject so RBAC can tell them apart.
+          # overlay; each environment has its own AppProject so RBAC can tell them apart. The key is `overlay`, not `path`:
+          # the git generator already exposes `path`, and the matrix merge would let it win.
           - list:
               elements:
                 - env: staging
-                  path: overlays/beta
+                  overlay: overlays/beta
                   namespace: staging
                 - env: prod
-                  path: overlays/prod
+                  overlay: overlays/prod
                   namespace: prod
   template:
     metadata:
@@ -85,7 +86,7 @@ spec:
       source:
         repoURL: '{{ .repoURL }}'
         targetRevision: '{{ .targetRevision }}'
-        path: '{{ .path }}'
+        path: '{{ .overlay }}'
       destination:
         server: https://kubernetes.default.svc
         namespace: '{{ .namespace }}'
