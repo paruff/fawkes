@@ -62,6 +62,9 @@ spec:
           # The chart renders appConfig into its own ConfigMap and reads
           # backstage.extraEnvVars; the top-level keys below are ignored by it (#2352).
           appConfig:
+            # GitHub sign-in redirects here, so it must match the OAuth app's callback host (#2629).
+            app:
+              baseUrl: https://backstage.platform.ufawkes.dev
             # The reference services the golden path builds; the devex plane looks the component up here.
             catalog:
               rules:
@@ -90,6 +93,9 @@ spec:
                 secrets:
                   webhookSecret: ${GITHUB_WEBHOOK_SECRET}
             backend:
+              baseUrl: https://backstage.platform.ufawkes.dev
+              cors:
+                origin: https://backstage.platform.ufawkes.dev
               # Persist the catalog in the shared CloudNativePG cluster (db-backstage-credentials) instead of
               # the image's in-memory SQLite, which empties on every restart.
               database:
@@ -290,10 +296,18 @@ spec:
           ports:
             backend: 7007
 
-        # No public ingress: the 1.55.2 image matches published advisories (#2375).
-        # Reach it with: kubectl -n fawkes port-forward svc/backstage 7007:7007
+        # HTTPS only, GitHub sign-in the only way in (#2437, #2629). cert-manager issues the certificate.
+        # Do not sync this until the image no longer matches published advisories (#2375).
         ingress:
-          enabled: false
+          enabled: true
+          className: nginx
+          host: backstage.platform.ufawkes.dev
+          annotations:
+            cert-manager.io/cluster-issuer: letsencrypt-prod
+            nginx.ingress.kubernetes.io/ssl-redirect: "true"
+          tls:
+            enabled: true
+            secretName: backstage-tls
 
         # Service account
         serviceAccount:
