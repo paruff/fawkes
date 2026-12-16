@@ -35,21 +35,32 @@ def test_matrix_has_a_staging_and_a_prod_environment() -> None:
 
 def test_staging_deploys_the_beta_overlay_into_the_staging_namespace() -> None:
     staging = _environments()["staging"]
-    assert (staging["path"], staging["namespace"]) == ("overlays/beta", "staging")
+    assert (staging["overlay"], staging["namespace"]) == ("overlays/beta", "staging")
 
 
 def test_prod_deploys_the_prod_overlay_into_the_prod_namespace() -> None:
     prod = _environments()["prod"]
-    assert (prod["path"], prod["namespace"]) == ("overlays/prod", "prod")
+    assert (prod["overlay"], prod["namespace"]) == ("overlays/prod", "prod")
+
+
+# The git generator exposes these keys; a list element with the same key is overridden by the matrix merge,
+# which turned source.path into a stringified map on the live cluster (#3053).
+GIT_GENERATOR_KEYS = {"path", "repoURL", "targetRevision"}
+
+
+def test_environment_keys_do_not_shadow_the_git_generator() -> None:
+    for env, element in _environments().items():
+        clash = set(element) & GIT_GENERATOR_KEYS
+        assert not clash, f"{env} list element reuses git generator key(s) {sorted(clash)}"
 
 
 def test_application_is_named_per_environment() -> None:
     assert _appset()["spec"]["template"]["metadata"]["name"] == "{{ .name }}-{{ .env }}"
 
 
-def test_template_takes_path_namespace_and_project_from_the_environment() -> None:
+def test_template_takes_overlay_namespace_and_project_from_the_environment() -> None:
     spec = _appset()["spec"]["template"]["spec"]
-    assert spec["source"]["path"] == "{{ .path }}"
+    assert spec["source"]["path"] == "{{ .overlay }}"
     assert spec["destination"]["namespace"] == "{{ .namespace }}"
     assert spec["project"] == "golden-paths-{{ .env }}"
 
