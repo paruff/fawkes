@@ -1,6 +1,6 @@
 # Plan: golden-paths ApplicationSet, rename the environment `path` key to `overlay`
 
-Traces to AC-BETA-03 and goal #3053 (production environment), epic #1805. The owner approved the fix on 2026-12-16.
+Traces to AC-BETA-01 and 04 (B3, goal #3053) (production environment), epic #1805. The owner approved the fix on 2026-12-16.
 
 The bootstrap apply of #3053 created the six staging and prod Applications, and all six stayed `Unknown` with
 "app path does not exist". The matrix generator merges the git generator's `path` object over the list element's

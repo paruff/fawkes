@@ -1,6 +1,6 @@
 # Plan: the security, resources and observability planes read the workload in staging
 
-Traces to AC-BETA-02 and goal #3053, epic #1805. Second PR of the namespace split the owner chose on 2026-12-16
+Traces to AC-BETA-01 and 04 (B3, goal #3053), epic #1805. Second PR of the namespace split the owner chose on 2026-12-16
 (the first, #3162, moved the `gitops` and `progressive-delivery` planes).
 
 These three planes mix the golden-path workload (`python-fawkes-path`, now in `staging` and `prod`) with platform

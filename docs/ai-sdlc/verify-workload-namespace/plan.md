@@ -1,6 +1,6 @@
 # Plan: golden-path planes verify the workload in staging, not fawkes
 
-Traces to AC-BETA-02 and goal #3053 (production environment), epic #1805. The owner chose on 2026-12-16 to split the
+Traces to AC-BETA-01 and 04 (B3, goal #3053) (production environment), epic #1805. The owner chose on 2026-12-16 to split the
 namespaces: the planes that check the `python-fawkes-path` Rollout move to `staging`, the platform planes (Backstage,
 Tekton) stay on `fawkes`.
 
