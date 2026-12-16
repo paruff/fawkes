@@ -51,7 +51,7 @@ Each batch is one PR under 400 lines against `main`. Each edits its own row belo
 | 2 | `scripts/review-tier.py` with unit tests; one `CODEOWNERS` line per High-tier path | Tests for each tier and each High-tier path fail against an empty stub |
 | 3 | `.github/workflows/review-tier.yml`: label, and the `owner-review` check for `high`. Needs `actionlint` clean, pinned SHAs, `timeout-minutes`, DORA log lines | A workflow test (`tests/unit/`) asserts the pins, timeout and permissions; it fails before the file exists |
 | 4 | `scripts/review-rounds.py` with unit tests on fixture comment lists; `review.md` calls it | Round 1, 2, 3 and 4 fixtures fail against an empty stub |
-| 5 | `scripts/review-eval.py`, tests, three seed cases from reverts and post-merge fixes found in git history, the `REVIEW.md` section | Scorer tests fail against an empty stub |
+| 5 (in review) | `scripts/review-eval.py` with 9 tests; three seed cases (the #1657 dependency downgrade, the #684 committed kubeconfig, a clean docs change); a `REVIEW.md` section. The cases come from real reverts and an incident in git history, with the diffs excerpted, not copied whole. Not verified: a live reviewer run over the cases, which needs a model call | All 9 tests errored on collection before the scorer existed; the seed-case tests and the `REVIEW.md` test failed until the files were added |
 | 6 | Instructions trimmed; template gains Testing, Risk, How to revert | A test that the instructions contain no style-level check and the template has the three headings fails first |
 
 ## Verification Strategy
