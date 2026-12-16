@@ -11,6 +11,12 @@ skills:
   - health-monitoring
 permissions:
   - {action: edit, resource: "*", effect: deny}
+hooks:
+  PreToolUse:
+    - matcher: "Edit|Write"
+      hooks:
+        - type: command
+          command: 'uv run --python 3.14 --no-project --with pyyaml python "${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/agent-write-scope.py" verifier'
 fawkes:
   writes: []
   hands_off_to: operator

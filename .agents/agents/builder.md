@@ -21,6 +21,12 @@ permissions:
   - {action: edit, resource: "templates/**", effect: allow}
   - {action: edit, resource: "infra/**", effect: allow}
   - {action: edit, resource: "docs/ai-sdlc/**", effect: allow}
+hooks:
+  PreToolUse:
+    - matcher: "Edit|Write"
+      hooks:
+        - type: command
+          command: 'uv run --python 3.14 --no-project --with pyyaml python "${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/agent-write-scope.py" builder'
 fawkes:
   writes: ["services/**", "tests/**", "scripts/**", "design-system/**", "platform/**", "charts/**", "templates/**", "infra/**", "docs/ai-sdlc/**"]
   hands_off_to: verifier

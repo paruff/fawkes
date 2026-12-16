@@ -10,6 +10,8 @@ local-only:
     reason: skill-lint.yml runs check_router.py, the allowlist ratchet and check.py on every PR
   - id: skill-router-data
     reason: skill-lint.yml runs check_router.py on every PR
+  - id: agent-boundaries
+    reason: code-quality.yml runs pytest tests/unit/, and test_agent_boundaries_check.py runs the same checker over the whole repo
   - id: pytest-unit
     reason: code-quality.yml runs pytest tests/unit/ on every PR
   - id: design-token-sync
