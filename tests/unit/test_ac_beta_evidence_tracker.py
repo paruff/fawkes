@@ -14,6 +14,7 @@ SPEC = FEATURE / "spec.md"
 TRACKER = FEATURE / "evidence.md"
 AC_ID = re.compile(r"AC-BETA-\d{2}")
 STATUSES = {"Not passed", "Passed"}
+EVIDENCE_LINK = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/\S+")
 
 
 def spec_criteria() -> dict[str, str]:
@@ -53,7 +54,7 @@ def test_each_status_is_known() -> None:
 def test_a_passed_criterion_links_its_evidence() -> None:
     for ac_id, cells in tracker_rows().items():
         if cells[2] == "Passed":
-            assert "https://github.com/" in cells[3], f"{ac_id} is Passed with no evidence link"
+            assert EVIDENCE_LINK.search(cells[3]), f"{ac_id} is Passed with no evidence link"
 
 
 def test_every_criterion_a_plan_cites_exists_in_the_spec() -> None:
