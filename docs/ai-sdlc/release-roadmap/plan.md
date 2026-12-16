@@ -70,12 +70,12 @@ PRs under 400 lines.
 | **0.4 Golden paths you can trust** | Python, Java and JavaScript services go from commit to staging on verified paths; every UI is behind GitHub sign-in; no high or critical finding in any deployed image | AC-BETA-02, 04, 06 | #2992, #3052, #3054, #3058 |
 | **0.5 Self-serve delivery** | A developer who isn't a maintainer scaffolds in Backstage and ships to production through a reviewed promotion; DORA shows real per-service numbers | AC-BETA-01, 05 | #2354, #3053, #3057, #2355 |
 | **0.6 Install from releases** | An empty Azure subscription becomes a working Fawkes from tagged releases, through CI-gated apply only; docs match what was built | AC-BETA-03, 07 | #2353, #2636 |
-| **0.7 One front door** | Every service has one Backstage page linking its repo, pipeline, board, image, dashboards and on-call, in whatever tools the team uses | AC-CP-01 | new 0.7 goal; config system #3076 |
-| **0.8 Live status** | That page shows live status from non-Fawkes tools (GitLab, Jira, Jenkins, Datadog, PagerDuty first) | AC-CP-02 | new 0.8 goal; #2976 |
-| **1.0 Bring your own tools** | DORA metrics for services built and deployed by tools Fawkes doesn't run, plus the 1.0 stability promise | AC-CP-03, 04, AC-1.0-01 | new 1.0 goals |
+| **0.7 One front door** | Every service has one Backstage page linking its repo, pipeline, board, image, dashboards and on-call, in whatever tools the team uses | AC-CP-01 | #3177; config system #3076 |
+| **0.8 Live status** | That page shows live status from non-Fawkes tools (GitLab, Jira, Jenkins, Datadog, PagerDuty first) | AC-CP-02 | #3178; #2976 |
+| **1.0 Bring your own tools** | DORA metrics for services built and deployed by tools Fawkes doesn't run, plus the 1.0 stability promise | AC-CP-03, 04, AC-1.0-01 | #3179, #3180 |
 | **Scale** | Separate production cluster, SLOs, load proven, serverless on Kubernetes, EKS | Spec to write | #2356, #1806 |
-| **Software factory** | Prompt to production, with agents doing the work behind gates | Spec to write | new spec goal; #3129 |
-| **Continuous improvement** | The way Fawkes is built keeps getting measurably better | Standing | #2748, new agents/commands goal, new review goal |
+| **Software factory** | Prompt to production, with agents doing the work behind gates | Spec to write | #3181; #3129 |
+| **Continuous improvement** | The way Fawkes is built keeps getting measurably better | Standing | #2748, #3182, #3183 |
 
 `#1805` stays the epic for 0.4 to 0.6 and closes on AC-BETA-01 to 07.
 
@@ -143,11 +143,11 @@ every layer catches some problems, and every miss is fixed at its source.
 
 | Layer | Today | Next | Issue |
 | --- | --- | --- | --- |
-| **Skills** | 37 skill families in `.agents/skills/` with a linter; 156 skills still carry schema warnings on the allowlist. The linter needs Python 3.10+ and fails on the system 3.9 | Graduate the rest; strict mode; routing baseline; rework per skill | #2748, #2741, #3059 to #3062 |
-| **Agents** | `planner`, `builder`, `verifier`, `operator` in `.agents/agents/`, with name, description and `mode` only. Not exposed to Claude Code (no `.claude/agents/`) | Frontmatter that sets boundaries: allowed tools, paths each may write, what it must hand off, model tier | new agents/commands goal |
-| **Commands** | Nine tool commands (`argocd-diff`, `helm-template`, …). None guide the process | Commands for each step: intent, spec, plan, build, verify, review, ship | new agents/commands goal |
-| **Review** | [`REVIEW.md`](../../../REVIEW.md) points at the suite rules and lists checks | Failure modes per area, risk tiers set by the change, skip paths, nit cap, round cap, every finding answered | new review goal |
-| **Learning loop** | Session learning log in the PRD; `[improvement]` issues | Every revert or incident becomes a review eval case; repeated review comments move into a skill, lint rule, `AGENTS.md` or `REVIEW.md` | new review goal; #2977 to #2980, #3172 |
+| **Skills** | 37 skill families in `.agents/skills/` with a linter; 156 skills still carry schema warnings on the allowlist. The linter needs Python 3.10+ and fails on the system 3.9 | Graduate the rest; strict mode; routing baseline; rework per skill; lint runs on any Python | #2748, #2741, #3059 to #3062, #3176 |
+| **Agents** | `planner`, `builder`, `verifier`, `operator` in `.agents/agents/`, with name, description and `mode` only. Not exposed to Claude Code (no `.claude/agents/`) | Frontmatter that sets boundaries: allowed tools, paths each may write, what it must hand off, model tier | #3182 |
+| **Commands** | Nine tool commands (`argocd-diff`, `helm-template`, …). None guide the process | Commands for each step: intent, spec, plan, build, verify, review, ship | #3182 |
+| **Review** | [`REVIEW.md`](../../../REVIEW.md) points at the suite rules and lists checks | Failure modes per area, risk tiers set by the change, skip paths, nit cap, round cap, every finding answered | #3175 (written), #3183 (enforced) |
+| **Learning loop** | Session learning log in the PRD; `[improvement]` issues | Every revert or incident becomes a review eval case; repeated review comments move into a skill, lint rule, `AGENTS.md` or `REVIEW.md` | #3183; #2977 to #2980, #3172 |
 
 ## Open questions for the owner
 
@@ -162,5 +162,5 @@ every layer catches some problems, and every miss is fixed at its source.
 ## What this plan doesn't do
 
 - It doesn't change the AC-BETA criteria or their evidence rules.
-- It lists goal issues, not tasks. Every open issue is assigned to a GitHub milestone.
+- It lists goal issues, not tasks. Every open issue is assigned to a GitHub milestone of the same name (done 2026-12-16; #2304 waits on Q4). The 15 older milestones held only closed issues and were closed.
 - It doesn't edit the uFawkes.dev suite plan. Phase 7 there should link this plan.
