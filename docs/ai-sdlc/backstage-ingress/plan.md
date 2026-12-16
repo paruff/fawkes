@@ -1,0 +1,35 @@
+# Plan: Backstage is reachable over HTTPS (#2629)
+
+The owner decided on 2026-12-11 that platform UIs are visible to developers, only behind HTTPS and
+GitHub sign-in (#2437). Backstage had `ingress.enabled: false`. The owner approved this
+`Application` change on 2026-12-16 and has stored the GitHub OAuth app and token in OpenBao.
+
+- `platform/apps/backstage/backstage-application.yaml`: Ingress for `backstage.platform.ufawkes.dev`
+  with `className: nginx`, the `letsencrypt-prod` issuer, `ssl-redirect`, and TLS secret
+  `backstage-tls`. `app.baseUrl`, `backend.baseUrl` and `backend.cors.origin` use the same host,
+  because GitHub sign-in redirects to `baseUrl`.
+- `tests/unit/test_backstage_values.py`: `test_there_is_deliberately_no_public_ingress` asserted the
+  value this issue reverses. It is replaced by two tests, one for the Ingress and one for the
+  base URLs. No test was deleted or skipped.
+
+## Do not sync yet
+
+The image is still 1.55.2, which matches published advisories (#2375). The issue lists a patched
+image and GitHub sign-in proven on AKS as prerequisites. This PR stays a draft until both are done,
+so Argo CD does not publish an unpatched image.
+
+The OAuth app's callback must be `https://backstage.platform.ufawkes.dev/api/auth/github/handler/frame`
+(owner).
+
+## Verification Strategy
+
+```bash
+uv run pytest tests/unit/test_backstage_values.py -q
+helm template backstage backstage/backstage --version 2.11.0 -f <values from the Application> \
+  | grep -A12 'kind: Ingress'
+```
+
+- Red first: the two new tests failed on `main` because `ingress.enabled` was `false`.
+- Green: 15 passed; the rendered Ingress has the host, TLS secret, issuer and redirect annotation.
+- After merge and sync (blocked on the prerequisites above): `curl -sI http://backstage.platform.ufawkes.dev`
+  redirects to HTTPS, and `/api/catalog/entities` returns 401 without sign-in. Paste both on #2629.
