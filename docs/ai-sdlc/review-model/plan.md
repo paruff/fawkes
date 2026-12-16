@@ -48,7 +48,7 @@ Each batch is one PR under 400 lines against `main`. Each edits its own row belo
 | Batch | Delivers | Test first |
 | --- | --- | --- |
 | 1 | This plan | none: documents only |
-| 2 | `scripts/review-tier.py` with unit tests; one `CODEOWNERS` line per High-tier path | Tests for each tier and each High-tier path fail against an empty stub |
+| 2 (in review) | `scripts/review-tier.py` with 31 unit tests; one `CODEOWNERS` line per High-tier path, generated from the script's list. Evidence: this PR's own diff (`CODEOWNERS`, `scripts/`, `tests/`, `docs/`) reports `high`; a docs-only diff reports `low` | All 31 tests errored on collection before the script existed; once it did, 30 passed and the CODEOWNERS test failed until the lines were added |
 | 3 (in review) | `.github/workflows/review-tier.yml`: `risk:<tier>` label, and the `owner-review` check. Owner-authored PRs pass with a notice, because GitHub doesn't let an author approve their own PR. Needs Batch 2 (`scripts/review-tier.py`) merged first. Evidence: `actionlint` exits 0; 8 workflow tests. Not verified: a live run on a real PR, which only happens once it's on `main` | All 8 workflow tests failed before the file existed |
 | 4 | `scripts/review-rounds.py` with unit tests on fixture comment lists; `review.md` calls it | Round 1, 2, 3 and 4 fixtures fail against an empty stub |
 | 5 | `scripts/review-eval.py`, tests, three seed cases from reverts and post-merge fixes found in git history, the `REVIEW.md` section | Scorer tests fail against an empty stub |
