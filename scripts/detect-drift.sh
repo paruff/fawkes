@@ -128,8 +128,6 @@ send_webhook_alert() {
   fi
 }
 
-filter_diff_noise() { echo "${1}" | grep -v -E '^\s*(managedFields|lastAppliedConfig|uid|resourceVersion|generation|creationTimestamp|selfLink):' || true; }
-
 truncate_diff() {
   local diff_input="$1" max_lines=1000 line_count
   line_count=$(echo "${diff_input}" | wc -l | tr -d ' ')
@@ -142,21 +140,46 @@ truncate_diff() {
   fi
 }
 
-run_kubectl_diff() {
+# Compares Git with the cluster using reads only. `kubectl diff` is not read-only (it sends a dry-run apply, which needs
+# create and patch), and the account CI logs in as is read-only on purpose (#3156). Exit: 0 same, 1 drift, 2 error.
+run_drift_check() {
   local ns_args=()
   [[ -n "${NAMESPACE}" ]] && ns_args=("-n" "${NAMESPACE}")
   if [[ ${DRY_RUN} -eq 1 ]]; then
-    log_info "[DRY-RUN] Would run: kubectl diff -k ${BOOTSTRAP_DIR} ${ns_args[*]}"
+    log_info "[DRY-RUN] Would compare: kubectl kustomize ${BOOTSTRAP_DIR} against kubectl get ${ns_args[*]}"
     kubectl kustomize "${BOOTSTRAP_DIR}" | head -50
     return 0
   fi
-  log_info "Running kubectl diff against live cluster..."
-  local diff_output diff_exit_code=0
-  diff_output=$(kubectl diff -k "${BOOTSTRAP_DIR}" "${ns_args[@]}" 2>&1) || diff_exit_code=$?
-  diff_output=$(filter_diff_noise "${diff_output}")
-  diff_output=$(truncate_diff "${diff_output}")
-  echo "${diff_output}"
-  return ${diff_exit_code}
+  log_info "Comparing Git with the live cluster (reads only)..."
+  local rendered desired live_raw live_err live_items other findings
+  rendered=$(kubectl kustomize "${BOOTSTRAP_DIR}") || {
+    echo "kubectl kustomize failed"
+    return 2
+  }
+  desired=$(printf '%s\n' "${rendered}" | kubectl create --dry-run=client --validate=false -f - -o json | jq -s '[.[] | if .kind == "List" then .items[] else . end]') || {
+    echo "could not render ${BOOTSTRAP_DIR} to JSON"
+    return 2
+  }
+  live_err=$(mktemp)
+  # `get -f` exits 1 when an object is missing and still prints the ones it found; only NotFound is expected.
+  live_raw=$(printf '%s\n' "${rendered}" | kubectl get -f - "${ns_args[@]}" -o json 2> "${live_err}") || true
+  other=$(grep -v -e 'NotFound' -e '^[[:space:]]*$' "${live_err}" || true)
+  rm -f "${live_err}"
+  if [[ -n "${other}" ]]; then
+    echo "${other}"
+    return 2
+  fi
+  live_items=$(printf '%s' "${live_raw:-[]}" | jq 'if type == "array" then . elif .kind == "List" then .items else [.] end') || {
+    echo "could not read the live objects"
+    return 2
+  }
+  findings=$(jq -n -r --argjson desired "${desired}" --argjson live "${live_items}" -f "${ROOT_DIR}/scripts/detect-drift.jq") || {
+    echo "comparison failed"
+    return 2
+  }
+  [[ -z "${findings}" ]] && return 0
+  truncate_diff "${findings}"
+  return 1
 }
 
 main() {
@@ -202,13 +225,13 @@ main() {
   WEBHOOK_URL=$(resolve_webhook_url "${webhook_url_arg}")
   check_prerequisites
   if [[ ${DRY_RUN} -eq 1 ]]; then
-    run_kubectl_diff
+    run_drift_check
     log_info "[DRY-RUN] No changes applied"
     exit 0
   fi
   local attempt=0 diff_output="" diff_exit_code=0
   while true; do
-    diff_output=$(run_kubectl_diff) || diff_exit_code=$?
+    diff_output=$(run_drift_check) || diff_exit_code=$?
     if [[ ${diff_exit_code} -eq 0 ]]; then
       log_success "No drift detected"
       exit 0
@@ -232,7 +255,7 @@ main() {
       fi
       exit 1
     else
-      log_error "kubectl diff failed with exit code ${diff_exit_code}"
+      log_error "drift check failed with exit code ${diff_exit_code}"
       echo "${diff_output}"
       if [[ -n "${WEBHOOK_URL}" ]]; then
         send_webhook_alert "${WEBHOOK_URL}" "${diff_output}" "error"
