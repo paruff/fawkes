@@ -58,7 +58,7 @@ rules:
   - apiGroups: [""]
     resources: ["services/proxy"]
     verbs: ["get"]
-  # --- added: AppProjects and ApplicationSets, so `kubectl diff` of platform/bootstrap can read them ---
+  # --- added: AppProjects and ApplicationSets, so scripts/detect-drift.sh can `get` them and compare with platform/bootstrap ---
   - apiGroups: ["argoproj.io"]
     resources: ["appprojects", "applicationsets"]
     verbs: ["get", "list"]
