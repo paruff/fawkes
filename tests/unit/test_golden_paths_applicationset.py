@@ -28,7 +28,7 @@ def test_path_based_applications_lists_no_golden_path() -> None:
 def test_every_golden_path_config_points_at_its_own_gitops_repo() -> None:
     configs = sorted((ROOT / "platform/apps/golden-paths").glob("*/config.yaml"))
     names = {c.parent.name for c in configs}
-    assert {"python-fawkes-path", "java-fawkes-path"} <= names
+    assert {"python-fawkes-path", "java-fawkes-path", "nodejs-fawkes-path"} <= names
     for config in configs:
         doc = yaml.safe_load(config.read_text())
         assert doc["name"] == config.parent.name
