@@ -40,29 +40,53 @@ PLANES=(devex dora gitops observability pipeline progressive-delivery resources 
   echo "| Plane | Status | Passed / Total | Last Checked |"
   echo "|---|---|---|---|"
 
+  # A plane's reports are golden-path-<plane>-validation-<ts>.json (platform planes) or
+  # golden-path-<plane>-<service>-validation-<ts>.json (one per golden-path service); each
+  # service gets its own row, from its newest report.
   for plane in "${PLANES[@]}"; do
-    latest="$(find "$REPORTS_DIR" -maxdepth 1 -name "golden-path-${plane}-validation-*.json" 2> /dev/null | sort | tail -1)"
-
-    if [ -z "$latest" ] || [ ! -f "$latest" ]; then
+    reports=()
+    while IFS= read -r f; do [ -n "$f" ] && reports+=("$f"); done < <(find "$REPORTS_DIR" -maxdepth 1 -name "golden-path-${plane}-*validation-*.json" 2> /dev/null | sort)
+    services=()
+    for f in ${reports[@]+"${reports[@]}"}; do
+      base="$(basename "$f")"
+      svc="${base#golden-path-"${plane}"-}"
+      svc="${svc%%validation-*}"
+      svc="${svc%-}"
+      services+=("$svc")
+    done
+    if [ "${#services[@]}" -eq 0 ]; then
       echo "| $plane | ⚪ no data | — | never |"
       continue
     fi
 
-    total="$(python3 -c "import json; d=json.load(open('$latest')); print(d.get('summary', {}).get('total', 0))" 2> /dev/null || echo 0)"
-    passed="$(python3 -c "import json; d=json.load(open('$latest')); print(d.get('summary', {}).get('passed', 0))" 2> /dev/null || echo 0)"
-    timestamp="$(python3 -c "import json; d=json.load(open('$latest')); print(d.get('timestamp', 'unknown'))" 2> /dev/null || echo unknown)"
+    while IFS= read -r svc; do
+      latest=""
+      for f in "${reports[@]}"; do
+        base="$(basename "$f")"
+        s2="${base#golden-path-"${plane}"-}"
+        s2="${s2%%validation-*}"
+        s2="${s2%-}"
+        [ "$s2" = "$svc" ] && latest="$f"
+      done
+      label="$plane"
+      [ -n "$svc" ] && label="$plane ($svc)"
 
-    if [ "$total" = "0" ]; then
-      status="⚪ no checks defined"
-    elif [ "$passed" = "$total" ]; then
-      status="🟢 all passed"
-    elif [ "$passed" = "0" ]; then
-      status="🔴 all failed"
-    else
-      status="🟡 partial"
-    fi
+      total="$(python3 -c "import json; d=json.load(open('$latest')); print(d.get('summary', {}).get('total', 0))" 2> /dev/null || echo 0)"
+      passed="$(python3 -c "import json; d=json.load(open('$latest')); print(d.get('summary', {}).get('passed', 0))" 2> /dev/null || echo 0)"
+      timestamp="$(python3 -c "import json; d=json.load(open('$latest')); print(d.get('timestamp', 'unknown'))" 2> /dev/null || echo unknown)"
 
-    echo "| $plane | $status | ${passed}/${total} | $timestamp |"
+      if [ "$total" = "0" ]; then
+        status="⚪ no checks defined"
+      elif [ "$passed" = "$total" ]; then
+        status="🟢 all passed"
+      elif [ "$passed" = "0" ]; then
+        status="🔴 all failed"
+      else
+        status="🟡 partial"
+      fi
+
+      echo "| $label | $status | ${passed}/${total} | $timestamp |"
+    done < <(printf '%s\n' ${services[@]+"${services[@]}"} | sort -u)
   done
 
   echo
