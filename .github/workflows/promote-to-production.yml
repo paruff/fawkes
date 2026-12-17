@@ -1,0 +1,99 @@
+name: Promote to production
+
+# #3034 (AC-P3-01 back end): a production promotion waits on the protected GitHub
+# environment "production" and records who approved it and when.
+# This workflow holds the approval gate and the record only. Syncing production after
+# approval depends on the production Rollout (#3029) and is not done here.
+# Needs the repository environment "production" with required reviewers (the Beta
+# approver team); the environment is a repo setting and is not created by this file.
+
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: Service to promote, for example python-fawkes-path
+        required: true
+        type: string
+      version:
+        description: Version or image tag that passed staging
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  request:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+
+      - name: Record the promotion request
+        env:
+          SERVICE: ${{ inputs.service }}
+          VERSION: ${{ inputs.version }}
+          REQUESTER: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### Promotion requested"
+            echo "- service: \`${SERVICE}\`"
+            echo "- version: \`${VERSION}\`"
+            echo "- requested by: ${REQUESTER}"
+            echo "- requested at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+  approved:
+    needs: request
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The job waits here until a reviewer approves. A rejection ends it without running a step.
+    environment: production
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+
+      - name: Record the approver and the time
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SERVICE: ${{ inputs.service }}
+          VERSION: ${{ inputs.version }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          approvals=$(gh api "repos/${REPO}/actions/runs/${RUN_ID}/approvals")
+          count=$(echo "$approvals" | jq 'length')
+          if [ "$count" -lt 1 ]; then
+            echo "::error::no approval is recorded for run ${RUN_ID}; refusing to record a promotion"
+            exit 1
+          fi
+          {
+            echo "### Promotion approved"
+            echo "- service: \`${SERVICE}\`"
+            echo "- version: \`${VERSION}\`"
+            echo "$approvals" | jq -r '.[] | "- approver: \(.user.login), state: \(.state), comment: \(.comment // "none")"'
+            echo "- recorded at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "promotion-approved:${SERVICE}:${VERSION}:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
