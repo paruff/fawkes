@@ -2,7 +2,7 @@
 
 Traces to pipeline images #3116, goal #3054 (AC-BETA-06) and epic #1805.
 
-#3218 (merged 2026-12-17) replaced Tekton's shell image, `cgr.dev/chainguard/busybox@sha256:19f02276…` (pinned
+PR #3218 (merged 2026-12-17) replaced Tekton's shell image, `cgr.dev/chainguard/busybox@sha256:19f02276…` (pinned
 upstream in 2022, 65 high or critical findings), with Docker's official `busybox` 1.38.0 by digest. The official
 image runs as root. The vendored Tekton v1.18.0 release sets `set-security-context: "true"`, which gives the
 containers Tekton injects, including `place-scripts`, `runAsNonRoot: true`. Kubernetes then refused them: a
