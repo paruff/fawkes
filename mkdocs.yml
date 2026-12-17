@@ -123,6 +123,7 @@ nav:
     - Catalog:
       - Service Types: reference/catalogue/service-types.md
     - Glossary: reference/glossary.md
+    - Accepted Image Findings: reference/accepted-image-findings.md
     - Hook and CI Parity Audit: reference/hook-ci-parity-audit.md
     - Tools:
       - Overview: tools/index.md
