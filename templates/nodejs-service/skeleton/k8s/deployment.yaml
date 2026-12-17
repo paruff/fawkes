@@ -74,6 +74,9 @@ spec:
               value: "info"
             - name: PORT
               value: "3000"
+            # Spans carry this name; a Buildpacks image has no Dockerfile ENV to set it (#3220).
+            - name: OTEL_SERVICE_NAME
+              value: "${{ values.name }}"
 
           resources:
             requests:

@@ -22,6 +22,10 @@ switch PR for that language merges, so nothing live changes before then.
 5. **Clean-up:** remove the kaniko image, its pin and exception entries, and the `Dockerfile` from each skeleton;
    update `docs/ai-sdlc/version-currency/inventory.md`.
 
+Ahead of the switches, the first #3220 draft PR adds the Python skeleton `Procfile` and the Node.js
+`OTEL_SERVICE_NAME` Deployment variable. Kaniko ignores both, so no build changes; they are tested by
+`tests/unit/test_skeleton_buildpacks_ready.py`. The Procfile still has to reach `paruff/python-fawkes-path`.
+
 ## Versions (read 2026-12-17)
 
 - Builder `paketobuildpacks/ubuntu-noble-builder:0.0.238` (2026-12-04), lifecycle 0.21.30, CNB user and group 1001.
