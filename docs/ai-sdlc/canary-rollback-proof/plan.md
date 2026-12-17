@@ -44,3 +44,17 @@ exercised on purpose: today the Rollout is Healthy with an empty rollback histor
 
 - Run it now, or in a window of your choosing (a night when no one is watching the dashboard)?
 - Python only, or also Java and JavaScript later?
+
+## First deploy aborts on empty metrics (#3204, owner chose option 3 on 2026-12-17)
+
+On the first Node.js deploy the `error-rate` analysis queried Prometheus before it had a series for the new
+pod, got nothing five times and aborted a healthy rollout. The `error-rate` metric now has
+`initialDelay: 90s` (a fresh canary pod is not scraped at second zero) and an explicit
+`consecutiveErrorLimit: 4` (empty reads are errors; a few are tolerated). `failureLimit` stays `0`, so a
+real 5xx rate still aborts on the first measurement. The change is in the reference copy here and in the
+python, java, nodejs and beta-check gitops repos (draft PRs).
+
+Verification: `tests/unit/test_canary_analysis_template.py` (two new tests, red first). Still to prove on the
+cluster, after the gitops PRs merge and a new service first deploys: a first deploy with no stable pods
+completes without a retry, and a canary returning 5xx still aborts on the first measurement (paste both
+AnalysisRuns on #3204).
