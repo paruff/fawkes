@@ -66,7 +66,8 @@ def test_digest_result_comes_from_the_lifecycle_report() -> None:
     assert "$(results.digest.path)" in script
 
 
-def test_golden_path_still_builds_with_kaniko_until_the_switch_pr() -> None:
-    # This PR only adds the Task. The golden path moves to it in a later PR, one language at a time.
-    pipeline = (TEKTON / "golden-path-pipeline.yaml").read_text()
-    assert "buildpacks-build" not in pipeline
+def test_digest_can_also_go_to_a_file_in_the_source_workspace() -> None:
+    # The golden path reads it back there, because a skipped builder emits no result (#3220).
+    assert _params()["digest-file"]["default"] == ""
+    script = _steps()["create"]["script"]
+    assert '"$(workspaces.source.path)/$(params.digest-file)"' in script
