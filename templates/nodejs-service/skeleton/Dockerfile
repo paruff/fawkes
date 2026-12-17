@@ -39,6 +39,8 @@ RUN chown -R 65534:65534 /app
 # Switch to non-root user
 # 65534 is the base image's nobody user and group
 USER 65534:65534
+# Spans carry this service name; the collector endpoint defaults in src/tracing.js.
+ENV OTEL_SERVICE_NAME=${{ values.name }}
 
 # Expose port
 EXPOSE 3000

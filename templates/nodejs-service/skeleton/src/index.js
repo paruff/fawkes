@@ -1,3 +1,5 @@
+// Tracing first, so express is instrumented when it loads.
+require('./tracing').startTracing();
 const express = require('express');
 const promClient = require('prom-client');
 const winston = require('winston');
