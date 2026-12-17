@@ -77,6 +77,8 @@ spec:
                   target: https://github.com/paruff/python-fawkes-path/blob/main/catalog-info.yaml
                 - type: url
                   target: https://github.com/paruff/java-fawkes-path/blob/main/catalog-info.yaml
+                - type: url
+                  target: https://github.com/paruff/nodejs-fawkes-path/blob/main/catalog-info.yaml
             # What publish:github creates repos with (#2354); the token is supplied by hand.
             integrations:
               github:
