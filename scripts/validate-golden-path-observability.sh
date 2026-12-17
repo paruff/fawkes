@@ -30,7 +30,7 @@ LOGGING_NAMESPACE="${LOGGING_NAMESPACE:-logging}"
 SERVICE_NAME="$GOLDEN_PATH_SERVICE"
 OTEL_LABEL_SELECTOR="app.kubernetes.io/name=opentelemetry-collector"
 LOKI_SERVICE="${LOKI_SERVICE:-loki}"
-REPORT_FILE="reports/golden-path-observability-validation-$(date +%Y%m%d-%H%M%S).json"
+REPORT_FILE="reports/golden-path-observability-${GOLDEN_PATH_SERVICE}-validation-$(date +%Y%m%d-%H%M%S).json"
 REPORT_DIR="reports"
 
 TOTAL_TESTS=0

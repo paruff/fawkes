@@ -35,7 +35,7 @@ GITOPS_REPO="${GITOPS_REPO:-$GP_GITOPS_REPO}"
 GITOPS_MANIFEST_PATH="${GITOPS_MANIFEST_PATH:-base/deployment.yaml}"
 # Set by --expect-sha: the 7-character commit SHA git HEAD and the live image must carry.
 EXPECT_SHA=""
-REPORT_FILE="reports/golden-path-gitops-validation-$(date +%Y%m%d-%H%M%S).json"
+REPORT_FILE="reports/golden-path-gitops-${GOLDEN_PATH_SERVICE}-validation-$(date +%Y%m%d-%H%M%S).json"
 REPORT_DIR="reports"
 
 TOTAL_TESTS=0

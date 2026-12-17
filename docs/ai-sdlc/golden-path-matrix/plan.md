@@ -26,7 +26,7 @@ Traces to AC-BETA-02 (#2992), epic #1805. The owner approved on 2026-12-17: a ma
 | --- | --- | --- |
 | 1 | This plan. Docs only | none |
 | 2 (done in the PR that edits this row) | `scripts/lib/golden-path-service.sh`, and `gitops`, `devex` and `observability` use it. `observability` generates traffic through the API server's service proxy (`<svc>:http`) instead of `exec python3` on :8000, which only worked for Python | a table-driven test that sources the helper for each service and checks every derived name; a test that no converted script still names `python-fawkes-path` outside the default |
-| 3 | `pipeline`, `resources`, `security` use it; report names carry the service; `generate-platform-status.sh` groups by service | the same no-literal test; an aggregator test over fixture reports for two services |
+| 3 (done in the PR that edits this row) | `pipeline`, `resources`, `security` use it; report names carry the service; `generate-platform-status.sh` groups by service | the same no-literal test; an aggregator test over fixture reports for two services |
 | 4 | The workflow: matrix, per-leg artifacts, one publish job (**needs the owner's approval**, `.github/workflows/`) | `test_golden_path_verification_workflow.py` gains: matrix lists the three services, `fail-fast: false`, the publish job needs `verify` and still runs `if: always()`, the job fails when any leg failed |
 | 5 | DORA: find why `dora:deployment_frequency:rate30d_by_app` has no series for `nodejs-fawkes-path` (found 2026-12-17: both 30-day series are empty for it), then fix at the source | a rule or exporter test, shaped by what the investigation finds |
 
