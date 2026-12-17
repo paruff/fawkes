@@ -66,6 +66,32 @@ added beside kaniko. Instead:
 The `Procfile` reaches `paruff/python-fawkes-path` in its own PR there; this change needs it on that repo's
 `main` before a Python run can pass. The skeleton's own `tekton-pipeline.yaml` and `Dockerfile` move in a later PR.
 
+## Step 3: the first Buildpacks image's scan findings
+
+The first real run, `python-fawkes-path-7dzln` on commit `4b153b5`, built the image and then failed. Trivy found 25
+fixable high findings and no critical ones, and the `scan-image` gate blocks on those:
+
+| Where | Findings | Cause | This change |
+| --- | --- | --- | --- |
+| `cnb/lifecycle/launcher` | 6 | Go 1.27.4 standard library | Builder 0.0.238 to 0.0.247: lifecycle 0.21.30 to 0.21.32, whose `go.mod` is Go 1.27.5 |
+| Ubuntu `login`, `passwd` | 2 | shadow-utils 4.13+dfsg1-4ubuntu3.2 | Run image 0.0.169 to 0.0.177, rebuilt daily with Ubuntu's updates |
+| Python `msgpack`, `urllib3` | 4 | pip 26.2.2's own vendored copies, not app dependencies | Paketo pip 0.30.5 also offers pip 26.3.0, which vendors msgpack 1.2.4 and urllib3 2.8.0, if it picks it |
+| Python `setuptools` 70.3.0 | 1 | Also vendored by pip, still 70.3.0 in pip 26.3 | None |
+| `paketo-buildpacks_cpython/.../exec.d/0-env` | 6 | Go 1.27.4 | None: cpython 1.20.0's `go.mod` is still Go 1.27.4 |
+| `paketo-buildpacks_ca-certificates/helper` | 6 | Go standard library | None: still ca-certificates 3.14.8 |
+
+Paketo's Python default is 3.11, while the Dockerfile image ran 3.13. The lifecycle does not read an app's
+`project.toml`, so the Task gets a `build-env` parameter. Each `NAME=value` line becomes a file in the platform's
+`env` folder, which is how `pack build --env` passes settings. The golden path sets `BP_CPYTHON_VERSION=3.13.*`.
+
+The last three rows are expected to stay after this change, so the gate will likely still fail. They need a
+newer Paketo release, or a decision on accepting them for a while.
+
+Python 3.14 comes later, as its own PR, once the Buildpacks image passes the scan. Changing Python in this PR as well
+would make it hard to tell which change broke something. Paketo cpython 1.20.0 already lists 3.14.10 and 3.14.11.
+Before that PR, check that python-fawkes-path's dependencies (FastAPI, uvicorn, gRPC, OpenTelemetry) install and pass
+their tests on 3.14.
+
 ## Verification Strategy
 
 - `tests/unit/test_buildpacks_task.py` was red before the Task existed and is green now. It checks the pins, the
@@ -83,3 +109,8 @@ The `Procfile` reaches `paruff/python-fawkes-path` in its own PR there; this cha
   push with the mounted registry config. After merge, run one TaskRun against `paruff/python-fawkes-path` (with a
   `Procfile` on a branch), check the digest result, then scan that digest with Trivy and compare it with the current
   kaniko image before PR 2.
+- Step 3: `test_buildpacks_task.py` checks the new pins and the `build-env` files, and
+  `test_pipeline_python_buildpacks.py` checks that Python asks for 3.13. Both were red before the change. The
+  `build-env` loop was run locally with two lines, with an empty value and with a bad line. After merge: run the proof
+  run again or push to `python-fawkes-path`, check `python3.13` in the image, and scan it. Which findings remain decides
+  the next step.
