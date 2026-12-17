@@ -1,56 +1,45 @@
-"""Tekton's shell image is a current, pinned busybox, not upstream's 2022 digest (#3116, #3054, AC-BETA-06).
+"""Tekton's shell image must run as a non-root user (#3116, #3218 revert).
 
-Tekton Pipelines v1.18.0 (and v1.19.0) start every TaskRun's script setup with
-cgr.dev/chainguard/busybox pinned "as of April 14 2022", which carried 65 high or critical
-findings on fawkes-dev-aks (4 critical, 2026-12-15). The vendored release stays untouched; a
-kustomize patch swaps the controller's -shell-image argument, and fails to apply if a new
-release moves that argument.
+The vendored Tekton release turns on `set-security-context`, which gives the containers Tekton
+injects, such as `place-scripts`, `runAsNonRoot: true`. #3218 swapped the shell image for Docker's
+official busybox, which runs as root, so Kubernetes refused every TaskRun pod that has a `script:`
+("container has runAsNonRoot and image will run as root", fawkes-dev-aks, 2026-12-17). Until an
+image with a numeric non-root user is chosen, the controller keeps upstream's shell image.
 """
 
-import shutil
-import subprocess
 from pathlib import Path
 
-import pytest
 import yaml
 
 TEKTON = Path(__file__).resolve().parents[2] / "platform/apps/tekton"
-SHELL_IMAGE = "docker.io/library/busybox@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5"
-OLD = "cgr.dev/chainguard/busybox@sha256:19f02276bf8dbdd62f069b922f10c65262cc34b710eea26ff928129a736be791"
+UPSTREAM_SHELL = "cgr.dev/chainguard/busybox@sha256:19f02276bf8dbdd62f069b922f10c65262cc34b710eea26ff928129a736be791"
+ROOT_IMAGES = ("docker.io/library/busybox", "busybox@", "busybox:")
 
 
-def _controller_args(docs) -> list[str]:
-    deploy = next(
-        d
-        for d in docs
-        if d and d.get("kind") == "Deployment" and d["metadata"]["name"] == "tekton-pipelines-controller"
-    )
-    return deploy["spec"]["template"]["spec"]["containers"][0]["args"]
-
-
-def _shell_patch() -> list[dict]:
-    patches = yaml.safe_load((TEKTON / "kustomization.yaml").read_text())["patches"]
-    hits = [p for p in patches if p.get("target", {}).get("name") == "tekton-pipelines-controller"]
-    assert len(hits) == 1, "one patch on the controller Deployment"
-    return yaml.safe_load(hits[0]["patch"])
-
-
-def test_patch_checks_the_argument_before_replacing_it() -> None:
-    ops = _shell_patch()
-    assert ops[0] == {"op": "test", "path": "/spec/template/spec/containers/0/args/8", "value": "-shell-image"}
-    assert ops[1] == {"op": "test", "path": "/spec/template/spec/containers/0/args/9", "value": OLD}
-    assert ops[2] == {"op": "replace", "path": "/spec/template/spec/containers/0/args/9", "value": SHELL_IMAGE}
-
-
-def test_patch_indexes_match_the_vendored_release() -> None:
+def _vendored_docs() -> list:
     resources = yaml.safe_load((TEKTON / "kustomization.yaml").read_text())["resources"]
     pipeline = next(TEKTON / r for r in resources if r.startswith("upstream/pipeline-"))
-    args = _controller_args(yaml.safe_load_all(pipeline.read_text()))
-    assert args[8:10] == ["-shell-image", OLD]
+    return [d for d in yaml.safe_load_all(pipeline.read_text()) if d]
 
 
-@pytest.mark.skipif(not shutil.which("kubectl"), reason="kubectl renders the kustomization")
-def test_rendered_controller_uses_the_new_shell_image() -> None:
-    rendered = subprocess.run(["kubectl", "kustomize", str(TEKTON)], capture_output=True, text=True, check=True).stdout
-    args = _controller_args(yaml.safe_load_all(rendered))
-    assert args[args.index("-shell-image") + 1] == SHELL_IMAGE
+def test_vendored_release_sets_a_security_context_on_injected_containers() -> None:
+    flags = next(
+        d for d in _vendored_docs() if d.get("kind") == "ConfigMap" and d["metadata"]["name"] == "feature-flags"
+    )
+    assert flags["data"]["set-security-context"] == "true"
+
+
+def test_vendored_controller_uses_upstreams_non_root_shell_image() -> None:
+    deploy = next(
+        d
+        for d in _vendored_docs()
+        if d.get("kind") == "Deployment" and d["metadata"]["name"] == "tekton-pipelines-controller"
+    )
+    args = deploy["spec"]["template"]["spec"]["containers"][0]["args"]
+    assert args[args.index("-shell-image") + 1] == UPSTREAM_SHELL
+
+
+def test_no_patch_swaps_in_a_shell_image_that_runs_as_root() -> None:
+    text = (TEKTON / "kustomization.yaml").read_text()
+    for image in ROOT_IMAGES:
+        assert image not in text, f"{image} runs as root; set-security-context makes Tekton refuse it"
