@@ -69,6 +69,12 @@ spec:
     - name: error-rate
       # Run this metric check every 60s during canary rollout.
       interval: 60s
+      # #3204: wait before the first measurement. A fresh canary pod is not scraped at second zero, and on a
+      # first deploy there are no stable pods either, so the query returns nothing and the metric errors.
+      initialDelay: 90s
+      # Empty reads count as errors; tolerate a few (the Argo Rollouts default, stated so it cannot drift).
+      # A real 5xx rate is a failure, not an error, and still aborts on the first measurement (failureLimit 0).
+      consecutiveErrorLimit: 4
       # Number of measurements: 3 x 60s = a 3 minute observation window.
       # failureLimit 0 below means the first failed measurement aborts.
       count: 3

@@ -22,3 +22,15 @@ def test_nan_is_inconclusive_not_failed() -> None:
     metric = _metric()
     assert metric["successCondition"] == "result[0] < {{args.error-rate-threshold}}"
     assert metric["failureCondition"] == "result[0] >= {{args.error-rate-threshold}}"
+
+
+def test_the_first_measurement_waits_for_prometheus_to_discover_the_canary_pod() -> None:
+    # #3204: a new canary pod is not scraped at second zero, and on a first deploy there are no stable pods
+    # either. Without a delay the query returns nothing and the analysis errors out on a healthy app.
+    assert _metric()["initialDelay"] == "90s"
+
+
+def test_a_few_empty_reads_are_tolerated_but_a_real_5xx_rate_still_aborts_first() -> None:
+    metric = _metric()
+    assert metric["consecutiveErrorLimit"] == 4  # empty reads are errors, not failures
+    assert metric["failureLimit"] == 0  # the 5xx condition must not become more lenient
