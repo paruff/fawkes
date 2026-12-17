@@ -61,6 +61,7 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 | Kaniko | Tekton pipelines | v1.23.2 (2024-07-10) | v1.24.0 (2025-05-23) | **repo archived** | behind #2385 |
 | Trivy | Tekton pipelines; `security-and-terraform.yml` | 0.77.0 (#3054) | 0.77.0 | n/r | current (#3054): one version everywhere; the 0.74.0 image had 47 high or critical findings, 0.77.0 has 2 |
 | alpine/git, bitnami/kubectl, sonar-scanner-cli, busybox | Tekton | v2.45.2, 1.31.2 (2024-10-23), 11.2, 1.36 | n/r (kubectl follows Kubernetes 1.37) | kubectl 1.31 past EOL | behind #2385 |
+| alpine/k8s | Tekton sync check (#3223) | 1.37.4 (2026-12-13) | 1.37.4 | n/r (kubectl follows Kubernetes 1.37) | current |
 | ZAP | Tekton DAST task | 2.16.1 (2025-03-25) | v2.17.0 (2025-12-15) | n/r | behind #2385 |
 | Fluent Bit | `platform/observability/civo/` | 2.2.0 (2023-11-09) | v5.2.1 (2026-11-25) | n/r | behind #2377 |
 | OTel contrib, ADOT, X-Ray daemon | `platform/observability/{gcp,aws}/` | 0.92.0 (2024-01-10), v0.40.0 (2024-06-26), 3.3.10 (2024-01-02) | v0.166.0, v0.51.0, v3.7.2 (2026-10 to 11) | n/r | behind #2377 |
