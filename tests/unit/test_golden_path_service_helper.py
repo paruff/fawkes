@@ -80,3 +80,19 @@ def test_helper_names_the_lint_task_for_the_language(service: str | None, lint_t
         check=True,
     ).stdout.split()
     assert out == [lint_task, "python-fawkes-path-pipeline"]
+
+
+@pytest.mark.parametrize("service", [None, "java-fawkes-path", "nodejs-fawkes-path"])
+def test_sourcing_the_helper_succeeds_under_set_e_for_every_service(service: str | None) -> None:
+    """The planes `set -euo pipefail` and then source the helper, so its last command must succeed (#2992)."""
+    env = {"PATH": "/usr/bin:/bin"}
+    if service:
+        env["GOLDEN_PATH_SERVICE"] = service
+    result = subprocess.run(
+        ["bash", "-c", f'set -euo pipefail; source "{HELPER}"; echo reached'],
+        check=False,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert (result.returncode, result.stdout.strip()) == (0, "reached"), result.stderr

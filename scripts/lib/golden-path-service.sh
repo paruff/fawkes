@@ -18,4 +18,5 @@ GP_LANGUAGE="${GOLDEN_PATH_SERVICE%%-*}"
 if [ "$GP_LANGUAGE" = "python" ]; then GP_LINT_TASK="lint-and-test"; else GP_LINT_TASK="lint-and-test-${GP_LANGUAGE}"; fi
 # Platform services (dora-metrics, smart-alerting, Tekton) are checked once, by the default service's run.
 GP_IS_DEFAULT_SERVICE=false
-[ "$GOLDEN_PATH_SERVICE" = "python-fawkes-path" ] && GP_IS_DEFAULT_SERVICE=true
+# An if, not `[ ] && ...`: the planes run under set -e, and a false test as the last command would fail the source.
+if [ "$GOLDEN_PATH_SERVICE" = "python-fawkes-path" ]; then GP_IS_DEFAULT_SERVICE=true; fi
