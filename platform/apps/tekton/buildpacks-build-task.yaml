@@ -1,0 +1,108 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# ============================================================================
+# FILE: platform/apps/tekton/buildpacks-build-task.yaml
+# PURPOSE: #3116 / #2385 - Cloud Native Buildpacks build that replaces kaniko
+#          (archived by Google in 2025) in the golden paths.
+#
+# Standalone Task, not wired into golden-path-pipeline.yaml yet - same
+# reasoning as dast-baseline-scan-task.yaml: land the capability first, prove
+# it with one TaskRun against python-fawkes-path, then switch the golden path
+# one language at a time (docs/ai-sdlc/kaniko-to-buildpacks/plan.md).
+#
+# Builds the source with the Paketo Ubuntu Noble builder, pushes the image and
+# returns its digest, the same contract as the kaniko build-and-push task.
+# The service's Dockerfile is not used.
+# ============================================================================
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: buildpacks-build
+  namespace: fawkes
+  labels:
+    app: tekton
+    component: cicd
+spec:
+  description: >-
+    Build an OCI image from source with Cloud Native Buildpacks, push it, and
+    return its digest.
+  params:
+    - name: image
+      type: string
+      description: Image reference to push, normally repository:short-sha
+    - name: run-image
+      type: string
+      description: >-
+        Base image the app runs on. Pinned here because the builder's own
+        default is ubuntu-noble-run:latest.
+      default: "docker.io/paketobuildpacks/ubuntu-noble-run:0.0.169@sha256:5214b48c849ca542f7b226f680cbbd99cc6831af6fb4323c25249272c0127b53"
+  workspaces:
+    - name: source
+      description: The cloned application source
+    - name: dockerconfig
+      description: >-
+        Registry credentials, mounted as config.json (same Secret and key
+        mapping as the kaniko build).
+      optional: true
+  results:
+    - name: digest
+      description: Digest of the image that was pushed
+  volumes:
+    - name: layers
+      emptyDir: {}
+  stepTemplate:
+    env:
+      - name: CNB_PLATFORM_API
+        value: "0.9"
+      - name: DOCKER_CONFIG
+        value: $(workspaces.dockerconfig.path)
+    volumeMounts:
+      - name: layers
+        mountPath: /layers
+  steps:
+    # The source is cloned as root; the lifecycle runs as the builder's
+    # non-root CNB user and must be able to write to it.
+    - name: prepare
+      image: docker.io/paketobuildpacks/ubuntu-noble-builder:0.0.238@sha256:c5da00d7630811108a306c3b9aaf0c56164f4a20968a7874fa698ac4632815a0
+      securityContext:
+        runAsUser: 0
+      script: |
+        #!/bin/bash
+        set -euo pipefail
+        chown -R "$CNB_USER_ID:$CNB_GROUP_ID" "$(workspaces.source.path)" /layers
+    # No -cache-dir or -cache-image: every build starts clean (#2951).
+    - name: create
+      image: docker.io/paketobuildpacks/ubuntu-noble-builder:0.0.238@sha256:c5da00d7630811108a306c3b9aaf0c56164f4a20968a7874fa698ac4632815a0
+      securityContext:
+        runAsUser: 1001
+        runAsGroup: 1001
+      script: |
+        #!/bin/bash
+        set -euo pipefail
+        /cnb/lifecycle/creator \
+          -app="$(workspaces.source.path)" \
+          -layers=/layers \
+          -run-image="$(params.run-image)" \
+          -report=/layers/report.toml \
+          "$(params.image)"
+        digest=$(sed -n 's/^ *digest = "\(sha256:[0-9a-f]\{64\}\)"$/\1/p' /layers/report.toml)
+        test -n "$digest" || { echo "no image digest in /layers/report.toml" >&2; exit 1; }
+        printf '%s' "$digest" > "$(results.digest.path)"

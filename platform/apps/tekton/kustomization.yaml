@@ -67,6 +67,7 @@ resources:
   - golden-path-pipeline.yaml
   - pr-preview-environment-task.yaml
   - dast-baseline-scan-task.yaml
+  - buildpacks-build-task.yaml
   - tekton-servicemonitor.yaml
 
 patches:
