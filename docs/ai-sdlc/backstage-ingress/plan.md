@@ -33,3 +33,20 @@ helm template backstage backstage/backstage --version 2.11.0 -f <values from the
 - Green: 15 passed; the rendered Ingress has the host, TLS secret, issuer and redirect annotation.
 - After merge and sync (blocked on the prerequisites above): `curl -sI http://backstage.platform.ufawkes.dev`
   redirects to HTTPS, and `/api/catalog/entities` returns 401 without sign-in. Paste both on #2629.
+
+## Pulled 2026-12-17
+
+The first PR merged before the prerequisites above were met, and the Ingress went live on the
+unpatched 1.55.2 image. The owner said "pull". This change reverts the Ingress, the base URLs and
+their tests, so the Application is as it was before the merge. Re-land with a patched image (#2375)
+and GitHub sign-in proven on AKS (#2190).
+
+### Verification Strategy (the pull)
+
+```bash
+uv run pytest tests/unit/test_backstage_values.py -q   # the "no public ingress" test is back and passes
+curl -s -o /dev/null -w '%{http_code}\n' https://backstage.platform.ufawkes.dev/   # after merge and sync
+```
+
+- After merge and sync, `kubectl -n fawkes get ingress backstage` reports not found and the `curl`
+  no longer returns 200. Paste both on #2375.
