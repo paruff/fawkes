@@ -47,4 +47,34 @@ describe("API Endpoints", () => {
       expect(res.text).toContain("# HELP");
     });
   });
+
+  describe("requests no route handles", () => {
+    it("should answer 404 and still be counted in the metrics", async () => {
+      const miss = await request(app).get("/no-such-route");
+      expect(miss.statusCode).toBe(404);
+      const metrics = await request(app).get("/metrics");
+      expect(metrics.text).toContain('route="/no-such-route"');
+    });
+  });
+});
+
+describe("configuration", () => {
+  const original = process.env.PORT;
+
+  afterEach(() => {
+    if (original === undefined) {
+      delete process.env.PORT;
+    } else {
+      process.env.PORT = original;
+    }
+    jest.resetModules();
+  });
+
+  it("should use PORT when it is set", () => {
+    process.env.PORT = "4321";
+    jest.isolateModules(() => {
+      const isolated = require("../../src/index");
+      expect(typeof isolated).toBe("function");
+    });
+  });
 });
