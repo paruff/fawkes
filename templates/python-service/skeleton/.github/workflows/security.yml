@@ -43,14 +43,24 @@ jobs:
       scan-type: secrets
       upload-sarif: false # findings are in the log; a private repo may lack code scanning
 
-  # Reports to code scanning; does not fail the run.
+  # Both report only and never fail the run. A public repo sends findings to code scanning;
+  # a private repo (the default from Backstage) may not have code scanning, so its findings
+  # are the table in the job log. Keep the two jobs' settings the same apart from upload-sarif.
   vulnerabilities:
     name: Vulnerabilities
-    # Results go only to code scanning, which a private repo may not have.
-    # Remove this line if yours does.
     if: "!github.event.repository.private"
     uses: paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@a16b0d5d1c92caec89decc179d5d1b6aa640539b # v3.1.1
     with:
       scan-type: vulnerabilities
       severity-threshold: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL" # an exact list
       fail-on-critical: false # report only; see the security tab
+
+  vulnerabilities-private:
+    name: Vulnerabilities (private repo)
+    if: "github.event.repository.private"
+    uses: paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@a16b0d5d1c92caec89decc179d5d1b6aa640539b # v3.1.1
+    with:
+      scan-type: vulnerabilities
+      severity-threshold: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL" # an exact list
+      fail-on-critical: false # report only; findings are in the job log
+      upload-sarif: false
