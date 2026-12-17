@@ -58,3 +58,9 @@ def test_build_and_push_hands_on_the_digest_whichever_builder_ran() -> None:
     assert f"$(workspaces.source.path)/{DIGEST_FILE}" in step["script"]
     assert "sha256:[0-9a-f]{64}" in step["script"]
     assert "$(results.digest.path)" in step["script"]
+
+
+def test_python_builds_on_python_3_13_like_the_old_dockerfile() -> None:
+    # Paketo's default is 3.11; the Dockerfile image ran python:3.13 (#3220).
+    params = {p["name"]: p["value"] for p in tasks()["build-with-buildpacks"]["params"]}
+    assert params["build-env"].split() == ["BP_CPYTHON_VERSION=3.13.*"]

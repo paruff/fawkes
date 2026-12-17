@@ -9,12 +9,12 @@ TEKTON = ROOT / "platform/apps/tekton"
 TASK = TEKTON / "buildpacks-build-task.yaml"
 
 BUILDER = (
-    "docker.io/paketobuildpacks/ubuntu-noble-builder:0.0.238"
-    "@sha256:c5da00d7630811108a306c3b9aaf0c56164f4a20968a7874fa698ac4632815a0"
+    "docker.io/paketobuildpacks/ubuntu-noble-builder:0.0.247"
+    "@sha256:29a2f0adf8e88afa7f391a83f51369229f3971d232a99a6725860b696562778f"
 )
 RUN_IMAGE = (
-    "docker.io/paketobuildpacks/ubuntu-noble-run:0.0.169"
-    "@sha256:5214b48c849ca542f7b226f680cbbd99cc6831af6fb4323c25249272c0127b53"
+    "docker.io/paketobuildpacks/ubuntu-noble-run:0.0.177"
+    "@sha256:c78684132265317344c0813c18dd7a7b0563a23560c8e0c57b1df14009d8b35f"
 )
 
 
@@ -71,3 +71,13 @@ def test_digest_can_also_go_to_a_file_in_the_source_workspace() -> None:
     assert _params()["digest-file"]["default"] == ""
     script = _steps()["create"]["script"]
     assert '"$(workspaces.source.path)/$(params.digest-file)"' in script
+
+
+def test_build_env_reaches_the_buildpacks_as_platform_env_files() -> None:
+    # Buildpacks read settings such as BP_CPYTHON_VERSION from <platform>/env/<NAME>; the
+    # lifecycle does not read an app's project.toml, so the Pipeline passes them here.
+    assert _params()["build-env"]["default"] == ""
+    script = _steps()["create"]["script"]
+    assert "$(params.build-env)" in script
+    assert "/tmp/platform/env" in script
+    assert "-platform=/tmp/platform" in script

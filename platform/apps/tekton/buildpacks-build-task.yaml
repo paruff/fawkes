@@ -53,13 +53,21 @@ spec:
       description: >-
         Base image the app runs on. Pinned here because the builder's own
         default is ubuntu-noble-run:latest.
-      default: "docker.io/paketobuildpacks/ubuntu-noble-run:0.0.169@sha256:5214b48c849ca542f7b226f680cbbd99cc6831af6fb4323c25249272c0127b53"
+      default: "docker.io/paketobuildpacks/ubuntu-noble-run:0.0.177@sha256:c78684132265317344c0813c18dd7a7b0563a23560c8e0c57b1df14009d8b35f"
     - name: digest-file
       type: string
       description: >-
         Also write the digest to this file in the source workspace. A Pipeline
         reads it back when it picks a builder with `when`, because a skipped
         task emits no result (#3220). Empty: write only the result.
+      default: ""
+    - name: build-env
+      type: string
+      description: >-
+        Buildpack settings, one NAME=value per line, such as
+        BP_CPYTHON_VERSION=3.13.*. Each becomes a platform env file, the way
+        `pack build --env` passes them, because the lifecycle does not read an
+        app's project.toml. Empty: the buildpacks' defaults.
       default: ""
   workspaces:
     - name: source
@@ -88,7 +96,7 @@ spec:
     # The source is cloned as root; the lifecycle runs as the builder's
     # non-root CNB user and must be able to write to it.
     - name: prepare
-      image: docker.io/paketobuildpacks/ubuntu-noble-builder:0.0.238@sha256:c5da00d7630811108a306c3b9aaf0c56164f4a20968a7874fa698ac4632815a0
+      image: docker.io/paketobuildpacks/ubuntu-noble-builder:0.0.247@sha256:29a2f0adf8e88afa7f391a83f51369229f3971d232a99a6725860b696562778f
       securityContext:
         runAsUser: 0
       script: |
@@ -97,15 +105,26 @@ spec:
         chown -R "$CNB_USER_ID:$CNB_GROUP_ID" "$(workspaces.source.path)" /layers
     # No -cache-dir or -cache-image: every build starts clean (#2951).
     - name: create
-      image: docker.io/paketobuildpacks/ubuntu-noble-builder:0.0.238@sha256:c5da00d7630811108a306c3b9aaf0c56164f4a20968a7874fa698ac4632815a0
+      image: docker.io/paketobuildpacks/ubuntu-noble-builder:0.0.247@sha256:29a2f0adf8e88afa7f391a83f51369229f3971d232a99a6725860b696562778f
       securityContext:
         runAsUser: 1001
         runAsGroup: 1001
       script: |
         #!/bin/bash
         set -euo pipefail
+        mkdir -p /tmp/platform/env
+        while IFS= read -r line; do
+          [ -n "$line" ] || continue
+          name="${line%%=*}"
+          [[ "$name" =~ ^[A-Z_][A-Z0-9_]*$ && "$line" == *=* ]] \
+            || { echo "build-env line is not NAME=value: $line" >&2; exit 1; }
+          printf '%s' "${line#*=}" > "/tmp/platform/env/$name"
+        done <<'BUILD_ENV'
+        $(params.build-env)
+        BUILD_ENV
         /cnb/lifecycle/creator \
           -app="$(workspaces.source.path)" \
+          -platform=/tmp/platform \
           -layers=/layers \
           -run-image="$(params.run-image)" \
           -report=/layers/report.toml \
