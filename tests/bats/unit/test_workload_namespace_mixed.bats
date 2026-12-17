@@ -20,9 +20,10 @@ setup() {
 
 run_plane() { timeout 60 bash "${ROOT}/scripts/validate-golden-path-$1.sh" "${@:2}" > "${WORK}/out" 2>&1 || true; }
 
-@test "observability plane execs into the staging workload by default" {
+@test "observability plane drives traffic to the staging workload by default" {
   run_plane observability
-  grep -q "exec -n staging" "${WORK}/kubectl.log"
+  # Traffic goes through the API server's service proxy (#2992), so it works for any language's image.
+  grep -q "get --raw /api/v1/namespaces/staging/services/python-fawkes-path:http/proxy/health" "${WORK}/kubectl.log"
 }
 
 @test "security plane reads the python-fawkes-path Rollout in staging" {
