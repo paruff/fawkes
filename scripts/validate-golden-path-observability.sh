@@ -14,6 +14,8 @@ set -euo pipefail
 
 # shellcheck source=lib/wait-for-http.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/wait-for-http.sh"
+# shellcheck source=lib/golden-path-service.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/golden-path-service.sh"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -25,7 +27,7 @@ NC='\033[0m'
 NAMESPACE="${WORKLOAD_NAMESPACE:-staging}"
 MONITORING_NAMESPACE="${MONITORING_NAMESPACE:-monitoring}"
 LOGGING_NAMESPACE="${LOGGING_NAMESPACE:-logging}"
-SERVICE_NAME="python-fawkes-path"
+SERVICE_NAME="$GOLDEN_PATH_SERVICE"
 OTEL_LABEL_SELECTOR="app.kubernetes.io/name=opentelemetry-collector"
 LOKI_SERVICE="${LOKI_SERVICE:-loki}"
 REPORT_FILE="reports/golden-path-observability-validation-$(date +%Y%m%d-%H%M%S).json"
@@ -46,7 +48,7 @@ usage() {
   cat << EOF
 Usage: $0 [OPTIONS]
 
-Validate the Observability plane: real traces for python-fawkes-path reach
+Validate the Observability plane: real traces for $GOLDEN_PATH_SERVICE reach
 Tempo and real metrics reach Prometheus.
 
 OPTIONS:
@@ -77,16 +79,16 @@ cleanup() {
 trap cleanup EXIT
 
 generate_traffic() {
-  log_info "Generating a request to python-fawkes-path so it emits a fresh trace..."
-  # A Rollout has no Deployment to exec into, so pick one of its pods.
-  kubectl exec -n "$NAMESPACE" "$(kubectl get pod -n "$NAMESPACE" -l app=python-fawkes-path -o name | head -1)" -- \
-    python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/')" &> /dev/null \
-    || log_warning "Could not exec into python-fawkes-path to generate traffic (continuing - may already have recent traces)"
+  log_info "Generating a request to $SERVICE_NAME so it emits a fresh trace..."
+  # Through the API server's service proxy, so it works for any language and port (the old exec ran python3 on :8000).
+  # Every golden-path Service names its port "http". A non-2xx answer still reaches the app and still emits a trace.
+  kubectl get --raw "/api/v1/namespaces/$NAMESPACE/services/${SERVICE_NAME}:http/proxy/health" &> /dev/null \
+    || log_warning "No 2xx from $SERVICE_NAME through the service proxy while generating traffic (continuing - may already have recent traces)"
   sleep 5
 }
 
 check_tempo_traces() {
-  log_info "Checking Tempo for recent python-fawkes-path traces..."
+  log_info "Checking Tempo for recent $SERVICE_NAME traces..."
   # NOTE: tempo's Service only exposes port 3100 (the chart's default
   # query-API port), but this deployment overrides config.server.http_listen_port
   # to 3200 without also exposing it on the Service - port-forward straight to
@@ -116,7 +118,7 @@ check_tempo_traces() {
 }
 
 check_prometheus_metrics() {
-  log_info "Checking Prometheus for recent python-fawkes-path metrics..."
+  log_info "Checking Prometheus for recent $SERVICE_NAME metrics..."
   kubectl port-forward -n "$MONITORING_NAMESPACE" svc/prometheus-prometheus 9090:9090 &> /tmp/prom-pf.log &
   PF_PID=$!
   wait_for_http "http://localhost:9090/-/ready" 20 > /dev/null || true
