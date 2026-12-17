@@ -47,12 +47,12 @@ Each batch is one PR under 400 lines against `main`. Each edits its own row belo
 
 | Batch | Delivers | Test first |
 | --- | --- | --- |
-| 1 | This plan | none: documents only |
-| 2 (in review) | `scripts/review-tier.py` with 31 unit tests; one `CODEOWNERS` line per High-tier path, generated from the script's list. Evidence: this PR's own diff (`CODEOWNERS`, `scripts/`, `tests/`, `docs/`) reports `high`; a docs-only diff reports `low` | All 31 tests errored on collection before the script existed; once it did, 30 passed and the CODEOWNERS test failed until the lines were added |
-| 3 (in review) | `.github/workflows/review-tier.yml`: `risk:<tier>` label, and the `owner-review` check. Owner-authored PRs pass with a notice, because GitHub doesn't let an author approve their own PR. Needs Batch 2 (`scripts/review-tier.py`) merged first. Evidence: `actionlint` exits 0; 8 workflow tests. Not verified: a live run on a real PR, which only happens once it's on `main` | All 8 workflow tests failed before the file existed |
-| 4 (in review) | `scripts/review-rounds.py` with 8 unit tests on fixture comment lists; `review.md` runs it first and ends with the marker. Evidence: the tests cover round 1 to 4 and the exit code 2 with the message | All 9 tests errored on collection before the script existed; the `review.md` test failed until the command named the script and marker |
-| 5 | `scripts/review-eval.py`, tests, three seed cases from reverts and post-merge fixes found in git history, the `REVIEW.md` section | Scorer tests fail against an empty stub |
-| 6 | Instructions trimmed; template gains Testing, Risk, How to revert | A test that the instructions contain no style-level check and the template has the three headings fails first |
+| 1 (merged) | This plan | none: documents only |
+| 2 (merged) | `scripts/review-tier.py` with 31 unit tests; one `CODEOWNERS` line per High-tier path, generated from the script's list. Evidence: this PR's own diff (`CODEOWNERS`, `scripts/`, `tests/`, `docs/`) reports `high`; a docs-only diff reports `low` | All 31 tests errored on collection before the script existed; once it did, 30 passed and the CODEOWNERS test failed until the lines were added |
+| 3 (merged) | `.github/workflows/review-tier.yml`: `risk:<tier>` label, and the `owner-review` check. Owner-authored PRs pass with a notice, because GitHub doesn't let an author approve their own PR. Needs Batch 2 (`scripts/review-tier.py`) merged first. Evidence: `actionlint` exits 0; 8 workflow tests. Not verified: a live run on a real PR, which only happens once it's on `main` | All 8 workflow tests failed before the file existed |
+| 4 (merged) | `scripts/review-rounds.py` with 8 unit tests on fixture comment lists; `review.md` runs it first and ends with the marker. Evidence: the tests cover round 1 to 4 and the exit code 2 with the message | All 9 tests errored on collection before the script existed; the `review.md` test failed until the command named the script and marker |
+| 5 (merged) | `scripts/review-eval.py`, tests, three seed cases from reverts and post-merge fixes found in git history, the `REVIEW.md` section | Scorer tests fail against an empty stub |
+| 6 (merged) | Instructions trimmed; template gains Testing, Risk, How to revert | A test that the instructions contain no style-level check and the template has the three headings fails first |
 
 ## Verification Strategy
 
