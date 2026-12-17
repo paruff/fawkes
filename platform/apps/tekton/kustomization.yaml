@@ -107,3 +107,20 @@ patches:
         name: config.webhook.triggers.tekton.dev
         annotations:
           admissions.enforcer/disabled: "true"
+  # Upstream's shell image (used to set up every TaskRun's scripts) is cgr.dev/chainguard/busybox pinned
+  # "as of April 14 2022", still the same in v1.19.0; it carried 65 high or critical findings (#3116). Swap it
+  # for busybox 1.38.0 by digest (Tekton wants no tag here, for cri-o). The test ops make this patch fail
+  # instead of hitting the wrong argument if a new release moves or changes it.
+  - target:
+      kind: Deployment
+      name: tekton-pipelines-controller
+    patch: |-
+      - op: test
+        path: /spec/template/spec/containers/0/args/8
+        value: "-shell-image"
+      - op: test
+        path: /spec/template/spec/containers/0/args/9
+        value: "cgr.dev/chainguard/busybox@sha256:19f02276bf8dbdd62f069b922f10c65262cc34b710eea26ff928129a736be791"
+      - op: replace
+        path: /spec/template/spec/containers/0/args/9
+        value: "docker.io/library/busybox@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5" # 1.38.0
