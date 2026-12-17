@@ -87,6 +87,11 @@ Paketo's Python default is 3.11, while the Dockerfile image ran 3.13. The lifecy
 The last three rows are expected to stay after this change, so the gate will likely still fail. They need a
 newer Paketo release, or a decision on accepting them for a while.
 
+Python 3.14 comes later, as its own PR, once the Buildpacks image passes the scan. Changing Python in this PR as well
+would make it hard to tell which change broke something. Paketo cpython 1.20.0 already lists 3.14.10 and 3.14.11.
+Before that PR, check that python-fawkes-path's dependencies (FastAPI, uvicorn, gRPC, OpenTelemetry) install and pass
+their tests on 3.14.
+
 ## Verification Strategy
 
 - `tests/unit/test_buildpacks_task.py` was red before the Task existed and is green now. It checks the pins, the
