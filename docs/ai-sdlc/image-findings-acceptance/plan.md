@@ -1,0 +1,37 @@
+# Plan: a dated acceptance list that aks-image-findings.sh reads
+
+Traces to AC-BETA-06 (no high or critical finding in a deployed image, or a written owner acceptance), goal #3054,
+epic #1805. The owner chose option C on 2026-12-15: a minimal base image where it helps, and a dated acceptance for
+what has no fix, "kept as a file in the repo that the scan script reads, so an accepted finding is visible and
+expires". The first acceptance is `sqlite-libs` CVE-2026-119586 in `alpine/git:v2.56.1` (#3054, 2026-12-17).
+
+Change:
+
+- `docs/reference/accepted-image-findings.md`: one table row per finding per image tag, with the date the owner
+  accepted it, a review-by date and a reason that links the issue holding the acceptance. First row: the sqlite-libs
+  entry, review by 2026-12-24 (weekly, as the acceptance says).
+- `scripts/aks-image-findings.sh --accepted <file>` (default: that file) still prints every finding. One on the list
+  is marked `accepted until <date>` and does not fail the run; after its review date it is marked
+  `acceptance expired` and fails. A row the run did not see is reported on stderr. An unreadable list or a malformed
+  row exits 2, never a silent pass.
+- Not `.trivyignore` and not a severity filter: those remove the finding from the output, which #3054's
+  constraints forbid.
+
+Limits: a row matches one image tag exactly (`docker.io/` and `library/` ignored), so a bump needs a new owner
+acceptance. Tekton task images only appear while a task pod exists, so a sweep with no pipeline running reports the
+alpine/git row as not seen; that is shown, not hidden.
+
+## Verification Strategy
+
+```bash
+uv run pytest tests/unit/test_aks_image_findings.py -q
+```
+
+- Red first: the 10 new tests failed on `main` (`unknown argument: --accepted`, then no list file).
+- Green: all 16 pass (accepted findings shown and passing, an unaccepted or expired one failing, matching by image,
+  package and finding, Docker Hub names with and without `docker.io/`, unseen rows reported, malformed rows and a
+  missing file exit 2, and the repo's own list is well formed).
+- By hand with stub `kubectl` and `trivy` reporting the sqlite-libs finding: the line ends `accepted until 2026-12-24`
+  and the run exits 0.
+- Not run here: a live sweep of `fawkes-dev-aks` (this session cannot reach the cluster). That re-measure is the
+  AC-BETA-06 evidence, still to do on #3054.
