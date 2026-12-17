@@ -27,3 +27,16 @@ Two PRs, because the image must exist before Backstage points at it:
   `mkdocs build --strict` on `paruff/python-fawkes-path` and produces `index.html`.
 - After PR 2 syncs: the DevEx plane's TechDocs check gets past HTTP 404. It may still report
   403, because the plane token reads only the catalog.
+
+## Plane token reads TechDocs (owner approved the RBAC change, 2026-12-17)
+
+The matrix run 50067912006 left "TechDocs Viewable" PENDING on every leg: HTTP 403, because the plane
+token's `accessRestrictions` named only `catalog.entity.read`. The `golden-path-plane` token now also
+reaches the `techdocs` plugin (plugin-wide: TechDocs declares no permission list). No other plugin, no
+write on the catalog. `tests/unit/test_backstage_plane_token.py` and `test_backstage_scaffolder_token.py`
+assert the new scope; they were red first.
+
+Not proven until it syncs: whether TechDocs forwards this restricted token to the catalog when it
+resolves the entity. If the check still reads 403 after sync, the catalog scope may need to be
+plugin-wide as for the scaffolder token (a wider grant, so a new owner decision). Verify with a
+`golden-path-verification` run after merge.
