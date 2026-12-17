@@ -48,6 +48,13 @@ describe("API Endpoints", () => {
     });
   });
 
+  describe("response headers", () => {
+    it("should not disclose the framework", async () => {
+      const res = await request(app).get("/health");
+      expect(res.headers["x-powered-by"]).toBeUndefined();
+    });
+  });
+
   describe("requests no route handles", () => {
     it("should answer 404 and still be counted in the metrics", async () => {
       const miss = await request(app).get("/no-such-route");

@@ -15,6 +15,8 @@ const logger = winston.createLogger({
 
 // Create Express app
 const app = express();
+// Do not tell clients which framework answers.
+app.disable('x-powered-by');
 const port = process.env.PORT || 3000;
 
 // Prometheus metrics
@@ -53,7 +55,9 @@ app.use((req, res, next) => {
 
 // Logging middleware
 app.use((req, res, next) => {
-  logger.info(`${req.method} ${req.path}`);
+  // Strip line breaks so a request cannot forge log lines.
+  const clean = (value) => String(value).replace(/[\r\n]/g, '');
+  logger.info('request', { method: clean(req.method), path: clean(req.path) });
   next();
 });
 
