@@ -6,7 +6,8 @@ WORKFLOW = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "gold
 
 
 def test_loop_skips_devportal_script() -> None:
-    assert "validate-golden-path-devportal.sh) continue" in WORKFLOW.read_text()
+    case = WORKFLOW.read_text().split('case "$script" in', 1)[1].split("esac", 1)[0]
+    assert "validate-golden-path-devportal.sh" in case and "continue" in case
 
 
 def test_devportal_script_runs_with_scaffolded_repo() -> None:
@@ -27,5 +28,5 @@ def test_an_unset_scaffold_repo_is_reported_not_failed() -> None:
 def test_devportal_step_passes_the_backstage_token() -> None:
     """Backstage answers 401 to anonymous catalog calls, so the step must hand the script a token (#2354)."""
     text = WORKFLOW.read_text()
-    step = text.split("Devportal plane (", 1)[1].split("- name: Generate docs", 1)[0]
+    step = text.split("Devportal plane (", 1)[1].split("- name: Upload reports", 1)[0]
     assert "BACKSTAGE_TOKEN: ${{ secrets.BACKSTAGE_TOKEN }}" in step

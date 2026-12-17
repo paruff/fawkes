@@ -32,6 +32,11 @@
 # docs/elite-engineering-bridge-plan.md Phase 3's cluster-identity decision.
 # Until that secret is added, every plane reports "no data", which is
 # itself honest signal (not a false green), not a workflow bug.
+#
+# One leg per golden path (python, java, nodejs; #2992, docs/ai-sdlc/golden-path-matrix/plan.md). Each leg runs
+# the service planes for its own service; the platform planes (dora, progressive-delivery, devportal) run once,
+# in the python leg. A single publish job gathers every leg's reports into one PLATFORM_STATUS.md and fails if
+# any leg failed, so a green run means every golden path passed.
 name: Golden Path Verification
 
 on:
@@ -44,11 +49,14 @@ permissions:
 
 jobs:
   verify:
-    name: Run golden-path verification planes
+    name: Verify ${{ matrix.service }}
     runs-on: [self-hosted, fawkes-lan]
     timeout-minutes: 20
-    permissions:
-      contents: write
+    strategy:
+      # One golden path failing must not hide the others' results.
+      fail-fast: false
+      matrix:
+        service: [python-fawkes-path, java-fawkes-path, nodejs-fawkes-path]
     steps:
       - name: job-start
         run: |
@@ -56,6 +64,7 @@ jobs:
           echo "sha:${{ github.sha }}"
           echo "workflow:${{ github.workflow }}"
           echo "job:${{ github.job }}"
+          echo "service:${{ matrix.service }}"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -74,11 +83,15 @@ jobs:
         env:
           # The runner has gh but no login; devex, gitops and pipeline read the example repos with it.
           GH_TOKEN: ${{ github.token }}
+          GOLDEN_PATH_SERVICE: ${{ matrix.service }}
         run: |
           set +e
           rc=0
           for script in scripts/validate-golden-path-*.sh; do
-            case "$script" in *validate-golden-path-devportal.sh) continue ;; esac # needs --repo; own step below
+            # Platform planes run once, in the python leg (next steps), not once per service.
+            case "$script" in
+              *validate-golden-path-devportal.sh | *validate-golden-path-dora.sh | *validate-golden-path-progressive-delivery.sh) continue ;;
+            esac
             echo "::group::$script"
             bash "$script" || { echo "::error::$script reported failures (see its own report in reports/)"; rc=1; }
             echo "::endgroup::"
@@ -86,7 +99,22 @@ jobs:
           # Reports still publish below; the job fails afterwards so a green run means every plane passed.
           echo "$rc" > "$RUNNER_TEMP/plane_rc"
 
+      - name: Platform planes (once, not per service)
+        if: matrix.service == 'python-fawkes-path'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          rc=0
+          for script in scripts/validate-golden-path-dora.sh scripts/validate-golden-path-progressive-delivery.sh; do
+            echo "::group::$script"
+            bash "$script" || { echo "::error::$script reported failures (see its own report in reports/)"; rc=1; }
+            echo "::endgroup::"
+          done
+          if [ "$rc" != 0 ]; then echo 1 > "$RUNNER_TEMP/plane_rc"; fi
+
       - name: Devportal plane (a Backstage template run produced a repo, catalog entry and PipelineRun)
+        if: matrix.service == 'python-fawkes-path'
         env:
           GH_TOKEN: ${{ github.token }}
           SCAFFOLD_REPO: ${{ vars.DEVPORTAL_SCAFFOLD_REPO }}
@@ -109,16 +137,55 @@ jobs:
           fi
           if [ "$rc" != 0 ]; then echo 1 > "$RUNNER_TEMP/plane_rc"; fi
 
+      - name: Upload reports as workflow artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: golden-path-reports-${{ matrix.service }}-${{ github.run_id }}
+          path: reports/golden-path-*-validation-*.json
+          retention-days: 90
+
+      - name: Fail if any plane failed
+        run: test "$(cat "$RUNNER_TEMP/plane_rc")" = 0
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+  publish:
+    name: Publish PLATFORM_STATUS.md
+    needs: verify
+    # Runs even when a leg failed, so the failing leg's reports still publish; it then fails the run itself.
+    if: always()
+    runs-on: [self-hosted, fawkes-lan]
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Download every leg's reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: golden-path-reports-*-${{ github.run_id }}
+          merge-multiple: true
+          path: reports
+
       - name: Generate docs/PLATFORM_STATUS.md
         run: bash scripts/generate-platform-status.sh
 
-      - name: Upload reports as workflow artifact
+      - name: Upload the status page as workflow artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: golden-path-reports-${{ github.run_id }}
-          path: |
-            reports/golden-path-*-validation-*.json
-            docs/PLATFORM_STATUS.md
+          name: golden-path-platform-status-${{ github.run_id }}
+          path: docs/PLATFORM_STATUS.md
           retention-days: 90
 
       - name: Publish PLATFORM_STATUS.md to the platform-status branch
@@ -145,8 +212,12 @@ jobs:
           git branch -M platform-status-tmp platform-status
           git push origin platform-status --force
 
-      - name: Fail if any plane failed
-        run: test "$(cat "$RUNNER_TEMP/plane_rc")" = 0
+      - name: Fail if any leg failed
+        env:
+          VERIFY_RESULT: ${{ needs.verify.result }}
+        run: |
+          echo "verify legs: $VERIFY_RESULT"
+          test "$VERIFY_RESULT" = success
 
       - name: job-finish
         if: always()
