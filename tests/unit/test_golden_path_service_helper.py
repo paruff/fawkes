@@ -12,7 +12,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 HELPER = ROOT / "scripts" / "lib" / "golden-path-service.sh"
-CONVERTED = ["gitops", "devex", "observability"]  # batch 2; pipeline, resources and security follow in batch 3
+CONVERTED = ["gitops", "devex", "observability", "pipeline", "resources", "security"]
 
 
 def _derive(service: str | None) -> dict[str, str]:
@@ -58,3 +58,25 @@ def test_converted_planes_name_no_service_in_code(plane: str) -> None:
     assert 'golden-path-service.sh"' in text, f"{script.name} does not source the helper"
     code = [ln for ln in text.splitlines() if "python-fawkes-path" in ln and not ln.lstrip().startswith("#")]
     assert not code, f"{script.name} still hard-codes python-fawkes-path: {code}"
+
+
+@pytest.mark.parametrize(
+    ("service", "lint_task"),
+    [
+        (None, "lint-and-test"),
+        ("java-fawkes-path", "lint-and-test-java"),
+        ("nodejs-fawkes-path", "lint-and-test-nodejs"),
+    ],
+)
+def test_helper_names_the_lint_task_for_the_language(service: str | None, lint_task: str) -> None:
+    env = {"PATH": "/usr/bin:/bin"}
+    if service:
+        env["GOLDEN_PATH_SERVICE"] = service
+    out = subprocess.run(
+        ["bash", "-c", f'source "{HELPER}"; echo "$GP_LINT_TASK"; echo "$GP_PIPELINE_NAME"'],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    assert out == [lint_task, "python-fawkes-path-pipeline"]

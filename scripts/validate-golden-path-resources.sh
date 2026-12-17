@@ -21,8 +21,11 @@ NC='\033[0m'
 NAMESPACE="${NAMESPACE:-fawkes}"
 # The golden-path workload (python-fawkes-path) runs in staging and prod (#3053); platform services stay in NAMESPACE.
 WORKLOAD_NAMESPACE="${WORKLOAD_NAMESPACE:-staging}"
-GOLDEN_PATH_DEPLOYMENTS=("python-fawkes-path" "dora-metrics" "smart-alerting")
-REPORT_FILE="reports/golden-path-resources-validation-$(date +%Y%m%d-%H%M%S).json"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/golden-path-service.sh"
+GOLDEN_PATH_DEPLOYMENTS=("$GOLDEN_PATH_SERVICE")
+# Platform services are not per-service: only the default service's run checks them.
+$GP_IS_DEFAULT_SERVICE && GOLDEN_PATH_DEPLOYMENTS+=("dora-metrics" "smart-alerting")
+REPORT_FILE="reports/golden-path-resources-${GOLDEN_PATH_SERVICE}-validation-$(date +%Y%m%d-%H%M%S).json"
 REPORT_DIR="reports"
 
 TOTAL_TESTS=0
@@ -216,7 +219,7 @@ main() {
     exit 1
   }
   for dep in "${GOLDEN_PATH_DEPLOYMENTS[@]}"; do
-    if [ "$dep" = "python-fawkes-path" ]; then
+    if [ "$dep" = "$GOLDEN_PATH_SERVICE" ]; then
       check_resource_requests_limits "$dep" "$WORKLOAD_NAMESPACE"
     else
       check_resource_requests_limits "$dep"

@@ -12,3 +12,10 @@ GOLDEN_PATH_SERVICE="${GOLDEN_PATH_SERVICE:-python-fawkes-path}"
 GP_APP_REPO="${GP_APP_REPO:-paruff/${GOLDEN_PATH_SERVICE}}"
 GP_GITOPS_REPO="${GP_GITOPS_REPO:-paruff/${GOLDEN_PATH_SERVICE}-gitops}"
 GP_IMAGE_REPO="${GP_IMAGE_REPO:-ghcr.io/paruff/${GOLDEN_PATH_SERVICE}}"
+# Every language shares one Pipeline; its lint task is lint-and-test (python) or lint-and-test-<language>.
+GP_PIPELINE_NAME="${GP_PIPELINE_NAME:-python-fawkes-path-pipeline}"
+GP_LANGUAGE="${GOLDEN_PATH_SERVICE%%-*}"
+if [ "$GP_LANGUAGE" = "python" ]; then GP_LINT_TASK="lint-and-test"; else GP_LINT_TASK="lint-and-test-${GP_LANGUAGE}"; fi
+# Platform services (dora-metrics, smart-alerting, Tekton) are checked once, by the default service's run.
+GP_IS_DEFAULT_SERVICE=false
+[ "$GOLDEN_PATH_SERVICE" = "python-fawkes-path" ] && GP_IS_DEFAULT_SERVICE=true
