@@ -69,6 +69,7 @@ resources:
   - dast-baseline-scan-task.yaml
   - buildpacks-build-task.yaml
   - prune-runs.yaml
+  - sync-check.yaml
   - tekton-servicemonitor.yaml
 
 patches:

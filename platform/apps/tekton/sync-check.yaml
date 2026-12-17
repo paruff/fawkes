@@ -1,0 +1,162 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# ============================================================================
+# FILE: platform/apps/tekton/sync-check.yaml
+# PURPOSE: Fail the tekton sync when a scripted TaskRun can no longer run (#3223).
+#
+# #3218 gave Tekton a shell image that runs as root. Every TaskRun with a
+# `script:` then failed in its `place-scripts` container, and nothing said so
+# until a pipeline was run by hand. After each sync, this PostSync hook starts
+# one TaskRun with a script step and waits for it. If the run fails or does not
+# finish in time, the Job fails, so Argo CD marks the sync as failed.
+#
+# The TaskRun is created with kubectl, not by Argo CD, so it carries no tracking
+# label and never shows as drift. The previous check run is deleted first, so at
+# most one is kept: a failed one stays until the next sync, for reading.
+# ============================================================================
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: tekton-sync-check
+  namespace: fawkes
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: tekton-sync-check
+  namespace: fawkes
+rules:
+  - apiGroups: ["tekton.dev"]
+    resources: ["taskruns"]
+    verbs: ["create", "get", "list", "watch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tekton-sync-check
+  namespace: fawkes
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: tekton-sync-check
+subjects:
+  - kind: ServiceAccount
+    name: tekton-sync-check
+    namespace: fawkes
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tekton-sync-check
+  namespace: fawkes
+data:
+  taskrun.yaml: |
+    apiVersion: tekton.dev/v1
+    kind: TaskRun
+    metadata:
+      generateName: tekton-sync-check-
+      namespace: fawkes
+      labels:
+        app.kubernetes.io/part-of: tekton-sync-check
+    spec:
+      timeout: 4m
+      taskSpec:
+        steps:
+          - name: script
+            image: docker.io/alpine/k8s:1.37.4@sha256:cab28545efcaa712d0493994d01040683f625ee4db65aa43c37d8e666a65a887
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 65532
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: ["ALL"]
+            script: |
+              #!/bin/sh
+              echo "Tekton ran a script step after sync"
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: tekton-sync-check
+  namespace: fawkes
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 300
+  template:
+    spec:
+      serviceAccountName: tekton-sync-check
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: check
+          image: docker.io/alpine/k8s:1.37.4@sha256:cab28545efcaa712d0493994d01040683f625ee4db65aa43c37d8e666a65a887
+          env:
+            - name: HOME
+              value: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: check
+              mountPath: /check
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              kubectl delete taskrun -n fawkes -l app.kubernetes.io/part-of=tekton-sync-check --ignore-not-found
+              run=$(kubectl create -f /check/taskrun.yaml -o name)
+              echo "Started $run"
+              i=0
+              while [ "$i" -lt 54 ]; do
+                status=$(kubectl get -n fawkes "$run" -o jsonpath='{.status.conditions[?(@.type=="Succeeded")].status}')
+                case "$status" in
+                  "True") echo "$run succeeded"; exit 0 ;;
+                  "False") kubectl get -n fawkes "$run" -o jsonpath='{.status.conditions[0].message}{"\n"}'; exit 1 ;;
+                esac
+                i=$((i + 1))
+                sleep 5
+              done
+              echo "$run did not finish in time"
+              exit 1
+      volumes:
+        - name: check
+          configMap:
+            name: tekton-sync-check
+        - name: tmp
+          emptyDir: {}
