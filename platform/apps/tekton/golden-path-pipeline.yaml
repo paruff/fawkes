@@ -327,7 +327,7 @@ spec:
           - name: source
         steps:
           - name: sonar-scan
-            image: docker.io/sonarsource/sonar-scanner-cli:11.2
+            image: docker.io/sonarsource/sonar-scanner-cli:12.5
             workingDir: $(workspaces.source.path)
             # fetch-source clones as root and this image runs as a non-root user,
             # so the scanner cannot create .scannerwork in the source: it keeps its
