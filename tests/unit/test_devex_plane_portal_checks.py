@@ -104,3 +104,15 @@ def test_a_token_that_cannot_read_techdocs_is_pending_not_passed(tmp_path: Path,
     proc, _, results = run_plane(tmp_path, annotations={"backstage.io/techdocs-ref": "dir:."}, techdocs_code=code)
     assert results["TechDocs Viewable"] == "PENDING"
     assert "techdocs" in proc.stdout.lower() and "token" in proc.stdout.lower()
+
+
+@pytest.mark.parametrize("code", ["401", "403"])
+def test_unreadable_techdocs_are_backed_by_a_docs_source_check(tmp_path: Path, code: str) -> None:
+    """#2992 option C: while the plane token cannot read TechDocs, check the docs source exists.
+
+    The viewable check stays PENDING: the source check says the docs can be built, not that
+    Backstage shows them.
+    """
+    _, _, results = run_plane(tmp_path, annotations={"backstage.io/techdocs-ref": "dir:."}, techdocs_code=code)
+    assert results["TechDocs Viewable"] == "PENDING"
+    assert results["TechDocs Source"] == "PASS"

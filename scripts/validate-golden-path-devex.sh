@@ -156,9 +156,26 @@ check_techdocs_viewable() {
     "http://localhost:17007/api/techdocs/static/docs/default/component/${SERVICE_NAME}/index.html" 2> /dev/null || true)
   case "${status_code:-000}" in
     200) record_test "TechDocs Viewable" "PASS" "TechDocs index.html served for '$SERVICE_NAME' (techdocs-ref: $ref)" ;;
-    401 | 403) record_test "TechDocs Viewable" "PENDING" "the plane token cannot read TechDocs (HTTP $status_code): its scope is catalog.entity.read only" ;;
+    401 | 403)
+      record_test "TechDocs Viewable" "PENDING" "the plane token cannot read TechDocs (HTTP $status_code): its scope is catalog.entity.read only"
+      check_techdocs_source
+      ;;
     *) record_test "TechDocs Viewable" "FAIL" "techdocs-ref is set ($ref) but TechDocs returned HTTP ${status_code:-000}: the docs site was not built or published" ;;
   esac
+}
+
+# #2992 option C: while the plane token cannot read TechDocs, check the docs source exists in the
+# reference repo. This says the docs can be built; it does not say Backstage shows them.
+check_techdocs_source() {
+  local missing="" f
+  for f in mkdocs.yml docs/index.md; do
+    gh api "repos/${REFERENCE_REPO}/contents/${f}" --jq .path &> /dev/null || missing="$missing $f"
+  done
+  if [ -z "$missing" ]; then
+    record_test "TechDocs Source" "PASS" "$REFERENCE_REPO has mkdocs.yml and docs/index.md (source only; a mkdocs build is not run here)"
+  else
+    record_test "TechDocs Source" "FAIL" "$REFERENCE_REPO is missing:$missing, so its TechDocs cannot be built"
+  fi
 }
 
 check_pipeline_status_viewable() {
