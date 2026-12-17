@@ -54,6 +54,13 @@ spec:
         Base image the app runs on. Pinned here because the builder's own
         default is ubuntu-noble-run:latest.
       default: "docker.io/paketobuildpacks/ubuntu-noble-run:0.0.169@sha256:5214b48c849ca542f7b226f680cbbd99cc6831af6fb4323c25249272c0127b53"
+    - name: digest-file
+      type: string
+      description: >-
+        Also write the digest to this file in the source workspace. A Pipeline
+        reads it back when it picks a builder with `when`, because a skipped
+        task emits no result (#3220). Empty: write only the result.
+      default: ""
   workspaces:
     - name: source
       description: The cloned application source
@@ -106,3 +113,6 @@ spec:
         digest=$(sed -n 's/^ *digest = "\(sha256:[0-9a-f]\{64\}\)"$/\1/p' /layers/report.toml)
         test -n "$digest" || { echo "no image digest in /layers/report.toml" >&2; exit 1; }
         printf '%s' "$digest" > "$(results.digest.path)"
+        if [ -n "$(params.digest-file)" ]; then
+          printf '%s' "$digest" > "$(workspaces.source.path)/$(params.digest-file)"
+        fi

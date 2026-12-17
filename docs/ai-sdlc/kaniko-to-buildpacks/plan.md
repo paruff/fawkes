@@ -47,12 +47,38 @@ Ahead of the switches, the first #3220 draft PR adds the Python skeleton `Procfi
   known yet; the trivy step in the golden path still blocks on fixable high or critical findings.
 - **Existing scaffolded services** keep their Dockerfiles until they adopt the new skeleton files.
 
+## Step 2: the Python golden path
+
+A proof run on `fawkes-dev-aks` on 2026-12-17 (`buildpacks-proof-dw9zg`) built `paruff/python-fawkes-path` from a
+branch with a `Procfile` and pushed it, so the Task works on the cluster.
+
+The golden path is one Pipeline for all languages, and scan, sign and promote read the digest from
+`build-and-push`. A task that reads a result of a skipped task is skipped too, so a second builder can't just be
+added beside kaniko. Instead:
+
+- `build-with-buildpacks` (Python) runs the Task and `build-with-kaniko` (Java, Node.js) runs kaniko. Each is
+  guarded by `when` on the `language` parameter and waits for every gate.
+- Both write the digest to `.fawkes-image-digest` in the source workspace. The Task gets an optional `digest-file`
+  parameter for that.
+- `build-and-push` runs after both, checks the file holds one `sha256:` digest and returns it as its `digest`
+  result, so scan, sign and promote are unchanged.
+
+The `Procfile` reaches `paruff/python-fawkes-path` in its own PR there; this change needs it on that repo's
+`main` before a Python run can pass. The skeleton's own `tekton-pipeline.yaml` and `Dockerfile` move in a later PR.
+
 ## Verification Strategy
 
 - `tests/unit/test_buildpacks_task.py` was red before the Task existed and is green now. It checks the pins, the
   non-root build after a root prepare step, no layer cache (#2951), the digest result, Argo CD sync, and that the golden
   path still uses kaniko.
 - `tests/unit/test_version_pins.py` and `tests/unit/test_pipeline_build_cache.py` stay green.
+- Step 2: `tests/unit/test_pipeline_python_buildpacks.py` checks the two builders, their `when` and gates, and the
+  digest hand-off. It was red on main and is green with the change, with `test_pipeline_build_cache.py`,
+  `test_pipeline_signs_and_sboms.py` and `test_buildpacks_task.py` updated to the new task names. After merge: a
+  push to `python-fawkes-path` main runs green through scan and promote, and a Java or Node.js run still builds
+  with kaniko. Not done yet: a Trivy scan of the Buildpacks image against the current kaniko image. The pipeline's
+  `scan-image` gate fails on any fixable high or critical finding, so that scan decides whether the switch can
+  merge.
 - Not verified here (no cluster access): the lifecycle flags `-run-image` and `-report` under platform API 0.9, and the
   push with the mounted registry config. After merge, run one TaskRun against `paruff/python-fawkes-path` (with a
   `Procfile` on a branch), check the digest result, then scan that digest with Trivy and compare it with the current

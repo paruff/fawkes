@@ -21,9 +21,9 @@ def test_nothing_is_promoted_before_it_is_signed() -> None:
 
 
 def test_what_is_signed_is_the_digest_that_was_built() -> None:
-    """A tag can move; the digest kaniko pushed cannot."""
+    """A tag can move; the digest that was pushed cannot."""
     build = tasks()["build-and-push"]["taskSpec"]
-    assert "--digest-file=$(results.digest.path)" in build["steps"][0]["args"]
+    assert [r["name"] for r in build["results"]] == ["digest"]
     # The scan must see the same bytes as the signature, or a moved tag gets signed unscanned.
     for name in ("scan-image", "sign-and-sbom"):
         params = {p["name"]: p["value"] for p in tasks()[name]["params"]}

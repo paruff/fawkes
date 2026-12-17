@@ -31,7 +31,8 @@
 # meant to *prove* the platform works - it shouldn't be able to fail for
 # reasons outside the platform itself.
 #
-# Flow: clone -> lint+test -> build+push (kaniko) -> scan (trivy) ->
+# Flow: clone -> lint+test -> build+push (Buildpacks for Python, kaniko
+#       for Java and Node.js until #3220 moves them) -> scan (trivy) ->
 #       GitOps image-tag bump PR against paruff/python-fawkes-path-gitops
 #
 # The final gitops-promote task needs a GitHub token with contents+PR write
@@ -385,11 +386,40 @@ spec:
                 -Dsonar.qualitygate.wait=true
 
     # ------------------------------------------------------------------
-    # 3. Build + push, tagged by immutable short SHA
-    #    (kaniko: no docker daemon / privileged container needed)
+    # 3. Build + push, tagged by immutable short SHA (#3220)
+    #    Python builds with Cloud Native Buildpacks (the buildpacks-build
+    #    Task); Java and Node.js stay on kaniko until their own switch.
+    #    A task that reads a result of a skipped task is skipped too, so
+    #    each builder writes the digest to the source workspace and
+    #    build-and-push hands it on as one result for scan, sign and
+    #    promote.
     # ------------------------------------------------------------------
-    - name: build-and-push
+    - name: build-with-buildpacks
       runAfter: [lint-and-test, lint-and-test-java, lint-and-test-nodejs, sonar-scan, secrets-scan]
+      when:
+        - input: $(params.language)
+          operator: in
+          values: ["python"]
+      taskRef:
+        name: buildpacks-build
+      workspaces:
+        - name: source
+          workspace: source
+        - name: dockerconfig
+          workspace: dockerconfig
+      params:
+        - name: image
+          value: $(params.image-name):$(tasks.fetch-source.results.short-sha)
+        - name: digest-file
+          value: .fawkes-image-digest
+
+    # kaniko: no docker daemon / privileged container needed.
+    - name: build-with-kaniko
+      runAfter: [lint-and-test, lint-and-test-java, lint-and-test-nodejs, sonar-scan, secrets-scan]
+      when:
+        - input: $(params.language)
+          operator: in
+          values: ["java", "nodejs"]
       workspaces:
         - name: source
           workspace: source
@@ -406,9 +436,6 @@ spec:
           - name: source
           - name: dockerconfig
             optional: true
-        results:
-          - name: digest
-            description: Digest of the image that was pushed
         steps:
           - name: build-and-push
             image: gcr.io/kaniko-project/executor:v1.23.2
@@ -421,7 +448,39 @@ spec:
               - --dockerfile=Dockerfile
               - --context=$(workspaces.source.path)
               - --destination=$(params.image)
-              - --digest-file=$(results.digest.path)
+              - --digest-file=$(workspaces.source.path)/.fawkes-image-digest
+
+    - name: build-and-push
+      runAfter:
+        - lint-and-test
+        - lint-and-test-java
+        - lint-and-test-nodejs
+        - sonar-scan
+        - secrets-scan
+        - build-with-buildpacks
+        - build-with-kaniko
+      workspaces:
+        - name: source
+          workspace: source
+      taskSpec:
+        workspaces:
+          - name: source
+        results:
+          - name: digest
+            description: Digest of the image that was pushed
+        steps:
+          - name: digest
+            image: docker.io/library/python:3.13.18-slim
+            script: |
+              #!/bin/sh
+              set -eu
+              file="$(workspaces.source.path)/.fawkes-image-digest"
+              digest=$(cat "$file")
+              if ! printf '%s' "$digest" | grep -Eqx 'sha256:[0-9a-f]{64}'; then
+                echo "no image digest in $file" >&2
+                exit 1
+              fi
+              printf '%s' "$digest" > "$(results.digest.path)"
 
     # ------------------------------------------------------------------
     # 4. Vulnerability scan of the published image
