@@ -21,7 +21,9 @@ OLD = "cgr.dev/chainguard/busybox@sha256:19f02276bf8dbdd62f069b922f10c65262cc34b
 
 def _controller_args(docs) -> list[str]:
     deploy = next(
-        d for d in docs if d and d.get("kind") == "Deployment" and d["metadata"]["name"] == "tekton-pipelines-controller"
+        d
+        for d in docs
+        if d and d.get("kind") == "Deployment" and d["metadata"]["name"] == "tekton-pipelines-controller"
     )
     return deploy["spec"]["template"]["spec"]["containers"][0]["args"]
 
