@@ -17,9 +17,13 @@ RUN npm ci --only=production
 FROM node:24.22.3-alpine
 WORKDIR /app
 
-# Update packages for security
+# Update packages for security. The service starts with `node`; npm, npx and corepack are build tools,
+# and their bundled tar, undici and brace-expansion carry the HIGH findings Trivy blocks on, so the
+# runtime image does not ship them.
 RUN apk upgrade --no-cache && \
-    rm -rf /var/cache/apk/*
+    rm -rf /var/cache/apk/* \
+      /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 
 # Copy dependencies from build stage
