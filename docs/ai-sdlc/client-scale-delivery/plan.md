@@ -1,6 +1,6 @@
 # Plan: Beta for a first adopter, then scale
 
-**Traces to:** [`intent.md`](intent.md) → [`spec.md`](spec.md) | **Epic:** #1805
+**Traces to:** [`intent.md`](intent.md) → [`spec.md`](spec.md) | **Epics:** #3228 (0.4), #3229 (0.5), #1805 (0.6)
 | **Status:** the owner approved this plan's spec on 2026-11-27. Status lives
 on [Project #7](https://github.com/users/paruff/projects/7), not here.
 
@@ -217,7 +217,7 @@ As in the spec's table. In practice:
 ## Exit criteria
 
 - [ ] #2355 closed, with AC-BETA-01 to AC-BETA-07 each linking its evidence
-- [ ] #1805 closed
+- [ ] #3228, #3229 and #1805 closed
 - [ ] #2356 picked up with the adopter's transaction numbers
 
 ## Verification Strategy

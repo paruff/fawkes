@@ -77,7 +77,9 @@ PRs under 400 lines.
 | **Software factory** | Prompt to production, with agents doing the work behind gates | Spec to write | new spec goal; #3129 |
 | **Continuous improvement** | The way Fawkes is built keeps getting measurably better | Standing | #2748, new agents/commands goal, new review goal |
 
-`#1805` stays the epic for 0.4 to 0.6 and closes on AC-BETA-01 to 07.
+Each milestone has its own epic, which closes on that milestone's criteria: 0.4 is #3228
+(AC-BETA-02, 04, 06), 0.5 is #3229 (AC-BETA-01, 05) and 0.6 is `#1805` (AC-BETA-03, 07).
+Until 2026-12-17 `#1805` covered all three.
 
 ### Control-plane criteria (draft)
 
