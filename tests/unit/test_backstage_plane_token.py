@@ -19,13 +19,17 @@ def _backstage_values() -> dict:
     return yaml.safe_load(app["spec"]["source"]["helm"]["values"])["backstage"]  # the chart reads only this key
 
 
-def test_external_access_is_a_catalog_read_only_static_token():
+def test_external_access_is_a_static_token_for_catalog_read_and_techdocs():
     entries = _backstage_values()["appConfig"]["backend"]["auth"]["externalAccess"]
     entry = next(e for e in entries if e["options"]["subject"] == "golden-path-plane")
     assert entry["type"] == "static"
     assert entry["options"]["token"] == "${BACKSTAGE_PLANE_TOKEN}"
     assert entry["options"]["subject"] == "golden-path-plane"
-    assert entry["accessRestrictions"] == [{"plugin": "catalog", "permission": ["catalog.entity.read"]}]
+    # TechDocs has no permission list, so it is granted plugin-wide; that is the only plugin besides the catalog read.
+    assert entry["accessRestrictions"] == [
+        {"plugin": "catalog", "permission": ["catalog.entity.read"]},
+        {"plugin": "techdocs"},
+    ]
 
 
 def test_the_token_comes_from_the_secret_and_not_from_git():
