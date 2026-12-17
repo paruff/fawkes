@@ -187,7 +187,7 @@ spec:
           - name: source
         steps:
           - name: sonar-scan
-            image: docker.io/sonarsource/sonar-scanner-cli:11.2
+            image: docker.io/sonarsource/sonar-scanner-cli:12.5
             workingDir: $(workspaces.source.path)
             env:
               - name: SONAR_TOKEN
