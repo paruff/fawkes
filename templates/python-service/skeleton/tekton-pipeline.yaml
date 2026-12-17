@@ -144,7 +144,7 @@ spec:
           - name: source
         steps:
           - name: lint
-            image: docker.io/library/python:3.13.15-slim
+            image: docker.io/library/python:3.13.18-slim
             workingDir: $(workspaces.source.path)
             script: |
               #!/bin/sh
@@ -153,7 +153,7 @@ spec:
               ruff check .
               ruff format --check .
           - name: test
-            image: docker.io/library/python:3.13.15-slim
+            image: docker.io/library/python:3.13.18-slim
             workingDir: $(workspaces.source.path)
             script: |
               #!/bin/sh
