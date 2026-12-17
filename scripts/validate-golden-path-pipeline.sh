@@ -29,12 +29,13 @@ BLUE='\033[0;34m'
 NC='\033[0m'
 
 NAMESPACE="${NAMESPACE:-fawkes}"
-IMAGE_REPO="${IMAGE_REPO:-paruff/python-fawkes-path}"
-PIPELINE_NAME="python-fawkes-path-pipeline"
-EXPECTED_TASKS=(fetch-source lint-and-test sonar-scan build-and-push scan-image gitops-promote)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/golden-path-service.sh"
+IMAGE_REPO="${IMAGE_REPO:-${GP_IMAGE_REPO#ghcr.io/}}"
+PIPELINE_NAME="$GP_PIPELINE_NAME"
+EXPECTED_TASKS=(fetch-source "$GP_LINT_TASK" sonar-scan build-and-push scan-image gitops-promote)
 # Set by --expect-sha: the 7-character commit SHA the run under test must have built.
 EXPECT_SHA=""
-REPORT_FILE="reports/golden-path-pipeline-validation-$(date +%Y%m%d-%H%M%S).json"
+REPORT_FILE="reports/golden-path-pipeline-${GOLDEN_PATH_SERVICE}-validation-$(date +%Y%m%d-%H%M%S).json"
 REPORT_DIR="reports"
 
 TOTAL_TESTS=0
@@ -51,7 +52,7 @@ usage() {
   cat << EOF
 Usage: $0 [OPTIONS]
 
-Validate the Pipeline plane of the python-fawkes-path golden path: the most
+Validate the Pipeline plane of the golden path ($GOLDEN_PATH_SERVICE): the most
 recent Tekton '$PIPELINE_NAME' PipelineRun in namespace '$NAMESPACE'
 completed successfully and pushed a real image to GHCR.
 

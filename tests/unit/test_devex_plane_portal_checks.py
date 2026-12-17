@@ -68,7 +68,7 @@ def run_plane(tmp_path: Path, annotations: dict, techdocs_code: str = "200", gat
     proc = subprocess.run(
         ["bash", str(SCRIPT)], check=False, cwd=tmp_path, env=env, capture_output=True, text=True, timeout=60
     )
-    report = json.loads(next((tmp_path / "reports").glob("golden-path-devex-validation-*.json")).read_text())
+    report = json.loads(next((tmp_path / "reports").glob("golden-path-devex-*validation-*.json")).read_text())
     results = {r["name"]: r["status"] for r in report["results"]}
     return proc, report, results
 
