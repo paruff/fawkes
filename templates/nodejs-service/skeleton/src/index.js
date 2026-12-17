@@ -95,7 +95,7 @@ app.get('/metrics', async (req, res) => {
 });
 
 // Error handler
-app.use((err, req, res, next) => {
+app.use((err, req, res, _next) => {
   logger.error('Error:', err);
   res.status(500).json({ error: 'Internal server error' });
 });
