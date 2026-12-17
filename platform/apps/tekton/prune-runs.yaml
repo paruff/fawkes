@@ -1,0 +1,153 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# ============================================================================
+# FILE: platform/apps/tekton/prune-runs.yaml
+# PURPOSE: Keep the newest finished PipelineRuns of each pipeline in fawkes and
+#          delete the rest, with their workspace disks (#3223).
+#
+# Every golden-path run gets its own 2Gi PVC from a volumeClaimTemplate. The
+# PVC is owned by the PipelineRun, so Kubernetes deletes it with the run. With
+# nothing deleting runs, about 45 such disks were left in fawkes by 2026-12-17.
+#
+# Runs are grouped by generateName (python-fawkes-path-, buildpacks-proof-),
+# or by their pipeline label when they have none. In each group the newest
+# $KEEP runs are kept. A run that has not finished is never deleted, but it
+# counts toward the runs kept.
+# ============================================================================
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: tekton-prune-runs
+  namespace: fawkes
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: tekton-prune-runs
+  namespace: fawkes
+rules:
+  - apiGroups: ["tekton.dev"]
+    resources: ["pipelineruns"]
+    verbs: ["get", "list", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tekton-prune-runs
+  namespace: fawkes
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: tekton-prune-runs
+subjects:
+  - kind: ServiceAccount
+    name: tekton-prune-runs
+    namespace: fawkes
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tekton-prune-runs
+  namespace: fawkes
+data:
+  # Input: generateName, pipeline label, name, completion time; oldest first.
+  # Output: the names to delete, newest first.
+  select.awk: |
+    {
+      n++
+      group[n] = ($1 != "<none>") ? $1 : $2
+      name[n] = $3
+      done[n] = $4
+    }
+    END {
+      for (i = n; i >= 1; i--) {
+        seen[group[i]]++
+        if (seen[group[i]] > keep && done[i] != "<none>") print name[i]
+      }
+    }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: tekton-prune-runs
+  namespace: fawkes
+spec:
+  schedule: "17 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 600
+      template:
+        spec:
+          serviceAccountName: tekton-prune-runs
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: prune
+              image: docker.io/alpine/k8s:1.37.4@sha256:cab28545efcaa712d0493994d01040683f625ee4db65aa43c37d8e666a65a887
+              env:
+                - name: KEEP
+                  value: "10"
+                - name: HOME
+                  value: /tmp
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+              volumeMounts:
+                - name: prune
+                  mountPath: /prune
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  kubectl get pipelinerun -n fawkes --no-headers \
+                    --sort-by=.metadata.creationTimestamp \
+                    -o 'custom-columns=GEN:.metadata.generateName,PIPELINE:.metadata.labels.tekton\.dev/pipeline,NAME:.metadata.name,DONE:.status.completionTime' \
+                    > /tmp/runs
+                  awk -v keep="$KEEP" -f /prune/select.awk /tmp/runs > /tmp/old
+                  echo "$(wc -l < /tmp/runs) runs, deleting $(wc -l < /tmp/old)"
+                  if [ -s /tmp/old ]; then
+                    xargs kubectl delete pipelinerun -n fawkes --wait=false < /tmp/old
+                  fi
+          volumes:
+            - name: prune
+              configMap:
+                name: tekton-prune-runs
+            - name: tmp
+              emptyDir: {}
