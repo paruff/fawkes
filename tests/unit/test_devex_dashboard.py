@@ -85,12 +85,26 @@ def test_the_team_label_the_dashboard_filters_on_is_emitted() -> None:
     assert re.search(r"\{[^}]*team=", SERVICE_METRICS.read_text())
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="11 alert expressions use metrics space-metrics never emits, so those alerts can never fire (#2848).",
-)
 def test_every_alert_metric_is_emitted() -> None:
     assert names([r["expr"] for r in alert_rules()]) <= emitted()
+
+
+def test_percentage_alerts_use_the_services_0_to_100_scale() -> None:
+    """space-metrics reports these as 0-100 (services/space-metrics/app/models.py), not 0-1 (#2848)."""
+    percent = (
+        "space_burnout_percentage",
+        "space_change_failure_rate",
+        "space_ai_adoption_rate",
+        "space_valuable_work_percentage",
+    )
+    for rule in alert_rules():
+        if rule["expr"].startswith(percent):
+            assert float(rule["expr"].split()[-1]) > 1, rule["alert"]
+
+
+def test_no_alert_text_refers_to_a_team_label() -> None:
+    """space-metrics stores no team, so {{ $labels.team }} would always render empty (#2848)."""
+    assert not [r["alert"] for r in alert_rules() if "$labels.team" in json.dumps(r)]
 
 
 @pytest.mark.xfail(
