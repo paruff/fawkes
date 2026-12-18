@@ -143,3 +143,84 @@ def test_doc_says_other_languages_are_unsupported_today() -> None:
 @pytest.mark.parametrize("heading", ["DO ✅", "DON'T ❌", "Getting Help", "Common Failure Scenarios and Remediation"])
 def test_doc_has_the_sections_developers_are_sent_to(heading: str) -> None:
     assert _section(heading).strip(), f"{heading!r} is empty"
+
+
+# --- accepted findings ------------------------------------------------------------------------------------
+
+
+def _accepted_findings() -> list[dict]:
+    """The `.trivyignore.yaml` that the trivy-scan step writes from its heredoc."""
+    script = _script("scan-image", "trivy-scan")
+    match = re.search(r"<<'IGNORE'\n(.*?)\n\s*IGNORE\n", script, re.DOTALL)
+    assert match, "trivy-scan writes no ignore list"
+    return yaml.safe_load(match.group(1))["vulnerabilities"]
+
+
+def test_trivy_reads_the_ignore_list_it_writes() -> None:
+    script = _script("scan-image", "trivy-scan")
+    path = re.search(r"cat > (\S+\.yaml) <<'IGNORE'", script)
+    assert path, "the ignore list must be a .yaml file, or Trivy reads it as the plain format"
+    assert f"--ignorefile {path.group(1)}" in script
+
+
+def test_every_accepted_finding_names_one_package_version_and_expires() -> None:
+    """An entry without a PURL would hide the CVE in every package; one without a date would never be reviewed."""
+    for finding in _accepted_findings():
+        assert re.fullmatch(r"CVE-\d{4}-\d+", finding["id"])
+        assert finding["purls"] and all(re.fullmatch(r"pkg:[a-z]+/[^@]+@[\w.\-]+", p) for p in finding["purls"])
+        assert str(finding["expired_at"])  # Trivy drops the entry from this date on
+        assert finding["statement"].strip()
+
+
+def test_setuptools_bundled_in_pip_is_accepted_until_the_end_of_march() -> None:
+    """pip vendors only pkg_resources from setuptools 70.3.0; the CVE is in package_index, which it leaves out (#3220)."""
+    found = {f["id"]: f for f in _accepted_findings()}
+    assert found["CVE-2025-47273"]["purls"] == ["pkg:pypi/setuptools@70.3.0"]
+    assert str(found["CVE-2025-47273"]["expired_at"]) == "2027-03-31"
+
+
+NPM_TAR_CVES = [
+    "CVE-2026-140118", "CVE-2026-140119", "CVE-2026-140229", "CVE-2026-140230",
+    "CVE-2026-140231", "CVE-2026-140234", "CVE-2026-140235", "CVE-2026-140236",
+    "CVE-2026-140238", "CVE-2026-140239", "CVE-2026-140240", "CVE-2026-140241",
+    "CVE-2026-140242", "CVE-2026-140244", "CVE-2026-140245", "CVE-2026-140246",
+    "CVE-2026-140247", "CVE-2026-140248", "CVE-2026-140249", "CVE-2026-140250",
+    "CVE-2026-140251", "CVE-2026-140252",
+]  # fmt: skip
+
+
+def test_tar_bundled_in_npm_is_accepted_until_the_end_of_january() -> None:
+    """npm ships tar 7.5.22 inside Node.js; the app starts with node, so npm runs only at build time (#3220)."""
+    found = {f["id"]: f for f in _accepted_findings()}
+    for cve in NPM_TAR_CVES:
+        assert found[cve]["purls"] == ["pkg:npm/tar@7.5.22"], cve
+        assert str(found[cve]["expired_at"]) == "2027-01-31", cve
+
+
+def test_x_net_in_the_npm_install_link_helper_is_accepted_until_the_end_of_january() -> None:
+    """Paketo npm-install 2.4.1 builds its exec.d link helper with golang.org/x/net v0.63.0 (#3220).
+
+    Trivy keeps the Go module's leading v in the PURL version.
+    """
+    found = {f["id"]: f for f in _accepted_findings()}
+    for cve in ("CVE-2026-97044", "CVE-2026-97047"):
+        assert found[cve]["purls"] == ["pkg:golang/golang.org/x/net@v0.63.0"], cve
+        assert str(found[cve]["expired_at"]) == "2027-01-31", cve
+
+
+def _security_md_entry(security: str, cve: str) -> str | None:
+    """The SECURITY.md section whose ### heading names the CVE; one heading may name several."""
+    for section in security.split("\n### ")[1:]:
+        heading = section.split("\n", 1)[0]
+        if re.search(rf"\b{re.escape(cve)}\b", heading):
+            return section
+    return None
+
+
+def test_every_accepted_finding_is_recorded_in_security_md() -> None:
+    security = (REPO_ROOT / "SECURITY.md").read_text(encoding="utf-8")
+    assert "## Accepted container findings" in security
+    for finding in _accepted_findings():
+        entry = _security_md_entry(security, finding["id"])
+        assert entry is not None, f"SECURITY.md has no entry for {finding['id']}"
+        assert f"**Next Review**: {finding['expired_at']}" in entry

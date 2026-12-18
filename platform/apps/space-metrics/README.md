@@ -20,14 +20,15 @@ The SPACE Metrics Service collects and exposes Developer Experience metrics acro
 - **ConfigMap**: `configmap.yaml` - Non-sensitive configuration
 - **Secrets**: `secrets.yaml` - Database credentials
 - **ServiceMonitor**: `servicemonitor.yaml` - Prometheus scraping configuration
-- **Ingress**: `ingress.yaml` - Exposes service at `space-metrics.127.0.0.1.nip.io`
+- **No Ingress.** The API has no sign-in, so on a shared cluster it is not exposed (#2437, #3052).
+  Reach it with `kubectl port-forward` (see Testing below) or from inside the cluster at
+  `http://space-metrics.<namespace>.svc:8000`.
 
 ## Prerequisites
 
 1. Kubernetes cluster with kubectl configured
 2. PostgreSQL database for storing metrics
 3. Prometheus operator (for ServiceMonitor)
-4. Ingress controller (nginx)
 
 ## Deployment
 
@@ -42,9 +43,6 @@ kubectl get pods -n fawkes-local -l app=space-metrics
 
 # Check service
 kubectl get svc -n fawkes-local space-metrics
-
-# Check ingress
-kubectl get ingress -n fawkes-local space-metrics
 ```
 
 ### Manual Deploy
@@ -60,7 +58,6 @@ kubectl apply -f platform/apps/space-metrics/secrets.yaml
 kubectl apply -f platform/apps/space-metrics/deployment.yaml
 kubectl apply -f platform/apps/space-metrics/service.yaml
 kubectl apply -f platform/apps/space-metrics/servicemonitor.yaml
-kubectl apply -f platform/apps/space-metrics/ingress.yaml
 ```
 
 ## Configuration
