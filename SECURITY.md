@@ -126,6 +126,26 @@ docker compose pull --dry-run
 
 ---
 
+## Accepted container findings
+
+The golden path's image scan (`scan-image` in
+`platform/apps/tekton/golden-path-pipeline.yaml`) skips only the findings
+listed here. Each one names a single package version and has a date, after
+which the scan fails on it again.
+
+### CVE-2025-47273
+
+- **Severity**: HIGH
+- **Package**: setuptools 70.3.0, bundled inside pip 26.3 (`pip/_vendor`)
+- **Affected image**: ghcr.io/paruff/python-fawkes-path (Paketo Buildpacks build)
+- **Status**: Accepted risk
+- **Justification**: pip vendors only `pkg_resources` from setuptools 70.3.0. The flaw is in setuptools' `package_index` (`PackageIndex`), which pip does not ship. The image's own setuptools is 84.2.1 and scans clean. pip's main branch still vendors 70.3.0, so no upstream fix date is known.
+- **Approved By**: Phil Ruff (maintainer), 2026-12-18
+- **Review Date**: 2026-12-18
+- **Next Review**: 2027-03-31
+
+---
+
 ## AI-generated code policy
 
 See [AI_STANCE.md](./AI_STANCE.md). AI-generated Kubernetes manifests,

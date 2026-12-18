@@ -504,9 +504,17 @@ spec:
         results:
           - name: ignored-cves
             description: JSON list of ignored (unfixed) CRITICAL/HIGH CVEs
+        volumes:
+          # The accepted-findings list is written here, so the step works
+          # even where the root filesystem is read-only.
+          - name: trivy-ignore
+            emptyDir: {}
         steps:
           - name: trivy-scan
             image: docker.io/aquasec/trivy:0.77.0
+            volumeMounts:
+              - name: trivy-ignore
+                mountPath: /trivy-ignore
             # A stalled vuln-DB download (flaky network, GHCR rate limit) hung
             # this step for 5+ hours with no feedback until TaskRunTimeout
             # killed the whole PipelineRun - a real failure seen on this
@@ -515,11 +523,25 @@ spec:
             script: |
               #!/bin/sh
               set -eu
+              # Accepted findings. Each entry names one package version and
+              # expires, so it fails the scan again on its date. Record each in
+              # SECURITY.md under "Accepted container findings".
+              cat > /trivy-ignore/accepted.yaml <<'IGNORE'
+              vulnerabilities:
+                - id: CVE-2025-47273
+                  purls:
+                    - pkg:pypi/setuptools@70.3.0
+                  expired_at: 2027-03-31
+                  statement: >-
+                    pip vendors only pkg_resources from setuptools 70.3.0; the
+                    flaw is in package_index, which pip leaves out (#3220).
+              IGNORE
               # Fail the pipeline on CRITICAL/HIGH that HAVE fixes.
               # --ignore-unfixed: don't block on unfixed CVEs (KL-13).
               trivy image --quiet --no-progress \
                 --severity CRITICAL,HIGH \
                 --ignore-unfixed \
+                --ignorefile /trivy-ignore/accepted.yaml \
                 --exit-code 1 \
                 "$(params.image)"
 
