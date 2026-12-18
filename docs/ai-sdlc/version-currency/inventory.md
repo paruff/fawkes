@@ -87,7 +87,7 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 | EKS and VPC modules | `infra/aws/main.tf` | 21.30.2 (2026-11-17), 6.8.0 (2026-11-17) | 21.30.2, 6.9.0 (2026-11-25) | n/r | current (#2387; 6.9.0 inside the 7-day wait) |
 | TFLint | workflows | v0.64.0 (2026-07-17) | v0.66.0 (2026-11-08) | n/r | behind #2385 |
 | tfsec | pre-commit workflow | v1.28.14 (2025-05-02) | v1.28.14 | superseded by Trivy | behind #2385 |
-| golangci-lint | pre-commit; `code-quality.yml` | v2.15.0, v2.12.2 | v2.15.0 (2026-10-16) | n/r | behind #2385 |
+| golangci-lint | pre-commit; `code-quality.yml` | v2.16.0, v2.12.2 | v2.15.0 (2026-10-16) | n/r | behind #2385 |
 | conftest, yq, Helm CLI | workflows | 0.69.0, v4.53.3, unpinned or n/r | v0.71.1, v4.54.3, v4.3.2 | n/r | behind #2385 |
 | Argo CD CLI | `pre-commit.yml`; `infra/terraform/argocd/README.md` | v3.6.3 (2026-11-24) | v3.6.3 (2026-11-24) | n/r | current (#2371) |
 | Prometheus Operator CRDs | `idp-e2e-tests.yml` | v0.95.2 (2026-11-12) | v0.95.2 (2026-11-12) | n/r | current (#1735) |

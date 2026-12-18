@@ -63,4 +63,11 @@ def test_build_and_push_hands_on_the_digest_whichever_builder_ran() -> None:
 def test_python_builds_on_python_3_13_like_the_old_dockerfile() -> None:
     # Paketo's default is 3.11; the Dockerfile image ran python:3.13 (#3220).
     params = {p["name"]: p["value"] for p in tasks()["build-with-buildpacks"]["params"]}
-    assert params["build-env"].split() == ["BP_CPYTHON_VERSION=3.13.*"]
+    assert "BP_CPYTHON_VERSION=3.13.*" in params["build-env"].split()
+
+
+def test_python_image_leaves_out_the_runtime_certificate_helper() -> None:
+    # The helper only loads CA certificates from runtime bindings, which no golden path
+    # mounts, and its Go 1.27.4 binary carried 6 high findings (#3220).
+    params = {p["name"]: p["value"] for p in tasks()["build-with-buildpacks"]["params"]}
+    assert "BP_RUNTIME_CERT_BINDING_DISABLED=true" in params["build-env"].split()
