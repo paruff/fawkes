@@ -121,32 +121,32 @@
     "tar": ">=7.5.7",
     "tar-fs": ">=3.0.7",
     "@eslint/eslintrc": {
-      "minimatch": "3.1.5",
-      "brace-expansion": "1.1.18"
+      "minimatch@3": "3.1.5",
+      "brace-expansion@1": "1.1.18"
     },
     "@humanwhocodes/config-array": {
-      "minimatch": "3.1.5",
-      "brace-expansion": "1.1.18"
+      "minimatch@3": "3.1.5",
+      "brace-expansion@1": "1.1.18"
     },
     "@rollup/plugin-commonjs": {
-      "minimatch": "5.1.9",
-      "brace-expansion": "2.1.4"
+      "minimatch@5": "5.1.9",
+      "brace-expansion@2": "2.1.4"
     },
     "eslint": {
-      "minimatch": "3.1.5",
-      "brace-expansion": "1.1.18"
+      "minimatch@3": "3.1.5",
+      "brace-expansion@1": "1.1.18"
     },
     "eslint-plugin-jsx-a11y": {
-      "minimatch": "3.1.5",
-      "brace-expansion": "1.1.18"
+      "minimatch@3": "3.1.5",
+      "brace-expansion@1": "1.1.18"
     },
     "eslint-plugin-react": {
-      "minimatch": "3.1.5",
-      "brace-expansion": "1.1.18"
+      "minimatch@3": "3.1.5",
+      "brace-expansion@1": "1.1.18"
     },
     "rimraf": {
-      "minimatch": "3.1.5",
-      "brace-expansion": "1.1.18"
+      "minimatch@3": "3.1.5",
+      "brace-expansion@1": "1.1.18"
     },
     "tmp": ">=0.2.6",
     "ws": ">=8.20.2",
