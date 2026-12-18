@@ -29,6 +29,11 @@ on:
   # that run's commit, and the AKS jobs otherwise start only on a push that touches infra/azure-argocd.
   workflow_dispatch:
 
+# One apply at a time: a second queue waits instead of applying a stale plan artifact.
+concurrency:
+  group: terraform-apply
+  cancel-in-progress: false
+
 permissions:
   contents: read
   id-token: write
