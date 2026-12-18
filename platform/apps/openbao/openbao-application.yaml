@@ -180,7 +180,9 @@ spec:
 
   syncPolicy:
     automated:
-      prune: true
+      # Never auto-delete the sole secrets store: a bad sync must not remove its
+      # StatefulSet or volumes (audit 2026-12-18).
+      prune: false
       selfHeal: true
     syncOptions:
       - CreateNamespace=true

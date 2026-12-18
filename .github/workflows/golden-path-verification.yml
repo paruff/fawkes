@@ -76,6 +76,7 @@ jobs:
             echo "::error::GOLDEN_PATH_KUBECONFIG secret not set - nothing can be verified, so this run must not be green. See docs/elite-engineering-bridge-plan.md Phase 3."
             exit 1
           fi
+          umask 077
           mkdir -p "$HOME/.kube"
           echo "$KUBECONFIG_B64" | base64 -d > "$HOME/.kube/config"
 

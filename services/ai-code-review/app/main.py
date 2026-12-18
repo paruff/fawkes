@@ -193,9 +193,9 @@ def verify_github_signature(payload_body: bytes, signature_header: str | None) -
         return False
 
     hash_algorithm, _, github_signature = signature_header.partition("=")
-    algorithm = hashlib.sha256 if hash_algorithm == "sha256" else hashlib.sha1
-    encoded_secret = GITHUB_WEBHOOK_SECRET.encode()
-    mac = hmac.new(encoded_secret, msg=payload_body, digestmod=algorithm)
+    if hash_algorithm != "sha256":
+        return False
+    mac = hmac.new(GITHUB_WEBHOOK_SECRET.encode(), msg=payload_body, digestmod=hashlib.sha256)
     return hmac.compare_digest(mac.hexdigest(), github_signature)
 
 
