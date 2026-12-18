@@ -10,6 +10,7 @@ setup() {
   run bash -c '
     cd "$1" || exit
     source "$2/scripts/validate-golden-path-gitops.sh"
+    check_cluster_access() { return 0; }
     check_application_status() { return 1; }
     main
   ' _ "$WORK" "$REPO_ROOT"
@@ -21,6 +22,7 @@ setup() {
   run bash -c '
     cd "$1" || exit
     source "$2/scripts/validate-golden-path-observability.sh"
+    generate_traffic() { :; }
     check_tempo_traces() { return 1; }
     main
   ' _ "$WORK" "$REPO_ROOT"
@@ -32,6 +34,7 @@ setup() {
   run bash -c '
     cd "$1" || exit
     source "$2/scripts/validate-golden-path-security.sh"
+    check_cluster_access() { return 0; }
     check_live_image_signature() { return 1; }
     main
   ' _ "$WORK" "$REPO_ROOT"
@@ -43,6 +46,7 @@ setup() {
   run bash -c '
     cd "$1" || exit
     source "$2/scripts/validate-golden-path-resources.sh"
+    check_cluster_access() { return 0; }
     check_resource_requests_limits() { return 1; }
     main
   ' _ "$WORK" "$REPO_ROOT"
