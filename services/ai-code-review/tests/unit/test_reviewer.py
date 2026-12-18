@@ -147,3 +147,15 @@ def test_a_sonarqube_finding_duplicating_an_ai_comment_is_dropped() -> None:
     ai.line, ai.body = 3, "SQL injection"
     sonar = {"file": "a.py", "line": 3, "message": "SQL injection", "category": "security", "severity": "HIGH"}
     assert len(engine(FakeApis([]))._merge_with_sonarqube([ai], [sonar])) == 1
+
+
+async def test_failed_review_post_raises_so_the_caller_counts_an_error() -> None:
+    class PostFails(FakeApis):
+        def __call__(self, request: httpx.Request) -> httpx.Response:
+            if str(request.url).endswith("/reviews"):
+                return httpx.Response(500, text="boom")
+            return super().__call__(request)
+
+    apis = PostFails([])
+    with pytest.raises(httpx.HTTPStatusError):
+        await engine(apis)._post_review_to_github("o/r", 7, [comment(0.8)])

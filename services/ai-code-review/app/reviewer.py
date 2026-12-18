@@ -352,11 +352,9 @@ Provide review comments in JSON format:
             }
 
             response = await self.http_client.post(url, headers=headers, json=payload)
-
-            if response.status_code == 200:
-                logger.info(f"Successfully posted {len(review_comments)} review comments")
-            else:
-                logger.warning(f"Failed to post review: {response.status_code} - {response.text}")
+            response.raise_for_status()
+            logger.info(f"Successfully posted {len(review_comments)} review comments")
 
         except Exception as e:
             logger.error(f"Failed to post review to GitHub: {e}")
+            raise
