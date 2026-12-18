@@ -82,6 +82,13 @@ spec:
             initialDelaySeconds: {{ container_spec.readinessProbe.initialDelaySeconds | default(10) }}
             periodSeconds: {{ container_spec.readinessProbe.periodSeconds | default(5) }}
           {% endif %}
+          {% if volumes %}
+          volumeMounts:
+          {% for volume in volumes %}
+            - name: {{ volume.name | tojson }}
+              mountPath: {{ volume.mount_path | tojson }}
+          {% endfor %}
+          {% endif %}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -90,3 +97,11 @@ spec:
               drop:
                 - ALL
       {% endfor %}
+      {% if volumes %}
+      volumes:
+      {% for volume in volumes %}
+        - name: {{ volume.name | tojson }}
+          persistentVolumeClaim:
+            claimName: {{ volume.claim | tojson }}
+      {% endfor %}
+      {% endif %}

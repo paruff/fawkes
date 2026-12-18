@@ -142,12 +142,22 @@ def test_a_volume_without_a_size_defaults_to_1gi(tmp_path: Path) -> None:
     assert pvc["spec"]["resources"]["requests"]["storage"] == "1Gi"
 
 
-@pytest.mark.xfail(
-    strict=True, reason="The PVC is generated but the Deployment template has no volumes or volumeMounts."
-)
 def test_a_volume_resource_is_mounted_in_the_deployment(tmp_path: Path) -> None:
     files = generate(tmp_path, spec(resources={"data": {"type": "volume"}}))
     assert container(files).get("volumeMounts")
+
+
+@pytest.mark.parametrize(
+    ("properties", "mount_path"), [({"mountPath": "/app/uploads"}, "/app/uploads"), ({}, "/data/uploads")]
+)
+def test_a_volume_mounts_its_pvc_at_the_mount_path_else_under_data(
+    tmp_path: Path, properties: dict, mount_path: str
+) -> None:
+    files = generate(tmp_path, spec(resources={"uploads": {"type": "volume", "properties": properties}}))
+    (pvc,) = files["pvc-uploads.yaml"]
+    pod = files["deployment.yaml"][0]["spec"]["template"]["spec"]
+    assert pod["volumes"] == [{"name": "uploads", "persistentVolumeClaim": {"claimName": pvc["metadata"]["name"]}}]
+    assert container(files)["volumeMounts"] == [{"name": "uploads", "mountPath": mount_path}]
 
 
 # --- extensions -------------------------------------------------------------------------------------------
