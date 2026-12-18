@@ -31,3 +31,11 @@ def test_terraform_does_not_also_create_them() -> None:
     for component in ("server", "controller", "repoServer"):
         assert values[component]["metrics"]["enabled"] is True
         assert not values[component]["metrics"].get("serviceMonitor", {}).get("enabled", False)
+
+
+def test_no_unapplied_duplicate_monitors() -> None:
+    """The Prometheus Application owns the monitors; no manual copy should drift from it."""
+    assert not (ROOT / "platform/apps/prometheus/servicemonitors.yaml").exists()
+    readme = (ROOT / "platform/apps/prometheus/README.md").read_text()
+    assert "kubectl apply -f platform/apps/prometheus/servicemonitors.yaml" not in readme
+    assert "`servicemonitors.yaml`" not in readme
