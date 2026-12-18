@@ -17,6 +17,10 @@ MAX_FILES_TO_QUERY_RAG = 10  # Maximum files to include in RAG query
 MAX_FILES_TO_REVIEW = 20  # Maximum files to review per PR
 MAX_PATCH_SIZE = 2000  # Maximum patch size to send to LLM (chars)
 MAX_COMMENTS_PER_REVIEW = 50  # Maximum comments to post in single review
+# The categories and severities the review prompts ask for. Comment labels feed the
+# COMMENT_COUNT metric, so anything else the LLM returns is clamped (review I1).
+REVIEW_CATEGORIES = frozenset({"security", "performance", "best_practices", "documentation", "test_coverage"})
+REVIEW_SEVERITIES = frozenset({"critical", "high", "medium", "low"})
 
 
 class ReviewEngine:
@@ -266,17 +270,26 @@ Provide review comments covering all categories in JSON format:
 
             data = json.loads(content)
             default_category = "best_practices" if category == "all" else category
+            if default_category not in REVIEW_CATEGORIES:
+                default_category = "best_practices"
 
             if isinstance(data, list):
                 for item in data:
                     if isinstance(item, dict):
+                        item_category = item.get("category", default_category)
+                        if not (isinstance(item_category, str) and item_category in REVIEW_CATEGORIES):
+                            item_category = default_category
+                        item_severity = item.get("severity", "medium")
+                        item_severity = item_severity.lower() if isinstance(item_severity, str) else "medium"
+                        if item_severity not in REVIEW_SEVERITIES:
+                            item_severity = "medium"
                         comments.append(
                             ReviewComment(
                                 path=filename,
                                 line=item.get("line", 1),
                                 body=item.get("comment", ""),
-                                category=item.get("category", default_category),
-                                severity=item.get("severity", "medium"),
+                                category=item_category,
+                                severity=item_severity,
                                 confidence=item.get("confidence", 0.7),
                             )
                         )

@@ -173,3 +173,14 @@ async def test_one_llm_call_per_file_not_one_per_category() -> None:
     apis = FakeApis(files)
     await engine(apis)._generate_review_comments("diff", files, "", [])
     assert len(apis.sent("http://llm")) == len(files)
+
+
+def test_llm_controlled_labels_cannot_create_unbounded_metric_series() -> None:
+    """Comment category and severity feed COMMENT_COUNT labels; clamp anything outside the known sets (review I1)."""
+    answer = '```json\n[{"line": 1, "category": "prompt-injected", "comment": "x", "severity": "catastrophic", "confidence": 0.9}]\n```'
+    (clamped,) = engine(FakeApis([]))._parse_llm_response(answer, "a.py", "all")
+    assert (clamped.category, clamped.severity) == ("best_practices", "medium")
+
+    valid = '```json\n[{"line": 1, "category": "security", "comment": "x", "severity": "HIGH", "confidence": 0.9}]\n```'
+    (kept,) = engine(FakeApis([]))._parse_llm_response(valid, "a.py", "all")
+    assert (kept.category, kept.severity) == ("security", "high")
