@@ -43,7 +43,7 @@ spec:
     spec:
       template:
         spec:
-          serviceAccountName: argocd-application-controller
+          serviceAccountName: reconcile-bootstrap
           restartPolicy: OnFailure
           securityContext:
             runAsNonRoot: true
@@ -78,7 +78,13 @@ spec:
 
                   # Check each Application in platform/bootstrap/ against git
                   DRIFT_FOUND=0
-                  for app in $(kubectl get applications -n argocd -l "app.kubernetes.io/part-of=fawkes-bootstrap" -o name 2>/dev/null); do
+                  # A denied or failed list must not read as "no drift": this Role is the
+                  # detector's only authority, so an RBAC/API error has to be loud.
+                  APP_LIST=$(kubectl get applications -n argocd -l "app.kubernetes.io/part-of=fawkes-bootstrap" -o name) || {
+                    echo "❌ Cannot list bootstrap Applications (RBAC or API error) - drift check inconclusive"
+                    exit 1
+                  }
+                  for app in $APP_LIST; do
                     APP_NAME=$(echo "$app" | cut -d'/' -f2)
                     # Get the git source path from the Application
                     SOURCE_PATH=$(kubectl get "$app" -n argocd -o jsonpath='{.spec.source.path}')
@@ -108,17 +114,46 @@ spec:
                     echo "✅ Bootstrap reconciliation complete - no drift detected."
                     exit 0
                   fi
-              env:
-                - name: KUBECONFIG
-                  value: /etc/kubernetes/kubeconfig
-              volumeMounts:
-                - name: kubeconfig
-                  mountPath: /etc/kubernetes
-          volumes:
-            - name: kubeconfig
-              secret:
-                secretName: argocd-application-controller-kubeconfig
-# Note: The argocd-application-controller-kubeconfig Secret must exist.
-# If it doesn't, create it from the ArgoCD controller's kubeconfig or use
-# the in-cluster service account token (simpler):
-# Remove the volume/volumeMount and env, and rely on in-cluster auth.
+              # In-cluster auth via the reconcile-bootstrap ServiceAccount below.
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: reconcile-bootstrap
+  namespace: argocd
+  labels:
+    app: argocd
+    component: bootstrap-reconcile
+    managed-by: fawkes
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: reconcile-bootstrap
+  namespace: argocd
+  labels:
+    app: argocd
+    component: bootstrap-reconcile
+    managed-by: fawkes
+rules:
+  - apiGroups: ["argoproj.io"]
+    resources: ["applications", "applicationsets"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: reconcile-bootstrap
+  namespace: argocd
+  labels:
+    app: argocd
+    component: bootstrap-reconcile
+    managed-by: fawkes
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: reconcile-bootstrap
+subjects:
+  - kind: ServiceAccount
+    name: reconcile-bootstrap
+    namespace: argocd

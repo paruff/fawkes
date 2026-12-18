@@ -47,7 +47,21 @@ store() {
     echo "cannot read Secret $path: $existing" >&2
     exit 1
   fi
-  bao_put "$path" "$json"
+  if [[ "$how" == created ]]; then
+    # Create-only: if another run stored the path between our read and this write,
+    # keep theirs rather than replacing a value pods may already hold.
+    if ! bao_put "$path" "$json" 0; then
+      writer_token | in_bao "bao kv get -mount=secret $path > /dev/null 2>&1" 2> /dev/null \
+        || {
+          echo "cannot store $path in OpenBao" >&2
+          exit 1
+        }
+      echo "keep    $path (stored concurrently)"
+      return
+    fi
+  else
+    bao_put "$path" "$json"
+  fi
   printf '%-7s %s\n' "$how" "$path"
 }
 

@@ -2,7 +2,7 @@
 # Security Plane Validation Script
 # Validates that the security plane is properly configured
 
-set -e
+set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -30,15 +30,15 @@ print_status() {
   case $status in
     "PASS")
       echo -e "${GREEN}✅ PASS${NC}: $message"
-      ((PASSED++))
+      ((++PASSED))
       ;;
     "FAIL")
       echo -e "${RED}❌ FAIL${NC}: $message"
-      ((FAILED++))
+      ((++FAILED))
       ;;
     "WARN")
       echo -e "${YELLOW}⚠️  WARN${NC}: $message"
-      ((WARNINGS++))
+      ((++WARNINGS))
       ;;
     "INFO")
       echo -e "ℹ️  INFO: $message"

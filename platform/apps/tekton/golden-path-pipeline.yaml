@@ -387,8 +387,8 @@ spec:
 
     # ------------------------------------------------------------------
     # 3. Build + push, tagged by immutable short SHA (#3220)
-    #    Python builds with Cloud Native Buildpacks (the buildpacks-build
-    #    Task); Java and Node.js stay on kaniko until their own switch.
+    #    Python and Node.js build with Cloud Native Buildpacks (the
+    #    buildpacks-build Task); Java stays on kaniko until its own switch.
     #    A task that reads a result of a skipped task is skipped too, so
     #    each builder writes the digest to the source workspace and
     #    build-and-push hands it on as one result for scan, sign and
@@ -399,7 +399,7 @@ spec:
       when:
         - input: $(params.language)
           operator: in
-          values: ["python"]
+          values: ["python", "nodejs"]
       taskRef:
         name: buildpacks-build
       workspaces:
@@ -412,12 +412,15 @@ spec:
           value: $(params.image-name):$(tasks.fetch-source.results.short-sha)
         - name: digest-file
           value: .fawkes-image-digest
-        # Paketo's default is Python 3.11; the Dockerfile image ran 3.13.
-        # The runtime certificate helper only reads CA bindings, which no
-        # golden path mounts; leaving it out drops its Go binary (#3220).
+        # Each language's buildpacks read only their own variables, so one
+        # list serves both. Paketo's default is Python 3.11; the Dockerfile
+        # images ran python:3.13 and node:24. The runtime certificate helper
+        # only reads CA bindings, which no golden path mounts; leaving it out
+        # drops its Go binary (#3220).
         - name: build-env
           value: |
             BP_CPYTHON_VERSION=3.13.*
+            BP_NODE_VERSION=24.*
             BP_RUNTIME_CERT_BINDING_DISABLED=true
 
     # kaniko: no docker daemon / privileged container needed.
@@ -426,7 +429,7 @@ spec:
       when:
         - input: $(params.language)
           operator: in
-          values: ["java", "nodejs"]
+          values: ["java"]
       workspaces:
         - name: source
           workspace: source
@@ -535,6 +538,106 @@ spec:
                   statement: >-
                     pip vendors only pkg_resources from setuptools 70.3.0; the
                     flaw is in package_index, which pip leaves out (#3220).
+                # npm's own tar inside Node.js. The app starts with node, so npm
+                # runs only at build time (#3220).
+                - id: CVE-2026-140118
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140119
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140229
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140230
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140231
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140234
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140235
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140236
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140238
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140239
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140240
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140241
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140242
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140244
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140245
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140246
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140247
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140248
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140249
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140250
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140251
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140252
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                # Paketo npm-install 2.4.1's exec.d link helper; fixed once a builder
+                # ships golang.org/x/net 0.64.0 (#3220).
+                - id: CVE-2026-97044
+                  purls: [pkg:golang/golang.org/x/net@v0.63.0]
+                  expired_at: 2027-01-31
+                  statement: Paketo npm-install link helper; no fixed builder yet
+                - id: CVE-2026-97047
+                  purls: [pkg:golang/golang.org/x/net@v0.63.0]
+                  expired_at: 2027-01-31
+                  statement: Paketo npm-install link helper; no fixed builder yet
               IGNORE
               # Fail the pipeline on CRITICAL/HIGH that HAVE fixes.
               # --ignore-unfixed: don't block on unfixed CVEs (KL-13).

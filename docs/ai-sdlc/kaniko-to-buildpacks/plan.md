@@ -116,6 +116,30 @@ would make it hard to tell which change broke something. Paketo cpython 1.20.0 a
 Before that PR, check that python-fawkes-path's dependencies (FastAPI, uvicorn, gRPC, OpenTelemetry) install and pass
 their tests on 3.14.
 
+## Step 4: the Node.js golden path
+
+Run `python-fawkes-path-l7c7j` (2026-12-18) promoted the first Buildpacks image, `4b153b5`, through
+python-fawkes-path-gitops#30; staging and prod run it. Promotion first failed with a 403 until the maintainer gave
+the gitops token write access to that repo.
+
+Proof run `buildpacks-proof-nodejs-rh9b5` built nodejs-fawkes-path's main with builder 0.0.249 and
+`BP_NODE_VERSION=24.*`, with no Procfile: Paketo starts the app from package.json. Its scan (fixable HIGH and
+CRITICAL only) found nothing in Ubuntu and 30 HIGH:
+
+| Where | HIGH | Fix |
+|---|---|---|
+| `paketo-buildpacks_ca-certificates/helper` | 6 | `BP_RUNTIME_CERT_BINDING_DISABLED=true`, already set for Python and now shared |
+| npm's bundled `tar` 7.5.22, in the node-engine layer | 22 | Fixed in tar 7.5.24 and 8.0.0; needs a Node.js with a newer npm in a later builder |
+| `paketo-buildpacks_npm-install/.../exec.d/0-setup-symlinks`, golang.org/x/net 0.63.0 | 2 | Fixed in 0.64.0; needs a later npm-install buildpack (0.0.249 ships 2.4.1) |
+
+The image's start process is `sh /workspace/source/start.sh` from npm-start, built from package.json's
+`node src/index.js`, so npm runs only at build time. The maintainer accepted the 24 findings until 2027-01-31
+(2026-12-18): they are on `trivy-scan`'s accepted-findings list and in `SECURITY.md`, and the scan fails on them
+again from that date unless a later builder has fixed them.
+
+nodejs-fawkes-path-gitops still runs the pod as 65534; like python-fawkes-path-gitops#29, it needs user and group
+1001 before the first Buildpacks image deploys.
+
 ## Verification Strategy
 
 - `tests/unit/test_buildpacks_task.py` was red before the Task existed and is green now. It checks the pins, the
