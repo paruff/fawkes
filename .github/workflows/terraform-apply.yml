@@ -25,6 +25,7 @@ on:
       - "**/*.tf"
       - "infra/**"
       - ".github/workflows/terraform-apply.yml"
+      - ".github/workflows/terraform-plan.yml"
   # Plans the AKS Argo CD root on main without a code change (#3049): a re-run of an old run reuses
   # that run's commit, and the AKS jobs otherwise start only on a push that touches infra/azure-argocd.
   workflow_dispatch:

@@ -12,6 +12,7 @@ on:
       - "infra/**"
       - ".github/workflows/terraform-pr-plan.yml"
       - ".github/workflows/terraform-plan.yml"
+      - ".github/workflows/terraform-apply.yml"
 
 permissions:
   contents: read
