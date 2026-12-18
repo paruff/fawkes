@@ -4,7 +4,7 @@
 # Comprehensive validation script for Final Epic 3 Validation (Issue #108)
 #
 # This script runs all four final Epic 3 acceptance tests.
-# Note: Using set -euo pipefail only (without -e) to collect all validation results
+# Note: strict mode; child exit codes are captured with || so a failing child cannot kill the parent
 set -euo pipefail
 # - AT-E3-008: Continuous Discovery Process
 # - AT-E3-010: Usability Testing Infrastructure
@@ -58,17 +58,17 @@ print_test_header() {
 
 print_pass() {
   echo -e "${GREEN}✅ PASS: $1${NC}"
-  ((TESTS_PASSED++))
+  ((++TESTS_PASSED))
 }
 
 print_fail() {
   echo -e "${RED}❌ FAIL: $1${NC}"
-  ((TESTS_FAILED++))
+  ((++TESTS_FAILED))
 }
 
 print_warning() {
   echo -e "${YELLOW}⚠️  WARNING: $1${NC}"
-  ((TESTS_WARNING++))
+  ((++TESTS_WARNING))
 }
 
 # Parse command line arguments
@@ -135,12 +135,11 @@ echo ""
 print_test_header "AT-E3-008: Continuous Discovery Process"
 
 if [ -f "scripts/validate-at-e3-008.sh" ]; then
+  AT_E3_008_EXIT=0
   if [ "$VERBOSE" = "true" ]; then
-    ./scripts/validate-at-e3-008.sh --namespace "$NAMESPACE"
-    AT_E3_008_EXIT=$?
+    ./scripts/validate-at-e3-008.sh --namespace "$NAMESPACE" || AT_E3_008_EXIT=$?
   else
-    OUTPUT=$(./scripts/validate-at-e3-008.sh --namespace "$NAMESPACE" 2>&1)
-    AT_E3_008_EXIT=$?
+    OUTPUT=$(./scripts/validate-at-e3-008.sh --namespace "$NAMESPACE" 2>&1) || AT_E3_008_EXIT=$?
     echo "$OUTPUT" | tail -20
   fi
 
@@ -162,12 +161,11 @@ fi
 print_test_header "AT-E3-010: Usability Testing Infrastructure"
 
 if [ -f "scripts/validate-at-e3-010.sh" ]; then
+  AT_E3_010_EXIT=0
   if [ "$VERBOSE" = "true" ]; then
-    ./scripts/validate-at-e3-010.sh --namespace "$NAMESPACE"
-    AT_E3_010_EXIT=$?
+    ./scripts/validate-at-e3-010.sh --namespace "$NAMESPACE" || AT_E3_010_EXIT=$?
   else
-    OUTPUT=$(./scripts/validate-at-e3-010.sh --namespace "$NAMESPACE" 2>&1)
-    AT_E3_010_EXIT=$?
+    OUTPUT=$(./scripts/validate-at-e3-010.sh --namespace "$NAMESPACE" 2>&1) || AT_E3_010_EXIT=$?
     echo "$OUTPUT" | tail -20
   fi
 
@@ -189,12 +187,11 @@ fi
 print_test_header "AT-E3-011: Product Analytics Platform"
 
 if [ -f "scripts/validate-product-analytics.sh" ]; then
+  AT_E3_011_EXIT=0
   if [ "$VERBOSE" = "true" ]; then
-    ./scripts/validate-product-analytics.sh --namespace "$NAMESPACE"
-    AT_E3_011_EXIT=$?
+    ./scripts/validate-product-analytics.sh --namespace "$NAMESPACE" || AT_E3_011_EXIT=$?
   else
-    OUTPUT=$(./scripts/validate-product-analytics.sh --namespace "$NAMESPACE" 2>&1)
-    AT_E3_011_EXIT=$?
+    OUTPUT=$(./scripts/validate-product-analytics.sh --namespace "$NAMESPACE" 2>&1) || AT_E3_011_EXIT=$?
     echo "$OUTPUT" | tail -20
   fi
 
@@ -216,12 +213,11 @@ fi
 print_test_header "AT-E3-012: Complete Epic 3 Documentation"
 
 if [ -f "scripts/validate-at-e3-012.sh" ]; then
+  AT_E3_012_EXIT=0
   if [ "$VERBOSE" = "true" ]; then
-    ./scripts/validate-at-e3-012.sh --namespace "$NAMESPACE"
-    AT_E3_012_EXIT=$?
+    ./scripts/validate-at-e3-012.sh --namespace "$NAMESPACE" || AT_E3_012_EXIT=$?
   else
-    OUTPUT=$(./scripts/validate-at-e3-012.sh --namespace "$NAMESPACE" 2>&1)
-    AT_E3_012_EXIT=$?
+    OUTPUT=$(./scripts/validate-at-e3-012.sh --namespace "$NAMESPACE" 2>&1) || AT_E3_012_EXIT=$?
     echo "$OUTPUT" | tail -20
   fi
 
@@ -273,9 +269,9 @@ MISSING_COUNT=0
 
 for result in "${TEST_RESULTS[@]}"; do
   case $result in
-    PASSED) ((PASSED_COUNT++)) ;;
-    FAILED) ((FAILED_COUNT++)) ;;
-    MISSING) ((MISSING_COUNT++)) ;;
+    PASSED) ((++PASSED_COUNT)) ;;
+    FAILED) ((++FAILED_COUNT)) ;;
+    MISSING) ((++MISSING_COUNT)) ;;
   esac
 done
 

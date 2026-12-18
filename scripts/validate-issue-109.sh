@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Validation script for Issue #109 - Code Quality Standards and Linting
-# Note: Using set -euo pipefail only (without -e) to allow script to continue on errors
+# Note: strict mode; validate_* helpers record failures instead of aborting the run
 set -euo pipefail
 
 echo "=========================================="
@@ -19,10 +19,10 @@ validate_file() {
 
   if [ -f "$file" ]; then
     echo "✅ PASS: $description"
-    ((PASSED++))
+    ((++PASSED))
   else
     echo "❌ FAIL: $description - File not found: $file"
-    ((FAILED++))
+    ((++FAILED))
   fi
 }
 
@@ -32,7 +32,7 @@ validate_command() {
 
   if command -v "$cmd" &> /dev/null || which "$cmd" &> /dev/null; then
     echo "✅ PASS: $description"
-    ((PASSED++))
+    ((++PASSED))
   else
     echo "⚠️  SKIP: $description - Command not available (optional for contributors)"
     # Don't count as failure - not all developers need all tools installed
@@ -46,10 +46,10 @@ validate_config() {
 
   if grep -q "$pattern" "$config"; then
     echo "✅ PASS: $description"
-    ((PASSED++))
+    ((++PASSED))
   else
     echo "❌ FAIL: $description"
-    ((FAILED++))
+    ((++FAILED))
   fi
 }
 

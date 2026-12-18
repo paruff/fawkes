@@ -36,7 +36,8 @@ for suite in "${SUITES[@]}"; do
     continue
   fi
   if out="$(bash "$suite" 2>&1)"; then
-    last="$(printf '%s\n' "$out" | grep -E '✅|passed|PASSED|BEHAVED' | tail -1 | sed 's/^[[:space:]]*//')"
+    # A passing suite need not print a marker line; a miss must not kill the runner (set -e + pipefail).
+    last="$(printf '%s\n' "$out" | { grep -E '✅|passed|PASSED|BEHAVED' || true; } | tail -1 | sed 's/^[[:space:]]*//')"
     results+=("PASS     $name — ${last:-ok}")
   else
     results+=("FAIL     $name")

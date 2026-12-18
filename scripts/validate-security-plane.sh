@@ -30,15 +30,15 @@ print_status() {
   case $status in
     "PASS")
       echo -e "${GREEN}✅ PASS${NC}: $message"
-      ((PASSED++))
+      ((++PASSED))
       ;;
     "FAIL")
       echo -e "${RED}❌ FAIL${NC}: $message"
-      ((FAILED++))
+      ((++FAILED))
       ;;
     "WARN")
       echo -e "${YELLOW}⚠️  WARN${NC}: $message"
-      ((WARNINGS++))
+      ((++WARNINGS))
       ;;
     "INFO")
       echo -e "ℹ️  INFO: $message"
