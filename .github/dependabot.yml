@@ -145,3 +145,26 @@ updates:
         patterns: ["*"]
     cooldown:
       default-days: 7
+
+  # JavaScript - Design System (adds upstream monitoring for the accepted extract-zip risk, KL-20)
+  - package-ecosystem: "npm"
+    directory: "/design-system"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "javascript"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    cooldown:
+      default-days: 7
+    groups:
+      npm-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "patch"
