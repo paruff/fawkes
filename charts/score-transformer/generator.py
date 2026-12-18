@@ -87,6 +87,10 @@ class ScoreGenerator:
             ingress = self.generate_ingress()
             manifests.append(("ingress.yaml", ingress))
 
+        # Generate HorizontalPodAutoscaler
+        if "containers" in self.score_data and self.autoscaling().get("enabled"):
+            manifests.append(("hpa.yaml", self.generate_hpa()))
+
         # Generate resource manifests (PVC, ExternalSecrets)
         if "resources" in self.score_data:
             resource_manifests = self.generate_resources()
@@ -188,6 +192,31 @@ class ScoreGenerator:
             "path": route.get("path", "/"),
             "tls_enabled": route.get("tls", {}).get("enabled", True),
             "team": self.get_team(),
+        }
+
+        return template.render(**context)
+
+    def autoscaling(self) -> dict:
+        """The autoscaling extension: extensions.fawkes.deployment.autoscaling as documented, else
+        extensions.fawkes.autoscaling."""
+        fawkes = self.score_data.get("extensions", {}).get("fawkes", {})
+        return fawkes.get("deployment", {}).get("autoscaling") or fawkes.get("autoscaling") or {}
+
+    def generate_hpa(self) -> str:
+        """Generate a HorizontalPodAutoscaler for the Deployment."""
+        template = self.jinja_env.get_template("hpa.yaml.j2")
+        autoscaling = self.autoscaling()
+        targets = {"cpu": autoscaling.get("targetCPUUtilizationPercentage", 70)}
+        if "targetMemoryUtilizationPercentage" in autoscaling:
+            targets["memory"] = autoscaling["targetMemoryUtilizationPercentage"]
+
+        context = {
+            "name": self.score_data["metadata"]["name"],
+            "namespace": self.get_namespace(),
+            "team": self.get_team(),
+            "min_replicas": autoscaling.get("minReplicas", 2),
+            "max_replicas": autoscaling.get("maxReplicas", 10),
+            "targets": targets,
         }
 
         return template.render(**context)
