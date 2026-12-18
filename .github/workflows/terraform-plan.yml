@@ -6,6 +6,20 @@ name: Terraform Plan
 # a self-hosted job a fork could rewrite to run on the LAN runner (audit 2026-12-18).
 on:
   workflow_call:
+    # Explicit least-privilege secret passing (shift-left rule: no `secrets: inherit`).
+    # required: false keeps the pre-split monolith's behaviour when a secret is absent
+    # (the expression evaluates to an empty string instead of failing the run).
+    secrets:
+      AWS_ACCOUNT_ID:
+        required: false
+      AZURE_CLIENT_ID:
+        required: false
+      AZURE_TENANT_ID:
+        required: false
+      AZURE_SUBSCRIPTION_ID:
+        required: false
+      BACKUP_ALERT_EMAIL:
+        required: false
     outputs:
       tfplan_path:
         value: ${{ jobs.terraform-plan.outputs.tfplan_path }}
