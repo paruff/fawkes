@@ -43,7 +43,7 @@ spec:
     spec:
       template:
         spec:
-          serviceAccountName: argocd-application-controller
+          serviceAccountName: reconcile-bootstrap
           restartPolicy: OnFailure
           securityContext:
             runAsNonRoot: true
@@ -108,17 +108,46 @@ spec:
                     echo "✅ Bootstrap reconciliation complete - no drift detected."
                     exit 0
                   fi
-              env:
-                - name: KUBECONFIG
-                  value: /etc/kubernetes/kubeconfig
-              volumeMounts:
-                - name: kubeconfig
-                  mountPath: /etc/kubernetes
-          volumes:
-            - name: kubeconfig
-              secret:
-                secretName: argocd-application-controller-kubeconfig
-# Note: The argocd-application-controller-kubeconfig Secret must exist.
-# If it doesn't, create it from the ArgoCD controller's kubeconfig or use
-# the in-cluster service account token (simpler):
-# Remove the volume/volumeMount and env, and rely on in-cluster auth.
+              # In-cluster auth via the reconcile-bootstrap ServiceAccount below.
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: reconcile-bootstrap
+  namespace: argocd
+  labels:
+    app: argocd
+    component: bootstrap-reconcile
+    managed-by: fawkes
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: reconcile-bootstrap
+  namespace: argocd
+  labels:
+    app: argocd
+    component: bootstrap-reconcile
+    managed-by: fawkes
+rules:
+  - apiGroups: ["argoproj.io"]
+    resources: ["applications", "applicationsets"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: reconcile-bootstrap
+  namespace: argocd
+  labels:
+    app: argocd
+    component: bootstrap-reconcile
+    managed-by: fawkes
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: reconcile-bootstrap
+subjects:
+  - kind: ServiceAccount
+    name: reconcile-bootstrap
+    namespace: argocd
