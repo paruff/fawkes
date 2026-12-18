@@ -413,8 +413,12 @@ spec:
         - name: digest-file
           value: .fawkes-image-digest
         # Paketo's default is Python 3.11; the Dockerfile image ran 3.13.
+        # The runtime certificate helper only reads CA bindings, which no
+        # golden path mounts; leaving it out drops its Go binary (#3220).
         - name: build-env
-          value: BP_CPYTHON_VERSION=3.13.*
+          value: |
+            BP_CPYTHON_VERSION=3.13.*
+            BP_RUNTIME_CERT_BINDING_DISABLED=true
 
     # kaniko: no docker daemon / privileged container needed.
     - name: build-with-kaniko

@@ -87,6 +87,23 @@ Paketo's Python default is 3.11, while the Dockerfile image ran 3.13. The lifecy
 The last three rows are expected to stay after this change, so the gate will likely still fail. They need a
 newer Paketo release, or a decision on accepting them for a while.
 
+### Rescan after builder 0.0.247 (run `python-fawkes-path-vn4mf`, 2026-12-18)
+
+The image ran Python 3.13 and pip 26.3. Ubuntu, the launcher and pip's msgpack and urllib3 came back clean, so 25 high
+findings fell to 13: the cpython `exec.d` binary (6), the ca-certificates helper (6) and pip's vendored setuptools (1).
+
+Builder 0.0.249 (released 2026-12-18) ships cpython 1.20.1, whose `go.mod` is Go 1.27.5, and pip 0.31.0 (pip 26.3.0
+or 26.3.1). ca-certificates is still 3.14.8. So the next change:
+
+| Where | Findings | Change |
+| --- | --- | --- |
+| `paketo-buildpacks_cpython/.../exec.d/0-env` | 6 | Builder 0.0.249: cpython 1.20.1, built on Go 1.27.5 |
+| `paketo-buildpacks_ca-certificates/helper` | 6 | `BP_RUNTIME_CERT_BINDING_DISABLED=true`: the helper only loads CA certificates from runtime bindings, which no golden path mounts, so it is left out of the image |
+| Python `setuptools` 70.3.0 | 1 | None: pip 26.3.1 still vendors setuptools 70.3.0 |
+
+The last row needs the maintainer's decision: accept CVE-2025-47273 for a set time (the scan step has no exception
+list today), or wait for pip to update its vendored copy.
+
 Python 3.14 comes later, as its own PR, once the Buildpacks image passes the scan. Changing Python in this PR as well
 would make it hard to tell which change broke something. Paketo cpython 1.20.0 already lists 3.14.10 and 3.14.11.
 Before that PR, check that python-fawkes-path's dependencies (FastAPI, uvicorn, gRPC, OpenTelemetry) install and pass
@@ -97,6 +114,8 @@ their tests on 3.14.
 - `tests/unit/test_buildpacks_task.py` was red before the Task existed and is green now. It checks the pins, the
   non-root build after a root prepare step, no layer cache (#2951), the digest result, Argo CD sync, and that the golden
   path still uses kaniko.
+- Step 3b: `tests/unit/test_buildpacks_task.py` (builder 0.0.249) and `tests/unit/test_pipeline_python_buildpacks.py`
+  (no certificate helper) were red first, then green. The next Python run's `scan-image` log is the real check.
 - `tests/unit/test_version_pins.py` and `tests/unit/test_pipeline_build_cache.py` stay green.
 - Step 2: `tests/unit/test_pipeline_python_buildpacks.py` checks the two builders, their `when` and gates, and the
   digest hand-off. It was red on main and is green with the change, with `test_pipeline_build_cache.py`,
