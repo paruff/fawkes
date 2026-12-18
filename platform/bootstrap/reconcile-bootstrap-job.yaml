@@ -78,7 +78,13 @@ spec:
 
                   # Check each Application in platform/bootstrap/ against git
                   DRIFT_FOUND=0
-                  for app in $(kubectl get applications -n argocd -l "app.kubernetes.io/part-of=fawkes-bootstrap" -o name 2>/dev/null); do
+                  # A denied or failed list must not read as "no drift": this Role is the
+                  # detector's only authority, so an RBAC/API error has to be loud.
+                  APP_LIST=$(kubectl get applications -n argocd -l "app.kubernetes.io/part-of=fawkes-bootstrap" -o name) || {
+                    echo "❌ Cannot list bootstrap Applications (RBAC or API error) - drift check inconclusive"
+                    exit 1
+                  }
+                  for app in $APP_LIST; do
                     APP_NAME=$(echo "$app" | cut -d'/' -f2)
                     # Get the git source path from the Application
                     SOURCE_PATH=$(kubectl get "$app" -n argocd -o jsonpath='{.spec.source.path}')
