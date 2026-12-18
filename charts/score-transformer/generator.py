@@ -114,6 +114,7 @@ class ScoreGenerator:
             "env": {name: self.container_env(spec) for name, spec in containers.items()},
             "extensions": self.score_data.get("extensions", {}),
             "team": self.get_team(),
+            "volumes": self.volume_mounts(),
         }
 
         return template.render(**context)
@@ -232,6 +233,19 @@ class ScoreGenerator:
         }
 
         return template.render(**context)
+
+    def volume_mounts(self) -> list[dict]:
+        """Each volume resource: the PVC it claims and where every container mounts it."""
+        app_name = self.score_data["metadata"]["name"]
+        return [
+            {
+                "name": name,
+                "claim": f"{app_name}-{name}",
+                "mount_path": resource.get("properties", {}).get("mountPath", f"/data/{name}"),
+            }
+            for name, resource in self.score_data.get("resources", {}).items()
+            if resource.get("type") == "volume"
+        ]
 
     def generate_external_secret(self, name: str, resource_def: dict) -> str:
         """Generate ExternalSecret for databases, caches, and secrets."""
