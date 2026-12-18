@@ -183,17 +183,10 @@ class ReviewEngine:
             if file_data.get("status") == "removed" or len(patch) > 10000:
                 continue
 
-            # Generate comments for different categories
-            categories = ["security", "performance", "best_practices", "documentation", "test_coverage"]
-
-            for category in categories:
-                try:
-                    file_comments = await self._analyze_file_with_llm(
-                        filename, patch, category, rag_context, prompt_loader
-                    )
-                    comments.extend(file_comments)
-                except Exception as e:
-                    logger.error(f"Failed to analyze {filename} for {category}: {e}")
+            try:
+                comments.extend(await self._analyze_file_with_llm(filename, patch, "all", rag_context, prompt_loader))
+            except Exception as e:
+                logger.error(f"Failed to analyze {filename}: {e}")
 
         # Merge with SonarQube findings
         comments = self._merge_with_sonarqube(comments, sonarqube_findings)
@@ -216,10 +209,11 @@ Code changes:
 {patch[:MAX_PATCH_SIZE]}
 ```
 
-Provide review comments in JSON format:
+Provide review comments covering all categories in JSON format:
 [
   {{
     "line": <line_number>,
+    "category": "<security|performance|best_practices|documentation|test_coverage>",
     "comment": "<review comment>",
     "severity": "<critical|high|medium|low>",
     "confidence": <0.0-1.0>
@@ -271,6 +265,7 @@ Provide review comments in JSON format:
                 content = content[json_start:json_end].strip()
 
             data = json.loads(content)
+            default_category = "best_practices" if category == "all" else category
 
             if isinstance(data, list):
                 for item in data:
@@ -280,7 +275,7 @@ Provide review comments in JSON format:
                                 path=filename,
                                 line=item.get("line", 1),
                                 body=item.get("comment", ""),
-                                category=category,
+                                category=item.get("category", default_category),
                                 severity=item.get("severity", "medium"),
                                 confidence=item.get("confidence", 0.7),
                             )

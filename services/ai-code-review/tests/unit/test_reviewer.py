@@ -122,8 +122,8 @@ async def test_a_pull_request_review_posts_its_high_confidence_findings() -> Non
     apis = FakeApis([{"filename": "a.py", "patch": "+query(f'...{x}')", "status": "modified"}])
     pr = {"number": 7, "diff_url": "https://github.com/o/r/pull/7.diff"}
     result = await engine(apis).review_pull_request(pr, {"full_name": "o/r"})
-    assert result.total_issues == 5  # five categories x one finding above the 0.6 confidence bar
-    assert len(apis.sent("https://api.github.com/repos/o/r/pulls/7/reviews")[0]["comments"]) == 5
+    assert result.total_issues == 1  # one LLM call per file, one finding above the 0.6 bar
+    assert len(apis.sent("https://api.github.com/repos/o/r/pulls/7/reviews")[0]["comments"]) == 1
 
 
 async def test_large_pull_requests_review_only_the_first_files() -> None:
@@ -137,7 +137,14 @@ async def test_large_pull_requests_review_only_the_first_files() -> None:
 
 
 async def test_test_coverage_is_one_of_the_reviewed_categories() -> None:
-    apis = FakeApis([{"filename": "a.py", "patch": "+def f(): ...", "status": "modified"}])
+    class TestCoverageAnswer(FakeApis):
+        def __call__(self, request: httpx.Request) -> httpx.Response:
+            if str(request.url).startswith("http://llm"):
+                answer = '```json\n[{"line": 1, "category": "test_coverage", "comment": "Add a test.", "severity": "low", "confidence": 0.9}]\n```'
+                return httpx.Response(200, json={"choices": [{"message": {"content": answer}}]})
+            return super().__call__(request)
+
+    apis = TestCoverageAnswer([{"filename": "a.py", "patch": "+def f(): ...", "status": "modified"}])
     result = await engine(apis).review_pull_request({"number": 7, "diff_url": "https://x/7.diff"}, {"full_name": "o/r"})
     assert "test_coverage" in {c.category for c in result.comments}
 
@@ -159,3 +166,10 @@ async def test_failed_review_post_raises_so_the_caller_counts_an_error() -> None
     apis = PostFails([])
     with pytest.raises(httpx.HTTPStatusError):
         await engine(apis)._post_review_to_github("o/r", 7, [comment(0.8)])
+
+
+async def test_one_llm_call_per_file_not_one_per_category() -> None:
+    files = [{"filename": f"{name}.py", "patch": "+x = 1"} for name in ("a", "b", "c")]
+    apis = FakeApis(files)
+    await engine(apis)._generate_review_comments("diff", files, "", [])
+    assert len(apis.sent("http://llm")) == len(files)
