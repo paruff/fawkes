@@ -143,3 +143,46 @@ def test_doc_says_other_languages_are_unsupported_today() -> None:
 @pytest.mark.parametrize("heading", ["DO ✅", "DON'T ❌", "Getting Help", "Common Failure Scenarios and Remediation"])
 def test_doc_has_the_sections_developers_are_sent_to(heading: str) -> None:
     assert _section(heading).strip(), f"{heading!r} is empty"
+
+
+# --- accepted findings ------------------------------------------------------------------------------------
+
+
+def _accepted_findings() -> list[dict]:
+    """The `.trivyignore.yaml` that the trivy-scan step writes from its heredoc."""
+    script = _script("scan-image", "trivy-scan")
+    match = re.search(r"<<'IGNORE'\n(.*?)\n\s*IGNORE\n", script, re.DOTALL)
+    assert match, "trivy-scan writes no ignore list"
+    return yaml.safe_load(match.group(1))["vulnerabilities"]
+
+
+def test_trivy_reads_the_ignore_list_it_writes() -> None:
+    script = _script("scan-image", "trivy-scan")
+    path = re.search(r"cat > (\S+\.yaml) <<'IGNORE'", script)
+    assert path, "the ignore list must be a .yaml file, or Trivy reads it as the plain format"
+    assert f"--ignorefile {path.group(1)}" in script
+
+
+def test_every_accepted_finding_names_one_package_version_and_expires() -> None:
+    """An entry without a PURL would hide the CVE in every package; one without a date would never be reviewed."""
+    for finding in _accepted_findings():
+        assert re.fullmatch(r"CVE-\d{4}-\d+", finding["id"])
+        assert finding["purls"] and all(re.fullmatch(r"pkg:[a-z]+/[^@]+@[\w.\-]+", p) for p in finding["purls"])
+        assert str(finding["expired_at"])  # Trivy drops the entry from this date on
+        assert finding["statement"].strip()
+
+
+def test_setuptools_bundled_in_pip_is_accepted_until_the_end_of_march() -> None:
+    """pip vendors only pkg_resources from setuptools 70.3.0; the CVE is in package_index, which it leaves out (#3220)."""
+    found = {f["id"]: f for f in _accepted_findings()}
+    assert found["CVE-2025-47273"]["purls"] == ["pkg:pypi/setuptools@70.3.0"]
+    assert str(found["CVE-2025-47273"]["expired_at"]) == "2027-03-31"
+
+
+def test_every_accepted_finding_is_recorded_in_security_md() -> None:
+    security = (REPO_ROOT / "SECURITY.md").read_text(encoding="utf-8")
+    assert "## Accepted container findings" in security
+    for finding in _accepted_findings():
+        entry = security.split(f"### {finding['id']}", 1)
+        assert len(entry) == 2, f"SECURITY.md has no entry for {finding['id']}"
+        assert f"**Next Review**: {finding['expired_at']}" in entry[1].split("\n### ", 1)[0]

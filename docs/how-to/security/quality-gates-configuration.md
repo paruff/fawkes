@@ -210,9 +210,10 @@ today. `--ignore-unfixed` is the one allowance the gate builds in.
    - **Next Review**: 2024-12-15
    ```
 
-2. **Ask the platform team** for the pipeline change that admits it (severity filter,
-   `--ignore-unfixed`, or a pinned digest with the finding documented): a PipelineRun cannot
-   override a task's arguments.
+2. **Ask the platform team** to add it to the accepted-findings list in the `trivy-scan`
+   step of `golden-path-pipeline.yaml`: one entry per CVE, naming the package version as a
+   PURL, with an `expired_at` date equal to the Next Review date. From that date the scan
+   fails on it again. A PipelineRun cannot override a task's arguments.
 
 **Override Approval Process**:
 

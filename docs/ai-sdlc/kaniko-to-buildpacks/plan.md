@@ -104,6 +104,13 @@ or 26.3.1). ca-certificates is still 3.14.8. So the next change:
 The last row needs the maintainer's decision: accept CVE-2025-47273 for a set time (the scan step has no exception
 list today), or wait for pip to update its vendored copy.
 
+### Rescan after #3251 (run `python-fawkes-path-bmp5s`, 2026-12-18)
+
+13 findings fell to 1: the helper is gone and `exec.d/0-env` is clean. The one left is CVE-2025-47273 in the
+setuptools 70.3.0 that pip vendors. pip ships only `pkg_resources` from it, not `package_index`, where the flaw is,
+and pip's main branch still pins 70.3.0. The maintainer accepted it until 2027-03-31: `trivy-scan` now reads a
+dated accepted-findings list (one PURL per entry), and the entry is recorded in `SECURITY.md`.
+
 Python 3.14 comes later, as its own PR, once the Buildpacks image passes the scan. Changing Python in this PR as well
 would make it hard to tell which change broke something. Paketo cpython 1.20.0 already lists 3.14.10 and 3.14.11.
 Before that PR, check that python-fawkes-path's dependencies (FastAPI, uvicorn, gRPC, OpenTelemetry) install and pass
