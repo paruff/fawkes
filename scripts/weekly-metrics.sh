@@ -144,9 +144,9 @@ PRS_JSON=$(gh pr list \
   --search "merged:>=${LOOKBACK}" \
   --json number,title,mergedAt \
   --limit 500) || {
-  err "Failed to query GitHub PRs via gh CLI. Is 'gh auth status' logged in?"
-  exit 3
-}
+    err "Failed to query GitHub PRs via gh CLI. Is 'gh auth status' logged in?"
+    exit 3
+  }
 
 # Candidates for "AI-assisted" (needs a commits lookup): PRs merged inside
 # the actual 7-day reporting window, not the wider 14-day lookback.
