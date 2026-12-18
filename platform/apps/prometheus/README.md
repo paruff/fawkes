@@ -62,10 +62,12 @@ The observability stack provides:
 
 | File                             | Purpose                                                          |
 | -------------------------------- | ---------------------------------------------------------------- |
-| `servicemonitors.yaml`           | ServiceMonitor/PodMonitor resources for platform services        |
 | `slo-alerting-rules.yaml`        | SLO-based alerting rules (P99 latency, error rate, availability) |
 | `golden-signals-dashboard.yaml`  | Grafana dashboard ConfigMap for Golden Signals                   |
 | `alerting-rules-mvp.yaml`        | Basic infrastructure alerting rules                              |
+
+Argo CD ServiceMonitors are owned by `prometheus-application.yaml`
+(`additionalServiceMonitors`); do not hand-apply a separate copy.
 
 ## Deployment
 
@@ -82,8 +84,7 @@ The observability stack provides:
 kubectl apply -f platform/apps/prometheus/prometheus-application.yaml
 kubectl apply -f platform/apps/opentelemetry/otel-collector-application.yaml
 
-# Apply ServiceMonitors and alerting rules
-kubectl apply -f platform/apps/prometheus/servicemonitors.yaml
+# Apply alerting rules and dashboard
 kubectl apply -f platform/apps/prometheus/slo-alerting-rules.yaml
 kubectl apply -f platform/apps/prometheus/golden-signals-dashboard.yaml
 ```
