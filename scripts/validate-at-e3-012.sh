@@ -6,8 +6,8 @@
 # This script validates that all Epic 3 documentation is complete including
 # runbooks, API references, tutorials, how-to guides, and architecture docs.
 #
-# Note: Uses set -uo pipefail only (without -e) to collect all validation results
-set -uo pipefail
+# Note: Uses set -euo pipefail only (without -e) to collect all validation results
+set -euo pipefail
 
 # Color codes for output
 RED='\033[0;31m'

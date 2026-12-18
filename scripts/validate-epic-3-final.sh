@@ -4,8 +4,8 @@
 # Comprehensive validation script for Final Epic 3 Validation (Issue #108)
 #
 # This script runs all four final Epic 3 acceptance tests.
-# Note: Using set -uo pipefail only (without -e) to collect all validation results
-set -uo pipefail
+# Note: Using set -euo pipefail only (without -e) to collect all validation results
+set -euo pipefail
 # - AT-E3-008: Continuous Discovery Process
 # - AT-E3-010: Usability Testing Infrastructure
 # - AT-E3-011: Product Analytics Platform

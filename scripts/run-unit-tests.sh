@@ -10,7 +10,7 @@
 # is a test whose result depends on the machine, not the code.
 #
 # Exit 0 = every suite passed. Exit 1 = at least one failed.
-set -uo pipefail
+set -euo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
 

@@ -2,7 +2,7 @@
 # Security Plane Validation Script
 # Validates that the security plane is properly configured
 
-set -e
+set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
