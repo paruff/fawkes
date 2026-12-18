@@ -1,0 +1,25 @@
+---
+name: Terraform Plan (PR)
+
+# Pull-request half of the Terraform plan gate. Runs only ubuntu-latest jobs (the
+# reusable plan workflow) so a fork PR's copy of this file cannot reach the
+# self-hosted runner (audit 2026-12-18).
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "**/*.tf"
+      - "infra/**"
+      - ".github/workflows/terraform-pr-plan.yml"
+      - ".github/workflows/terraform-plan.yml"
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+  actions: read
+
+jobs:
+  terraform-plan:
+    uses: ./.github/workflows/terraform-plan.yml
+    secrets: inherit
