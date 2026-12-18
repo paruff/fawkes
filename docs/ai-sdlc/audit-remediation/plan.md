@@ -10,6 +10,26 @@
 
 **Spec:** the 2026-12-18 audit report (20 findings, delivered in chat; each task names its finding number).
 
+## Verification Strategy
+
+Every task is a TDD cycle: the regression check is written first and watched RED against the unfixed tree, then the minimal fix turns it GREEN. Per-task evidence (branch `fix/audit-remediation`):
+
+| Task | Acceptance criterion | Verification | Result |
+| --- | --- | --- | --- |
+| 1–3 | No self-hosted runner reachable from a fork PR; kubeconfigs private; apply serialized | `pytest tests/unit/test_workflow_hardening.py`, actionlint | RED on base (named the PR-reachable workflows), GREEN; actionlint clean on the split |
+| 4 | OpenBao Application never auto-pruned | `pytest tests/unit/test_openbao_application.py` | RED→GREEN |
+| 5 | `fawkes` namespace not exempt from generated default-deny NP | `pytest tests/unit/test_network_policy_generator.py` | RED→GREEN |
+| 6 | Reconcile CronJob has its own read-only identity | `pytest tests/unit/test_bootstrap_reconcile_rbac.py` (manifest assertions + job script driven with a stub kubectl) | RED→GREEN; every job kubectl call traced against the Role rules |
+| 7, 10, 12 | Failed posts raise; sha256-only signatures; one LLM call per file | ai-code-review suite: `uv run --no-project --python 3.13 --with-requirements requirements.txt --with-requirements requirements-dev.txt --with pytest-cov python -m pytest tests/unit` (from `services/ai-code-review`) | 36 passed; each fix RED→GREEN |
+| 9 | No `role: anonymous` permissions | `pytest tests/unit/test_data_api_rbac.py` | RED (named `stages`, `final_entities`)→GREEN |
+| 11 | Generated secret writes are create-only | `bats tests/bats/unit/test_store_secrets_create_only.bats` + race-branch tests in `test_store_secrets.bats` | GREEN (stub repaired per review C3) |
+| 13 | Failing plane checks still write their report | `bats tests/bats/unit/test_golden_path_reports.bats` | RED verified on base `8b59325`, GREEN on branch; cluster-independent per review I2 |
+| 14, 16, 17 | Duplicates/dead files/unusable pins gone | zero-reference greps; for 17: `uv` install of each service's requirements and full service pytest runs | insights 43, experimentation 70, vsm 31 passed after removal; app imports verified runtime-only |
+| 19 | Strict-mode validators run to completion | `pytest tests/unit/test_script_safety.py` (smoke-runs the five leaf validators, the epic-3 parent with stub failing children, and the runner with markerless stub suites) | 7 passed; RED→GREEN including review C1/C2 |
+| Review round | All Critical/Important findings resolved | full `pytest tests/unit`, the three bats files, actionlint, semgrep (pre-push SAST), pre-commit on every changed file | 1142 passed, 0 failed; pre-push hooks green |
+
+Deferred by design: Tasks 15/20a/20b (decision points and an approval gate, see Deferred section). Post-merge cluster checks the plan schedules: ArgoCD sync of the OpenBao/NetworkPolicy/RBAC changes, an app-traffic smoke test after the `fawkes` default-deny generation, and the first reconcile-CronJob run.
+
 ## Global Constraints
 
 - Test-first: the check fails for the expected reason before the fix (AGENTS.md §2).
