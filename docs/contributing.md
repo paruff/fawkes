@@ -24,7 +24,7 @@ git checkout -b feature/your-feature-name
 # Make your changes
 # Commit frequently with clear messages
 git add .
-git commit -m "feat: description of your change"
+git commit -m "feat(scope): description of your change"
 
 # Push your changes
 git push origin feature/your-feature-name
@@ -112,24 +112,68 @@ mkdocs serve
 mkdocs build
 ```
 
-## Submitting Changes
+## Working Together
 
-1. **Create Issue**
+People and AI agents share one board,
+[Project #7](https://github.com/users/paruff/projects/7), under
+[the board rules](https://github.com/paruff/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/plan.md#the-board-statuses-gates-and-moves).
+Status lives on the board only: don't add status labels or ✅ marks to plans.
 
-   - Describe the problem or enhancement
-   - Reference related DORA capabilities
+### Ready: when you may pick up an issue
 
-2. **Submit Pull Request**
+An issue is ready when it:
 
-   - Reference the issue
-   - Include clear description
-   - Update documentation
-   - Add tests if applicable
+- has acceptance criteria you can answer yes or no
+- links the plan it traces to (`docs/ai-sdlc/<feature>/plan.md`)
+- isn't blocked, so `gh issue list --search "is:open is:blocked"` doesn't list it
+- has no assignee, or you are the assignee
 
-3. **Review Process**
-   - Peer review required
-   - All checks must pass
-   - Documentation updated
+If one of these is missing, ask in the issue before you start.
+
+### Claiming an issue
+
+1. Assign yourself: `gh issue edit <number> --add-assignee @me`.
+2. Move the card to _In Progress_: `scripts/board-sync.sh claim <issue-url>`.
+
+An issue assigned to someone else is theirs: ask in the issue before touching it.
+An _In Progress_ issue with no commit or comment for 7 days goes back to _Ready for agent_.
+
+### Blocked issues
+
+The board has no _Blocked_ status. Link the blocker natively instead:
+
+```bash
+scripts/board-sync.sh blocked <issue-url> <blocker-issue-url>
+```
+
+The script links the blocker and moves the card back to _Backlog_. You can also add
+the link from the **Relationships** section of the issue sidebar. The issue is
+unblocked when every blocker closes, so nobody has to remember to move it.
+
+### Waiting on a person
+
+_Needs human_ means the item waits on a person. The **Gate** field says what it waits
+for (intent, spec, plan, PR review, merge/release) and the **assignee** says who.
+When you hand an item to someone else, reassign it to them.
+`scripts/board-sync.sh waiting-on-me` lists the items waiting on you. Raise a question
+only the owner can answer as an issue, using the **Decision for the owner** template.
+
+### Done: when a pull request may merge
+
+- The PR body follows the
+  [template](https://github.com/paruff/fawkes/blob/main/.github/PULL_REQUEST_TEMPLATE.md),
+  says `Closes paruff/fawkes#<number>`, and declares which parts were AI-generated.
+- Every commit matches `type(scope): description` ([PR standard](PR_STANDARD.md)).
+- Required checks are green.
+- Someone other than the author approved it. A new push dismisses earlier approvals.
+- The diff is under 400 lines, or a human applied `large-pr-approved`.
+- Docs that describe changed behaviour are updated in the same PR.
+- Reviewers apply [REVIEW.md](https://github.com/paruff/fawkes/blob/main/REVIEW.md).
+
+When the PR is up, move its issue to _Needs human_ with Gate _PR review_
+(`scripts/board-sync.sh pr-ready <issue-url>`). The board sets _Done_ when it merges.
+The owner can bypass the review requirement, for example to merge agent PRs while
+you're away. Contributors can't.
 
 ## Getting Help
 

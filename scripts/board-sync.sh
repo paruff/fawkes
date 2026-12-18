@@ -39,14 +39,24 @@ case "$ACTION" in
     ;;
 
   blocked)
-    [[ -z "$ISSUE_URL" ]] && {
-      err "Usage: board-sync.sh blocked <issue-url> [reason]"
+    # The board has no Blocked status: a native blocked-by link marks the issue
+    # (search is:blocked) and clears itself when the blocker closes.
+    BLOCKER_URL="${3:-}"
+    issue_path='^https://github\.com/([^/]+/[^/]+)/issues/([0-9]+)$'
+    usage() {
+      err "Usage: board-sync.sh blocked <issue-url> <blocker-issue-url>"
       exit 1
     }
-    REASON="${3:-blocked}"
-    log "Blocking $ISSUE_URL: $REASON"
-    gh issue comment "$ISSUE_URL" --body "Blocked: $REASON"
-    gh project item-edit 7 --owner paruff --url "$ISSUE_URL" --field Status --value "Blocked"
+    [[ "$ISSUE_URL" =~ $issue_path ]] || usage
+    ISSUE_API="repos/${BASH_REMATCH[1]}/issues/${BASH_REMATCH[2]}"
+    [[ "$BLOCKER_URL" =~ $issue_path ]] || usage
+    BLOCKER_ID=$(gh api "repos/${BASH_REMATCH[1]}/issues/${BASH_REMATCH[2]}" --jq .id) || {
+      err "Could not read blocker $BLOCKER_URL"
+      exit 1
+    }
+    log "Linking $ISSUE_URL as blocked by $BLOCKER_URL → Backlog"
+    gh api -X POST "$ISSUE_API/dependencies/blocked_by" -F "issue_id=$BLOCKER_ID" > /dev/null
+    gh project item-edit 7 --owner paruff --url "$ISSUE_URL" --field Status --value "Backlog"
     ;;
 
   next)
@@ -115,7 +125,7 @@ Usage: board-sync.sh {claim|pr-ready|blocked|next|create-goal|waiting-on-me|audi
 Commands:
   claim <issue-url>                    Move issue to "In Progress"
   pr-ready <issue-url>                 Move issue to "Needs human" + Gate "PR review"
-  blocked <issue-url> [reason]         Move issue to "Blocked" with reason
+  blocked <issue-url> <blocker-url>    Link a native blocked-by, move issue to "Backlog"
   next                                 Show next claimable item for \$ROUTING_LABEL (default: opencode)
   create-goal "Title" "ref" "AC" "route" "P0"  Create goal issue from plan.md row
   waiting-on-me                        Show items waiting on you (Needs human)
