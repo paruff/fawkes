@@ -119,14 +119,60 @@ def test_credential_resources_get_an_external_secret(tmp_path: Path, kind: str) 
     assert secret["spec"]["target"]["name"] == "my-service-db-credentials"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="The generator creates an ExternalSecret but never injects DATABASE_URL / REDIS_URL into the Deployment, and the "
-    "ExternalSecret has no data mapping (the template says 'TODO'). A postgres resource is therefore not usable.",
-)
 def test_a_postgres_resource_reaches_the_container_as_database_url(tmp_path: Path) -> None:
     files = generate(tmp_path, spec(resources={"db": {"type": "postgres"}}))
     assert "DATABASE_URL" in {e["name"] for e in container(files).get("env", [])}
+
+
+def secret_ref(env: list[dict], name: str) -> dict:
+    (entry,) = [e for e in env if e["name"] == name]
+    return entry["valueFrom"]["secretKeyRef"]
+
+
+@pytest.mark.parametrize(("kind", "variable"), [("postgres", "DATABASE_URL"), ("redis", "REDIS_URL")])
+def test_a_connection_resource_reads_uri_from_openbao_into_its_default_variable(
+    tmp_path: Path, kind: str, variable: str
+) -> None:
+    files = generate(tmp_path, spec(resources={"db": {"type": kind}}))
+    (secret,) = files["externalsecret-db.yaml"]
+    assert secret["spec"]["secretStoreRef"] == {"kind": "ClusterSecretStore", "name": "openbao"}
+    assert secret["spec"]["data"] == [
+        {"secretKey": "uri", "remoteRef": {"key": "fawkes-dev/my-service-db", "property": "uri"}}
+    ]
+    assert secret_ref(container(files)["env"], variable) == {"name": "my-service-db-credentials", "key": "uri"}
+
+
+def test_a_variable_that_names_a_connection_string_reads_it_under_its_own_name(tmp_path: Path) -> None:
+    score = spec(resources={"main": {"type": "postgres"}})
+    score["containers"]["web"]["variables"] = {"PRIMARY_DB": "${resources.main.connection_string}", "LOG_LEVEL": "info"}
+    env = container(generate(tmp_path, score))["env"]
+    assert secret_ref(env, "PRIMARY_DB") == {"name": "my-service-main-credentials", "key": "uri"}
+    assert {"name": "LOG_LEVEL", "value": "info"} in env
+    assert "DATABASE_URL" not in {e["name"] for e in env}
+
+
+def test_a_secret_resource_maps_each_key_from_its_openbao_path(tmp_path: Path) -> None:
+    api = {
+        "type": "secret",
+        "metadata": {"annotations": {"fawkes.dev/vault-path": "my-team/my-service/api-keys"}},
+        "properties": {"keys": ["API_KEY", "JWT_SECRET"]},
+    }
+    score = spec(resources={"api": api})
+    score["containers"]["web"]["variables"] = {"TOKEN": "${resources.api.API_KEY}"}
+    files = generate(tmp_path, score)
+    (secret,) = files["externalsecret-api.yaml"]
+    assert secret["spec"]["data"] == [
+        {"secretKey": k, "remoteRef": {"key": "my-team/my-service/api-keys", "property": k}}
+        for k in ("API_KEY", "JWT_SECRET")
+    ]
+    assert secret_ref(container(files)["env"], "TOKEN") == {"name": "my-service-api-credentials", "key": "API_KEY"}
+
+
+def test_an_unreferenced_secret_resource_gives_one_variable_per_key(tmp_path: Path) -> None:
+    api = {"type": "secret", "properties": {"keys": ["API_KEY", "JWT_SECRET"]}}
+    env = container(generate(tmp_path, spec(resources={"api": api})))["env"]
+    for key in ("API_KEY", "JWT_SECRET"):
+        assert secret_ref(env, key) == {"name": "my-service-api-credentials", "key": key}
 
 
 def test_a_volume_resource_becomes_a_pvc_of_the_requested_size(tmp_path: Path) -> None:
