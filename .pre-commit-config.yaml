@@ -78,7 +78,7 @@ repos:
   # Terraform Formatting & Validation
   # ============================================================================
   - repo: https://github.com/antonbabenko/pre-commit-terraform
-    rev: v1.109.5
+    rev: v1.110.0
     hooks:
       - id: terraform_fmt
         name: Terraform format
@@ -155,7 +155,7 @@ repos:
   # Python Code Quality (ruff format + lint replaces black + flake8)
   # ============================================================================
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.6
+    rev: v0.17.7
     hooks:
       # Commit-stage hooks alert; they do not rewrite files. Run scripts/fix.sh to apply the fixes.
       - id: ruff
@@ -177,7 +177,7 @@ repos:
         args: ["--severity=warning"]
 
   - repo: https://github.com/scop/pre-commit-shfmt
-    rev: v3.14.1-1
+    rev: v3.15.0-1
     hooks:
       - id: shfmt
         name: Format shell scripts with shfmt
@@ -188,7 +188,7 @@ repos:
   # Go Code Quality
   # ============================================================================
   - repo: https://github.com/golangci/golangci-lint
-    rev: v2.15.0
+    rev: v2.16.0
     hooks:
       - id: golangci-lint
         name: Lint Go code
@@ -388,7 +388,7 @@ repos:
         name: Lint GitHub Actions workflows (actionlint)
 
   - repo: https://github.com/python-jsonschema/check-jsonschema
-    rev: 0.39.0
+    rev: 0.40.0
     hooks:
       - id: check-github-workflows
         name: Validate workflow schemas
@@ -512,7 +512,7 @@ repos:
   # every hook above ran). Tools that aren't hooks run through scripts/shift-left.sh.
   # ============================================================================
   - repo: https://github.com/paruff/uFawkesPipe
-    rev: v3.1.0
+    rev: v3.1.1
     hooks:
       - id: shift-left-parity
       - id: semgrep
