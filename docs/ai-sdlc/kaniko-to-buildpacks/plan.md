@@ -132,9 +132,10 @@ CRITICAL only) found nothing in Ubuntu and 30 HIGH:
 | npm's bundled `tar` 7.5.22, in the node-engine layer | 22 | Fixed in tar 7.5.24 and 8.0.0; needs a Node.js with a newer npm in a later builder |
 | `paketo-buildpacks_npm-install/.../exec.d/0-setup-symlinks`, golang.org/x/net 0.63.0 | 2 | Fixed in 0.64.0; needs a later npm-install buildpack (0.0.249 ships 2.4.1) |
 
-So the switch would fail `scan-image` on 24 findings until Paketo ships a builder with both fixes, unless the
-maintainer accepts them for a set time. The tar findings matter only if npm runs while the app serves; check the
-image's start process (`/layers/config/metadata.toml`) first.
+The image's start process is `sh /workspace/source/start.sh` from npm-start, built from package.json's
+`node src/index.js`, so npm runs only at build time. The maintainer accepted the 24 findings until 2027-01-31
+(2026-12-18): they are on `trivy-scan`'s accepted-findings list and in `SECURITY.md`, and the scan fails on them
+again from that date unless a later builder has fixed them.
 
 nodejs-fawkes-path-gitops still runs the pod as 65534; like python-fawkes-path-gitops#29, it needs user and group
 1001 before the first Buildpacks image deploys.
