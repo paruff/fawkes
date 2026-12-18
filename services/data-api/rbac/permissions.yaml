@@ -191,18 +191,6 @@
       filter: {}
       allow_aggregations: false
 
-- table:
-    schema: public
-    name: stages
-  role: anonymous
-  permission:
-    select:
-      columns:
-        - id
-        - name
-        - type
-      filter: {}
-      allow_aggregations: false
 
 # Flow Metrics Permissions
 - table:
@@ -287,20 +275,6 @@
       allow_aggregations: true
       limit: 100
 
-- table:
-    schema: public
-    name: final_entities
-  role: anonymous
-  permission:
-    select:
-      columns:
-        - entity_id
-        - entity_ref
-        - final_entity
-      filter:
-        final_entity->metadata->visibility: { _eq: "public" }
-      allow_aggregations: false
-      limit: 50
 
 # =============================================================================
 # DevLake Database Permissions (DORA Metrics)
