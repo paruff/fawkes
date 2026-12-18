@@ -229,7 +229,7 @@ spec:
             script: |
               #!/bin/sh
               set -eu
-              pip install --no-cache-dir --quiet ruff==0.17.6
+              pip install --no-cache-dir --quiet ruff==0.17.7
               ruff check .
               ruff format --check .
           - name: test

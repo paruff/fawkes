@@ -82,7 +82,7 @@ jobs:
             pip install -r requirements-dev.txt
           fi
           # requirements-dev.txt doesn't pin a linter.
-          pip install ruff==0.17.6
+          pip install ruff==0.17.7
           # Ensure pytest is available for test step
           pip install pytest pytest-cov
 
