@@ -9,5 +9,5 @@ ctx="${LAN_CONTEXT:-k3s-lan}"
 kc="${TMPDIR:-/tmp}/fawkes-${ctx}.kubeconfig"
 umask 077
 kubectl config view --minify --flatten --context "$ctx" > "$kc"
-KUBECONFIG="$kc" pytest tests/smoke/test_smoke.py tests/smoke/test_argocd.py -m smoke -v \
+REQUIRED_APPS_FILE="${REQUIRED_APPS_FILE:-scripts/lib/lan-required-apps.txt}" KUBECONFIG="$kc" pytest tests/smoke/test_smoke.py tests/smoke/test_argocd.py -m smoke -v \
   -k "not nip_io and not requests_and_limits"
