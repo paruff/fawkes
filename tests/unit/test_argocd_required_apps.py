@@ -5,6 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 _spec = importlib.util.spec_from_file_location("smoke_argocd", ROOT / "tests" / "smoke" / "test_argocd.py")
+assert _spec and _spec.loader
 smoke = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(smoke)
 
