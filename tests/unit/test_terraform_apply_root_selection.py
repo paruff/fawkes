@@ -1,6 +1,7 @@
 """Which Terraform roots CI plans for a change (#2353, found debugging PR #3042).
 
-`terraform-apply.yml` plans and applies a root when a file under the root, or under
+The reusable `terraform-plan.yml` (called by `terraform-apply.yml` on push/dispatch and
+`terraform-pr-plan.yml` on pull_request) plans a root when a file under the root, or under
 `infra/terraform/modules`, changes. An example or a README under `modules/` feeds no root, yet it
 selected `infra/azure`, whose plan needs `backup_alert_email`, so adding the adopter example failed
 CI. These tests run the step's own shell against a throwaway git repo.
@@ -14,7 +15,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-WORKFLOW = ROOT / ".github/workflows/terraform-apply.yml"
+WORKFLOW = ROOT / ".github/workflows/terraform-plan.yml"
 STEP = "Select changed root modules"
 FILES = [
     "infra/azure/main.tf",

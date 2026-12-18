@@ -47,11 +47,32 @@ exit 0
 STUB
   cat > "$stub/bao" << 'STUB'
 #!/usr/bin/env bash
+# The key is the first non-flag argument: `bao kv [-mount=secret] get|put [-cas=0] <key> -`.
+kvfile() {
+  local a
+  for a in "$@"; do
+    case "$a" in kv | get | put | -*) ;; *) printf '%s' "${a//\//_}"; return ;; esac
+  done
+}
 [[ -n "${BAO_FAIL:-}" && "$1 $2" == "kv get" ]] && exit 1
 case "$1 $2" in
   "write -field=token") [[ "$(cat)" == "jwt-for-test" ]] && echo "tok" || exit 2 ;;
-  "kv get") [[ -f "$STORE/${4//\//_}" ]] || exit 2 ;;
-  "kv put") cat > "$STORE/${4//\//_}" ;;
+  "kv get") [[ -f "$STORE/$(kvfile "$@")" ]] || exit 2 ;;
+  "kv put")
+    f="$STORE/$(kvfile "$@")"
+    if [[ "$*" == *-cas=0* ]]; then
+      # BAO_CAS_CONFLICT=<key>: a concurrent writer landed the value first.
+      if [[ -n "${BAO_CAS_CONFLICT:-}" && "$f" == "$STORE/${BAO_CAS_CONFLICT//\//_}" ]]; then
+        printf '{"admin-user":"concurrent-writer","admin-password":"concurrent-secret"}' > "$f"
+        exit 1
+      fi
+      # BAO_CAS_PUTFAIL=<key>: the put fails and the value is nowhere to be re-read.
+      if [[ -n "${BAO_CAS_PUTFAIL:-}" && "$f" == "$STORE/${BAO_CAS_PUTFAIL//\//_}" ]]; then
+        exit 1
+      fi
+    fi
+    cat > "$f"
+    ;;
 esac
 STUB
   cat > "$stub/openssl" << 'STUB'
@@ -125,4 +146,17 @@ value() { jq -r ".\"$2\"" "$STORE/$1"; }
   [ "$status" -ne 0 ]
   [[ "$output" == *"openbao-0 was not created"* ]]
   [ -z "$(ls "$STORE")" ]
+}
+
+@test "a create-only write that loses a race keeps the concurrent value" {
+  BAO_CAS_CONFLICT=monitoring/grafana-admin store
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"keep    monitoring/grafana-admin (stored concurrently)"* ]]
+  [ "$(value monitoring_grafana-admin admin-user)" = concurrent-writer ]
+}
+
+@test "a create-only write that cannot be re-read stops the run" {
+  BAO_CAS_PUTFAIL=monitoring/grafana-admin store
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"cannot store monitoring/grafana-admin in OpenBao"* ]]
 }

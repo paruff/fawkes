@@ -264,13 +264,33 @@ main() {
     print_summary
     exit 1
   }
-  check_live_image_signature
-  check_pod_security_context "$GOLDEN_PATH_SERVICE" "$WORKLOAD_NAMESPACE"
+  check_live_image_signature || {
+    generate_report
+    print_summary
+    exit 1
+  }
+  check_pod_security_context "$GOLDEN_PATH_SERVICE" "$WORKLOAD_NAMESPACE" || {
+    generate_report
+    print_summary
+    exit 1
+  }
   # Platform checks run once, in the default service's run.
   if $GP_IS_DEFAULT_SERVICE; then
-    check_pod_security_context "smart-alerting"
-    check_smart_alerting_auth
-    check_no_placeholder_credentials
+    check_pod_security_context "smart-alerting" || {
+      generate_report
+      print_summary
+      exit 1
+    }
+    check_smart_alerting_auth || {
+      generate_report
+      print_summary
+      exit 1
+    }
+    check_no_placeholder_credentials || {
+      generate_report
+      print_summary
+      exit 1
+    }
   fi
   generate_report
   print_summary

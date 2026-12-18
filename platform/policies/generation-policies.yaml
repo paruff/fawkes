@@ -62,8 +62,7 @@ spec:
                 - kube-node-lease
                 - kyverno
                 - default
-                - fawkes
-                - vault
+                - openbao
                 - ingress-nginx
       generate:
         apiVersion: networking.k8s.io/v1
