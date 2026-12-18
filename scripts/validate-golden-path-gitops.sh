@@ -267,9 +267,21 @@ main() {
     print_summary
     exit 1
   }
-  check_application_status
-  check_image_matches_git
-  check_pods_ready
+  check_application_status || {
+    generate_report
+    print_summary
+    exit 1
+  }
+  check_image_matches_git || {
+    generate_report
+    print_summary
+    exit 1
+  }
+  check_pods_ready || {
+    generate_report
+    print_summary
+    exit 1
+  }
   generate_report
   print_summary
 }
