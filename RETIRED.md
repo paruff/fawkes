@@ -30,7 +30,7 @@ References removed from live manifests:
 - `platform/apps/backstage/` — `JENKINS_USERNAME`/`JENKINS_API_KEY` env entries
   (`backstage-application.yaml`, `values.yaml`), the `/jenkins/api` proxy route and the
   `jenkins` plugin block (`app-config.yaml`).
-- `platform/apps/prometheus/servicemonitors.yaml` — the `jenkins-metrics` ServiceMonitor.
+- `platform/apps/prometheus/servicemonitors.yaml` — the `jenkins-metrics` ServiceMonitor (file removed 2026-12-18; Argo CD monitors live in `prometheus-application.yaml`).
 - `platform/apps/prometheus/slo-alerting-rules.yaml` — the `JenkinsServerDown` alert.
 - `platform/apps/cert-manager/certificate-example.yaml` — the `jenkins-tls` example
   `Certificate`, its SAN in `wildcard-tls`, and the example Ingress snippet.
