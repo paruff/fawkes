@@ -9,7 +9,10 @@ from __future__ import annotations
 import os
 import stat
 import subprocess
+import sys
 from pathlib import Path
+
+import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "render-all-applications.sh"
@@ -20,9 +23,13 @@ import sys
 
 import yaml
 
-raw = sys.argv[1] == "-r"
-expr = sys.argv[2]
-path = sys.argv[-1]
+args = sys.argv[1:]
+if args[0] == "-r":
+    raw = True
+    expr, path = args[1], args[2]
+else:
+    raw = False
+    expr, path = args[0], args[1]
 value = yaml.safe_load(open(path))
 keys = {
     "spec",
@@ -51,7 +58,7 @@ set -euo pipefail
 printf '%s\\n' "$*" >> "$FAKE_HELM_LOG"
 while [[ $# -gt 0 ]]; do
   if [[ "$1" == "-f" ]]; then
-    cat "$2" >> "$FAKE_HELM_LOG"
+    cp "$2" "$FAKE_HELM_CAPTURE"
     shift
   fi
   shift
@@ -73,7 +80,7 @@ spec:
 """
 
 
-def _run(tmp_path: Path, helm_block: str) -> str:
+def _run(tmp_path: Path, helm_block: str) -> dict:
     scripts = tmp_path / "scripts"
     scripts.mkdir()
     script = scripts / "render-all-applications.sh"
@@ -85,16 +92,18 @@ def _run(tmp_path: Path, helm_block: str) -> str:
 
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    for name, body in (("yq", FAKE_YQ), ("helm", FAKE_HELM)):
+    for name, body in (("yq", FAKE_YQ.replace("#!/usr/bin/env python3", f"#!{sys.executable}")), ("helm", FAKE_HELM)):
         tool = bin_dir / name
         tool.write_text(body)
         tool.chmod(tool.stat().st_mode | stat.S_IXUSR)
 
     log = tmp_path / "helm.log"
+    capture = tmp_path / "captured-values.yaml"
     env = {
         **os.environ,
         "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
         "FAKE_HELM_LOG": str(log),
+        "FAKE_HELM_CAPTURE": str(capture),
     }
     result = subprocess.run(
         ["bash", str(script)],
@@ -105,14 +114,15 @@ def _run(tmp_path: Path, helm_block: str) -> str:
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    return log.read_text()
+    assert capture.is_file(), "helm was not given a -f values file"
+    values = yaml.safe_load(capture.read_text())
+    assert isinstance(values, dict) and "apiVersion" not in values
+    return values
 
 
 def test_values_object_is_passed_to_helm(tmp_path: Path) -> None:
-    log = _run(tmp_path, "      valuesObject:\n        marker: sentinel\n")
-    assert "sentinel" in log
+    assert _run(tmp_path, "      valuesObject:\n        marker: sentinel\n") == {"marker": "sentinel"}
 
 
 def test_values_string_is_passed_to_helm(tmp_path: Path) -> None:
-    log = _run(tmp_path, "      values: |\n        marker: string-sentinel\n")
-    assert "string-sentinel" in log
+    assert _run(tmp_path, "      values: |\n        marker: string-sentinel\n") == {"marker": "string-sentinel"}
