@@ -153,15 +153,28 @@ def test_a_volume_resource_is_mounted_in_the_deployment(tmp_path: Path) -> None:
 # --- extensions -------------------------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True, reason="extensions.fawkes.autoscaling is not implemented: no HorizontalPodAutoscaler is generated."
-)
 def test_autoscaling_extension_generates_an_hpa_for_the_deployment(tmp_path: Path) -> None:
     score = spec(extensions={"fawkes": {"autoscaling": {"enabled": True, "minReplicas": 2, "maxReplicas": 10}}})
     files = generate(tmp_path, score)
     (hpa,) = files["hpa.yaml"]
     assert (hpa["spec"]["minReplicas"], hpa["spec"]["maxReplicas"]) == (2, 10)
     assert hpa["spec"]["scaleTargetRef"]["name"] == "my-service"
+
+
+def test_the_documented_deployment_autoscaling_block_sets_cpu_and_memory_targets(tmp_path: Path) -> None:
+    autoscaling = {"enabled": True, "maxReplicas": 20, "targetMemoryUtilizationPercentage": 80}
+    files = generate(tmp_path, spec(extensions={"fawkes": {"deployment": {"autoscaling": autoscaling}}}))
+    (hpa,) = files["hpa.yaml"]
+    assert hpa["apiVersion"] == "autoscaling/v2"
+    assert hpa["metadata"]["namespace"] == "fawkes-dev"
+    assert (hpa["spec"]["minReplicas"], hpa["spec"]["maxReplicas"]) == (2, 20)
+    targets = {m["resource"]["name"]: m["resource"]["target"]["averageUtilization"] for m in hpa["spec"]["metrics"]}
+    assert targets == {"cpu": 70, "memory": 80}
+
+
+def test_disabled_autoscaling_generates_no_hpa(tmp_path: Path) -> None:
+    files = generate(tmp_path, spec(extensions={"fawkes": {"autoscaling": {"enabled": False, "maxReplicas": 5}}}))
+    assert "hpa.yaml" not in files
 
 
 def test_metrics_extension_adds_prometheus_annotations(tmp_path: Path) -> None:

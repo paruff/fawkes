@@ -1,0 +1,26 @@
+{# Jinja2 template for HorizontalPodAutoscaler from the SCORE autoscaling extension #}
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ name | tojson }}
+  namespace: {{ namespace | tojson }}
+  labels:
+    app: {{ name | tojson }}
+    team: {{ team | tojson }}
+    managed-by: score
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ name | tojson }}
+  minReplicas: {{ min_replicas | int }}
+  maxReplicas: {{ max_replicas | int }}
+  metrics:
+  {% for resource, utilization in targets.items() %}
+    - type: Resource
+      resource:
+        name: {{ resource }}
+        target:
+          type: Utilization
+          averageUtilization: {{ utilization | int }}
+  {% endfor %}
