@@ -57,13 +57,25 @@ spec:
         any:
           - resources:
               names:
-                - kube-system
-                - kube-public
-                - kube-node-lease
-                - kyverno
+                - argocd
+                - argo-rollouts
+                - cert-manager
+                - chaos-mesh
+                - cloudnativepg-system
                 - default
-                - openbao
+                - external-secrets
                 - ingress-nginx
+                - ingress-test
+                - kube-node-lease
+                - kube-public
+                - kube-system
+                - kyverno
+                - logging
+                - monitoring
+                - openbao
+                - otel-demo
+                - tekton-pipelines
+                - tekton-pipelines-resolvers
       generate:
         apiVersion: networking.k8s.io/v1
         kind: NetworkPolicy
@@ -131,15 +143,26 @@ spec:
         any:
           - resources:
               names:
-                - kube-system
-                - kube-public
-                - kube-node-lease
-                - kyverno
+                - argocd
+                - argo-rollouts
+                - cert-manager
+                - chaos-mesh
+                - cloudnativepg-system
                 - default
+                - external-secrets
                 - fawkes
-                - vault
                 - ingress-nginx
+                - ingress-test
+                - kube-node-lease
+                - kube-public
+                - kube-system
+                - kyverno
+                - logging
                 - monitoring
+                - openbao
+                - otel-demo
+                - tekton-pipelines
+                - tekton-pipelines-resolvers
       generate:
         apiVersion: v1
         kind: ResourceQuota
@@ -189,15 +212,26 @@ spec:
         any:
           - resources:
               names:
-                - kube-system
-                - kube-public
-                - kube-node-lease
-                - kyverno
+                - argocd
+                - argo-rollouts
+                - cert-manager
+                - chaos-mesh
+                - cloudnativepg-system
                 - default
+                - external-secrets
                 - fawkes
-                - vault
                 - ingress-nginx
+                - ingress-test
+                - kube-node-lease
+                - kube-public
+                - kube-system
+                - kyverno
+                - logging
                 - monitoring
+                - openbao
+                - otel-demo
+                - tekton-pipelines
+                - tekton-pipelines-resolvers
       generate:
         apiVersion: v1
         kind: LimitRange
@@ -251,11 +285,26 @@ spec:
         any:
           - resources:
               names:
-                - kube-system
-                - kube-public
-                - kube-node-lease
-                - kyverno
+                - argocd
+                - argo-rollouts
+                - cert-manager
+                - chaos-mesh
+                - cloudnativepg-system
                 - default
+                - external-secrets
+                - fawkes
+                - ingress-nginx
+                - ingress-test
+                - kube-node-lease
+                - kube-public
+                - kube-system
+                - kyverno
+                - logging
+                - monitoring
+                - openbao
+                - otel-demo
+                - tekton-pipelines
+                - tekton-pipelines-resolvers
       generate:
         apiVersion: v1
         kind: ServiceAccount
