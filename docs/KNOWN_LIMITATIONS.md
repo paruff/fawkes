@@ -375,7 +375,7 @@ Pattern analysis first ruled out a node-wide network problem: only `argocd-repo-
 - `npm audit fix --force` would downgrade `@lhci/cli` to `0.12.0` (breaking change)
 - Accepted risk: Lighthouse CI runs locally or in isolated CI environments where symlink archive exploitation is not a practical attack vector
 
-**Mitigation:** Documented as accepted risk. Monitor upstream (`@lhci/cli`, `puppeteer-core`) for migration away from `extract-zip`. Revisit when a patched version or alternative is available.
+**Mitigation:** Documented as accepted risk. Monitor upstream (`@lhci/cli`, `puppeteer-core`) for migration away from `extract-zip`; Dependabot watches `/design-system` npm updates. Revisit when a patched version or alternative is available.
 
 **Tracking:** Issue #2004.
 
