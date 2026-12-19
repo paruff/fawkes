@@ -56,6 +56,11 @@ spec:
         # ============================================================
         # Global Configuration
         # ============================================================
+        # Registry credential for verifyImages (#3058): the private ghcr.io golden-path packages.
+        # Synced from OpenBao by platform/apps/openbao-secrets/externalsecrets.yaml.
+        existingImagePullSecrets:
+          - ghcr-pull-creds
+
         crds:
           install: true
 
