@@ -110,3 +110,6 @@ about the registry.
 
 `tests/unit/test_kyverno_ghcr_pull_secret.py` (red first, 3 failures) checks the ExternalSecret's namespace, type and its own OpenBao key, and the chart value.
 After merge and the owner's `put-secret.sh`: `kubectl get secret -n kyverno ghcr-pull-creds` exists, and the admission script's "Registry readable" check passes.
+
+Security note for the reviewer: this adds `kyverno` to the namespaces the `openbao` ClusterSecretStore serves (`clustersecretstore.yaml`). The store's
+role can read all of `secret/`, so any ExternalSecret later added in `kyverno` could read any key; the reviewer should check that the namespace holds only this ExternalSecret.
