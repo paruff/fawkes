@@ -28,6 +28,25 @@ In the golden-path namespaces `staging` and `prod`, admission rejects a Pod whos
 
 **D1. Which engine verifies signatures.** (A) Deploy Kyverno from `platform/apps/kyverno/` and use a `verifyImages` ClusterPolicy (matches the issue, the existing `tests/kyverno/` and `platform/policies/`). (B) Sigstore policy-controller, narrower and lighter. **Recommendation: A**: the repo already carries Kyverno policies and tests, and #3250 shows it is wanted. Deploying it needs a new Argo CD Application, which needs owner approval.
 
+## Design note (task 2, 2026-12-19)
+
+D1 = A (owner, 2026-12-18): Kyverno, `verifyImages`.
+
+- **Trust root: the key, not keyless.** The pipeline signs with `cosign sign --key` and `--tlog-upload=false`
+  (`platform/apps/tekton/golden-path-pipeline.yaml`, task `sign-and-sbom`). Keyless needs a Rekor entry and an OIDC
+  issuer decision, and the pipeline deliberately keeps digests out of the public log. The policy therefore carries the public key
+  in `platform/apps/tekton/cosign.pub` with `rekor.ignoreTlog: true` and `ctlog.ignoreSCT: true`. The signing key itself stays in OpenBao
+  (`fawkes/cosign-signing-key`); only the public half goes in Git.
+- **Images covered:** `ghcr.io/paruff/*`, the images the golden-path pipeline builds. Anything else (Argo CD, Kyverno, AKS-managed images) is not matched, so Audit cannot flag a platform image.
+- **Namespaces:** `staging` and `prod` only (match by name, not by exclusion). `kube-system`, `argocd`, `kyverno`, `tekton-*`, `tekton-pipelines`, `openbao`
+  and `fawkes` are never matched. The reviewer checks the policy's namespace list against this list.
+- **Registry credentials (stop rule):** the golden-path packages on ghcr.io are private (#2601), so Kyverno needs an image pull secret to read the signatures. Kyverno takes
+  `imageRegistryCredentials.secrets`; the Secret must be created by External Secrets from OpenBao, never by hand. Until it exists, Audit reports every image as an error, not a violation.
+- **Audit to Enforce:** start with `validationFailureAction: Audit`. Switch to `Enforce` (owner approval) when, for 24 hours across at least one nightly
+  `golden-path-verification` run, the policy report has zero `fail` and zero `error` results for Python, Java and JavaScript images in `staging` and `prod`.
+- **CLI test limit:** `kyverno test` contacts the registry for `verifyImages`. The offline test covers the unsigned image (denied) and a system namespace (skipped).
+  "A signed golden-path image is admitted" needs a real signed image on private ghcr, so it is proved on the cluster by `scripts/validate-golden-path-admission.sh` (task 6), not by the CLI test.
+
 ## Tasks
 
 | # | Task | Effort | Executor | Depends on |
