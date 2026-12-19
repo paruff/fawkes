@@ -97,13 +97,13 @@ On the cluster after the apply: the Application is Synced and Healthy and `kubec
 ## Registry credential for Kyverno (2026-12-19)
 
 The dry run on `fawkes-dev-aks` showed `ghcr.io ... DENIED`: Kyverno cannot read the private golden-path packages. Until it can, `verifyImages` errors on every image and Enforce
-would be unsafe. This change adds an ExternalSecret `ghcr-pull-creds` in the `kyverno` namespace (OpenBao key `fawkes/ghcr-pull-creds`) and sets the chart's
+would be unsafe. This change adds an ExternalSecret `ghcr-pull-creds` in the `kyverno` namespace (OpenBao key `kyverno/ghcr-pull-creds`) and sets the chart's
 `existingImagePullSecrets` to it, which renders `--imagePullSecrets=ghcr-pull-creds` on the admission, background and reports controllers (`helm template kyverno 3.9.2`).
 
 It is a separate, read-only credential, not `ghcr-push-creds`: the push token can overwrite packages, and Kyverno should not hold it.
 
 **Owner action after merge:** make a GitHub token with `read:packages` only, build a `dockerconfigjson` for `ghcr.io`, and store it:
-`scripts/put-secret.sh fawkes ghcr-pull-creds .dockerconfigjson=@<file>`. Then `ghcr-pull-creds` syncs, and `scripts/validate-golden-path-admission.sh` stops warning
+`scripts/put-secret.sh kyverno ghcr-pull-creds .dockerconfigjson=@<file>`. Then `ghcr-pull-creds` syncs, and `scripts/validate-golden-path-admission.sh` stops warning
 about the registry.
 
 ## Verification Strategy

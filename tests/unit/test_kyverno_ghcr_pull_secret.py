@@ -27,7 +27,7 @@ def test_the_pull_secret_is_synced_into_the_kyverno_namespace_as_a_docker_config
 
 def test_it_reads_its_own_openbao_key_not_the_push_credential() -> None:
     keys = [d["extract"]["key"] for d in _external_secret()["spec"]["dataFrom"]]
-    assert keys == [f"fawkes/{NAME}"]
+    assert keys == [f"kyverno/{NAME}"]
 
 
 def test_the_kyverno_chart_is_given_that_secret_for_image_verification() -> None:
