@@ -12,7 +12,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-ALERTS = ROOT / "platform/apps/prometheus/devex-alerting-rules.yaml"
+ALERTS = ROOT / "platform/apps/space-metrics/devex-alerting-rules.yaml"
 SERVICE_METRICS = ROOT / "services/space-metrics/app/metrics.py"
 
 
@@ -111,10 +111,12 @@ def test_no_alert_text_refers_to_a_team_label() -> None:
     assert not [r["alert"] for r in alert_rules() if "$labels.team" in json.dumps(r)]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="The rules are a plain ConfigMap; the Prometheus Operator loads only PrometheusRule objects, and the "
-    "ConfigMap is not deployed either (no devex_health group in live Prometheus) (#2848).",
-)
 def test_alerts_are_a_prometheus_rule() -> None:
+    """The Prometheus Operator loads only PrometheusRule objects, not a ConfigMap (#2848)."""
     assert yaml.safe_load(ALERTS.read_text())["kind"] == "PrometheusRule"
+
+
+def test_the_space_metrics_app_deploys_the_alerts() -> None:
+    """The space-metrics Argo CD Application syncs this kustomization, so listing the file deploys it (#2848)."""
+    kustomization = yaml.safe_load((ALERTS.parent / "kustomization.yaml").read_text())
+    assert ALERTS.name in kustomization["resources"]
