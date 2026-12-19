@@ -56,14 +56,29 @@ spec:
       exclude:
         any:
           - resources:
+              # Same list as the other three policies, except `fawkes`, which gets this
+              # default-deny policy on purpose (#3263). tests/unit/test_kyverno_generate_scope.py
+              # keeps it in step with the namespaces platform/apps/ creates (#2520).
               names:
                 - kube-system
                 - kube-public
                 - kube-node-lease
-                - kyverno
                 - default
-                - openbao
+                - argocd
+                - argo-rollouts
+                - cert-manager
+                - chaos-mesh
+                - cloudnativepg-system
+                - external-secrets
                 - ingress-nginx
+                - ingress-test
+                - kyverno
+                - logging
+                - monitoring
+                - openbao
+                - otel-demo
+                - tekton-pipelines
+                - tekton-pipelines-resolvers
       generate:
         apiVersion: networking.k8s.io/v1
         kind: NetworkPolicy
@@ -130,16 +145,29 @@ spec:
       exclude:
         any:
           - resources:
+              # Same list in all four policies, except that the NetworkPolicy one covers `fawkes`
+              # (#3263); tests/unit/test_kyverno_generate_scope.py keeps it in step (#2520).
               names:
                 - kube-system
                 - kube-public
                 - kube-node-lease
-                - kyverno
                 - default
+                - argocd
+                - argo-rollouts
+                - cert-manager
+                - chaos-mesh
+                - cloudnativepg-system
+                - external-secrets
                 - fawkes
-                - vault
                 - ingress-nginx
+                - ingress-test
+                - kyverno
+                - logging
                 - monitoring
+                - openbao
+                - otel-demo
+                - tekton-pipelines
+                - tekton-pipelines-resolvers
       generate:
         apiVersion: v1
         kind: ResourceQuota
@@ -188,16 +216,29 @@ spec:
       exclude:
         any:
           - resources:
+              # Same list in all four policies, except that the NetworkPolicy one covers `fawkes`
+              # (#3263); tests/unit/test_kyverno_generate_scope.py keeps it in step (#2520).
               names:
                 - kube-system
                 - kube-public
                 - kube-node-lease
-                - kyverno
                 - default
+                - argocd
+                - argo-rollouts
+                - cert-manager
+                - chaos-mesh
+                - cloudnativepg-system
+                - external-secrets
                 - fawkes
-                - vault
                 - ingress-nginx
+                - ingress-test
+                - kyverno
+                - logging
                 - monitoring
+                - openbao
+                - otel-demo
+                - tekton-pipelines
+                - tekton-pipelines-resolvers
       generate:
         apiVersion: v1
         kind: LimitRange
@@ -250,12 +291,29 @@ spec:
       exclude:
         any:
           - resources:
+              # Same list in all four policies, except that the NetworkPolicy one covers `fawkes`
+              # (#3263); tests/unit/test_kyverno_generate_scope.py keeps it in step (#2520).
               names:
                 - kube-system
                 - kube-public
                 - kube-node-lease
-                - kyverno
                 - default
+                - argocd
+                - argo-rollouts
+                - cert-manager
+                - chaos-mesh
+                - cloudnativepg-system
+                - external-secrets
+                - fawkes
+                - ingress-nginx
+                - ingress-test
+                - kyverno
+                - logging
+                - monitoring
+                - openbao
+                - otel-demo
+                - tekton-pipelines
+                - tekton-pipelines-resolvers
       generate:
         apiVersion: v1
         kind: ServiceAccount
