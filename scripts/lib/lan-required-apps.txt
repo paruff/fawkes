@@ -1,0 +1,23 @@
+# Argo CD applications the LAN release gate requires to be Synced and Healthy (#3150, option B).
+# Read by scripts/check-lan-cluster.sh and, through REQUIRED_APPS_FILE, tests/smoke/test_argocd.py.
+# Any other Degraded application is reported as a warning by name, never skipped silently.
+#
+# Platform core only: what the gate's smoke tests and every golden path depend on. Not listed yet:
+# - openbao-secrets: holds person-supplied secrets the gate never uses (#3150).
+# - golden paths: they join once k3s-lan runs the current platform/bootstrap and Chaos Mesh's
+#   socket path is set per cluster (#2903, tasks 1 and A).
+# Adding or removing a line needs a reviewer: a wrong list hides real problems.
+argo-rollouts
+cert-manager
+cloudnativepg-operator
+external-secrets-operator
+fawkes-networking
+ingress-nginx
+loki
+openbao
+otel-collector
+postgresql
+prometheus-stack
+storage-classes
+tekton
+tempo
