@@ -11,12 +11,14 @@ on:
     paths:
       - "platform/**"
       - ".security-plane/policies/**"
+      - "tests/kyverno/**"
       - ".github/workflows/platform-policy-ci.yml"
   push:
     branches: [main]
     paths:
       - "platform/**"
       - ".security-plane/policies/**"
+      - "tests/kyverno/**"
       - ".github/workflows/platform-policy-ci.yml"
 
 permissions:
@@ -33,3 +35,15 @@ jobs:
       exclude-paths: "*/vendor */upstream */node_modules */.github"
     permissions:
       contents: read
+
+  # Kyverno CLI tests for platform/policies (tests/kyverno), the same pinned image as `make test-policies` (#2723).
+  kyverno-tests:
+    name: Kyverno policy tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
+      - name: Run make test-policies
+        run: make test-policies
