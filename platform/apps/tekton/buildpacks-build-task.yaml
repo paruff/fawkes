@@ -96,7 +96,7 @@ spec:
     # The source is cloned as root; the lifecycle runs as the builder's
     # non-root CNB user and must be able to write to it.
     - name: prepare
-      image: docker.io/paketobuildpacks/ubuntu-noble-builder:0.0.247@sha256:29a2f0adf8e88afa7f391a83f51369229f3971d232a99a6725860b696562778f
+      image: docker.io/paketobuildpacks/ubuntu-noble-builder:0.0.249@sha256:c6ffa3ad5588ff6fe0931d2a7831d04cb63352175b5c9e2e31036d2ef44e0539
       securityContext:
         runAsUser: 0
       script: |
@@ -105,7 +105,7 @@ spec:
         chown -R "$CNB_USER_ID:$CNB_GROUP_ID" "$(workspaces.source.path)" /layers
     # No -cache-dir or -cache-image: every build starts clean (#2951).
     - name: create
-      image: docker.io/paketobuildpacks/ubuntu-noble-builder:0.0.247@sha256:29a2f0adf8e88afa7f391a83f51369229f3971d232a99a6725860b696562778f
+      image: docker.io/paketobuildpacks/ubuntu-noble-builder:0.0.249@sha256:c6ffa3ad5588ff6fe0931d2a7831d04cb63352175b5c9e2e31036d2ef44e0539
       securityContext:
         runAsUser: 1001
         runAsGroup: 1001

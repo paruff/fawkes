@@ -47,7 +47,21 @@ store() {
     echo "cannot read Secret $path: $existing" >&2
     exit 1
   fi
-  bao_put "$path" "$json"
+  if [[ "$how" == created ]]; then
+    # Create-only: if another run stored the path between our read and this write,
+    # keep theirs rather than replacing a value pods may already hold.
+    if ! bao_put "$path" "$json" 0; then
+      writer_token | in_bao "bao kv get -mount=secret $path > /dev/null 2>&1" 2> /dev/null \
+        || {
+          echo "cannot store $path in OpenBao" >&2
+          exit 1
+        }
+      echo "keep    $path (stored concurrently)"
+      return
+    fi
+  else
+    bao_put "$path" "$json"
+  fi
   printf '%-7s %s\n' "$how" "$path"
 }
 
@@ -61,6 +75,9 @@ smart_alerting_secrets() { jq -n --arg t "$(rand 32)" '{"alerting-api-token": $t
 
 # space-metrics: the token its write routes require; the survey service sends it.
 space_metrics_secrets() { jq -n --arg t "$(rand 32)" '{"api-token": $t}'; }
+
+# SonarQube: the passcode for its internal monitoring endpoint (chart monitoringPasscodeSecretName).
+sonarqube_monitoring() { jq -n --arg p "$(rand 24)" '{passcode: $p}'; }
 
 # db_login <user> <database> [uri scheme]: a login for the shared CloudNativePG cluster.
 db_login() {
@@ -77,6 +94,7 @@ store monitoring grafana-admin grafana_admin
 store fawkes github-webhook-secret webhook_key
 store fawkes smart-alerting-secrets smart_alerting_secrets
 store fawkes space-metrics-secrets space_metrics_secrets
+store fawkes sonarqube-monitoring sonarqube_monitoring
 store fawkes db-shared-dev-credentials db_login app app
 store fawkes db-backstage-credentials db_login backstage_user backstage_db
 store fawkes db-datahub-credentials db_login datahub_user datahub

@@ -220,16 +220,39 @@ main() {
   }
   for dep in "${GOLDEN_PATH_DEPLOYMENTS[@]}"; do
     if [ "$dep" = "$GOLDEN_PATH_SERVICE" ]; then
-      check_resource_requests_limits "$dep" "$WORKLOAD_NAMESPACE"
+      check_resource_requests_limits "$dep" "$WORKLOAD_NAMESPACE" || {
+        generate_report
+        print_summary
+        exit 1
+      }
     else
-      check_resource_requests_limits "$dep"
+      check_resource_requests_limits "$dep" || {
+        generate_report
+        print_summary
+        exit 1
+      }
     fi
   done
-  check_actual_usage
-  check_pvcs_bound
-  check_postgresql_cluster
+  check_actual_usage || {
+    generate_report
+    print_summary
+    exit 1
+  }
+  check_pvcs_bound || {
+    generate_report
+    print_summary
+    exit 1
+  }
+  check_postgresql_cluster || {
+    generate_report
+    print_summary
+    exit 1
+  }
   generate_report
   print_summary
 }
 
-main "$@"
+# Run only when executed, so tests can source the checks.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

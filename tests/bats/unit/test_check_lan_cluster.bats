@@ -29,6 +29,8 @@ STUB
   chmod +x "${BATS_TEST_TMPDIR}/bin/kubectl"
   export PATH="${BATS_TEST_TMPDIR}/bin:${PATH}"
   export LOG
+  # Tests that do not set a list check the no-list behaviour; the repo list has its own test.
+  export REQUIRED_APPS_FILE=/nonexistent
 }
 
 @test "every node ready and every app healthy: exit 0" {
@@ -51,10 +53,45 @@ STUB
   [[ "$output" == *"warn"*"mac"* ]]
 }
 
-@test "an Argo CD application is Degraded: exit 1" {
-  APPS=$'argocd Healthy\nfawkes-golden-paths Degraded' run "$SCRIPT"
+@test "an Argo CD application is Degraded and there is no required list: exit 1" {
+  APPS=$'argocd Healthy\nfawkes-golden-paths Degraded' REQUIRED_APPS_FILE=/nonexistent run "$SCRIPT"
   [ "$status" -eq 1 ]
   [[ "$output" == *"fail"*"fawkes-golden-paths"* ]]
+}
+
+@test "a required application is Degraded: exit 1 (#3150)" {
+  printf 'argocd\n# comment\ntekton\n' > "${BATS_TEST_TMPDIR}/required.txt"
+  APPS=$'argocd Healthy\ntekton Degraded' REQUIRED_APPS_FILE="${BATS_TEST_TMPDIR}/required.txt" run "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"fail"*"tekton"* ]]
+}
+
+@test "only an optional application is Degraded: exit 0, and the warning names it (#3150)" {
+  printf 'argocd\n' > "${BATS_TEST_TMPDIR}/required.txt"
+  APPS=$'argocd Healthy\nopenbao-secrets Degraded' REQUIRED_APPS_FILE="${BATS_TEST_TMPDIR}/required.txt" run "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"warn"*"openbao-secrets"*"not required"* ]]
+}
+
+@test "a required application is missing from the cluster: exit 1 (#3150)" {
+  printf 'argocd\ntekton\n' > "${BATS_TEST_TMPDIR}/required.txt"
+  APPS='argocd Healthy' REQUIRED_APPS_FILE="${BATS_TEST_TMPDIR}/required.txt" run "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"fail"*"tekton"*"not deployed"* ]]
+}
+
+@test "the repo's required list names only real platform applications (#3150)" {
+  list="${BATS_TEST_DIRNAME}/../../../scripts/lib/lan-required-apps.txt"
+  [ -s "$list" ]
+  while read -r app; do
+    [[ -z "$app" || "$app" == \#* ]] && continue
+    grep -rqs --include='*-application.yaml' "name: $app\$" "${BATS_TEST_DIRNAME}/../../../platform" \
+      || grep -qs "name: $app\$" "${BATS_TEST_DIRNAME}/../../../platform/bootstrap/networking-application.yaml" \
+      || {
+        echo "no Application named $app"
+        false
+      }
+  done < "$list"
 }
 
 @test "the API times out: exit 2, never 0" {

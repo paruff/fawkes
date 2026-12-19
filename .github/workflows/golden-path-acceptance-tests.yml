@@ -62,6 +62,7 @@ jobs:
           HAS_KUBECONFIG: ${{ secrets.GOLDEN_PATH_KUBECONFIG != '' }}
         if: ${{ env.HAS_KUBECONFIG == 'true' }}
         run: |
+          umask 077
           mkdir -p "$HOME/.kube"
           echo "${{ secrets.GOLDEN_PATH_KUBECONFIG }}" | base64 -d > "$HOME/.kube/config"
           echo "KUBECONFIG=$HOME/.kube/config" >> "$GITHUB_ENV"

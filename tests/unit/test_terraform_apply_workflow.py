@@ -15,25 +15,36 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github/workflows/terraform-apply.yml"
+# Since the audit split (2026-12-18) the plan job lives in a reusable workflow called by
+# terraform-apply.yml (push/dispatch) and terraform-pr-plan.yml (pull_request, hosted only),
+# so a fork PR's copy of any triggered file cannot reach the self-hosted LAN runner.
+PLAN_WORKFLOW = ROOT / ".github/workflows/terraform-plan.yml"
 AKS_JOBS = ("aks-plan", "aks-apply")
-HOSTED_JOBS = ("terraform-plan", "terraform-apply")
 
 
 def _text() -> str:
     return WORKFLOW.read_text()
 
 
+def _plan_text() -> str:
+    return PLAN_WORKFLOW.read_text()
+
+
 def _jobs() -> dict:
     return yaml.safe_load(_text())["jobs"]
 
 
-def _runs(job: str) -> str:
-    return "\n".join(s.get("run", "") for s in _jobs()[job]["steps"])
+def _plan_jobs() -> dict:
+    return yaml.safe_load(_plan_text())["jobs"]
+
+
+def _runs(job: str, jobs: dict | None = None) -> str:
+    return "\n".join(s.get("run", "") for s in (jobs if jobs is not None else _jobs())[job]["steps"])
 
 
 def test_root_selection_includes_the_aks_argocd_root() -> None:
     """Without it a change under infra/azure-argocd is never planned or applied."""
-    block = _text().split("Select changed root modules", 1)[1].split("Terraform fmt check", 1)[0]
+    block = _plan_text().split("Select changed root modules", 1)[1].split("Terraform fmt check", 1)[0]
     assert "infra/azure-argocd" in block
 
 
@@ -68,10 +79,13 @@ def test_aks_jobs_build_an_aks_kubeconfig_with_the_same_path() -> None:
 
 def test_hosted_jobs_do_not_plan_or_apply_the_aks_root() -> None:
     """Hosted runners cannot reach the API server; planning there gives a false 'to add'."""
-    for job in HOSTED_JOBS:
-        assert "az aks get-credentials" not in _runs(job), job
-    assert "aks_root" in _jobs()["terraform-plan"]["outputs"]
-    select = _text().split("Select changed root modules", 1)[1].split("Terraform fmt check", 1)[0]
+    assert "az aks get-credentials" not in _runs("terraform-plan", _plan_jobs())
+    assert "az aks get-credentials" not in _runs("terraform-apply")
+    # The reusable workflow's outputs are what needs.terraform-plan.outputs.* reads downstream.
+    call_outputs = yaml.safe_load(_plan_text())[True]["workflow_call"]["outputs"]
+    assert "aks_root" in call_outputs and "changes" in call_outputs
+    assert "aks_root" in _plan_jobs()["terraform-plan"]["outputs"]
+    select = _plan_text().split("Select changed root modules", 1)[1].split("Terraform fmt check", 1)[0]
     assert "aks_root=true; continue" in select
 
 
@@ -81,8 +95,8 @@ def test_failed_aks_apply_raises_the_alert() -> None:
     assert "needs.aks-apply.result == 'failure'" in alert["if"]
 
 
-def _step(job: str, name: str) -> dict:
-    return next(s for s in _jobs()[job]["steps"] if s.get("name") == name)
+def _step(job: str, name: str, jobs: dict | None = None) -> dict:
+    return next(s for s in (jobs if jobs is not None else _jobs())[job]["steps"] if s.get("name") == name)
 
 
 def test_infra_azure_plan_gets_its_required_alert_email_from_a_secret() -> None:
@@ -90,7 +104,7 @@ def test_infra_azure_plan_gets_its_required_alert_email_from_a_secret() -> None:
 
     A secret, not a variable: variables are plain text in a public repo's logs.
     """
-    env = _step("terraform-plan", "Generate Terraform plans")["env"]
+    env = _step("terraform-plan", "Generate Terraform plans", _plan_jobs())["env"]
     assert env["TF_VAR_backup_alert_email"] == "${{ secrets.BACKUP_ALERT_EMAIL }}"
 
 
@@ -102,7 +116,9 @@ def test_the_apply_step_does_not_need_the_alert_email() -> None:
 
 def test_no_alert_address_is_written_into_the_workflow() -> None:
     assert "@" not in "".join(
-        line for line in _text().splitlines() if "backup_alert_email" in line.lower() or "BACKUP_ALERT" in line
+        line
+        for line in _text().splitlines() + _plan_text().splitlines()
+        if "backup_alert_email" in line.lower() or "BACKUP_ALERT" in line
     ).replace("secrets.BACKUP_ALERT_EMAIL", "")
 
 
@@ -124,7 +140,7 @@ def test_the_aks_plan_can_be_started_by_hand_on_main_only() -> None:
     # The AKS plan otherwise runs only on a push that changes infra/azure-argocd, and a re-run
     # reuses the old commit, so a no-op PR was needed to get a plan (#3049).
     assert "workflow_dispatch" in _on()
-    select = _text().split("Select changed root modules", 1)[1].split("Terraform fmt check", 1)[0]
+    select = _plan_text().split("Select changed root modules", 1)[1].split("Terraform fmt check", 1)[0]
     assert 'EVENT_NAME" == "workflow_dispatch"' in select and "aks_root=true" in select
     condition = _jobs()["aks-plan"]["if"]
     assert "github.event_name == 'workflow_dispatch'" in condition and "refs/heads/main" in condition
@@ -167,7 +183,7 @@ def test_a_rejected_approval_does_not_raise_the_failed_apply_alert() -> None:
 
 
 def _select_roots_script() -> str:
-    step = next(s for s in _jobs()["terraform-plan"]["steps"] if s.get("id") == "select-roots")
+    step = next(s for s in _plan_jobs()["terraform-plan"]["steps"] if s.get("id") == "select-roots")
     return step["run"]
 
 
@@ -225,5 +241,5 @@ def test_dependabot_is_only_skipped_on_pull_requests(tmp_path: Path) -> None:
     "step", ["Terraform fmt check", "Terraform init and validate (per module, no backend)", "Run TFLint"]
 )
 def test_dependabot_pull_requests_still_run_the_checks_that_need_no_credentials(step: str) -> None:
-    found = next(s for s in _jobs()["terraform-plan"]["steps"] if s.get("name") == step)
+    found = next(s for s in _plan_jobs()["terraform-plan"]["steps"] if s.get("name") == step)
     assert "if" not in found, f"{step} must run for every actor"
