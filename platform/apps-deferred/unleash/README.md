@@ -137,42 +137,16 @@ kubectl get secret unleash-secret -n fawkes -o jsonpath='{.data.ADMIN_PASSWORD}'
 - **Admin User**: admin@fawkes.local
 - **Admin Password**: Retrieved from secret (see above)
 
-### ⚠️ Security Warning - Production Deployment
+### Credentials
 
-**IMPORTANT**: The deployment manifests contain default development credentials that **MUST** be changed before production use:
+Both Secrets come from OpenBao through External Secrets
+(`platform/apps/openbao-secrets/externalsecrets.yaml`), so nothing is created by hand:
 
-1. **Generate secure passwords** and API tokens:
+- `unleash-secret`: the admin password and the initial admin and client API tokens.
+- `db-unleash-credentials`: the PostgreSQL login.
 
-```bash
-# Generate admin password
-openssl rand -base64 32
-
-# Generate API tokens
-openssl rand -hex 32
-```
-
-2. **Update secrets** before deploying:
-
-```bash
-kubectl create secret generic unleash-secret \
-  --from-literal=ADMIN_PASSWORD="$(openssl rand -base64 32)" \
-  --from-literal=INIT_ADMIN_API_TOKENS="*:*.$(openssl rand -hex 32)" \
-  --from-literal=INIT_CLIENT_API_TOKENS="*:development.$(openssl rand -hex 32)" \
-  --namespace fawkes \
-  --dry-run=client -o yaml | kubectl apply -f -
-
-kubectl create secret generic db-unleash-credentials \
-  --from-literal=username="unleash_user" \
-  --from-literal=password="$(openssl rand -base64 32)" \
-  --from-literal=database="unleash" \
-  --namespace fawkes \
-  --dry-run=client -o yaml | kubectl apply -f -
-```
-
-3. **For production**, use External Secrets Operator to sync from Vault:
-   - See `platform/apps/postgresql/externalsecret-db-*` for examples
-   - Configure Vault paths for Unleash secrets
-   - Enable ExternalSecret resources in kustomization
+`scripts/store-secrets.sh` generates both on its first run and never replaces a stored value. To set your own value,
+store it with `scripts/put-secret.sh` before Unleash starts: Unleash reads the initial tokens only on its first boot.
 
 ## Feature Flag Strategies
 
@@ -248,14 +222,13 @@ View metrics in Grafana: https://grafana.fawkes.idp/d/unleash
 
 ### Authentication
 
-- **Admin UI**: Username/password (stored in Kubernetes secret)
+- **Admin UI**: Username/password (from OpenBao, see Credentials above)
 - **API**: API tokens (scoped per environment/team)
 - **SSO**: OIDC/SAML support (roadmap)
 
 ### Secrets Management
 
-- Default: Kubernetes secrets (dev/local only)
-- Production: External Secrets Operator syncing from Vault
+- OpenBao, synced to Kubernetes Secrets by External Secrets (see Credentials above)
 
 ### Network Security
 
