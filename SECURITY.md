@@ -158,10 +158,10 @@ which the scan fails on it again.
 ### CVE-2026-97044, CVE-2026-97047
 
 - **Severity**: HIGH (2 findings)
-- **Package**: golang.org/x/net v0.63.0, in Paketo npm-install 2.4.1's `exec.d/0-setup-symlinks` helper
-- **Affected image**: ghcr.io/paruff/nodejs-fawkes-path (Paketo Buildpacks build, builder 0.0.249)
+- **Package**: golang.org/x/net v0.63.0, in Paketo npm-install 2.4.1's `exec.d/0-setup-symlinks` helper and Paketo jvm-vendors 1.3.0's `helper`
+- **Affected images**: ghcr.io/paruff/nodejs-fawkes-path and ghcr.io/paruff/java-fawkes-path (Paketo Buildpacks build, builder 0.0.249)
 - **Status**: Accepted risk
-- **Justification**: The helper runs at container start to link `node_modules`; the flaws are in HTTP request handling. Fixed in x/net 0.64.0; needs a later npm-install buildpack in a Paketo builder. Builder 0.0.249 was the newest on 2026-12-18.
+- **Justification**: Both helpers run at container start, the Node.js one to link `node_modules` and the Java one to set up the JVM; the flaws are in HTTP request handling. The Java image was scanned on 2026-12-19 and had no other high or critical finding. Fixed in x/net 0.64.0; needs a later npm-install buildpack in a Paketo builder. Builder 0.0.249 was the newest on 2026-12-18.
 - **Approved By**: Phil Ruff (maintainer), 2026-12-18
 - **Review Date**: 2026-12-18
 - **Next Review**: 2027-01-31
