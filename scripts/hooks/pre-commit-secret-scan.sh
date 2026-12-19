@@ -11,6 +11,10 @@
 # and would report secrets that are not part of this commit; the question at
 # commit time is narrower — "is a secret going into this commit?"
 #
+# --with-worktree also scans modified and untracked files, for a command that
+# stages and commits in one go (`git add x && git commit`, `git commit -a`):
+# checked before it runs, such a commit has nothing staged yet (#2509).
+#
 # Exit codes:
 #   0  clean, commit may proceed
 #   1  credential-shaped finding in a staged file — BLOCK
@@ -37,6 +41,9 @@ cd "$REPO_ROOT"
 # Staged, added/copied/modified/renamed files only. Deletions cannot leak a
 # secret and would make the validator error on a missing path.
 staged="$(git diff --cached --name-only --diff-filter=ACM 2> /dev/null || true)"
+if [ "${1:-}" = "--with-worktree" ]; then
+  staged="$(printf '%s\n%s\n' "$staged" "$(git ls-files -m -o --exclude-standard 2> /dev/null || true)" | sort -u | grep -v '^$' || true)"
+fi
 
 if [ -z "$staged" ]; then
   # Nothing staged (e.g. `git commit -a` with no changes, or a hook probe).
