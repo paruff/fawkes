@@ -21,3 +21,11 @@ Not changed: the workflows and the floor.
   alone" case, and passes all 7 cases with the change.
 - Next PR: `scripts/hooks-doctor.sh` and the parity check pass, and the hook's time for one changed
   service is measured and recorded here.
+
+PR 2 (2026-12-19): hook `coverage-changed-services` runs `scripts/coverage-services.sh` on the
+services changed against `origin/main`, with `FAIL_UNDER=60` as in `code-quality.yml`. It's mapped
+local-only in `.shift-left.yml`, because CI already runs the script over every service.
+`tests/unit/test_coverage_prepush_hook.py` was red (3 failed) before the hook and is green after.
+Setting the hook's floor to 59 fails it, so the test follows CI's floor. One service
+(`space-metrics`, 747 statements, 92%) took 8 seconds with a warm uv cache, well under the
+two-minute stop rule. A cold cache adds the dependency download.
