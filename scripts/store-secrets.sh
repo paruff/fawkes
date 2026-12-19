@@ -76,6 +76,12 @@ smart_alerting_secrets() { jq -n --arg t "$(rand 32)" '{"alerting-api-token": $t
 # space-metrics: the token its write routes require; the survey service sends it.
 space_metrics_secrets() { jq -n --arg t "$(rand 32)" '{"api-token": $t}'; }
 
+# Unleash's token format is <project>:<environment>.<secret> (#2717).
+unleash_secrets() {
+  jq -n --arg p "$(rand 24)" --arg a "$(rand 32)" --arg c "$(rand 32)" \
+    '{ADMIN_PASSWORD: $p, INIT_ADMIN_API_TOKENS: "*:*.\($a)", INIT_CLIENT_API_TOKENS: "*:development.\($c)"}'
+}
+
 # SonarQube: the passcode for its internal monitoring endpoint (chart monitoringPasscodeSecretName).
 sonarqube_monitoring() { jq -n --arg p "$(rand 24)" '{passcode: $p}'; }
 
@@ -94,6 +100,7 @@ store monitoring grafana-admin grafana_admin
 store fawkes github-webhook-secret webhook_key
 store fawkes smart-alerting-secrets smart_alerting_secrets
 store fawkes space-metrics-secrets space_metrics_secrets
+store fawkes unleash-secret unleash_secrets
 store fawkes sonarqube-monitoring sonarqube_monitoring
 store fawkes db-shared-dev-credentials db_login app app
 store fawkes db-backstage-credentials db_login backstage_user backstage_db

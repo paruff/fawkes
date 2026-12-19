@@ -33,7 +33,6 @@ def server() -> dict:
 def test_expected_resources_are_present() -> None:
     assert {
         "ConfigMap/unleash-config",
-        "Secret/unleash-secret",
         "Deployment/unleash",
         "Service/unleash",
         "Ingress/unleash",
@@ -76,15 +75,20 @@ def test_database_credentials_come_from_the_secret_the_platform_provisions() -> 
     assert "db-unleash-credentials" in (REPO_ROOT / "scripts/store-secrets.sh").read_text()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="unleash-secret commits placeholder admin credentials ('changeme-...'). Activating the app as is would "
-    "deploy with a publicly known admin password and admin API token. Source them from OpenBao via ExternalSecret "
-    "before moving the app out of apps-deferred.",
-)
 def test_no_placeholder_credentials_are_committed() -> None:
-    values = " ".join(docs()["Secret/unleash-secret"]["stringData"].values())
-    assert "changeme" not in values
+    """unleash-secret comes from OpenBao through an ExternalSecret, not from Git (#2717)."""
+    assert "Secret/unleash-secret" not in docs()
+    assert "changeme" not in (DEFERRED / "unleash/deployment.yaml").read_text()
+    external = [
+        d
+        for d in yaml.safe_load_all((REPO_ROOT / "platform/apps/openbao-secrets/externalsecrets.yaml").read_text())
+        if d and d["kind"] == "ExternalSecret" and d["metadata"]["name"] == "unleash-secret"
+    ]
+    assert len(external) == 1
+    spec = external[0]["spec"]
+    assert spec["secretStoreRef"] == {"kind": "ClusterSecretStore", "name": "openbao"}
+    assert spec["dataFrom"] == [{"extract": {"key": "fawkes/unleash-secret"}}]
+    assert external[0]["metadata"]["namespace"] == "fawkes"
 
 
 def test_pod_runs_non_root_with_a_read_only_root_and_resource_limits() -> None:
