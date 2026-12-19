@@ -91,6 +91,29 @@ spec:
         repoUrl: github.com?owner=${{ (parameters.repoUrl | parseRepoUrl).owner }}&repo=${{ (parameters.repoUrl | parseRepoUrl).repo }}-gitops
         sourcePath: ./gitops
 
+    # Onboarding: a PR adding platform/apps/golden-paths/<repo>/config.yaml, from which the
+    # golden-paths ApplicationSet deploys the gitops repo. A person reviews and merges it (#2599).
+    - id: fetch-golden-path
+      name: Fetch the golden-path config
+      action: fetch:template
+      input:
+        url: ./golden-path-config
+        targetPath: ./golden-path
+        values:
+          name: ${{ (parameters.repoUrl | parseRepoUrl).repo }}
+          owner: ${{ (parameters.repoUrl | parseRepoUrl).owner }}
+
+    - id: golden-path-pr
+      name: Open the golden-path config PR
+      action: publish:github:pull-request
+      input:
+        repoUrl: github.com?owner=paruff&repo=fawkes
+        branchName: golden-path/${{ (parameters.repoUrl | parseRepoUrl).repo }}
+        title: "feat(golden-paths): onboard ${{ (parameters.repoUrl | parseRepoUrl).repo }}"
+        description: Deploys ${{ (parameters.repoUrl | parseRepoUrl).repo }}-gitops to staging and prod. Opened by the python-service template.
+        sourcePath: ./golden-path
+        targetPath: platform/apps/golden-paths/${{ (parameters.repoUrl | parseRepoUrl).repo }}
+
     - id: webhook
       name: Create the push webhook that starts the pipeline
       action: github:webhook
@@ -115,5 +138,7 @@ spec:
         url: ${{ steps.publish.output.remoteUrl }}
       - title: GitOps repository
         url: ${{ steps['publish-gitops'].output.remoteUrl }}
+      - title: Golden-path config PR
+        url: ${{ steps['golden-path-pr'].output.remoteUrl }}
       - title: View in Catalog
         url: ${{ steps.register.output.catalogInfoUrl }}

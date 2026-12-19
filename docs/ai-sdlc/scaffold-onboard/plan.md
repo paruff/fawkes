@@ -58,6 +58,13 @@ the dev-only root and chaos files, `overlays/alpha`, the Ingress and the AWS IRS
 `tests/unit/test_python_template_creates_gitops_repo.py`, red before (5 failed), green after; it renders
 both overlays with `kubectl kustomize`.
 
+Task 3 (2026-12-19): after the gitops repo, the template renders
+`templates/python-service/golden-path-config/config.yaml` and opens a `publish:github:pull-request`
+against `paruff/fawkes` adding `platform/apps/golden-paths/<repo>/config.yaml`, with no merge input.
+Test: `tests/unit/test_python_template_opens_golden_path_pr.py`, red before (4 failed), green after;
+adding an `autoMerge` input fails it. Not verified: that Backstage's GitHub token may open PRs on the
+platform repo (the Cluster sub-issue, task 6).
+
 ## Factory spec block
 
 - **Spec.** Objective, state, decision and tasks above. Scenario: a developer fills the Backstage form and the only human step left is a reviewer merging the config PR. Out of scope: sign-in (#2190), Java and Node.js templates (same pattern later).
