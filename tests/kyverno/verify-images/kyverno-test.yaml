@@ -27,7 +27,7 @@ kind: Test
 metadata:
   name: fawkes-verify-images
 policies:
-  - ../../../platform/policies/verify-golden-path-images.yaml
+  - ../../../platform/policies-audit/verify-golden-path-images.yaml
 resources:
   - resources.yaml
 results:
