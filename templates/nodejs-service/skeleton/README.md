@@ -8,7 +8,7 @@ This is a Node.js Express microservice following the Fawkes Golden Path. It incl
 
 - ✅ REST API with health, ready, and info endpoints
 - ✅ Prometheus metrics
-- ✅ Docker containerization
+- ✅ Container image built with Cloud Native Buildpacks
 - ✅ Kubernetes manifests
 - ✅ CI/CD pipeline via Tekton
 - ✅ Unit tests with Jest and BDD tests with Cucumber
@@ -18,7 +18,7 @@ This is a Node.js Express microservice following the Fawkes Golden Path. It incl
 
 - Node.js 20 LTS
 - npm
-- Docker
+- Docker and the `pack` CLI (only to build the image locally)
 - kubectl (for deployment)
 
 ## Local Development
@@ -66,18 +66,23 @@ npm run lint:fix
 - `GET /info` - Service information
 - `GET /metrics` - Prometheus metrics
 
-## Docker
+## Container Image
+
+The golden path builds the image with Cloud Native Buildpacks (Paketo), so the service has no Dockerfile.
+The buildpacks start the service from the `start` script in `package.json`.
 
 ### Build Image
 
 ```bash
-docker build -t ${{ values.name }}:latest .
+pack build ${{ values.name }}:dev \
+  --builder paketobuildpacks/ubuntu-noble-builder:0.0.249 \
+  --env BP_NODE_VERSION='24.*'
 ```
 
 ### Run Container
 
 ```bash
-docker run -p 3000:3000 ${{ values.name }}:latest
+docker run -p 3000:3000 ${{ values.name }}:dev
 ```
 
 ## Deployment
@@ -119,7 +124,7 @@ The Tekton golden-path pipeline runs on every commit to `main`:
 1. **Build**: Install dependencies
 2. **Test**: Run unit and BDD tests
 3. **Scan**: SonarQube SAST and Trivy container scan
-4. **Package**: Build Docker image with kaniko
+4. **Package**: Build the image with Cloud Native Buildpacks
 5. **Publish**: Push to Harbor registry
 5. **Promote**: Open a PR against the GitOps repo
 
@@ -141,7 +146,6 @@ The Tekton golden-path pipeline runs on every commit to `main`:
 │   ├── deployment.yaml
 │   ├── service.yaml
 │   └── ingress.yaml
-├── Dockerfile
 ├── tekton-pipeline.yaml
 ├── package.json
 ├── jest.config.js

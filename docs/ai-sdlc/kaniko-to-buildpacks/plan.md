@@ -155,6 +155,16 @@ any more. java-fawkes-path-gitops needs user and group 1001, the OpenTelemetry s
 and room for the JVM before the first Buildpacks image deploys. The kaniko image pin, the skeletons' Dockerfiles
 and kaniko steps go in the clean-up step.
 
+## Step 6: clean-up
+
+All three golden paths run Buildpacks images (2026-12-19): Python 4b153b5, Node.js 1c35ff6 and Java 27352d9. The
+Java pod's log shows the agent attached from the app and the memory calculator's heap of about 400 MB under the
+1Gi limit. This step moves the service templates to the same build: each skeleton pipeline calls the
+`buildpacks-build` Task with its language's settings, the skeleton Dockerfiles go, the skeleton Deployments run as
+user and group 1001, and the Java skeleton attaches the OpenTelemetry agent with runtime-attach and sets the
+exporter settings its Dockerfile used to set. Kaniko leaves the version inventory. The deferred Harbor README and
+the multi-provider notes still describe kaniko as history.
+
 ## Verification Strategy
 
 - `tests/unit/test_buildpacks_task.py` was red before the Task existed and is green now. It checks the pins, the

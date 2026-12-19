@@ -1,12 +1,15 @@
 """Node.js and Java golden paths send traces to Tempo like the Python one does (#2992).
 
 The observability plane checks Tempo for recent traces of the service, so a golden path that sends none can
-never pass it. Python instruments in app/main.py; Node.js uses the OpenTelemetry SDK, Java the agent.
+never pass it. Python instruments in app/main.py; Node.js uses the OpenTelemetry SDK, Java the agent, which
+the app attaches itself because Buildpacks images have no Dockerfile to add it (#3220).
 """
 
 import json
 import re
 from pathlib import Path
+
+import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 NODE = ROOT / "templates" / "nodejs-service" / "skeleton"
@@ -36,21 +39,29 @@ def test_node_tracing_module_exists_and_defaults_to_the_collector() -> None:
     assert COLLECTOR in text and "OTEL_SERVICE_NAME" in text and "OTEL_SDK_DISABLED" in text
 
 
-def test_node_image_names_the_service_and_the_collector() -> None:
-    dockerfile = (NODE / "Dockerfile").read_text()
-    assert "ENV OTEL_SERVICE_NAME=${{ values.name }}" in dockerfile
+def _app_env(skeleton: Path) -> dict:
+    # An unquoted ${{ values.x }} is a YAML mapping, so swap each placeholder for a plain word.
+    text = re.sub(r"\$\{\{\s*values\.(\w+)[^}]*\}\}", r"TPL_\1", (skeleton / "k8s" / "deployment.yaml").read_text())
+    doc = next(d for d in yaml.safe_load_all(text) if d and d.get("kind") == "Deployment")
+    (app,) = [c for c in doc["spec"]["template"]["spec"]["containers"] if c["name"] == "app"]
+    return {e["name"]: e.get("value") for e in app.get("env", [])}
 
 
-def test_java_image_runs_the_pinned_opentelemetry_agent() -> None:
-    dockerfile = (JAVA / "Dockerfile").read_text()
-    assert re.search(r"opentelemetry-java-instrumentation/releases/download/v\d+\.\d+\.\d+/", dockerfile)
-    assert re.search(r"[0-9a-f]{64}\s+\S*opentelemetry-javaagent\.jar", dockerfile), "agent is not checksum-verified"
-    assert "-javaagent:" in dockerfile.split("ENTRYPOINT", 1)[1]
-    assert "latest" not in dockerfile.split("opentelemetry-java-instrumentation", 1)[1].split("\n", 1)[0]
+def test_node_deployment_names_the_service() -> None:
+    assert _app_env(NODE).get("OTEL_SERVICE_NAME") == "TPL_name"
 
 
-def test_java_image_names_the_service_and_the_collector() -> None:
-    dockerfile = (JAVA / "Dockerfile").read_text()
-    assert "ENV OTEL_SERVICE_NAME=${{ values.name }}" in dockerfile
-    assert f"OTEL_EXPORTER_OTLP_ENDPOINT=http://{COLLECTOR}" in dockerfile
-    assert "OTEL_METRICS_EXPORTER=none" in dockerfile  # metrics already go to Prometheus
+def test_java_attaches_the_pinned_opentelemetry_agent() -> None:
+    pom = (JAVA / "pom.xml").read_text()
+    match = re.search(r"<artifactId>opentelemetry-runtime-attach</artifactId>\s*<version>([^<]+)</version>", pom)
+    assert match, "the runtime-attach library is not a pinned dependency"
+    assert "latest" not in match[1] and "SNAPSHOT" not in match[1]
+    app = (JAVA / "src/main/java/com/fawkes/app/Application.java").read_text()
+    assert app.index("RuntimeAttach.attachJavaagentToCurrentJvm();") < app.index("SpringApplication.run(")
+
+
+def test_java_deployment_names_the_service_and_the_collector() -> None:
+    env = _app_env(JAVA)
+    assert env.get("OTEL_SERVICE_NAME") == "TPL_name"
+    assert env.get("OTEL_EXPORTER_OTLP_ENDPOINT") == f"http://{COLLECTOR}"
+    assert env.get("OTEL_METRICS_EXPORTER") == "none"  # metrics already go to Prometheus
