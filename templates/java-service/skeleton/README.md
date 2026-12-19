@@ -75,7 +75,7 @@ Paketo's Maven and Spring Boot buildpacks build and start the jar on Java 21. Th
 
 ```bash
 pack build ${{ values.name }}:dev \
-  --builder paketobuildpacks/ubuntu-noble-builder:0.0.249 \
+  --builder paketobuildpacks/ubuntu-noble-builder:0.0.250 \
   --env BP_JVM_VERSION=21 \
   --env BP_JVM_TYPE=JDK
 ```
