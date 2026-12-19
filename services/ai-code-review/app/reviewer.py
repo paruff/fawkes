@@ -17,6 +17,10 @@ MAX_FILES_TO_QUERY_RAG = 10  # Maximum files to include in RAG query
 MAX_FILES_TO_REVIEW = 20  # Maximum files to review per PR
 MAX_PATCH_SIZE = 2000  # Maximum patch size to send to LLM (chars)
 MAX_COMMENTS_PER_REVIEW = 50  # Maximum comments to post in single review
+# The categories and severities the review prompts ask for. Comment labels feed the
+# COMMENT_COUNT metric, so anything else the LLM returns is clamped (review I1).
+REVIEW_CATEGORIES = frozenset({"security", "performance", "best_practices", "documentation", "test_coverage"})
+REVIEW_SEVERITIES = frozenset({"critical", "high", "medium", "low"})
 
 
 class ReviewEngine:
@@ -183,17 +187,10 @@ class ReviewEngine:
             if file_data.get("status") == "removed" or len(patch) > 10000:
                 continue
 
-            # Generate comments for different categories
-            categories = ["security", "performance", "best_practices", "documentation", "test_coverage"]
-
-            for category in categories:
-                try:
-                    file_comments = await self._analyze_file_with_llm(
-                        filename, patch, category, rag_context, prompt_loader
-                    )
-                    comments.extend(file_comments)
-                except Exception as e:
-                    logger.error(f"Failed to analyze {filename} for {category}: {e}")
+            try:
+                comments.extend(await self._analyze_file_with_llm(filename, patch, "all", rag_context, prompt_loader))
+            except Exception as e:
+                logger.error(f"Failed to analyze {filename}: {e}")
 
         # Merge with SonarQube findings
         comments = self._merge_with_sonarqube(comments, sonarqube_findings)
@@ -216,10 +213,11 @@ Code changes:
 {patch[:MAX_PATCH_SIZE]}
 ```
 
-Provide review comments in JSON format:
+Provide review comments covering all categories in JSON format:
 [
   {{
     "line": <line_number>,
+    "category": "<security|performance|best_practices|documentation|test_coverage>",
     "comment": "<review comment>",
     "severity": "<critical|high|medium|low>",
     "confidence": <0.0-1.0>
@@ -271,17 +269,27 @@ Provide review comments in JSON format:
                 content = content[json_start:json_end].strip()
 
             data = json.loads(content)
+            default_category = "best_practices" if category == "all" else category
+            if default_category not in REVIEW_CATEGORIES:
+                default_category = "best_practices"
 
             if isinstance(data, list):
                 for item in data:
                     if isinstance(item, dict):
+                        item_category = item.get("category", default_category)
+                        if not (isinstance(item_category, str) and item_category in REVIEW_CATEGORIES):
+                            item_category = default_category
+                        item_severity = item.get("severity", "medium")
+                        item_severity = item_severity.lower() if isinstance(item_severity, str) else "medium"
+                        if item_severity not in REVIEW_SEVERITIES:
+                            item_severity = "medium"
                         comments.append(
                             ReviewComment(
                                 path=filename,
                                 line=item.get("line", 1),
                                 body=item.get("comment", ""),
-                                category=category,
-                                severity=item.get("severity", "medium"),
+                                category=item_category,
+                                severity=item_severity,
                                 confidence=item.get("confidence", 0.7),
                             )
                         )
@@ -352,11 +360,9 @@ Provide review comments in JSON format:
             }
 
             response = await self.http_client.post(url, headers=headers, json=payload)
-
-            if response.status_code == 200:
-                logger.info(f"Successfully posted {len(review_comments)} review comments")
-            else:
-                logger.warning(f"Failed to post review: {response.status_code} - {response.text}")
+            response.raise_for_status()
+            logger.info(f"Successfully posted {len(review_comments)} review comments")
 
         except Exception as e:
             logger.error(f"Failed to post review to GitHub: {e}")
+            raise

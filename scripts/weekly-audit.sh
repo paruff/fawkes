@@ -95,9 +95,9 @@ log "4. Stale In Progress Items (>7 days no activity)"
 gh project item-list 7 --owner paruff --limit 300 \
   --query 'status:"In Progress" is:open' \
   --format json --jq '.items[] | "\(.content.updatedAt)\t\(.content.repository)#\(.content.number) \(.content.title)"' 2> /dev/null | while IFS=$'\t' read -r updated item; do
-  # Simple check: if updatedAt is old (this is approximate)
-  echo "  $updated  $item"
-done
+    # Simple check: if updatedAt is old (this is approximate)
+    echo "  $updated  $item"
+  done
 echo
 
 # 5. Feature Plan Completeness (intent→spec→plan)
