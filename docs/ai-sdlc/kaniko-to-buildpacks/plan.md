@@ -189,3 +189,15 @@ the multi-provider notes still describe kaniko as history.
   `build-env` loop was run locally with two lines, with an empty value and with a bad line. After merge: run the proof
   run again or push to `python-fawkes-path`, check `python3.13` in the image, and scan it. Which findings remain decides
   the next step.
+
+## Builder 0.0.250 (2026-12-19)
+
+The owner asked for a bump to clear the accepted Node.js and Python findings. `ubuntu-noble-builder:0.0.250`
+(released 2026-12-19, digest `sha256:d37e5f8a...`) replaces 0.0.249 in `buildpacks-build-task.yaml`, the two skeleton READMEs and
+`tests/unit/test_buildpacks_task.py` (red against the old pin, then green). The run image stays at 0.0.177.
+
+## Verification Strategy
+
+Offline: the pin test and the buildpack and skeleton unit tests. Not proved by this PR: whether 0.0.250 fixes the findings accepted until
+2027-01-31. After merge, run the pipeline for `nodejs-fawkes-path` and read `trivy-scan`; remove an accepted-findings entry only for a finding the
+scan no longer reports, and keep the entries it still reports.
