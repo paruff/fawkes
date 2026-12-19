@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # scripts/board-sync.sh — Project #7 automation helpers
-# Usage: board-sync.sh {claim|pr-ready|blocked|next|create-goal} <args>
+# Usage: board-sync.sh {claim|pr-ready|blocked|next|create-goal|waiting-on-me|audit} <args>
 set -euo pipefail
 
 ACTION="${1:-}"
@@ -15,6 +15,19 @@ NC='\033[0m' # No Color
 log() { echo -e "${GREEN}[board-sync]${NC} $*"; }
 warn() { echo -e "${YELLOW}[board-sync]${NC} $*"; }
 err() { echo -e "${RED}[board-sync]${NC} $*" >&2; }
+
+# issue_ref <URL | owner/repo#N>  ->  prints "owner/repo N", or fails
+issue_ref() {
+  local ref="$1"
+  if [[ "$ref" =~ ^https://github\.com/([^/]+/[^/]+)/(issues|pull)/([0-9]+)/?$ ]]; then
+    echo "${BASH_REMATCH[1]} ${BASH_REMATCH[3]}"
+  elif [[ "$ref" =~ ^([^/#[:space:]]+/[^/#[:space:]]+)#([0-9]+)$ ]]; then
+    echo "${BASH_REMATCH[1]} ${BASH_REMATCH[2]}"
+  else
+    err "Not an issue URL or owner/repo#N: $ref"
+    return 1
+  fi
+}
 
 case "$ACTION" in
   claim)
@@ -39,14 +52,29 @@ case "$ACTION" in
     ;;
 
   blocked)
-    [[ -z "$ISSUE_URL" ]] && {
-      err "Usage: board-sync.sh blocked <issue-url> [reason]"
+    # Usage: board-sync.sh blocked <issue> <blocker> [reason]
+    # Each issue is a URL or owner/repo#N. The blocker becomes a native "blocked by" link
+    # (the issue's Relationships panel), then the card goes back to Backlog. The link is made
+    # first, so a failed link leaves the card where it was (#2990, #3264).
+    BLOCKER="${3:-}"
+    REASON="${4:-}"
+    [[ -z "$ISSUE_URL" || -z "$BLOCKER" ]] && {
+      err "Usage: board-sync.sh blocked <issue> <blocker> [reason]  (URL or owner/repo#N)"
       exit 1
     }
-    REASON="${3:-blocked}"
-    log "Blocking $ISSUE_URL: $REASON"
-    gh issue comment "$ISSUE_URL" --body "Blocked: $REASON"
-    gh project item-edit 7 --owner paruff --url "$ISSUE_URL" --field Status --value "Blocked"
+    I_REF=$(issue_ref "$ISSUE_URL") || exit 1
+    B_REF=$(issue_ref "$BLOCKER") || exit 1
+    read -r I_REPO I_NUM <<< "$I_REF"
+    read -r B_REPO B_NUM <<< "$B_REF"
+    ISSUE_URL="https://github.com/$I_REPO/issues/$I_NUM"
+    log "Blocking $I_REPO#$I_NUM by $B_REPO#$B_NUM"
+    # The dependencies API takes the blocker's REST id, not its number.
+    BLOCKER_ID=$(gh api "repos/$B_REPO/issues/$B_NUM" --jq .id)
+    gh api -X POST "repos/$I_REPO/issues/$I_NUM/dependencies/blocked_by" -F "issue_id=$BLOCKER_ID" > /dev/null
+    if [[ -n "$REASON" ]]; then
+      gh issue comment "$ISSUE_URL" --body "Blocked by $B_REPO#$B_NUM: $REASON"
+    fi
+    gh project item-edit 7 --owner paruff --url "$ISSUE_URL" --field Status --value "Backlog"
     ;;
 
   next)
@@ -115,7 +143,7 @@ Usage: board-sync.sh {claim|pr-ready|blocked|next|create-goal|waiting-on-me|audi
 Commands:
   claim <issue-url>                    Move issue to "In Progress"
   pr-ready <issue-url>                 Move issue to "Needs human" + Gate "PR review"
-  blocked <issue-url> [reason]         Move issue to "Blocked" with reason
+  blocked <issue> <blocker> [reason]   Link <blocker> as "blocked by", move issue to "Backlog"
   next                                 Show next claimable item for \$ROUTING_LABEL (default: opencode)
   create-goal "Title" "ref" "AC" "route" "P0"  Create goal issue from plan.md row
   waiting-on-me                        Show items waiting on you (Needs human)

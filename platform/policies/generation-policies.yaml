@@ -56,8 +56,9 @@ spec:
       exclude:
         any:
           - resources:
-              # Same list in all four policies; tests/unit/test_kyverno_generate_scope.py keeps it
-              # in step with the namespaces platform/apps/ creates (#2520).
+              # Same list as the other three policies, except `fawkes`, which gets this
+              # default-deny policy on purpose (#3263). tests/unit/test_kyverno_generate_scope.py
+              # keeps it in step with the namespaces platform/apps/ creates (#2520).
               names:
                 - kube-system
                 - kube-public
@@ -69,7 +70,6 @@ spec:
                 - chaos-mesh
                 - cloudnativepg-system
                 - external-secrets
-                - fawkes
                 - ingress-nginx
                 - ingress-test
                 - kyverno
@@ -145,8 +145,8 @@ spec:
       exclude:
         any:
           - resources:
-              # Same list in all four policies; tests/unit/test_kyverno_generate_scope.py keeps it
-              # in step with the namespaces platform/apps/ creates (#2520).
+              # Same list in all four policies, except that the NetworkPolicy one covers `fawkes`
+              # (#3263); tests/unit/test_kyverno_generate_scope.py keeps it in step (#2520).
               names:
                 - kube-system
                 - kube-public
@@ -216,8 +216,8 @@ spec:
       exclude:
         any:
           - resources:
-              # Same list in all four policies; tests/unit/test_kyverno_generate_scope.py keeps it
-              # in step with the namespaces platform/apps/ creates (#2520).
+              # Same list in all four policies, except that the NetworkPolicy one covers `fawkes`
+              # (#3263); tests/unit/test_kyverno_generate_scope.py keeps it in step (#2520).
               names:
                 - kube-system
                 - kube-public
@@ -291,8 +291,8 @@ spec:
       exclude:
         any:
           - resources:
-              # Same list in all four policies; tests/unit/test_kyverno_generate_scope.py keeps it
-              # in step with the namespaces platform/apps/ creates (#2520).
+              # Same list in all four policies, except that the NetworkPolicy one covers `fawkes`
+              # (#3263); tests/unit/test_kyverno_generate_scope.py keeps it in step (#2520).
               names:
                 - kube-system
                 - kube-public

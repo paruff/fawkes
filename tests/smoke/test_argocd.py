@@ -4,9 +4,12 @@ Replaces tests/bdd/features/argocd-deployment.feature and argocd_bootstrap.featu
 """
 
 import json
+import os
 import subprocess
 import urllib.request
+import warnings
 from functools import cache
+from pathlib import Path
 from urllib.parse import urlparse
 
 import pytest
@@ -93,15 +96,33 @@ def test_crd_is_established(crd: str) -> None:
     assert {c["type"]: c["status"] for c in conditions}["Established"] == "True"
 
 
+def read_required(path: str | None) -> set[str] | None:
+    """The required-app list (#3150); None means every application is required."""
+    if not path:
+        return None
+    lines = (line.strip() for line in Path(path).read_text(encoding="utf-8").splitlines())
+    return {line for line in lines if line and not line.startswith("#")}
+
+
+def gate_result(apps: list[dict], required: set[str] | None) -> tuple[dict, dict]:
+    """Split unhealthy applications into failures (required or no list) and warnings (optional)."""
+    state = {a["metadata"]["name"]: (a["status"]["sync"]["status"], a["status"]["health"]["status"]) for a in apps}
+    unhealthy = {name: s for name, s in state.items() if s != ("Synced", "Healthy")}
+    if required is None:
+        return unhealthy, {}
+    failures = {name: s for name, s in unhealthy.items() if name in required}
+    failures |= {name: ("missing", "missing") for name in required - state.keys()}
+    return failures, {name: s for name, s in unhealthy.items() if name not in required}
+
+
 def test_every_application_is_synced_and_healthy() -> None:
+    """Every application, or with REQUIRED_APPS_FILE (the LAN gate) every required one; the rest are warned."""
     apps = kubectl("-n", NS, "get", "applications.argoproj.io")["items"]
     assert apps, "no Applications: nothing is being reconciled"
-    unhealthy = {
-        a["metadata"]["name"]: (a["status"]["sync"]["status"], a["status"]["health"]["status"])
-        for a in apps
-        if (a["status"]["sync"]["status"], a["status"]["health"]["status"]) != ("Synced", "Healthy")
-    }
-    assert unhealthy == {}
+    failures, optional = gate_result(apps, read_required(os.environ.get("REQUIRED_APPS_FILE")))
+    for name, (sync, health) in optional.items():
+        warnings.warn(f"optional Argo CD application {name} is {sync}/{health}, not required by the gate", stacklevel=1)
+    assert failures == {}
 
 
 def test_most_components_declare_requests_and_limits() -> None:

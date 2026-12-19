@@ -126,6 +126,48 @@ docker compose pull --dry-run
 
 ---
 
+## Accepted container findings
+
+The golden path's image scan (`scan-image` in
+`platform/apps/tekton/golden-path-pipeline.yaml`) skips only the findings
+listed here. Each one names a single package version and has a date, after
+which the scan fails on it again.
+
+### CVE-2025-47273
+
+- **Severity**: HIGH
+- **Package**: setuptools 70.3.0, bundled inside pip 26.3 (`pip/_vendor`)
+- **Affected image**: ghcr.io/paruff/python-fawkes-path (Paketo Buildpacks build)
+- **Status**: Accepted risk
+- **Justification**: pip vendors only `pkg_resources` from setuptools 70.3.0. The flaw is in setuptools' `package_index` (`PackageIndex`), which pip does not ship. The image's own setuptools is 84.2.1 and scans clean. pip's main branch still vendors 70.3.0, so no upstream fix date is known.
+- **Approved By**: Phil Ruff (maintainer), 2026-12-18
+- **Review Date**: 2026-12-18
+- **Next Review**: 2027-03-31
+
+### CVE-2026-140118, CVE-2026-140119, CVE-2026-140229, CVE-2026-140230, CVE-2026-140231, CVE-2026-140234, CVE-2026-140235, CVE-2026-140236, CVE-2026-140238, CVE-2026-140239, CVE-2026-140240, CVE-2026-140241, CVE-2026-140242, CVE-2026-140244, CVE-2026-140245, CVE-2026-140246, CVE-2026-140247, CVE-2026-140248, CVE-2026-140249, CVE-2026-140250, CVE-2026-140251, CVE-2026-140252
+
+- **Severity**: HIGH (22 findings)
+- **Package**: tar 7.5.22, bundled inside the npm that ships with Node.js 24 (Paketo node-engine 9.0.0 layer)
+- **Affected image**: ghcr.io/paruff/nodejs-fawkes-path (Paketo Buildpacks build, builder 0.0.249)
+- **Status**: Accepted risk
+- **Justification**: The image starts the app through Paketo npm-start's start script, from package.json's `node src/index.js`, so npm, and the tar inside it, runs only at build time. Fixed in tar 7.5.24 and 8.0.0; needs a Node.js release whose npm bundles the fix, in a later Paketo builder.
+- **Approved By**: Phil Ruff (maintainer), 2026-12-18
+- **Review Date**: 2026-12-18
+- **Next Review**: 2027-01-31
+
+### CVE-2026-97044, CVE-2026-97047
+
+- **Severity**: HIGH (2 findings)
+- **Package**: golang.org/x/net v0.63.0, in Paketo npm-install 2.4.1's `exec.d/0-setup-symlinks` helper
+- **Affected image**: ghcr.io/paruff/nodejs-fawkes-path (Paketo Buildpacks build, builder 0.0.249)
+- **Status**: Accepted risk
+- **Justification**: The helper runs at container start to link `node_modules`; the flaws are in HTTP request handling. Fixed in x/net 0.64.0; needs a later npm-install buildpack in a Paketo builder. Builder 0.0.249 was the newest on 2026-12-18.
+- **Approved By**: Phil Ruff (maintainer), 2026-12-18
+- **Review Date**: 2026-12-18
+- **Next Review**: 2027-01-31
+
+---
+
 ## AI-generated code policy
 
 See [AI_STANCE.md](./AI_STANCE.md). AI-generated Kubernetes manifests,

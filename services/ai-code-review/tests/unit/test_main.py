@@ -225,3 +225,24 @@ def test_malformed_signature_header_is_refused_not_a_crash():
 
     with patch.object(main, "GITHUB_WEBHOOK_SECRET", "test-secret"):
         assert main.verify_github_signature(b"{}", "no-equals-sign") is False
+
+
+def test_sha1_signature_is_rejected(mock_env):
+    """GitHub signs with SHA-256; a SHA-1 MAC in the 256 header must not pass."""
+    import hashlib
+    import hmac
+
+    from app.main import app
+
+    payload = b'{"action": "opened"}'
+    signature = hmac.new(b"test-secret", msg=payload, digestmod=hashlib.sha1).hexdigest()
+    response = TestClient(app).post(
+        "/webhook/github",
+        content=payload,
+        headers={
+            "X-Hub-Signature-256": f"sha1={signature}",
+            "X-GitHub-Event": "issue_comment",
+            "Content-Type": "application/json",
+        },
+    )
+    assert response.status_code == 401

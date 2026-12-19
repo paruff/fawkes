@@ -11,9 +11,11 @@ opt-in tenant label) needs the golden-path Applications to label their namespace
 changing Argo CD Application manifests, so it is left for the owner.
 
 - `vault` is replaced by `openbao`, as the owner asked in the issue on 2026-12-01.
+- `fawkes` stays covered by the NetworkPolicy rule only, because #3263 applies the default-deny
+  policy there on purpose (owner's choice, 2026-12-19). The other three rules exclude it.
 - A new unit test reads `platform/apps/` (Namespace objects, and Applications with
   `CreateNamespace=true`), and fails if any of those namespaces is missing from a policy's list,
-  if the four lists differ, or if a list names a namespace nothing creates.
+  if the four lists differ apart from that `fawkes` exception, or if a list names a namespace nothing creates.
 - Tenant namespaces are unchanged: `tests/kyverno/generate` still checks that `team-a` gets all
   four objects.
 
@@ -35,5 +37,5 @@ kyverno apply platform/policies/generation-policies.yaml --resource <monitoring 
 - Green: 4 passed. `kyverno test tests/kyverno`: 18 passed, 0 failed.
 - `kyverno apply` with a `monitoring` and a `team-b-staging` Namespace: on `main`, `monitoring` got
   the NetworkPolicy and ServiceAccount; with this change it gets nothing, and `team-b-staging`
-  gets all four objects both times.
+  gets all four objects both times. After merging #3263, `fawkes` gets only the NetworkPolicy.
 - Not verified on a cluster: no cluster with Kyverno is reachable from this session.

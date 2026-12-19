@@ -28,7 +28,7 @@
         "description": "Overall developer experience health score based on all SPACE dimensions (0-100 scale)",
         "targets": [
           {
-            "expr": "space_devex_health_score{team=~\"$team\"}",
+            "expr": "space_devex_health_score",
             "refId": "A",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
@@ -70,31 +70,31 @@
         "description": "Health status of all 5 SPACE dimensions (0-5 scale)",
         "targets": [
           {
-            "expr": "space_satisfaction_score{team=~\"$team\"}",
+            "expr": "space_satisfaction_score",
             "refId": "A",
             "legendFormat": "Satisfaction",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           },
           {
-            "expr": "space_performance_score{team=~\"$team\"}",
+            "expr": "space_performance_score",
             "refId": "B",
             "legendFormat": "Performance",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           },
           {
-            "expr": "space_activity_score{team=~\"$team\"}",
+            "expr": "space_activity_score",
             "refId": "C",
             "legendFormat": "Activity",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           },
           {
-            "expr": "space_communication_score{team=~\"$team\"}",
+            "expr": "space_communication_score",
             "refId": "D",
             "legendFormat": "Communication",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           },
           {
-            "expr": "space_efficiency_score{team=~\"$team\"}",
+            "expr": "space_efficiency_score",
             "refId": "E",
             "legendFormat": "Efficiency & Flow",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
@@ -138,7 +138,7 @@
         "description": "How likely developers are to recommend Fawkes platform (-100 to 100 scale). Elite: >70, Good: >50",
         "targets": [
           {
-            "expr": "space_nps_score{team=~\"$team\"}",
+            "expr": "space_nps_score",
             "refId": "A",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
@@ -173,7 +173,7 @@
         "description": "Average platform satisfaction rating (1-5 scale). Target: >4.0",
         "targets": [
           {
-            "expr": "space_satisfaction_rating_avg{team=~\"$team\"}",
+            "expr": "space_satisfaction_rating",
             "refId": "A",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
@@ -210,7 +210,7 @@
         "description": "Percentage of developers responding to surveys. Target: >70%",
         "targets": [
           {
-            "expr": "space_survey_response_rate{team=~\"$team\"} * 100",
+            "expr": "space_survey_response_rate * 100",
             "refId": "A",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
@@ -244,7 +244,7 @@
         "description": "Percentage of developers reporting burnout symptoms. Target: <20%",
         "targets": [
           {
-            "expr": "space_burnout_percentage{team=~\"$team\"} * 100",
+            "expr": "space_burnout_percentage",
             "refId": "A",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
@@ -278,9 +278,9 @@
         "description": "Net Promoter Score trend over last 30 days",
         "targets": [
           {
-            "expr": "space_nps_score{team=~\"$team\"}",
+            "expr": "space_nps_score",
             "refId": "A",
-            "legendFormat": "{{team}}",
+            "legendFormat": "NPS",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
         ],
@@ -310,13 +310,13 @@
       },
       {
         "id": 21,
-        "title": "Deployment Frequency",
+        "title": "Deployments per Day",
         "type": "stat",
         "gridPos": { "x": 0, "y": 13, "w": 6, "h": 4 },
         "description": "Deployments per day. Elite: >1/day",
         "targets": [
           {
-            "expr": "sum(rate(space_deployments_total{team=~\"$team\"}[7d])) * 86400",
+            "expr": "space_deployment_frequency",
             "refId": "A",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
@@ -350,7 +350,7 @@
         "description": "Time from commit to production. Elite: <1 hour",
         "targets": [
           {
-            "expr": "space_lead_time_hours_avg{team=~\"$team\"}",
+            "expr": "space_lead_time_hours",
             "refId": "A",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
@@ -385,7 +385,7 @@
         "description": "Percentage of deployments causing failures. Elite: 0-15%",
         "targets": [
           {
-            "expr": "space_change_failure_rate{team=~\"$team\"} * 100",
+            "expr": "space_change_failure_rate",
             "refId": "A",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
@@ -420,7 +420,7 @@
         "description": "Percentage of successful builds. Target: >95%",
         "targets": [
           {
-            "expr": "space_build_success_rate{team=~\"$team\"} * 100",
+            "expr": "space_build_success_rate * 100",
             "refId": "A",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
@@ -461,7 +461,7 @@
         "description": "Number of developers active on platform in last 7 days",
         "targets": [
           {
-            "expr": "space_active_developers_count{team=~\"$team\"}",
+            "expr": "space_active_developers",
             "refId": "A",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
@@ -493,7 +493,7 @@
         "description": "Total commits in last 7 days",
         "targets": [
           {
-            "expr": "sum(increase(space_commits_total{team=~\"$team\"}[7d]))",
+            "expr": "sum(increase(space_commits_total[7d]))",
             "refId": "A",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
@@ -517,7 +517,7 @@
         "description": "Total pull requests created in last 7 days",
         "targets": [
           {
-            "expr": "sum(increase(space_pull_requests_total{team=~\"$team\"}[7d]))",
+            "expr": "sum(increase(space_pull_requests_total[7d]))",
             "refId": "A",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
@@ -541,7 +541,7 @@
         "description": "Total code reviews completed in last 7 days",
         "targets": [
           {
-            "expr": "sum(increase(space_code_reviews_total{team=~\"$team\"}[7d]))",
+            "expr": "sum(increase(space_code_reviews_total[7d]))",
             "refId": "A",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
@@ -565,7 +565,7 @@
         "description": "Percentage of developers using AI tools. Target: >70%",
         "targets": [
           {
-            "expr": "space_ai_adoption_percentage{team=~\"$team\"} * 100",
+            "expr": "space_ai_adoption_rate",
             "refId": "A",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
@@ -597,7 +597,7 @@
         "description": "Percentage of developers actively using platform weekly. Target: >80%",
         "targets": [
           {
-            "expr": "space_platform_engagement_percentage{team=~\"$team\"} * 100",
+            "expr": "space_platform_engagement_percentage * 100",
             "refId": "A",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
@@ -636,7 +636,7 @@
         "description": "Average time to first code review. Target: <12 hours",
         "targets": [
           {
-            "expr": "space_avg_review_time_hours{team=~\"$team\"}",
+            "expr": "space_review_time_hours",
             "refId": "A",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
@@ -671,7 +671,7 @@
         "description": "Average comments per pull request. Target: >2",
         "targets": [
           {
-            "expr": "space_comments_per_pr_avg{team=~\"$team\"}",
+            "expr": "space_pr_comments_avg",
             "refId": "A",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
@@ -698,31 +698,19 @@
       },
       {
         "id": 43,
-        "title": "Cross-Team PRs",
+        "title": "Cross-Team PRs (7d)",
         "type": "stat",
         "gridPos": { "x": 12, "y": 23, "w": 6, "h": 4 },
-        "description": "Percentage of PRs involving cross-team collaboration. Target: >15%",
+        "description": "Pull requests involving more than one team in the last 7 days",
         "targets": [
           {
-            "expr": "space_cross_team_pr_percentage{team=~\"$team\"} * 100",
+            "expr": "sum(increase(space_cross_team_collaboration[7d]))",
             "refId": "A",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
         ],
         "fieldConfig": {
-          "defaults": {
-            "unit": "percent",
-            "decimals": 0,
-            "color": { "mode": "thresholds" },
-            "thresholds": {
-              "mode": "absolute",
-              "steps": [
-                { "color": "red", "value": null },
-                { "color": "yellow", "value": 10 },
-                { "color": "green", "value": 15 }
-              ]
-            }
-          }
+          "defaults": { "unit": "short", "color": { "mode": "palette-classic" } }
         },
         "options": {
           "textMode": "value_and_name",
@@ -737,7 +725,7 @@
         "description": "Documentation contributions (wiki edits, TechDocs updates) in last 7 days",
         "targets": [
           {
-            "expr": "sum(increase(space_documentation_contributions_total{team=~\"$team\"}[7d]))",
+            "expr": "sum(increase(space_documentation_contributions_total[7d]))",
             "refId": "A",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
@@ -762,31 +750,19 @@
       },
       {
         "id": 51,
-        "title": "Flow State Achievement",
+        "title": "Flow State Days per Week",
         "type": "stat",
         "gridPos": { "x": 0, "y": 28, "w": 6, "h": 4 },
-        "description": "Percentage of developers achieving flow 3+ days per week. Target: >60%",
+        "description": "Average days per week developers report being in flow state",
         "targets": [
           {
-            "expr": "space_flow_state_achievement_percentage{team=~\"$team\"} * 100",
+            "expr": "space_flow_state_days",
             "refId": "A",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
         ],
         "fieldConfig": {
-          "defaults": {
-            "unit": "percent",
-            "decimals": 0,
-            "color": { "mode": "thresholds" },
-            "thresholds": {
-              "mode": "absolute",
-              "steps": [
-                { "color": "red", "value": null },
-                { "color": "yellow", "value": 50 },
-                { "color": "green", "value": 60 }
-              ]
-            }
-          }
+          "defaults": { "unit": "short", "min": 0, "max": 7, "decimals": 1, "color": { "mode": "palette-classic" } }
         },
         "options": {
           "textMode": "value_and_name",
@@ -801,7 +777,7 @@
         "description": "Average % of time spent on valuable work. Target: >60%",
         "targets": [
           {
-            "expr": "space_valuable_work_percentage_avg{team=~\"$team\"}",
+            "expr": "space_valuable_work_percentage",
             "refId": "A",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
@@ -835,7 +811,7 @@
         "description": "Total friction incidents reported in last 30 days. Target: <30 per 100 developers",
         "targets": [
           {
-            "expr": "sum(increase(space_friction_incidents_total{team=~\"$team\"}[30d]))",
+            "expr": "sum(increase(space_friction_incidents[30d]))",
             "refId": "A",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
@@ -868,7 +844,7 @@
         "description": "Average cognitive load (1-5 scale, 5=overwhelmed). Target: <3.5",
         "targets": [
           {
-            "expr": "space_cognitive_load_avg{team=~\"$team\"}",
+            "expr": "space_cognitive_load",
             "refId": "A",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
@@ -911,9 +887,9 @@
         "description": "Overall DevEx health score trend over last 30 days",
         "targets": [
           {
-            "expr": "space_devex_health_score{team=~\"$team\"}",
+            "expr": "space_devex_health_score",
             "refId": "A",
-            "legendFormat": "{{team}}",
+            "legendFormat": "Health score",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
         ],
@@ -944,31 +920,31 @@
         "description": "Individual SPACE dimension scores over last 30 days",
         "targets": [
           {
-            "expr": "space_satisfaction_score{team=~\"$team\"}",
+            "expr": "space_satisfaction_score",
             "refId": "A",
             "legendFormat": "Satisfaction",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           },
           {
-            "expr": "space_performance_score{team=~\"$team\"}",
+            "expr": "space_performance_score",
             "refId": "B",
             "legendFormat": "Performance",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           },
           {
-            "expr": "space_activity_score{team=~\"$team\"}",
+            "expr": "space_activity_score",
             "refId": "C",
             "legendFormat": "Activity",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           },
           {
-            "expr": "space_communication_score{team=~\"$team\"}",
+            "expr": "space_communication_score",
             "refId": "D",
             "legendFormat": "Communication",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           },
           {
-            "expr": "space_efficiency_score{team=~\"$team\"}",
+            "expr": "space_efficiency_score",
             "refId": "E",
             "legendFormat": "Efficiency",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
@@ -995,15 +971,15 @@
       },
       {
         "id": 63,
-        "title": "Deployment Frequency Trend (30 days)",
+        "title": "Deployments per Day Trend (30 days)",
         "type": "timeseries",
         "gridPos": { "x": 0, "y": 39, "w": 8, "h": 5 },
         "description": "Daily deployment frequency trend",
         "targets": [
           {
-            "expr": "sum(rate(space_deployments_total{team=~\"$team\"}[1d])) by (team) * 86400",
+            "expr": "space_deployment_frequency",
             "refId": "A",
-            "legendFormat": "{{team}}",
+            "legendFormat": "Deployments per day",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
         ],
@@ -1031,9 +1007,9 @@
         "description": "Lead time for changes trend in hours",
         "targets": [
           {
-            "expr": "space_lead_time_hours_avg{team=~\"$team\"}",
+            "expr": "space_lead_time_hours",
             "refId": "A",
-            "legendFormat": "{{team}}",
+            "legendFormat": "Lead time",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
         ],
@@ -1061,9 +1037,9 @@
         "description": "Daily friction incidents reported",
         "targets": [
           {
-            "expr": "sum(rate(space_friction_incidents_total{team=~\"$team\"}[1d])) by (team) * 86400",
+            "expr": "sum(rate(space_friction_incidents[1d])) * 86400",
             "refId": "A",
-            "legendFormat": "{{team}}",
+            "legendFormat": "Friction incidents",
             "datasource": { "type": "prometheus", "uid": "prometheus" }
           }
         ],
@@ -1085,25 +1061,7 @@
       }
     ],
     "templating": {
-      "list": [
-        {
-          "name": "team",
-          "type": "query",
-          "label": "Team",
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "query": "label_values(space_devex_health_score, team)",
-          "refresh": 1,
-          "regex": "",
-          "multi": true,
-          "includeAll": true,
-          "allValue": ".*",
-          "current": {
-            "selected": true,
-            "text": "All",
-            "value": "$__all"
-          }
-        }
-      ]
+      "list": []
     },
     "annotations": {
       "list": [
@@ -1113,7 +1071,7 @@
           "enable": true,
           "expr": "changes(space_deployments_total[5m]) > 0",
           "iconColor": "green",
-          "tagKeys": "team,service"
+          "tagKeys": "service"
         },
         {
           "name": "Incidents",
@@ -1121,7 +1079,7 @@
           "enable": true,
           "expr": "changes(space_incidents_total[5m]) > 0",
           "iconColor": "red",
-          "tagKeys": "team,severity"
+          "tagKeys": "severity"
         }
       ]
     },

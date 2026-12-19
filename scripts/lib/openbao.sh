@@ -34,14 +34,15 @@ in_bao() {
     '"$1"
 }
 
-# bao_put <path> <json>: stores a JSON object of non-empty strings, or exits.
+# bao_put <path> <json> [cas]: stores a JSON object of non-empty strings, or exits.
+# cas=0 makes the write create-only: it fails if the key already exists.
 bao_put() {
   check_path "$1"
   if [[ "$(jq -r '[.[]] | length > 0 and all(type == "string" and length > 0)' <<< "$2")" != true ]]; then
     echo "refusing to store an empty value in $1" >&2
     exit 1
   fi
-  { writer_token && printf '%s\n' "$2"; } | in_bao "bao kv put -mount=secret $1 - > /dev/null"
+  { writer_token && printf '%s\n' "$2"; } | in_bao "bao kv put -mount=secret${3:+ -cas=$3} $1 - > /dev/null"
 }
 
 # wait_for_openbao [timeout]: `kubectl wait` fails at once on a pod that does not exist,

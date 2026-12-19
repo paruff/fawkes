@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[2]
 POLICIES = ROOT / "platform/policies/generation-policies.yaml"
 # Created outside platform/apps/: the cluster itself, and Argo CD by the bootstrap.
 OUTSIDE_APPS = {"kube-system", "kube-public", "kube-node-lease", "default", "argocd"}
+# Platform namespaces a rule covers on purpose: the default-deny NetworkPolicy applies to `fawkes` (#3263).
+COVERED = {"generate-namespace-network-policy/generate-default-network-policy": {"fawkes"}}
 
 
 def namespace_rules() -> dict[str, list[str]]:
@@ -51,13 +53,14 @@ def test_all_four_namespace_generate_rules_are_checked() -> None:
 
 
 def test_the_four_rules_share_one_exclude_list() -> None:
-    assert len({tuple(sorted(names)) for names in namespace_rules().values()}) == 1
+    lists = {tuple(sorted(set(names) | COVERED.get(rule, set()))) for rule, names in namespace_rules().items()}
+    assert len(lists) == 1
 
 
 def test_no_generate_rule_matches_a_namespace_platform_apps_creates() -> None:
     wanted = platform_namespaces() | OUTSIDE_APPS
     for rule, excluded in namespace_rules().items():
-        assert not wanted - set(excluded), rule
+        assert not wanted - set(excluded) - COVERED.get(rule, set()), rule
 
 
 def test_the_exclude_list_names_only_namespaces_something_creates() -> None:

@@ -265,10 +265,26 @@ main() {
 
   log_info "Starting golden path observability-plane validation..."
   generate_traffic
-  check_tempo_traces
-  check_prometheus_metrics
-  check_otel_collector_health
-  check_loki_health
+  check_tempo_traces || {
+    generate_report
+    print_summary
+    exit 1
+  }
+  check_prometheus_metrics || {
+    generate_report
+    print_summary
+    exit 1
+  }
+  check_otel_collector_health || {
+    generate_report
+    print_summary
+    exit 1
+  }
+  check_loki_health || {
+    generate_report
+    print_summary
+    exit 1
+  }
   generate_report
   print_summary
 }
