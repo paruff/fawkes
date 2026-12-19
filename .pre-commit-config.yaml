@@ -495,6 +495,16 @@ repos:
         pass_filenames: false
         always_run: true
 
+      # Coverage of the services this push changes, at CI's per-service floor (code-quality.yml).
+      # Only changed services run, so one service takes a minute or two, not the full ~13 (#2754).
+      - id: coverage-changed-services
+        name: Service coverage (changed services)
+        entry: bash -c 'svcs=$(git diff --name-only origin/main...HEAD -- services/ | cut -d/ -f2 | sort -u); [ -z "$svcs" ] || FAIL_UNDER=60 scripts/coverage-services.sh $svcs'
+        language: system
+        stages: [pre-push]
+        pass_filenames: false
+        files: ^services/
+
   # Values of the DORA recording rules. docker_image needs a Docker daemon, so
   # CI runs it in the Platform layer.
   - repo: local
