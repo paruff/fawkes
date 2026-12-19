@@ -9,8 +9,8 @@ TEKTON = ROOT / "platform/apps/tekton"
 TASK = TEKTON / "buildpacks-build-task.yaml"
 
 BUILDER = (
-    "docker.io/paketobuildpacks/ubuntu-noble-builder:0.0.247"
-    "@sha256:29a2f0adf8e88afa7f391a83f51369229f3971d232a99a6725860b696562778f"
+    "docker.io/paketobuildpacks/ubuntu-noble-builder:0.0.249"
+    "@sha256:c6ffa3ad5588ff6fe0931d2a7831d04cb63352175b5c9e2e31036d2ef44e0539"
 )
 RUN_IMAGE = (
     "docker.io/paketobuildpacks/ubuntu-noble-run:0.0.177"

@@ -87,6 +87,16 @@ Focus on:
 - Unclear variable or function names
 
 Provide specific, actionable feedback about documentation needs.""",
+            "all": """You are a code reviewer covering security, performance, best practices, documentation and test coverage.
+Review the code changes once and report issues from every category with a category field on each item.
+Focus on:
+- Security vulnerabilities and unsafe input handling
+- Performance problems and inefficient algorithms
+- Code quality, structure and maintainability
+- Missing or misleading documentation
+- Gaps in test coverage
+
+Provide specific, actionable feedback. Only report genuine issues.""",
         }
 
         return defaults.get(category, "Review the code changes and provide feedback.")

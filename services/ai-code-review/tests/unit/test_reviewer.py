@@ -122,8 +122,8 @@ async def test_a_pull_request_review_posts_its_high_confidence_findings() -> Non
     apis = FakeApis([{"filename": "a.py", "patch": "+query(f'...{x}')", "status": "modified"}])
     pr = {"number": 7, "diff_url": "https://github.com/o/r/pull/7.diff"}
     result = await engine(apis).review_pull_request(pr, {"full_name": "o/r"})
-    assert result.total_issues == 5  # five categories x one finding above the 0.6 confidence bar
-    assert len(apis.sent("https://api.github.com/repos/o/r/pulls/7/reviews")[0]["comments"]) == 5
+    assert result.total_issues == 1  # one LLM call per file, one finding above the 0.6 bar
+    assert len(apis.sent("https://api.github.com/repos/o/r/pulls/7/reviews")[0]["comments"]) == 1
 
 
 async def test_large_pull_requests_review_only_the_first_files() -> None:
@@ -137,7 +137,14 @@ async def test_large_pull_requests_review_only_the_first_files() -> None:
 
 
 async def test_test_coverage_is_one_of_the_reviewed_categories() -> None:
-    apis = FakeApis([{"filename": "a.py", "patch": "+def f(): ...", "status": "modified"}])
+    class TestCoverageAnswer(FakeApis):
+        def __call__(self, request: httpx.Request) -> httpx.Response:
+            if str(request.url).startswith("http://llm"):
+                answer = '```json\n[{"line": 1, "category": "test_coverage", "comment": "Add a test.", "severity": "low", "confidence": 0.9}]\n```'
+                return httpx.Response(200, json={"choices": [{"message": {"content": answer}}]})
+            return super().__call__(request)
+
+    apis = TestCoverageAnswer([{"filename": "a.py", "patch": "+def f(): ...", "status": "modified"}])
     result = await engine(apis).review_pull_request({"number": 7, "diff_url": "https://x/7.diff"}, {"full_name": "o/r"})
     assert "test_coverage" in {c.category for c in result.comments}
 
@@ -147,3 +154,33 @@ def test_a_sonarqube_finding_duplicating_an_ai_comment_is_dropped() -> None:
     ai.line, ai.body = 3, "SQL injection"
     sonar = {"file": "a.py", "line": 3, "message": "SQL injection", "category": "security", "severity": "HIGH"}
     assert len(engine(FakeApis([]))._merge_with_sonarqube([ai], [sonar])) == 1
+
+
+async def test_failed_review_post_raises_so_the_caller_counts_an_error() -> None:
+    class PostFails(FakeApis):
+        def __call__(self, request: httpx.Request) -> httpx.Response:
+            if str(request.url).endswith("/reviews"):
+                return httpx.Response(500, text="boom")
+            return super().__call__(request)
+
+    apis = PostFails([])
+    with pytest.raises(httpx.HTTPStatusError):
+        await engine(apis)._post_review_to_github("o/r", 7, [comment(0.8)])
+
+
+async def test_one_llm_call_per_file_not_one_per_category() -> None:
+    files = [{"filename": f"{name}.py", "patch": "+x = 1"} for name in ("a", "b", "c")]
+    apis = FakeApis(files)
+    await engine(apis)._generate_review_comments("diff", files, "", [])
+    assert len(apis.sent("http://llm")) == len(files)
+
+
+def test_llm_controlled_labels_cannot_create_unbounded_metric_series() -> None:
+    """Comment category and severity feed COMMENT_COUNT labels; clamp anything outside the known sets (review I1)."""
+    answer = '```json\n[{"line": 1, "category": "prompt-injected", "comment": "x", "severity": "catastrophic", "confidence": 0.9}]\n```'
+    (clamped,) = engine(FakeApis([]))._parse_llm_response(answer, "a.py", "all")
+    assert (clamped.category, clamped.severity) == ("best_practices", "medium")
+
+    valid = '```json\n[{"line": 1, "category": "security", "comment": "x", "severity": "HIGH", "confidence": 0.9}]\n```'
+    (kept,) = engine(FakeApis([]))._parse_llm_response(valid, "a.py", "all")
+    assert (kept.category, kept.severity) == ("security", "high")

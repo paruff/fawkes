@@ -1,4 +1,4 @@
-"""The Python golden path builds with Buildpacks; Java and Node.js stay on kaniko for now (#3220).
+"""The Python and Node.js golden paths build with Buildpacks; Java stays on kaniko for now (#3220).
 
 Scan, sign and promote take the digest from one task, `build-and-push`, whichever
 builder ran. A task that reads a result of a skipped task is skipped too, so the two
@@ -26,18 +26,18 @@ def languages(task: dict) -> list[str]:
     return when["values"]
 
 
-def test_python_builds_with_the_buildpacks_task() -> None:
+def test_python_and_nodejs_build_with_the_buildpacks_task() -> None:
     build = tasks()["build-with-buildpacks"]
     assert build["taskRef"] == {"name": "buildpacks-build"}
-    assert languages(build) == ["python"]
+    assert languages(build) == ["python", "nodejs"]
     params = {p["name"]: p["value"] for p in build["params"]}
     assert params["image"] == "$(params.image-name):$(tasks.fetch-source.results.short-sha)"
     assert params["digest-file"] == DIGEST_FILE
 
 
-def test_java_and_nodejs_still_build_with_kaniko() -> None:
+def test_only_java_still_builds_with_kaniko() -> None:
     build = tasks()["build-with-kaniko"]
-    assert languages(build) == ["java", "nodejs"]
+    assert languages(build) == ["java"]
     (step,) = build["taskSpec"]["steps"]
     assert step["image"].startswith("gcr.io/kaniko-project/executor:")
     assert f"--digest-file=$(workspaces.source.path)/{DIGEST_FILE}" in step["args"]
@@ -63,4 +63,17 @@ def test_build_and_push_hands_on_the_digest_whichever_builder_ran() -> None:
 def test_python_builds_on_python_3_13_like_the_old_dockerfile() -> None:
     # Paketo's default is 3.11; the Dockerfile image ran python:3.13 (#3220).
     params = {p["name"]: p["value"] for p in tasks()["build-with-buildpacks"]["params"]}
-    assert params["build-env"].split() == ["BP_CPYTHON_VERSION=3.13.*"]
+    assert "BP_CPYTHON_VERSION=3.13.*" in params["build-env"].split()
+
+
+def test_nodejs_builds_on_node_24_like_the_old_dockerfile() -> None:
+    # The Dockerfile image ran node:24; pin the same major (#3220).
+    params = {p["name"]: p["value"] for p in tasks()["build-with-buildpacks"]["params"]}
+    assert "BP_NODE_VERSION=24.*" in params["build-env"].split()
+
+
+def test_images_leave_out_the_runtime_certificate_helper() -> None:
+    # The helper only loads CA certificates from runtime bindings, which no golden path
+    # mounts, and its Go 1.27.4 binary carried 6 high findings (#3220).
+    params = {p["name"]: p["value"] for p in tasks()["build-with-buildpacks"]["params"]}
+    assert "BP_RUNTIME_CERT_BINDING_DISABLED=true" in params["build-env"].split()

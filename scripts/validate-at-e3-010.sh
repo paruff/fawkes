@@ -6,8 +6,8 @@
 # This script validates that usability testing infrastructure is properly
 # set up including documentation, templates, recording tools, and processes.
 #
-# Note: Uses set -uo pipefail only (without -e) to collect all validation results
-set -uo pipefail
+# Note: strict mode; every check records a result and counters pre-increment, so the summary always prints
+set -euo pipefail
 
 # Color codes for output
 RED='\033[0;31m'
@@ -34,17 +34,17 @@ print_check() {
 
 print_pass() {
   echo -e "${GREEN}✅ PASS: $1${NC}"
-  ((CHECKS_PASSED++))
+  ((++CHECKS_PASSED))
 }
 
 print_fail() {
   echo -e "${RED}❌ FAIL: $1${NC}"
-  ((CHECKS_FAILED++))
+  ((++CHECKS_FAILED))
 }
 
 print_warning() {
   echo -e "${YELLOW}⚠️  WARNING: $1${NC}"
-  ((CHECKS_WARNING++))
+  ((++CHECKS_WARNING))
 }
 
 # Parse command line arguments
@@ -101,16 +101,16 @@ print_check "Usability testing guide content is comprehensive"
 if [ -f "docs/how-to/usability-testing-guide.md" ]; then
   content_checks=0
   if grep -q "Planning Usability Tests" "docs/how-to/usability-testing-guide.md"; then
-    ((content_checks++))
+    ((++content_checks))
   fi
   if grep -q "Conducting Tests" "docs/how-to/usability-testing-guide.md"; then
-    ((content_checks++))
+    ((++content_checks))
   fi
   if grep -q "Recording and Analysis" "docs/how-to/usability-testing-guide.md"; then
-    ((content_checks++))
+    ((++content_checks))
   fi
   if grep -q "Best Practices" "docs/how-to/usability-testing-guide.md"; then
-    ((content_checks++))
+    ((++content_checks))
   fi
 
   if [ $content_checks -eq 4 ]; then
@@ -159,16 +159,16 @@ print_check "Test script template includes required sections"
 if [ -f "docs/research/templates/usability-test-script.md" ]; then
   sections=0
   if grep -q "Opening" "docs/research/templates/usability-test-script.md"; then
-    ((sections++))
+    ((++sections))
   fi
   if grep -q "Task" "docs/research/templates/usability-test-script.md"; then
-    ((sections++))
+    ((++sections))
   fi
   if grep -q "Post-Task Questions" "docs/research/templates/usability-test-script.md"; then
-    ((sections++))
+    ((++sections))
   fi
   if grep -q "Closing" "docs/research/templates/usability-test-script.md"; then
-    ((sections++))
+    ((++sections))
   fi
 
   if [ $sections -eq 4 ]; then
@@ -223,14 +223,14 @@ if [ -f "docs/research/templates/usability-analysis-template.md" ]; then
   metrics=0
   if grep -q "Task Success Rate" "docs/research/templates/usability-analysis-template.md" \
     || grep -q "task completion" "docs/research/templates/usability-analysis-template.md"; then
-    ((metrics++))
+    ((++metrics))
   fi
   if grep -q "Time to Complete" "docs/research/templates/usability-analysis-template.md" \
     || grep -q "duration" "docs/research/templates/usability-analysis-template.md"; then
-    ((metrics++))
+    ((++metrics))
   fi
   if grep -q "Confidence" "docs/research/templates/usability-analysis-template.md"; then
-    ((metrics++))
+    ((++metrics))
   fi
 
   if [ $metrics -eq 3 ]; then
@@ -272,13 +272,13 @@ print_check "Participant screener has selection criteria"
 if [ -f "docs/research/templates/participant-screener.md" ]; then
   criteria=0
   if grep -q "role\|Role" "docs/research/templates/participant-screener.md"; then
-    ((criteria++))
+    ((++criteria))
   fi
   if grep -q "experience\|Experience" "docs/research/templates/participant-screener.md"; then
-    ((criteria++))
+    ((++criteria))
   fi
   if grep -q "availability\|Availability" "docs/research/templates/participant-screener.md"; then
-    ((criteria++))
+    ((++criteria))
   fi
 
   if [ $criteria -eq 3 ]; then
