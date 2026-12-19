@@ -43,3 +43,13 @@ def test_sbom_is_generated_then_signed_and_attested() -> None:
         refs = {e["name"]: e["valueFrom"]["secretKeyRef"] for e in steps[name]["env"] if "valueFrom" in e}
         assert refs["COSIGN_PRIVATE_KEY"] == {"name": "cosign-signing-key", "key": "cosign.key"}
         assert refs["COSIGN_PASSWORD"] == {"name": "cosign-signing-key", "key": "cosign.password"}
+
+
+def test_the_scan_reads_registry_credentials_like_the_sbom_step() -> None:
+    """A new ghcr package is private, so Trivy needs the same credentials as the SBOM step (#2601, option 2)."""
+    for name in ("scan-image", "sign-and-sbom"):
+        task = tasks()[name]
+        assert {"name": "dockerconfig", "workspace": "dockerconfig"} in task["workspaces"], name
+        assert {"name": "dockerconfig", "optional": True} in task["taskSpec"]["workspaces"], name
+    scan = {s["name"]: s for s in tasks()["scan-image"]["taskSpec"]["steps"]}["trivy-scan"]
+    assert {"name": "DOCKER_CONFIG", "value": "$(workspaces.dockerconfig.path)"} in scan["env"]

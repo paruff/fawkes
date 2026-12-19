@@ -48,6 +48,13 @@ A new ghcr package pushed by the golden-path pipeline is scannable by `scan-imag
 
 Criteria 1 to 3: unit tests and offline renders, dry run. Criterion 4 is the Cluster sub-issue's.
 
+Task 2 (2026-12-19): `scan-image` binds the pipeline's optional `dockerconfig` workspace and sets
+`DOCKER_CONFIG` for its Trivy step, as `sign-and-sbom` already does. Test:
+`test_the_scan_reads_registry_credentials_like_the_sbom_step` in
+`tests/unit/test_pipeline_signs_and_sboms.py`, red before the change and green after; `kustomize build
+platform/apps/tekton` renders both. The `templates/*-service/skeleton/tekton-pipeline.yaml` copies are
+left alone: the golden path builds with `golden-path-pipeline.yaml`.
+
 ## Factory spec block
 
 - **Spec.** Objective, decision and tasks above. Scenario: a new service's first image is private, and the pipeline scans it and staging pulls it anyway. Out of scope: registries other than ghcr (#2976), GitHub App work (#2600).

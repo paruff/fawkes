@@ -497,6 +497,10 @@ spec:
     # ------------------------------------------------------------------
     - name: scan-image
       runAfter: [build-and-push]
+      # New ghcr packages are private, so Trivy pulls with the build's registry credentials (#2601).
+      workspaces:
+        - name: dockerconfig
+          workspace: dockerconfig
       params:
         - name: image
           value: $(params.image-name)@$(tasks.build-and-push.results.digest)
@@ -507,6 +511,9 @@ spec:
         results:
           - name: ignored-cves
             description: JSON list of ignored (unfixed) CRITICAL/HIGH CVEs
+        workspaces:
+          - name: dockerconfig
+            optional: true
         volumes:
           # The accepted-findings list is written here, so the step works
           # even where the root filesystem is read-only.
@@ -515,6 +522,9 @@ spec:
         steps:
           - name: trivy-scan
             image: docker.io/aquasec/trivy:0.77.0
+            env:
+              - name: DOCKER_CONFIG
+                value: $(workspaces.dockerconfig.path)
             volumeMounts:
               - name: trivy-ignore
                 mountPath: /trivy-ignore
