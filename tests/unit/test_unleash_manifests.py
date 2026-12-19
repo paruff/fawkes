@@ -122,3 +122,13 @@ def test_prometheus_metrics_are_enabled_and_scraped_on_the_path_unleash_serves()
 def test_service_monitor_selects_the_service() -> None:
     labels = docs()["Service/unleash"]["metadata"]["labels"]
     assert docs()["ServiceMonitor/unleash"]["spec"]["selector"]["matchLabels"].items() <= labels.items()
+
+
+def test_docs_and_validator_use_the_openbao_secrets() -> None:
+    """#2717: both Secrets come from OpenBao through External Secrets, so nothing tells you to create them by hand."""
+    readme = (DEFERRED / "unleash/README.md").read_text()
+    validator = (DEFERRED / "unleash/validate-unleash.sh").read_text()
+    assert "kubectl create secret" not in readme
+    assert "scripts/store-secrets.sh" in readme
+    assert "--for=condition=Ready externalsecret" in validator
+    assert "unleash-secret db-unleash-credentials" in validator
