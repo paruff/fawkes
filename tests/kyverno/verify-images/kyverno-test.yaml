@@ -1,0 +1,35 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# #3058, AC-BETA-06. Needs network: verifyImages rules contact ghcr.io.
+# Limit: the denied image does not exist, so it fails with MANIFEST_UNKNOWN, not 'no signature'.
+# What this proves: the rule matches staging, skips kube-system, and fails closed on an image it cannot verify.
+# Admission of a really signed image and denial of a really unsigned one are proved on the cluster (task 6).
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: fawkes-verify-images
+policies:
+  - ../../../platform/policies/verify-golden-path-images.yaml
+resources:
+  - resources.yaml
+results:
+  - {policy: verify-golden-path-images, rule: verify-cosign-signature, resources: [unsigned-in-staging], kind: Pod, result: fail}
+  - {policy: verify-golden-path-images, rule: verify-cosign-signature, resources: [unsigned-in-kube-system], kind: Pod, result: skip}

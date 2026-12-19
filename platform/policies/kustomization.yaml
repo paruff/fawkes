@@ -26,6 +26,7 @@ resources:
   - mutation-policies.yaml
   - generation-policies.yaml
   - resource-constraints.yaml
+  - verify-golden-path-images.yaml
 
 labels:
   - pairs:
