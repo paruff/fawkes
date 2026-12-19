@@ -93,3 +93,17 @@ After merge the owner re-runs `kubectl apply -k platform/bootstrap` (KL-14); the
 `tests/unit/test_kyverno_audit_policies_app.py` (red first: 4 failures) checks the Application path, that the folder holds only Audit policies, that the policy
 is not in the Enforce folder, and that the ApplicationSet generates it. `kyverno test tests/kyverno/verify-images` still passes on the new path.
 On the cluster after the apply: the Application is Synced and Healthy and `kubectl get clusterpolicy verify-golden-path-images` shows Audit.
+
+## Admission check script (task 6, 2026-12-19)
+
+`scripts/validate-golden-path-admission.sh` (picked up by the nightly's `validate-golden-path-*.sh` glob, so no workflow edit) reads the policy mode, runs a
+server-side dry run of an unsigned image in `staging`, checks Kyverno can read ghcr.io and reads the policy report. Audit expects an admitted pod with a warning that names
+the policy; Enforce expects a denial that names it. A report `fail` always fails the check; a report `error` and an unreadable registry are warnings in Audit, failures in Enforce.
+
+Found on `fawkes-dev-aks` the same day: the dry run returned `ghcr.io ... DENIED: requested access to the resource is denied`, so Kyverno cannot read the private golden-path
+packages. It needs an image pull secret (`imageRegistryCredentials` on the Kyverno chart, Secret from External Secrets) before Enforce is safe; without it every image errors.
+
+## Verification Strategy
+
+`tests/unit/test_validate_golden_path_admission.py` (red first, 6 failures: no script) runs the script against a stub kubectl for Audit pass, missing policy, silent Audit,
+Enforce deny and admit, report failures and report errors. Live run on AKS in Audit: 4 checks pass and the registry check warns.
