@@ -63,8 +63,8 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 | alpine/git, bitnami/kubectl, sonar-scanner-cli, busybox | Tekton | v2.45.2, 1.31.2 (2024-10-23), 11.2, 1.36 | n/r (kubectl follows Kubernetes 1.37) | kubectl 1.31 past EOL | behind #2385 |
 | alpine/k8s | Tekton sync check (#3223) | 1.37.4 (2026-12-13) | 1.37.4 | n/r (kubectl follows Kubernetes 1.37) | current |
 | ZAP | Tekton DAST task | 2.16.1 (2025-03-25) | v2.17.0 (2025-12-15) | n/r | behind #2385 |
-| Fluent Bit | `platform/observability/civo/` | 2.2.0 (2023-11-09) | v5.2.1 (2026-11-25) | n/r | behind #2377 |
-| OTel contrib, ADOT, X-Ray daemon | `platform/observability/{gcp,aws}/` | 0.92.0 (2024-01-10), v0.40.0 (2024-06-26), 3.3.10 (2024-01-02) | v0.166.0, v0.51.0, v3.7.2 (2026-10 to 11) | n/r | behind #2377 |
+| Fluent Bit | none | removed (#2377): the unused `platform/observability/civo/` configs (2.2.0) were deleted | n/a | n/a | current |
+| OTel contrib, ADOT, X-Ray daemon | none: in-cluster OTel is the OpenTelemetry Collector row | removed (#2377): the unused `platform/observability/{gcp,aws}/` configs (0.92.0, v0.40.0, 3.3.10) were deleted | n/a | n/a | current |
 | echo-server | ingress test manifest | 0.9.2 (2024-02-03) | 0.9.2 | n/r | current |
 | Devfile images (universal developer, TensorFlow), redis | `platform/devfiles/`; `services/smart-alerting/docker-compose.yaml` | `ubi8-latest`, 2.15.0, `7-alpine` | redis 8.12.0 (2026-11-22) | n/r | behind #2385 |
 | Devcontainer image | `.devcontainer/devcontainer.json` | 2.2.0 by digest | n/r | n/r | exception: Fawkes' sibling image, released by us |
