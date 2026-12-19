@@ -14,6 +14,8 @@ local-only:
     reason: code-quality.yml runs pytest tests/unit/, and test_agent_boundaries_check.py runs the same checker over the whole repo
   - id: pytest-unit
     reason: code-quality.yml runs pytest tests/unit/ on every PR
+  - id: coverage-changed-services
+    reason: code-quality.yml runs scripts/coverage-services.sh with the same FAIL_UNDER over every service on every PR
   - id: design-token-sync
     reason: design-system/src/tokens/suiteTokens.test.ts runs the same script in code-quality.yml's TypeScript job
   - id: conventional-commit-msg
