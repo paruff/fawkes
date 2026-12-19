@@ -24,19 +24,15 @@ from .schemas import (
 logger = logging.getLogger(__name__)
 
 
-def calculate_devex_health_score(
+def _dimension_scores(
     satisfaction: SatisfactionMetrics,
     performance: PerformanceMetrics,
     activity: ActivityMetrics,
     communication: CommunicationMetrics,
     efficiency: EfficiencyMetrics,
-) -> float:
-    """
-    Calculate overall DevEx health score (0-100)
-
-    Weights each SPACE dimension equally and normalizes to 0-100 scale.
-    """
-    scores = []
+) -> list[float]:
+    """Score (0-100) for each SPACE dimension that has data; empty when none has."""
+    scores: list[float] = []
 
     # Satisfaction score (0-100)
     if satisfaction.nps_score is not None:
@@ -95,7 +91,22 @@ def calculate_devex_health_score(
     if eff_components:
         scores.append(sum(eff_components) / len(eff_components))
 
-    # Calculate weighted average
+    return scores
+
+
+def calculate_devex_health_score(
+    satisfaction: SatisfactionMetrics,
+    performance: PerformanceMetrics,
+    activity: ActivityMetrics,
+    communication: CommunicationMetrics,
+    efficiency: EfficiencyMetrics,
+) -> float:
+    """
+    Calculate overall DevEx health score (0-100)
+
+    Weights each SPACE dimension equally and normalizes to 0-100 scale.
+    """
+    scores = _dimension_scores(satisfaction, performance, activity, communication, efficiency)
     if not scores:
         return 0.0
 
@@ -119,6 +130,9 @@ async def expose_prometheus_metrics() -> str:
             efficiency = await collect_efficiency_metrics(session, start_time, now)
 
             health_score = calculate_devex_health_score(satisfaction, performance, activity, communication, efficiency)
+            # With no data in any dimension the score is a placeholder 0, not a measurement:
+            # exporting it fired DevExHealthScoreCritical on an empty database.
+            has_health_score = bool(_dimension_scores(satisfaction, performance, activity, communication, efficiency))
 
         metrics = []
 
@@ -210,7 +224,8 @@ async def expose_prometheus_metrics() -> str:
 
         metrics.append("# HELP space_devex_health_score Overall DevEx health score (0-100)")
         metrics.append("# TYPE space_devex_health_score gauge")
-        metrics.append(f"space_devex_health_score {health_score}")
+        if has_health_score:
+            metrics.append(f"space_devex_health_score {health_score}")
 
         return "\n".join(metrics) + "\n"
 
