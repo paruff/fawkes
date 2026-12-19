@@ -1,9 +1,7 @@
-"""The skeletons carry what a Buildpacks build needs before the build switches (#3220).
+"""The skeletons carry what a Buildpacks build needs (#3220).
 
-A Buildpacks image ignores the Dockerfile, so its start command and environment must
-come from elsewhere: a Procfile for Python, and the Deployment for Node.js's service name.
-Kaniko still builds from the Dockerfile until each language's switch PR, so these files
-change nothing on their own.
+A Buildpacks image has no Dockerfile, so its start command and environment come from
+elsewhere: a Procfile for Python, and the Deployment for Node.js's service name.
 """
 
 import re
@@ -24,11 +22,11 @@ def _app_env(deployment: Path) -> dict:
     return {e["name"]: e.get("value") for e in container.get("env", [])}
 
 
-def test_python_procfile_starts_the_same_command_as_the_dockerfile() -> None:
+def test_python_procfile_starts_uvicorn_on_the_service_port() -> None:
+    # The same command the removed Dockerfile ran:
+    # CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "${{ values.port }}"]
     procfile = (PYTHON / "Procfile").read_text().splitlines()
     assert procfile == ["web: uvicorn app.main:app --host 0.0.0.0 --port ${{ values.port }}"]
-    dockerfile = (PYTHON / "Dockerfile").read_text()
-    assert 'CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "${{ values.port }}"]' in dockerfile
 
 
 def test_node_deployment_names_the_service_for_tracing() -> None:

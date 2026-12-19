@@ -51,11 +51,13 @@ spec:
         prometheus.io/path: "/actuator/prometheus"
     spec:
       automountServiceAccountToken: false
+      # The image is built with Cloud Native Buildpacks; its app and runtime belong to the builder's
+      # CNB user and group, 1001.
       securityContext:
         runAsNonRoot: true
-        runAsUser: 65534
-        runAsGroup: 65534
-        fsGroup: 65534
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
 
       containers:
         - name: app
@@ -72,6 +74,17 @@ spec:
               value: "production"
             - name: JAVA_OPTS
               value: "-Xmx512m -Xms256m"
+            # The app attaches the OpenTelemetry agent itself; the Dockerfile used to set these.
+            - name: OTEL_SERVICE_NAME
+              value: "${{ values.name }}"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://otel-collector-opentelemetry-collector.monitoring.svc.cluster.local:4317"
+            - name: OTEL_EXPORTER_OTLP_PROTOCOL
+              value: "grpc"
+            - name: OTEL_METRICS_EXPORTER
+              value: "none"
+            - name: OTEL_LOGS_EXPORTER
+              value: "none"
 
           resources:
             requests:
@@ -103,7 +116,7 @@ spec:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             runAsNonRoot: true
-            runAsUser: 65534
+            runAsUser: 1001
             capabilities:
               drop:
                 - ALL

@@ -51,11 +51,13 @@ spec:
         prometheus.io/path: "/metrics"
     spec:
       automountServiceAccountToken: false
+      # The image is built with Cloud Native Buildpacks; its app and runtime belong to the builder's
+      # CNB user and group, 1001.
       securityContext:
         runAsNonRoot: true
-        runAsUser: 65534
-        runAsGroup: 65534
-        fsGroup: 65534
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
 
       containers:
         - name: app
@@ -103,7 +105,7 @@ spec:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             runAsNonRoot: true
-            runAsUser: 65534
+            runAsUser: 1001
             capabilities:
               drop:
                 - ALL

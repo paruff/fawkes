@@ -45,6 +45,15 @@
             <artifactId>micrometer-registry-prometheus</artifactId>
         </dependency>
 
+        <!-- OpenTelemetry Java agent, attached by Application.main at start-up. The image is built with
+             Cloud Native Buildpacks, which have no OpenTelemetry buildpack, so the app attaches the agent itself
+             (paruff/fawkes#3220). The library needs a JDK at run time, so the image is built with BP_JVM_TYPE=JDK. -->
+        <dependency>
+            <groupId>io.opentelemetry.contrib</groupId>
+            <artifactId>opentelemetry-runtime-attach</artifactId>
+            <version>1.63.0-alpha</version>
+        </dependency>
+
         <!-- Spring Boot Starter Validation -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
