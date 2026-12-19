@@ -75,6 +75,9 @@ def test_skeleton_renders_for_each_environment_the_applicationset_deploys(tmp_pa
     assert rollout["spec"]["strategy"]["canary"]["analysis"]["args"][1] == {"name": "namespace", "value": namespace}
     image = rollout["spec"]["template"]["spec"]["containers"][0]["image"]
     assert image.startswith("ghcr.io/paruff/demo-fawkes-path:")
+    # Packages stay private (#2601 option 2): each environment pulls with its ghcr-pull Secret.
+    account = next(d for d in docs if d["kind"] == "ServiceAccount")
+    assert account["imagePullSecrets"] == [{"name": "ghcr-pull"}]
     kinds = sorted(d["kind"] for d in docs)
     assert kinds == [
         "AnalysisTemplate",
@@ -91,3 +94,7 @@ def test_promote_step_can_bump_the_image_in_base_deployment():
     # gitops-promote runs: sed "s|image: <image-name>:.*|image: <image-name>:<tag>|" base/deployment.yaml
     text = (SKELETON / "base" / "deployment.yaml").read_text()
     assert re.search(r"^\s+image: ghcr\.io/\$\{\{ values\.owner \}\}/\$\{\{ values\.name \}\}:\S+$", text, re.MULTILINE)
+
+
+def test_pull_secret_is_set_by_the_overlays_not_the_base():
+    assert "imagePullSecrets" not in (SKELETON / "base" / "deployment.yaml").read_text()

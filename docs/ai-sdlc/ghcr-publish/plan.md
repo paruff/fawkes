@@ -55,6 +55,11 @@ Task 2 (2026-12-19): `scan-image` binds the pipeline's optional `dockerconfig` w
 platform/apps/tekton` renders both. The `templates/*-service/skeleton/tekton-pipeline.yaml` copies are
 left alone: the golden path builds with `golden-path-pipeline.yaml`.
 
+Task 4 (2026-12-19): the python-service gitops skeleton (#2599 task 2) gets `imagePullSecrets: ghcr-pull`
+on its ServiceAccount from `overlays/beta` and `overlays/prod`, not from base. Test: the render test in
+`tests/unit/test_python_template_creates_gitops_repo.py`, red before (KeyError), green after. The
+`ghcr-pull` Secret itself is task 3, which waits on how each environment's store gets its OpenBao role.
+
 ## Factory spec block
 
 - **Spec.** Objective, decision and tasks above. Scenario: a new service's first image is private, and the pipeline scans it and staging pulls it anyway. Out of scope: registries other than ghcr (#2976), GitHub App work (#2600).
