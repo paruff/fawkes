@@ -140,6 +140,21 @@ again from that date unless a later builder has fixed them.
 nodejs-fawkes-path-gitops still runs the pod as 65534; like python-fawkes-path-gitops#29, it needs user and group
 1001 before the first Buildpacks image deploys.
 
+## Step 5: the Java golden path
+
+A proof build of java-fawkes-path's main branch (2026-12-19) built with Paketo's Maven and Spring Boot buildpacks
+and Java 21. The builder's Java buildpack has no OpenTelemetry buildpack, so the Dockerfile's agent goes. The
+maintainer chose to keep the same agent (2.34.0) by attaching it from the app with OpenTelemetry's runtime-attach
+library (paruff/java-fawkes-path#10). That library attaches only on a JDK, so the golden path sets
+`BP_JVM_TYPE=JDK`. A second proof build of that branch with the JDK came to about 338 MB compressed, against about
+151 MB with the JRE, and both scans found only the two golang.org/x/net findings in jvm-vendors' helper, the same
+package and version already accepted for Node.js until 2027-01-31.
+
+This step builds Java with the Buildpacks Task and removes the golden path's kaniko task, which no language uses
+any more. java-fawkes-path-gitops needs user and group 1001, the OpenTelemetry settings the Dockerfile used to set,
+and room for the JVM before the first Buildpacks image deploys. The kaniko image pin, the skeletons' Dockerfiles
+and kaniko steps go in the clean-up step.
+
 ## Verification Strategy
 
 - `tests/unit/test_buildpacks_task.py` was red before the Task existed and is green now. It checks the pins, the
