@@ -93,3 +93,23 @@ After merge the owner re-runs `kubectl apply -k platform/bootstrap` (KL-14); the
 `tests/unit/test_kyverno_audit_policies_app.py` (red first: 4 failures) checks the Application path, that the folder holds only Audit policies, that the policy
 is not in the Enforce folder, and that the ApplicationSet generates it. `kyverno test tests/kyverno/verify-images` still passes on the new path.
 On the cluster after the apply: the Application is Synced and Healthy and `kubectl get clusterpolicy verify-golden-path-images` shows Audit.
+
+## Registry credential for Kyverno (2026-12-19)
+
+The dry run on `fawkes-dev-aks` showed `ghcr.io ... DENIED`: Kyverno cannot read the private golden-path packages. Until it can, `verifyImages` errors on every image and Enforce
+would be unsafe. This change adds an ExternalSecret `ghcr-pull-creds` in the `kyverno` namespace (OpenBao key `kyverno/ghcr-pull-creds`) and sets the chart's
+`existingImagePullSecrets` to it, which renders `--imagePullSecrets=ghcr-pull-creds` on the admission, background and reports controllers (`helm template kyverno 3.9.2`).
+
+It is a separate, read-only credential, not `ghcr-push-creds`: the push token can overwrite packages, and Kyverno should not hold it.
+
+**Owner action after merge:** make a GitHub token with `read:packages` only, build a `dockerconfigjson` for `ghcr.io`, and store it:
+`scripts/put-secret.sh kyverno ghcr-pull-creds .dockerconfigjson=@<file>`. Then `ghcr-pull-creds` syncs, and `scripts/validate-golden-path-admission.sh` stops warning
+about the registry.
+
+## Verification Strategy
+
+`tests/unit/test_kyverno_ghcr_pull_secret.py` (red first, 3 failures) checks the ExternalSecret's namespace, type and its own OpenBao key, and the chart value.
+After merge and the owner's `put-secret.sh`: `kubectl get secret -n kyverno ghcr-pull-creds` exists, and the admission script's "Registry readable" check passes.
+
+Security note for the reviewer: this adds `kyverno` to the namespaces the `openbao` ClusterSecretStore serves (`clustersecretstore.yaml`). The store's
+role can read all of `secret/`, so any ExternalSecret later added in `kyverno` could read any key; the reviewer should check that the namespace holds only this ExternalSecret.
