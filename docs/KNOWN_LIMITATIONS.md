@@ -404,3 +404,23 @@ Pattern analysis first ruled out a node-wide network problem: only `argocd-repo-
 - The failure alert can never fire, because no backup job runs
 
 **Tracking:** Real enrolment (for example AKS Backup) needs a design; until then treat all cluster data as unrecoverable.
+
+---
+
+## KL-23 — Golden-Path Scaffold Security Debt (Accepted Until Named Fixes Land)
+
+**Description:** Taking a Backstage-scaffolded service to staging (#2354) left five security items. The owner approved a decision for each on 2026-12-19 (#2603):
+
+| # | Item | Decision | Revisit when |
+|---|---|---|---|
+| 1 | Backstage's static `BACKSTAGE_SCAFFOLDER_TOKEN` is long-lived and plugin-wide, because `catalog:register` cannot use a restricted token inside a task | Accepted | Sign-in (#2190) lands; then remove the token |
+| 2 | The template's `webhookUrl` was a hard-coded plain-HTTP load balancer IP | Fixed (#3055): Backstage reads `${TEKTON_WEBHOOK_URL}` from `platform-endpoints`, an HTTPS hostname | — |
+| 3 | Backstage's pod holds the one shared `GITHUB_WEBHOOK_SECRET` for every scaffolded repo | Accepted | The GitHub App (#2600) can issue per-repo credentials |
+| 4 | Template repos are public by default | Accepted (owner decision, #2590); images stay private under #2601 option 2 | Image publishing changes |
+| 5 | The push EventListener builds any `paruff/<name>-fawkes-path` repo (#2588) | Accepted: the CEL filter in `platform/apps/tekton/eventlistener-github-skeleton.yaml` matches only `paruff/...-fawkes-path`, `paruff` is a personal account, and the webhook must carry the shared signature | The golden paths move to an organization, where more people can create repos |
+
+**Impact:**
+- A leaked scaffolder token or webhook secret works for every template and every scaffolded repo until rotated.
+- Anyone who can create repos under `paruff` and holds the webhook secret can trigger a build.
+
+**Tracking:** #2603 (closed by this entry), #2190, #2600.
