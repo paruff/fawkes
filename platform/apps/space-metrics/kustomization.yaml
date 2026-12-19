@@ -29,6 +29,7 @@ resources:
   - serviceaccount.yaml
   - configmap.yaml
   - servicemonitor.yaml
+  - devex-alerting-rules.yaml
   # No Ingress: the API has no sign-in, so it stays off the public load balancer (#2437, #3052).
 
 commonLabels:
