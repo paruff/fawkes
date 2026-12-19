@@ -4,7 +4,10 @@ module.exports = {
   testMatch: ['**/__tests__/**/*.ts?(x)', '**/?(*.)+(spec|test).ts?(x)'],
   transform: {
     '^.+\\.(ts|tsx)$': ['babel-jest', { configFile: './.babelrc' }],
+    // Storybook 10+ ships ES modules only; compile them for Jest's CommonJS runtime.
+    '^.+\\.m?js$': ['babel-jest', { configFile: './.babelrc' }],
   },
+  transformIgnorePatterns: ['/node_modules/(?!(@storybook|storybook)/)'],
   moduleNameMapper: {
     '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
   },
