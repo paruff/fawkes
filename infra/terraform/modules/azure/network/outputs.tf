@@ -47,3 +47,8 @@ output "subnet_address_prefixes" {
   description = "The address prefixes of the subnet"
   value       = azurerm_subnet.main.address_prefixes
 }
+
+output "subnet_service_endpoints" {
+  description = "The service endpoints enabled on the subnet"
+  value       = [for endpoint in azurerm_subnet.main.service_endpoint : endpoint.service]
+}

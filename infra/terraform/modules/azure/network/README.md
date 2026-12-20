@@ -37,6 +37,7 @@ module "network" {
 | address_space           | Address space for the virtual network | `list(string)` | n/a     | yes      |
 | subnet_name             | Name of the subnet                    | `string`       | n/a     | yes      |
 | subnet_address_prefixes | Address prefixes for the subnet       | `list(string)` | n/a     | yes      |
+| subnet_service_endpoints | Service endpoints to enable on the subnet, e.g. Microsoft.Storage | `list(string)` | `[]` | no |
 | tags                    | Tags to apply to network resources    | `map(string)`  | `{}`    | no       |
 
 ## Outputs
@@ -49,6 +50,7 @@ module "network" {
 | subnet_name             | The name of the subnet                   |
 | address_space           | The address space of the virtual network |
 | subnet_address_prefixes | The address prefixes of the subnet       |
+| subnet_service_endpoints | The service endpoints enabled on the subnet |
 
 ## Validation Rules
 

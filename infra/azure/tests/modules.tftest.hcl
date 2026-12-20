@@ -1,0 +1,47 @@
+# The resource group and network come from the shared modules (KL-04 slice 2),
+# with the live cluster's names, so the moved blocks in main.tf plan no changes.
+# Run: terraform init -backend=false && terraform test
+
+mock_provider "azurerm" {
+  mock_data "azurerm_client_config" {
+    defaults = {
+      object_id       = "00000000-0000-0000-0000-000000000001"
+      tenant_id       = "00000000-0000-0000-0000-000000000002"
+      subscription_id = "00000000-0000-0000-0000-000000000003"
+    }
+  }
+}
+mock_provider "local" {}
+mock_provider "http" {
+  mock_data "http" {
+    defaults = { response_body = "203.0.113.7" }
+  }
+}
+
+variables {
+  backup_alert_email = "alerts@fawkes.dev"
+}
+
+run "resource_group_and_network_come_from_the_modules" {
+  command = plan
+
+  assert {
+    condition     = module.resource_group.name == "fawkes-dev-rg" && module.resource_group.location == "westeurope"
+    error_message = "the resource group must keep the live name and region, or the plan replaces it"
+  }
+
+  assert {
+    condition     = module.network.vnet_name == "fawkes-dev-aks-vnet" && one(module.network.address_space) == "10.0.0.0/16"
+    error_message = "the VNet must keep the live name and address space"
+  }
+
+  assert {
+    condition     = module.network.subnet_name == "fawkes-dev-aks-aks-subnet" && one(module.network.subnet_address_prefixes) == "10.0.4.0/22"
+    error_message = "the AKS subnet must keep the live name and prefix"
+  }
+
+  assert {
+    condition     = module.network.subnet_service_endpoints == ["Microsoft.Storage"]
+    error_message = "the subnet needs the Storage endpoint, or the backup staging account's network rule fails"
+  }
+}

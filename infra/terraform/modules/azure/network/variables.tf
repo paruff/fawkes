@@ -96,3 +96,9 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "subnet_service_endpoints" {
+  description = "Service endpoints to enable on the subnet, e.g. Microsoft.Storage"
+  type        = list(string)
+  default     = []
+}

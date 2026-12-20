@@ -24,7 +24,7 @@ terraform {
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "5.15.0"
+      version = ">= 5.15.0, < 6.0.0" # the calling root pins the exact version
     }
   }
 }
@@ -42,4 +42,11 @@ resource "azurerm_subnet" "main" {
   resource_group_name  = var.resource_group_name
   virtual_network_name = azurerm_virtual_network.main.name
   address_prefixes     = var.subnet_address_prefixes
+
+  dynamic "service_endpoint" {
+    for_each = var.subnet_service_endpoints
+    content {
+      service = service_endpoint.value
+    }
+  }
 }

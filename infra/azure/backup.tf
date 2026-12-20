@@ -27,8 +27,8 @@
 # Recovery Services Vault for backup storage
 resource "azurerm_recovery_services_vault" "aks_backup" {
   name                = "${var.cluster_name}-backup-vault"
-  location            = azurerm_resource_group.aks_rg.location
-  resource_group_name = azurerm_resource_group.aks_rg.name
+  location            = module.resource_group.location
+  resource_group_name = module.resource_group.name
   sku                 = "Standard"
 
   tags = merge(var.tags, {
@@ -40,7 +40,7 @@ resource "azurerm_recovery_services_vault" "aks_backup" {
 # Backup policy for daily backups with retention
 resource "azurerm_backup_policy_vm" "daily_backup" {
   name                = "${var.cluster_name}-daily-backup-policy"
-  resource_group_name = azurerm_resource_group.aks_rg.name
+  resource_group_name = module.resource_group.name
   recovery_vault_name = azurerm_recovery_services_vault.aks_backup.name
 
   # Time zone for backup schedule
@@ -106,8 +106,8 @@ resource "azurerm_data_protection_backup_policy_disk" "disk_backup_policy" {
 # Data Protection Backup Vault for disk backups
 resource "azurerm_data_protection_backup_vault" "disk_backup_vault" {
   name                = "${var.cluster_name}-disk-backup-vault"
-  resource_group_name = azurerm_resource_group.aks_rg.name
-  location            = azurerm_resource_group.aks_rg.location
+  resource_group_name = module.resource_group.name
+  location            = module.resource_group.location
   datastore_type      = "VaultStore"
   redundancy          = var.backup_storage_redundancy
 
@@ -123,14 +123,14 @@ resource "azurerm_data_protection_backup_vault" "disk_backup_vault" {
 
 # Role assignment for backup vault to read disks
 resource "azurerm_role_assignment" "backup_vault_disk_reader" {
-  scope                = azurerm_resource_group.aks_rg.id
+  scope                = module.resource_group.id
   role_definition_name = "Disk Backup Reader"
   principal_id         = azurerm_data_protection_backup_vault.disk_backup_vault.identity[0].principal_id
 }
 
 # Role assignment for backup vault to create snapshots
 resource "azurerm_role_assignment" "backup_vault_disk_snapshot" {
-  scope                = azurerm_resource_group.aks_rg.id
+  scope                = module.resource_group.id
   role_definition_name = "Disk Snapshot Contributor"
   principal_id         = azurerm_data_protection_backup_vault.disk_backup_vault.identity[0].principal_id
 }
@@ -138,7 +138,7 @@ resource "azurerm_role_assignment" "backup_vault_disk_snapshot" {
 # Action Group for backup alerts
 resource "azurerm_monitor_action_group" "backup_alerts" {
   name                = "${var.cluster_name}-backup-alerts"
-  resource_group_name = azurerm_resource_group.aks_rg.name
+  resource_group_name = module.resource_group.name
   short_name          = "bkpalert"
 
   email_receiver {
@@ -152,7 +152,7 @@ resource "azurerm_monitor_action_group" "backup_alerts" {
 # Alert rule for backup failures
 resource "azurerm_monitor_metric_alert" "backup_failure" {
   name                = "${var.cluster_name}-backup-failure-alert"
-  resource_group_name = azurerm_resource_group.aks_rg.name
+  resource_group_name = module.resource_group.name
   scopes              = [azurerm_recovery_services_vault.aks_backup.id]
   description         = "Alert when backup jobs fail"
   severity            = 1
@@ -185,15 +185,15 @@ resource "azurerm_storage_account" "backup_staging" {
   # Azure storage account names: 3-24 chars, lowercase alphanumeric only
   # Remove hyphens, underscores, and convert to lowercase, then truncate
   name                     = lower(substr(replace(replace("${var.cluster_name}bkpstg", "-", ""), "_", ""), 0, 24))
-  resource_group_name      = azurerm_resource_group.aks_rg.name
-  location                 = azurerm_resource_group.aks_rg.location
+  resource_group_name      = module.resource_group.name
+  location                 = module.resource_group.location
   account_tier             = "Standard"
   account_replication_type = "LRS"
 
   network_rules {
     default_action             = "Deny"
     bypass                     = ["AzureServices"]
-    virtual_network_subnet_ids = [azurerm_subnet.aks_subnet.id]
+    virtual_network_subnet_ids = [module.network.subnet_id]
   }
 
   tags = merge(var.tags, {

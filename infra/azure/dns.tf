@@ -30,7 +30,7 @@
 resource "azurerm_dns_zone" "fawkes" {
   count               = var.dns_zone_name != null ? 1 : 0
   name                = var.dns_zone_name
-  resource_group_name = azurerm_resource_group.aks_rg.name
+  resource_group_name = module.resource_group.name
   tags                = var.tags
 }
 
@@ -51,7 +51,7 @@ resource "azurerm_dns_a_record" "root" {
   count               = var.dns_zone_name != null && var.create_dns_records ? 1 : 0
   name                = "@"
   zone_name           = azurerm_dns_zone.fawkes[0].name
-  resource_group_name = azurerm_resource_group.aks_rg.name
+  resource_group_name = module.resource_group.name
   ttl                 = 300
   records             = [data.azurerm_public_ip.ingress[0].ip_address]
   tags                = var.tags
@@ -62,7 +62,7 @@ resource "azurerm_dns_a_record" "wildcard" {
   count               = var.dns_zone_name != null && var.create_dns_records ? 1 : 0
   name                = "*"
   zone_name           = azurerm_dns_zone.fawkes[0].name
-  resource_group_name = azurerm_resource_group.aks_rg.name
+  resource_group_name = module.resource_group.name
   ttl                 = 300
   records             = [data.azurerm_public_ip.ingress[0].ip_address]
   tags                = var.tags
@@ -74,7 +74,7 @@ resource "azurerm_dns_a_record" "wildcard" {
 #   count               = var.dns_zone_name != null && var.create_dns_records ? 1 : 0
 #   name                = "tekton"
 #   zone_name           = azurerm_dns_zone.fawkes[0].name
-#   resource_group_name = azurerm_resource_group.aks_rg.name
+#   resource_group_name = module.resource_group.name
 #   ttl                 = 300
 #   records             = [data.azurerm_public_ip.ingress[0].ip_address]
 #   tags                = var.tags
@@ -84,7 +84,7 @@ resource "azurerm_dns_a_record" "wildcard" {
 #   count               = var.dns_zone_name != null && var.create_dns_records ? 1 : 0
 #   name                = "backstage"
 #   zone_name           = azurerm_dns_zone.fawkes[0].name
-#   resource_group_name = azurerm_resource_group.aks_rg.name
+#   resource_group_name = module.resource_group.name
 #   ttl                 = 300
 #   records             = [data.azurerm_public_ip.ingress[0].ip_address]
 #   tags                = var.tags
@@ -94,7 +94,7 @@ resource "azurerm_dns_a_record" "wildcard" {
 #   count               = var.dns_zone_name != null && var.create_dns_records ? 1 : 0
 #   name                = "focalboard"
 #   zone_name           = azurerm_dns_zone.fawkes[0].name
-#   resource_group_name = azurerm_resource_group.aks_rg.name
+#   resource_group_name = module.resource_group.name
 #   ttl                 = 300
 #   records             = [data.azurerm_public_ip.ingress[0].ip_address]
 #   tags                = var.tags
