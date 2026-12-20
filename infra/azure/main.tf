@@ -354,3 +354,33 @@ resource "time_sleep" "wait_for_rbac" {
 
   create_duration = "30s"
 }
+
+# DNS zone and ingress records, from the shared dns module (KL-04 slice 5,
+# docs/ai-sdlc/azure-dns-module/plan.md). Off unless dns_zone_name is set; the moved
+# blocks keep an existing zone and records for installs that have them.
+module "dns" {
+  source = "../terraform/modules/azure/dns"
+  count  = var.dns_zone_name != null ? 1 : 0
+
+  zone_name              = var.dns_zone_name
+  resource_group_name    = module.resource_group.name
+  create_records         = var.create_dns_records
+  ingress_public_ip_name = var.ingress_public_ip_name
+  node_resource_group    = azurerm_kubernetes_cluster.aks.node_resource_group
+  tags                   = var.tags
+}
+
+moved {
+  from = azurerm_dns_zone.fawkes[0]
+  to   = module.dns[0].azurerm_dns_zone.fawkes
+}
+
+moved {
+  from = azurerm_dns_a_record.root[0]
+  to   = module.dns[0].azurerm_dns_a_record.root[0]
+}
+
+moved {
+  from = azurerm_dns_a_record.wildcard[0]
+  to   = module.dns[0].azurerm_dns_a_record.wildcard[0]
+}
