@@ -12,11 +12,18 @@ adds the local users (`infra/azure-argocd/values-aks.yaml`); the LAN k3s turns D
 local users (`infra/terraform/argocd/values-lan.yaml`), since it has no GitHub OAuth app. Grafana and
 Backstage still sign in with GitHub only; moving their dev sign-in to Dex is a later slice.
 
+`scripts/ignite.sh` installs Argo CD on every cluster (owner, 2026-12-20), but always with the base
+values only. Its Argo CD step now adds each cluster's own values file by kube context (`k3s-lan` ->
+`values-lan.yaml`, or `ARGOCD_EXTRA_VALUES`), stops if a named file is missing, and waits for Dex
+where a cluster turns it on.
+
 ## Verification Strategy
 
 - `pytest tests/unit/test_dex_test_login.py`: both clusters list the three users with hashes taken
   from the Secret, no bcrypt hash is committed, RBAC maps developer and approver by email and gives
   the outsider nothing, AKS keeps GitHub, the LAN turns Dex on, and the Secret is generated and synced.
+- `bats tests/bats/unit/test_ignite_argocd_values.bats`: k3s-lan gets the LAN values, other
+  contexts only the base, the override and the missing-file stop work.
 - After the owner applies Argo CD on each cluster and runs `scripts/store-secrets.sh`: the LAN smoke
   report shows `argocd-dex-server` ready and Dex answering with its issuer, and signing in as each
   test user shows the expected applications and sync rights.

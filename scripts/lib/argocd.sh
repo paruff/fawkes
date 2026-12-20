@@ -97,6 +97,35 @@ argocd_workspace_for_server() {
   fi
 }
 
+# Per-cluster Argo CD values, applied after the module's base values.yaml (variables.tf
+# extra_values_files). One line per file. ARGOCD_EXTRA_VALUES (colon-separated) replaces the
+# context's files. k3s-lan turns on the Dex test login (infra/terraform/argocd/values-lan.yaml).
+argocd_extra_values_for_context() {
+  local context="$1" module_dir
+  module_dir="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../../infra/terraform/argocd" && pwd)"
+  if [[ -n "${ARGOCD_EXTRA_VALUES:-}" ]]; then
+    tr ':' '\n' <<< "${ARGOCD_EXTRA_VALUES}"
+    return 0
+  fi
+  case "$context" in
+    k3s-lan) echo "${module_dir}/values-lan.yaml" ;;
+  esac
+}
+
+# The extra values files for a context as the Terraform list variable; stops if one is missing,
+# so a typo cannot silently install the base values.
+argocd_extra_values_tfvar() {
+  local files f
+  files="$(argocd_extra_values_for_context "$1")"
+  while IFS= read -r f; do
+    [[ -z "$f" || -f "$f" ]] || {
+      echo "Argo CD values file not found: $f" >&2
+      return 1
+    }
+  done <<< "$files"
+  jq -cnR '[inputs | select(length > 0)]' <<< "$files"
+}
+
 deploy_argocd() {
   local TF_MODULE_DIR
   TF_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../../infra/terraform/argocd" && pwd)"
@@ -114,6 +143,11 @@ deploy_argocd() {
   local PREV_TF_VAR_KUBECONFIG_PATH="${TF_VAR_kubeconfig_path-}"
   export KUBECONFIG="${ARGOCD_KUBECONFIG}"
   export TF_VAR_kubeconfig_path="${ARGOCD_KUBECONFIG}"
+  local extra_values
+  extra_values="$(argocd_extra_values_tfvar "$(kubectl config current-context)")" \
+    || error_exit "Argo CD values for this cluster are missing; nothing was applied"
+  export TF_VAR_extra_values_files="${extra_values}"
+  echo "Argo CD extra values files: ${extra_values}"
   echo "Using KUBECONFIG at ${KUBECONFIG} for Terraform operations"
   pushd "${TF_MODULE_DIR}" > /dev/null
   echo "Running: terraform init"
@@ -142,6 +176,7 @@ deploy_argocd() {
   else
     unset TF_VAR_kubeconfig_path
   fi
+  unset TF_VAR_extra_values_files
   if [[ ${rc} -ne 0 ]]; then
     error_exit "Terraform apply for ArgoCD failed; see ${TF_MODULE_DIR}/terraform.log"
   fi
@@ -252,10 +287,15 @@ deploy_argocd() {
 
 ensure_argocd_workloads() {
   echo "🌐 Ensuring ArgoCD deployments are available..."
-  # dex is deliberately disabled in this module's values.yaml ("disabled for
-  # MVP") - waiting on it here guaranteed a 300s timeout then a hard failure
-  # on every single run, live-confirmed during the KIND audit.
-  for dep in argocd-server argocd-repo-server argocd-application-controller; do
+  # Dex is off in the base values.yaml, so it is waited on only where a cluster's
+  # values turn it on: waiting on an absent Dex was a 300s timeout then a hard
+  # failure on every run (KIND audit).
+  local deps=(argocd-server argocd-repo-server argocd-application-controller)
+  # A cluster whose values turn Dex on (k3s-lan, AKS) must not finish with sign-in broken.
+  if kubectl -n "${ARGO_NS}" get deployment argocd-dex-server > /dev/null 2>&1; then
+    deps+=(argocd-dex-server)
+  fi
+  for dep in "${deps[@]}"; do
     if ! wait_for_workload "${dep}" "${ARGO_NS}" 300; then
       error_exit "Deployment ${dep} failed to become available"
     fi
