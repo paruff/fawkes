@@ -84,8 +84,9 @@ spec:
 
         # Resource configuration
         resources:
+          # Used under 4m CPU (2026-12-19); the 1-CPU limit stays for query bursts.
           requests:
-            cpu: 500m
+            cpu: 100m
             memory: 1Gi
           limits:
             cpu: 1
@@ -127,8 +128,9 @@ spec:
             tag: sentence-transformers-all-MiniLM-L6-v2-1.13.3
             imagePullPolicy: IfNotPresent
             resources:
+              # Used under 4m CPU (2026-12-19); the limit stays for embedding bursts.
               requests:
-                cpu: 500m
+                cpu: 150m
                 memory: 1Gi
               limits:
                 cpu: 1

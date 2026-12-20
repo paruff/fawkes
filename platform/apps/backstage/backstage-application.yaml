@@ -225,8 +225,10 @@ spec:
 
           replicas: 2
           resources:
+            # Used under 4m CPU per pod (2026-12-19); 500m each tripped KubeCPUOvercommit.
+            # The 2-CPU limit stays for start-up bursts.
             requests:
-              cpu: 500m
+              cpu: 150m
               memory: 512Mi
             limits:
               cpu: 2
