@@ -8,8 +8,8 @@ Change: a new `infra/terraform/modules/azure/backup` holds the ten backup resour
 `infra/azure/backup.tf` had them (vaults, policies, two role assignments, action group, failure
 alert, staging account and container); git shows that file renamed into the module.
 `infra/azure/main.tf` now calls it, with ten `moved` blocks from the old addresses; `outputs.tf` reads the module's outputs. Root variable names
-don't change, so `fawkes-dev.auto.tfvars` and local tfvars keep working. The module constrains
-azurerm (`>= 5.15.0, < 6.0.0`); the root pins it.
+don't change, so `fawkes-dev.auto.tfvars` and local tfvars keep working. The module pins azurerm
+5.16.0, the same as the root (ADR-040).
 
 The vaults hold recovery points, so a replacement would lose them. That is why the moved blocks,
 and the plan check below, matter more here than in slice 2.
