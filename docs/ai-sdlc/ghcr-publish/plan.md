@@ -60,6 +60,15 @@ on its ServiceAccount from `overlays/beta` and `overlays/prod`, not from base. T
 `tests/unit/test_python_template_creates_gitops_repo.py`, red before (KeyError), green after. The
 `ghcr-pull` Secret itself is task 3, which waits on how each environment's store gets its OpenBao role.
 
+Task 3, part 1 (2026-12-20, owner's 2601 option B): `openbao-staging` and `openbao-prod` ClusterSecretStores, each
+limited to its namespace, log in as their own OpenBao role (`external-secrets-staging`, `-prod`) whose policy reads only
+`secret/staging/*` or `secret/prod/*`, not all of `secret/`. The roles are created by OpenBao's self-init, which runs
+on a fresh OpenBao only, so on the running cluster the two stores report not ready until it is rebuilt. Part 2 adds
+the `ghcr-pull` ExternalSecrets and, as the stopgap the owner chose, lets them use the existing `openbao` store until
+then. Test: `test_each_environment_has_a_store_limited_to_its_namespace` and
+`test_openbao_creates_a_role_per_environment_that_reads_only_its_path` in `tests/unit/test_openbao_secrets.py`, red
+before (2 failed), green after. Not verified: the self-init HCL on a live OpenBao.
+
 ## Factory spec block
 
 - **Spec.** Objective, decision and tasks above. Scenario: a new service's first image is private, and the pipeline scans it and staging pulls it anyway. Out of scope: registries other than ghcr (#2976), GitHub App work (#2600).
