@@ -101,6 +101,7 @@ updates:
       - "/infra/terraform/modules/azure/*"
       - "/infra/terraform/modules/azure/examples/*"
       - "/infra/terraform/examples/azure-*"
+      - "/infra/terraform/spikes/aks-avm/*"
     groups:
       azurerm:
         group-by: dependency-name
