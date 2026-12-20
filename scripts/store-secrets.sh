@@ -83,6 +83,27 @@ unleash_secrets() {
 }
 
 # SonarQube: the passcode for its internal monitoring endpoint (chart monitoringPasscodeSecretName).
+# Dev-only Dex test login (exception to ADR-043, tests/acceptance/member_journeys): a password and its
+# bcrypt hash per test user. Dex reads the hashes; the member journey tests read the passwords.
+dex_test_users() {
+  command -v htpasswd > /dev/null || {
+    echo "htpasswd not found (macOS has it; Debian/Ubuntu: apache2-utils)" >&2
+    exit 1
+  }
+  local role password hash args=()
+  for role in developer approver outsider; do
+    password="$(rand 24)"
+    # htpasswd prints ":$2y$..."; Dex's bcrypt reads the same hash as $2a$.
+    hash="$(htpasswd -nbBC 10 "" "$password" | tr -d ':\n' | sed 's/^\$2y\$/$2a$/')"
+    [[ "$hash" == '$2a$10$'* ]] || exit 1
+    args+=(--arg "${role}_password" "$password" --arg "${role}_hash" "$hash")
+  done
+  jq -n "${args[@]}" '{
+    "developer-password": $developer_password, "developer-hash": $developer_hash,
+    "approver-password": $approver_password, "approver-hash": $approver_hash,
+    "outsider-password": $outsider_password, "outsider-hash": $outsider_hash
+  }'
+}
 sonarqube_monitoring() { jq -n --arg p "$(rand 24)" '{passcode: $p}'; }
 
 # db_login <user> <database> [uri scheme]: a login for the shared CloudNativePG cluster.
@@ -102,6 +123,7 @@ store fawkes smart-alerting-secrets smart_alerting_secrets
 store fawkes space-metrics-secrets space_metrics_secrets
 store fawkes unleash-secret unleash_secrets
 store fawkes sonarqube-monitoring sonarqube_monitoring
+store argocd argocd-dex-test-users dex_test_users
 store fawkes db-shared-dev-credentials db_login app app
 store fawkes db-backstage-credentials db_login backstage_user backstage_db
 store fawkes db-datahub-credentials db_login datahub_user datahub

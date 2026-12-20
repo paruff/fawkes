@@ -1,4 +1,4 @@
-@AC-BETA-05 @wip
+@AC-BETA-05 @v0.5 @wip
 Feature: A team sees its real DORA metrics (AC-BETA-05)
   As a delivery team
   I want deployment frequency, lead time, change failure rate and time to restore for my service

@@ -1,20 +1,29 @@
 # Member journeys
 
 What a member of a delivery team does on Fawkes, written as Gherkin so it reads as the
-acceptance criteria it proves (the Beta criteria in `ACCEPTANCE-ASSESSMENT.md`, KL-19).
-Each feature is tagged with its criterion; `tests/unit/test_member_journeys.py` keeps the
-tags and the count honest.
+acceptance criteria it proves, release by release through 1.0 (`docs/ai-sdlc/release-roadmap/plan.md`,
+KL-19). Each feature is tagged with its criterion and the release it ships in;
+`tests/unit/test_member_journeys.py` keeps the tags and the count honest.
 
-| Feature | Criterion | Runs on |
-| ------- | --------- | ------- |
-| [sign_in.feature](sign_in.feature) | AC-BETA-04 | dev clusters nightly; release |
-| [self_serve_delivery.feature](self_serve_delivery.feature) | AC-BETA-01 | dev clusters nightly; release |
-| [golden_paths.feature](golden_paths.feature) | AC-BETA-02 | dev clusters nightly; release |
-| [dora_metrics.feature](dora_metrics.feature) | AC-BETA-05 | dev clusters nightly; release |
-| [security.feature](security.feature) | AC-BETA-06 | dev clusters nightly; release |
-| [infra_from_releases.feature](infra_from_releases.feature) | AC-BETA-03 | release only (paid resources) |
+| Release | Feature | Criterion | Runs on |
+| ------- | ------- | --------- | ------- |
+| 0.4 | [sign_in.feature](sign_in.feature) | AC-BETA-04 | dev clusters nightly; release |
+| 0.4 | [golden_paths.feature](golden_paths.feature) | AC-BETA-02 | dev clusters nightly; release |
+| 0.4 | [security.feature](security.feature) | AC-BETA-06 | dev clusters nightly; release |
+| 0.5 | [self_serve_delivery.feature](self_serve_delivery.feature) | AC-BETA-01 | dev clusters nightly; release |
+| 0.5 | [dora_metrics.feature](dora_metrics.feature) | AC-BETA-05 | dev clusters nightly; release |
+| 0.6 | [infra_from_releases.feature](infra_from_releases.feature) | AC-BETA-03 | release only (paid resources) |
+| 0.7 | [one_front_door.feature](one_front_door.feature) | AC-CP-01 | dev clusters nightly; release |
+| 0.7 | [value_stream.feature](value_stream.feature) | AC-CP-05 (draft) | dev clusters nightly; release |
+| 0.8 | [live_status.feature](live_status.feature) | AC-CP-02 | dev clusters nightly; release |
+| 1.0 | [dora_any_pipeline.feature](dora_any_pipeline.feature) | AC-CP-03 | dev clusters nightly; release |
+| 1.0 | [supported_tools.feature](supported_tools.feature) | AC-CP-04 | every PR (repo only) |
+| 1.0 | [stability_promise.feature](stability_promise.feature) | AC-1.0-01 | release only (upgrade run) |
+| 1.0 | [fills_the_gaps.feature](fills_the_gaps.feature) | AC-1.0-02 (draft) | dev clusters nightly; release |
 
-AC-BETA-07 (docs match reality) is a document audit, not a member journey.
+AC-BETA-07 (docs match reality) is a document audit, not a member journey. AC-CP-05 and
+AC-1.0-02 are named by their milestones but not yet defined in the roadmap, so their scenarios are
+drafts. Journeys after 1.0 (Software factory, Scale, 1.x) join when their criteria are written.
 
 ## Signing in on the dev clusters
 

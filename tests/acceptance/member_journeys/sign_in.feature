@@ -1,4 +1,4 @@
-@AC-BETA-04 @wip
+@AC-BETA-04 @v0.4 @wip
 Feature: A member signs in with their team identity (AC-BETA-04, ADR-043)
   As a member of a delivery team
   I want to sign in to Backstage, Argo CD and Grafana once, as myself

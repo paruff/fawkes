@@ -141,6 +141,11 @@ deploy_argocd() {
   local PREV_TF_VAR_KUBECONFIG_PATH="${TF_VAR_kubeconfig_path-}"
   export KUBECONFIG="${ARGOCD_KUBECONFIG}"
   export TF_VAR_kubeconfig_path="${ARGOCD_KUBECONFIG}"
+  local extra_values
+  extra_values="$(argocd_extra_values_tfvar "$(kubectl config current-context)")" \
+    || error_exit "Argo CD values for this cluster are missing; nothing was applied"
+  export TF_VAR_extra_values_files="${extra_values}"
+  echo "Argo CD extra values files: ${extra_values}"
   echo "Using KUBECONFIG at ${KUBECONFIG} for Terraform operations"
   pushd "${TF_MODULE_DIR}" > /dev/null
   echo "Running: terraform init"
@@ -172,6 +177,7 @@ deploy_argocd() {
   else
     unset TF_VAR_kubeconfig_path
   fi
+  unset TF_VAR_extra_values_files
   if [[ ${rc} -ne 0 ]]; then
     error_exit "Terraform apply for ArgoCD failed; see ${TF_MODULE_DIR}/terraform.log"
   fi
@@ -282,10 +288,15 @@ deploy_argocd() {
 
 ensure_argocd_workloads() {
   echo "🌐 Ensuring ArgoCD deployments are available..."
-  # dex is deliberately disabled in this module's values.yaml ("disabled for
-  # MVP") - waiting on it here guaranteed a 300s timeout then a hard failure
-  # on every single run, live-confirmed during the KIND audit.
-  for dep in argocd-server argocd-repo-server argocd-application-controller; do
+  # Dex is off in the base values.yaml, so it is waited on only where a cluster's
+  # values turn it on: waiting on an absent Dex was a 300s timeout then a hard
+  # failure on every run (KIND audit).
+  local deps=(argocd-server argocd-repo-server argocd-application-controller)
+  # A cluster whose values turn Dex on (k3s-lan, AKS) must not finish with sign-in broken.
+  if kubectl -n "${ARGO_NS}" get deployment argocd-dex-server > /dev/null 2>&1; then
+    deps+=(argocd-dex-server)
+  fi
+  for dep in "${deps[@]}"; do
     if ! wait_for_workload "${dep}" "${ARGO_NS}" 300; then
       error_exit "Deployment ${dep} failed to become available"
     fi
