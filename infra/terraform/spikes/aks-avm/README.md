@@ -20,7 +20,7 @@ Run these on your machine, signed in with `az login`. State stays local; `*.tfst
 
    ```hcl
    subscription_id      = "<your subscription id>"
-   authorized_ip_ranges = ["<your public IP>/32"]
+   authorized_ip_ranges = ["<your public IPv4>/32"] # curl -4 -s ifconfig.me
    ```
 
 2. Build the throwaway cluster:
