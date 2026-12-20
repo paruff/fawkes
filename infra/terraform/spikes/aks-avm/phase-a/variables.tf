@@ -52,6 +52,12 @@ variable "vm_size" {
 variable "authorized_ip_ranges" {
   description = "CIDRs allowed to reach the API server, e.g. your own IP as x.x.x.x/32"
   type        = list(string)
+
+  validation {
+    # AKS takes IPv4 ranges only; curl ifconfig.me can answer with IPv6 (use curl -4).
+    condition     = alltrue([for r in var.authorized_ip_ranges : can(regex("^\\d{1,3}(\\.\\d{1,3}){3}/\\d{1,2}$", r))])
+    error_message = "authorized_ip_ranges must be IPv4 CIDRs like 203.0.113.7/32 (get yours with: curl -4 -s ifconfig.me)."
+  }
 }
 
 variable "tags" {
