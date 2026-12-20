@@ -422,6 +422,23 @@ repos:
         files: ^(services|extensions)/.*\.py$
         exclude: (^|/)(tests?|conftest)(/|\.py$)|test_
 
+      # The same checks code-quality.yml runs over tests/unit ("Python Lint & Test"). The hook above skips
+      # tests, so a type or lint error in a test file used to pass every local gate and fail on the PR (#3291).
+      # They run in the project venv (requirements-dev.txt), because the tests import pytest, yaml and more.
+      - id: mypy-tests
+        name: Type-check test files (mypy, as CI)
+        entry: tests/hooks/run-test-linter.sh mypy
+        language: script
+        args: ["--install-types", "--non-interactive", "--ignore-missing-imports"]
+        require_serial: true
+        files: ^tests/unit/.*\.py$
+      - id: pylint-tests
+        name: Lint test files (pylint errors, as CI)
+        entry: tests/hooks/run-test-linter.sh pylint
+        language: script
+        args: ["--rcfile=/dev/null", "--max-line-length=120", "--disable=C,R,W"]
+        files: ^tests/unit/.*\.py$
+
   # ============================================================================
   # Type-check design-system (shift-left spec R2, decided 2026-10-06): the
   # project's own `npm run typecheck` (tsc --noEmit, strict), which needs its
