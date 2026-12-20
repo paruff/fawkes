@@ -124,6 +124,35 @@ argocd_adopt_existing_release() {
   }
 }
 
+# Per-cluster Argo CD values, applied after the module's base values.yaml (variables.tf
+# extra_values_files). One line per file. ARGOCD_EXTRA_VALUES (colon-separated) replaces the
+# context's files. k3s-lan turns on the Dex test login (infra/terraform/argocd/values-lan.yaml).
+argocd_extra_values_for_context() {
+  local context="$1" module_dir
+  module_dir="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../../infra/terraform/argocd" && pwd)"
+  if [[ -n "${ARGOCD_EXTRA_VALUES:-}" ]]; then
+    tr ':' '\n' <<< "${ARGOCD_EXTRA_VALUES}"
+    return 0
+  fi
+  case "$context" in
+    k3s-lan) echo "${module_dir}/values-lan.yaml" ;;
+  esac
+}
+
+# The extra values files for a context as the Terraform list variable; stops if one is missing,
+# so a typo cannot silently install the base values.
+argocd_extra_values_tfvar() {
+  local files f
+  files="$(argocd_extra_values_for_context "$1")"
+  while IFS= read -r f; do
+    [[ -z "$f" || -f "$f" ]] || {
+      echo "Argo CD values file not found: $f" >&2
+      return 1
+    }
+  done <<< "$files"
+  jq -cnR '[inputs | select(length > 0)]' <<< "$files"
+}
+
 deploy_argocd() {
   local TF_MODULE_DIR
   TF_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../../infra/terraform/argocd" && pwd)"
