@@ -20,7 +20,7 @@
 
 output "resource_group_name" {
   description = "Name of the Azure Resource Group"
-  value       = azurerm_resource_group.aks_rg.name
+  value       = module.resource_group.name
 }
 
 output "cluster_name" {
@@ -70,12 +70,12 @@ output "oidc_issuer_url" {
 
 output "vnet_id" {
   description = "ID of the virtual network"
-  value       = azurerm_virtual_network.aks_vnet.id
+  value       = module.network.vnet_id
 }
 
 output "aks_subnet_id" {
   description = "ID of the AKS subnet"
-  value       = azurerm_subnet.aks_subnet.id
+  value       = module.network.subnet_id
 }
 
 output "dns_zone_id" {

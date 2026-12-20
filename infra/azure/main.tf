@@ -26,45 +26,53 @@ provider "azurerm" {
   tenant_id       = var.tenant_id
 }
 
-# Resource Group for Fawkes platform
-resource "azurerm_resource_group" "aks_rg" {
+# Resource group, VNet and AKS subnet come from the shared modules (KL-04 slice 2,
+# docs/ai-sdlc/azure-rg-network-module/plan.md). The moved blocks keep the live
+# resources: state moves with the next apply and nothing is replaced.
+module "resource_group" {
+  source = "../terraform/modules/azure/resource-group"
+
   name     = var.resource_group_name
   location = var.location
   tags     = var.tags
 }
 
-# Virtual Network with subnets for AKS
-resource "azurerm_virtual_network" "aks_vnet" {
-  name                = "${var.cluster_name}-vnet"
-  location            = azurerm_resource_group.aks_rg.location
-  resource_group_name = azurerm_resource_group.aks_rg.name
-  address_space       = [var.vnet_address_space]
-  tags                = var.tags
-}
+module "network" {
+  source = "../terraform/modules/azure/network"
 
-# Subnet for AKS nodes
-resource "azurerm_subnet" "aks_subnet" {
-  name                 = "${var.cluster_name}-aks-subnet"
-  resource_group_name  = azurerm_resource_group.aks_rg.name
-  virtual_network_name = azurerm_virtual_network.aks_vnet.name
-  address_prefixes     = [var.aks_subnet_address_prefix]
+  vnet_name               = "${var.cluster_name}-vnet"
+  location                = module.resource_group.location
+  resource_group_name     = module.resource_group.name
+  address_space           = [var.vnet_address_space]
+  subnet_name             = "${var.cluster_name}-aks-subnet"
+  subnet_address_prefixes = [var.aks_subnet_address_prefix]
   # Required by azurerm_storage_account.backup_staging's network_rules
   # (backup.tf), which ACLs itself to this subnet - confirmed live via a real
-  # apply failure ("SubnetsHaveNoServiceEndpointsConfigured") before this
-  # was added. azurerm provider v5 moved this from a plain
-  # service_endpoints list to a repeatable service_endpoint block -
-  # confirmed against the live provider schema (`terraform providers
-  # schema -json`), not guessed from older provider-version docs.
-  service_endpoint {
-    service = "Microsoft.Storage"
-  }
+  # apply failure ("SubnetsHaveNoServiceEndpointsConfigured") before it was added.
+  subnet_service_endpoints = ["Microsoft.Storage"]
+  tags                     = var.tags
+}
+
+moved {
+  from = azurerm_resource_group.aks_rg
+  to   = module.resource_group.azurerm_resource_group.main
+}
+
+moved {
+  from = azurerm_virtual_network.aks_vnet
+  to   = module.network.azurerm_virtual_network.main
+}
+
+moved {
+  from = azurerm_subnet.aks_subnet
+  to   = module.network.azurerm_subnet.main
 }
 
 # AKS cluster with system and user node pools
 resource "azurerm_kubernetes_cluster" "aks" {
   name                = var.cluster_name
-  location            = azurerm_resource_group.aks_rg.location
-  resource_group_name = azurerm_resource_group.aks_rg.name
+  location            = module.resource_group.location
+  resource_group_name = module.resource_group.name
   dns_prefix          = var.dns_prefix
   kubernetes_version  = var.kubernetes_version
 
@@ -77,7 +85,7 @@ resource "azurerm_kubernetes_cluster" "aks" {
     orchestrator_version = var.kubernetes_version
     vm_size              = var.system_node_pool_vm_size
     node_count           = var.system_node_pool_count
-    vnet_subnet_id       = azurerm_subnet.aks_subnet.id
+    vnet_subnet_id       = module.network.subnet_id
     type                 = "VirtualMachineScaleSets"
     os_disk_size_gb      = 128
     max_pods             = var.node_max_pods
@@ -170,7 +178,7 @@ resource "azurerm_kubernetes_cluster_node_pool" "user" {
   kubernetes_cluster_id = azurerm_kubernetes_cluster.aks.id
   orchestrator_version  = var.kubernetes_version
   vm_size               = var.user_node_pool_vm_size
-  vnet_subnet_id        = azurerm_subnet.aks_subnet.id
+  vnet_subnet_id        = module.network.subnet_id
 
   auto_scaling_enabled = var.user_node_pool_enable_autoscaling
   # When autoscaling is enabled, specify min/max. Otherwise, set a fixed node_count.
@@ -209,7 +217,7 @@ resource "azurerm_kubernetes_cluster_node_pool" "spot" {
   kubernetes_cluster_id = azurerm_kubernetes_cluster.aks.id
   orchestrator_version  = var.kubernetes_version
   vm_size               = var.spot_node_pool_vm_size
-  vnet_subnet_id        = azurerm_subnet.aks_subnet.id
+  vnet_subnet_id        = module.network.subnet_id
 
   auto_scaling_enabled = true
   min_count            = 0
