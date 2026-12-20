@@ -59,3 +59,25 @@ run "backup_comes_from_its_module" {
     error_message = "the staging account must keep the live name"
   }
 }
+
+run "dns_is_off_by_default" {
+  command = plan
+
+  assert {
+    condition     = length(module.dns) == 0
+    error_message = "the live cluster has no DNS zone; the default plan must create none"
+  }
+}
+
+run "dns_zone_comes_from_its_module_when_named" {
+  command = plan
+
+  variables {
+    dns_zone_name = "fawkes.example.org"
+  }
+
+  assert {
+    condition     = module.dns[0].zone_name == "fawkes.example.org"
+    error_message = "a named zone must come from the dns module"
+  }
+}

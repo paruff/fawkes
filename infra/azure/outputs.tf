@@ -80,7 +80,7 @@ output "aks_subnet_id" {
 
 output "dns_zone_id" {
   description = "ID of the DNS zone (if created)"
-  value       = var.dns_zone_name != null ? azurerm_dns_zone.fawkes[0].id : null
+  value       = var.dns_zone_name != null ? module.dns[0].zone_id : null
 }
 
 output "dns_zone_name" {
@@ -90,7 +90,7 @@ output "dns_zone_name" {
 
 output "ingress_public_ip" {
   description = "Public IP address of the ingress controller (if DNS records are created)"
-  value       = var.dns_zone_name != null && var.create_dns_records ? data.azurerm_public_ip.ingress[0].ip_address : null
+  value       = var.dns_zone_name != null ? module.dns[0].ingress_ip_address : null
 }
 
 # Backup outputs
@@ -122,4 +122,9 @@ output "backup_policy_id" {
 output "disk_backup_policy_id" {
   description = "ID of the disk backup policy"
   value       = module.backup.disk_backup_policy_id
+}
+
+output "dns_zone_name_servers" {
+  description = "Name servers for DNS zone delegation. Update your domain registrar with these nameservers."
+  value       = var.dns_zone_name != null ? module.dns[0].name_servers : []
 }
