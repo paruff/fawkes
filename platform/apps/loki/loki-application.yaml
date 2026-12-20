@@ -108,8 +108,9 @@ spec:
         singleBinary:
           replicas: 1
           resources:
+            # Used about 5m CPU (2026-12-19); the 1-CPU limit stays for query bursts.
             requests:
-              cpu: "250m"
+              cpu: "100m"
               memory: "512Mi"
             limits:
               cpu: "1000m"

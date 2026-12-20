@@ -24,3 +24,13 @@ requests on the cluster.
 - `tests/unit/test_cpu_request_cuts.py` (4 tests): red on main, green on this branch.
 - After sync: `kubectl get pods -A -o json` shows the new requests, the four workloads stay Ready, and
   `KubeCPUOvercommit` reports a smaller gap in the alert channel.
+
+## Second round (2026-12-20)
+
+`KubeCPUOvercommit` rose to 3.04 CPU on 2026-12-20 (alert at 01:48Z), so #3295's 1.7 CPU leaves about 1.3 CPU. The
+owner chose both more cuts and a fourth node on 2026-12-20. This round lowers requests only: smart-alerting
+200m -> 100m per pod (2 pods), Loki 250m -> 100m, Tempo 150m -> 100m, freeing 0.4 CPU. The node is a separate PR
+under `infra/azure/`.
+
+Verification: `tests/unit/test_cpu_request_cuts.py` covers the three new cases (3 red on main, 7 green here); after
+sync the three workloads stay Ready and `KubeCPUOvercommit` reports a smaller gap.
