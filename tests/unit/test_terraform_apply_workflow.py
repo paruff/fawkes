@@ -243,3 +243,15 @@ def test_dependabot_is_only_skipped_on_pull_requests(tmp_path: Path) -> None:
 def test_dependabot_pull_requests_still_run_the_checks_that_need_no_credentials(step: str) -> None:
     found = next(s for s in _plan_jobs()["terraform-plan"]["steps"] if s.get("name") == step)
     assert "if" not in found, f"{step} must run for every actor"
+
+
+@pytest.mark.parametrize("workflow", [PLAN_WORKFLOW, WORKFLOW], ids=["plan", "apply"])
+def test_ci_reads_infra_azure_state_from_the_key_in_its_backend_tf(workflow: Path) -> None:
+    """fawkes-dev-aks was applied from backend.tf's key. Any other key is an empty state: PR #3306's plan was 18 to add."""
+    backend = (ROOT / "infra/azure/backend.tf").read_text()
+    key = next(
+        line.split("=", 1)[1].strip().strip('"')
+        for line in backend.splitlines()
+        if line.strip().startswith("key ") and "=" in line
+    )
+    assert f'== infra/azure ]]; then state_key="{key}"; fi' in workflow.read_text()

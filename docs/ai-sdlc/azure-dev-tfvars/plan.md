@@ -14,18 +14,23 @@ is passed as before (`TF_VAR_backup_alert_email` locally, the `BACKUP_ALERT_EMAI
 Chosen over changing the defaults in `variables.tf`: the defaults describe a generic install for adopters, and the
 auto file names one environment and can be deleted to build another.
 
-## Found along the way (not changed)
+## CI state key (added after the first CI run)
 
-CI's `terraform-plan.yml` and `terraform-apply.yml` pass `key = azure/infra-azure.tfstate` with `-backend-config`,
-while `backend.tf` and a local `terraform init` use `azure/terraform.tfstate`, the state the owner applied against.
-If CI ever plans `infra/azure`, it plans against a different state blob and would create a second cluster. This file
-makes that plan target the right names, but the state key still differs; that needs its own change (workflows, ask
-first per AGENTS.md §6).
+CI's `terraform-plan.yml` and `terraform-apply.yml` passed `key = azure/infra-azure.tfstate` with `-backend-config`,
+while `backend.tf` and a local `terraform init` use `azure/terraform.tfstate`, the state the owner applied from (same
+account `fawkestfstate01`, container `tfstate`). This PR's first CI plan read that empty state and showed
+`Plan: 18 to add, 0 to change, 0 to destroy`, now under the live names. The owner chose on 2026-12-20 to fix CI here.
+Both workflows now give `infra/azure` the key `azure/terraform.tfstate`; every other root keeps its key. This edits
+`.github/workflows` and brings the PR to 8 files, both covered by that choice (AGENTS.md §6).
 
 ## Verification Strategy
 
 - `infra/azure/tests/node_pools.tftest.hcl`, new run `plans_against_the_live_dev_cluster`: passes with the file and
   fails when it is removed (run locally with Terraform 1.15.8 and mock providers: 3 passed).
 - `terraform validate` and `terraform fmt -check` pass.
+- `tests/unit/test_terraform_apply_workflow.py::test_ci_reads_infra_azure_state_from_the_key_in_its_backend_tf`
+  (plan and apply): red on main, green here.
+- This PR's next CI plan should read the real state and show 0 to destroy and at most the local kubeconfig to add.
+  If the CI identity lacks read access to fawkes-dev-rg, the plan fails instead, which is safe.
 - After merge, the owner runs `terraform plan` in `infra/azure` with only `TF_VAR_backup_alert_email` set: it should
   show 0 to destroy and at most the local kubeconfig file to add.
