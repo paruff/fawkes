@@ -90,7 +90,7 @@ value() { jq -r ".\"$2\"" "$STORE/$1"; }
 @test "stores every generated secret with non-empty values" {
   store
   [ "$status" -eq 0 ]
-  [ "$(find "$STORE" -type f | wc -l | tr -d ' ')" -eq 19 ]
+  [ "$(find "$STORE" -type f | wc -l | tr -d ' ')" -eq 20 ]
   [ "$(value fawkes_db-backstage-credentials password | wc -c)" -eq 49 ]
   [ "$(value fawkes_smart-alerting-secrets alerting-api-token | wc -c)" -eq 65 ]
   [ "$(value fawkes_space-metrics-secrets api-token | wc -c)" -eq 65 ]
@@ -98,6 +98,15 @@ value() { jq -r ".\"$2\"" "$STORE/$1"; }
   [[ "$(value fawkes_db-backstage-credentials uri)" == *"$(value fawkes_db-backstage-credentials password)"* ]]
   [ "$(value monitoring_grafana-admin admin-user)" = admin ]
   [ "$(value fawkes_github-webhook-secret secretToken | wc -c)" -eq 41 ]
+}
+
+@test "argocd-dex-test-users gets a password and a Dex-readable bcrypt hash per test user" {
+  store
+  [ "$status" -eq 0 ]
+  for role in developer approver outsider; do
+    [ "$(value argocd_argocd-dex-test-users "${role}-password" | wc -c)" -eq 49 ]
+    [[ "$(value argocd_argocd-dex-test-users "${role}-hash")" =~ ^\$2a\$10\$.{53}$ ]]
+  done
 }
 
 @test "unleash-secret gets a generated admin password and tokens in Unleash's format (#2717)" {
@@ -147,7 +156,7 @@ value() { jq -r ".\"$2\"" "$STORE/$1"; }
 @test "waits for a pod Argo CD has not created yet (fresh cluster)" {
   POD_AFTER=2 OPENBAO_POLL=0 store
   [ "$status" -eq 0 ]
-  [ "$(find "$STORE" -type f | wc -l | tr -d ' ')" -eq 19 ]
+  [ "$(find "$STORE" -type f | wc -l | tr -d ' ')" -eq 20 ]
 }
 
 @test "gives up, writing nothing, if the pod never appears" {
