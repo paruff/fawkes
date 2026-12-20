@@ -1,0 +1,1 @@
+../phase-a/variables.tf
