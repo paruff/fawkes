@@ -29,6 +29,15 @@ azurerm kubeconfig had it.
 - `az aks show` before and after the apply differed only in eTags and the disabled Azure
   Policy add-on's config version (v2 to empty). The next plan said `No changes.`
 
+## What CI's first plan showed (run 50651379672, 2026-12-20)
+
+Against the live state, the first push planned `must be replaced` for the cluster (and so the
+user pool, whose parent ID then becomes unknown). azapi 2.14.0 replaces a resource when a path in
+`replace_triggers_refs` differs between state and plan; the module lists
+`properties.nodeResourceGroup`, which was `MC_fawkes-dev-rg_fawkes-dev-aks_westeurope` in state
+and absent from the module's body. The spike didn't hit it; the reason isn't confirmed. The fix
+sets `node_resource_group` to the live name (`local.node_resource_group`), and a test pins it.
+
 ## Behaviour that differs from azurerm
 
 - The module ignores the cluster's pool list and changes the system pool through an update
@@ -40,6 +49,8 @@ azurerm kubeconfig had it.
 
 ## Verification Strategy
 
+- The node resource group check in `plans_against_the_live_dev_cluster` failed ("Reference to
+  undeclared local value") before `local.node_resource_group` existed, then passed.
 - Red first: `infra/azure/tests/node_pools.tftest.hcl` rewritten to read the module's
   locals and outputs failed with "unknown provider registry.terraform.io/hashicorp/azapi"
   before the change. After it, `terraform test` passes 8 of 8 (mock providers, Terraform

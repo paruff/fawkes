@@ -150,6 +150,10 @@ moved {
 # the module's own moved blocks carry the state on to azapi: nothing is replaced.
 # Proven on a throwaway copy first (infra/terraform/spikes/aks-avm, 2026-12-20).
 locals {
+  # The group AKS created for the nodes (its default name). The module replaces the cluster
+  # if this differs from the live value, so it is set explicitly.
+  node_resource_group = "MC_${var.resource_group_name}_${var.cluster_name}_${var.location}"
+
   default_agent_pool = {
     name                 = "system"
     mode                 = "System"
@@ -229,12 +233,13 @@ module "aks" {
   source  = "Azure/avm-res-containerservice-managedcluster/azurerm"
   version = "0.11.0"
 
-  name               = var.cluster_name
-  location           = module.resource_group.location
-  parent_id          = module.resource_group.id
-  dns_prefix         = var.dns_prefix
-  kubernetes_version = var.kubernetes_version
-  enable_telemetry   = false
+  name                = var.cluster_name
+  location            = module.resource_group.location
+  parent_id           = module.resource_group.id
+  dns_prefix          = var.dns_prefix
+  kubernetes_version  = var.kubernetes_version
+  node_resource_group = local.node_resource_group
+  enable_telemetry    = false
 
   managed_identities  = { system_assigned = true }
   oidc_issuer_profile = { enabled = var.oidc_issuer_enabled }

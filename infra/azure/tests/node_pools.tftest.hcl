@@ -111,4 +111,10 @@ run "plans_against_the_live_dev_cluster" {
     )
     error_message = "infra/azure/fawkes-dev.auto.tfvars must match fawkes-dev-aks, or a plan replaces the cluster"
   }
+  # The module replaces the cluster when properties.nodeResourceGroup in its body differs
+  # from the live value (replace_triggers_refs), so it must name the group Azure created.
+  assert {
+    condition     = local.node_resource_group == "MC_fawkes-dev-rg_fawkes-dev-aks_westeurope"
+    error_message = "the node resource group must match the live one, or the module replaces the cluster"
+  }
 }
