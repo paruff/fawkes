@@ -105,5 +105,20 @@ packages. It needs an image pull secret (`imageRegistryCredentials` on the Kyver
 
 ## Verification Strategy
 
-`tests/unit/test_validate_golden_path_admission.py` (red first, 6 failures: no script) runs the script against a stub kubectl for Audit pass, missing policy, silent Audit,
-Enforce deny and admit, report failures and report errors. Live run on AKS in Audit: 4 checks pass and the registry check warns.
+`tests/unit/test_kyverno_ghcr_pull_secret.py` (red first, 3 failures) checks the ExternalSecret's namespace, type and its own OpenBao key, and the chart value.
+After merge and the owner's `put-secret.sh`: `kubectl get secret -n kyverno ghcr-pull-creds` exists, and the admission script's "Registry readable" check passes.
+
+Security note for the reviewer: this adds `kyverno` to the namespaces the `openbao` ClusterSecretStore serves (`clustersecretstore.yaml`). The store's
+role can read all of `secret/`, so any ExternalSecret later added in `kyverno` could read any key; the reviewer should check that the namespace holds only this ExternalSecret.
+
+## Tag references (2026-12-20)
+
+The admission check's policy-report step found a `fail` on `fawkes-dev-aks`: `missing digest for ghcr.io/paruff/python-fawkes-path:4b153b5`.
+The policy had `verifyDigest: true`, but the golden-path Deployments reference version tags, so every legitimate image failed and the report could never be clean.
+Audit now sets `verifyDigest: false` and keeps `mutateDigest: false` (mutation rewrites live Pods; Audit must not). The signature is still verified on the digest the tag
+resolves to at admission. Whether to pin by digest, or to have Kyverno mutate tags to digests, is a decision for the Enforce change, not this one.
+
+## Verification Strategy
+
+`tests/unit/test_kyverno_audit_policies_app.py::test_tag_pinned_golden_path_images_are_not_failed_for_having_no_digest` (red first), the Kyverno CLI test, then on the cluster after Argo CD
+syncs: the policy report shows no `missing digest` result and `scripts/validate-golden-path-admission.sh` passes its report step.

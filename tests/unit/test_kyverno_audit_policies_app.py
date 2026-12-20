@@ -40,3 +40,12 @@ def test_the_signature_policy_is_not_also_in_the_enforce_folder() -> None:
 def test_the_path_based_applicationset_generates_it() -> None:
     text = APPSET.read_text()
     assert "platform/apps/kyverno/kyverno-policies-audit-application.yaml" in text
+
+
+def test_tag_pinned_golden_path_images_are_not_failed_for_having_no_digest() -> None:
+    """The golden-path Deployments reference version tags (python-fawkes-path:4b153b5). verifyDigest with no mutateDigest
+    fails every one of them, so the policy report could never be clean (seen on fawkes-dev-aks, 2026-12-20)."""
+    (policy,) = _docs(FOLDER / "verify-golden-path-images.yaml")
+    for rule in policy["spec"]["rules"]:
+        for verify in rule["verifyImages"]:
+            assert not (verify.get("verifyDigest", True) and not verify.get("mutateDigest", False)), rule["name"]
