@@ -79,7 +79,7 @@
     "eslint-plugin-storybook": "^11.0.5",
     "identity-obj-proxy": "^3.0.0",
     "jest": "^30.5.2",
-    "jest-axe": "^8.0.0",
+    "jest-axe": "^11.0.0",
     "jest-environment-jsdom": "^30.5.2",
     "jest-junit": "^17.0.0",
     "minimatch": "^11.0.14",
