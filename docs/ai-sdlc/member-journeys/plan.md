@@ -1,0 +1,22 @@
+# Plan: member journey acceptance scenarios
+
+Nothing tests what a member does: sign in, scaffold, ship, promote. The member journeys in
+`tests/acceptance/member_journeys/` write each Beta criterion (AC-BETA-01 to 06) as scenarios a
+person can read, then bind their steps one journey at a time against the dev clusters.
+
+Sign-in on the dev clusters uses a Dex test login, a dev-only exception to ADR-043 chosen by the
+owner (2026-12-20): local Dex users in the `developers`, `approvers` and neither group, with
+passwords generated in-cluster and held in OpenBao. Production keeps GitHub only. Dex is not yet
+deployed on the LAN k3s (release gate failures since run #14), so it comes first there.
+
+Order: the specification (this change); Dex with test users on the dev clusters (Argo CD
+values, needs owner approval); sign-in steps; golden paths, security and DORA steps (read-only,
+reuse `tests/smoke` and `scripts/validate-golden-path-*.sh`); self-serve delivery steps (creates
+repositories, so it needs a cleanup rule); a nightly workflow on the LAN runner.
+
+## Verification Strategy
+
+- `pytest tests/unit/test_member_journeys.py`: every feature names one Beta criterion, AC-BETA-01
+  to 06 are all covered, scenarios are counted, and unbound features stay tagged `@wip`.
+- Each later slice removes `@wip` from a feature only with step definitions that pass against
+  k3s-lan in the nightly report.
