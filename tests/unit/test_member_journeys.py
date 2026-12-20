@@ -1,4 +1,4 @@
-"""The member journey scenarios (tests/acceptance/member_journeys) stay tied to the Beta criteria.
+"""The member journey scenarios (tests/acceptance/member_journeys) stay tied to the release criteria.
 
 Reads the .feature files only; no cluster.
 """
@@ -12,11 +12,21 @@ ROOT = Path(__file__).resolve().parents[2]
 JOURNEYS = ROOT / "tests" / "acceptance" / "member_journeys"
 FEATURES = sorted(JOURNEYS.glob("*.feature"))
 SCENARIO = re.compile(r"^\s*Scenario( Outline)?:", re.MULTILINE)
+CRITERION = re.compile(r"^@AC-(BETA|CP|1\.0)-\d\d$")
+# Each release's criteria (docs/ai-sdlc/release-roadmap/plan.md and the GitHub milestones).
+RELEASES = {
+    "@v0.4": {"@AC-BETA-02", "@AC-BETA-04", "@AC-BETA-06"},
+    "@v0.5": {"@AC-BETA-01", "@AC-BETA-05"},
+    "@v0.6": {"@AC-BETA-03"},
+    "@v0.7": {"@AC-CP-01", "@AC-CP-05"},
+    "@v0.8": {"@AC-CP-02"},
+    "@v1.0": {"@AC-CP-03", "@AC-CP-04", "@AC-1.0-01", "@AC-1.0-02"},
+}
 
 
 def _tags(feature: Path) -> set[str]:
     first = feature.read_text().splitlines()[0]
-    return set(re.findall(r"@[\w-]+", first))
+    return set(re.findall(r"@[\w.-]+", first))
 
 
 def _runnable_scenarios(feature: Path) -> int:
@@ -42,16 +52,30 @@ def test_there_are_member_journeys() -> None:
     assert FEATURES, "no member journey features"
 
 
-@pytest.mark.parametrize("feature", FEATURES, ids=lambda p: p.name)
-def test_each_feature_names_exactly_one_beta_criterion(feature: Path) -> None:
-    criteria = {t for t in _tags(feature) if t.startswith("@AC-BETA-")}
+def _criterion(feature: Path) -> str:
+    criteria = [t for t in _tags(feature) if CRITERION.match(t)]
     assert len(criteria) == 1, f"{feature.name}: tags {sorted(_tags(feature))}"
-    assert criteria.pop()[1:] in feature.read_text().splitlines()[1], "the Feature line repeats its criterion"
+    return criteria[0]
 
 
-def test_every_member_facing_beta_criterion_has_a_journey() -> None:
-    covered = {t for f in FEATURES for t in _tags(f) if t.startswith("@AC-BETA-")}
-    assert covered == {f"@AC-BETA-0{n}" for n in range(1, 7)}
+@pytest.mark.parametrize("feature", FEATURES, ids=lambda p: p.name)
+def test_each_feature_names_exactly_one_criterion(feature: Path) -> None:
+    assert _criterion(feature)[1:] in feature.read_text().splitlines()[1], "the Feature line repeats its criterion"
+
+
+@pytest.mark.parametrize("feature", FEATURES, ids=lambda p: p.name)
+def test_each_feature_names_the_release_its_criterion_ships_in(feature: Path) -> None:
+    releases = [t for t in _tags(feature) if t in RELEASES]
+    assert len(releases) == 1, f"{feature.name}: tags {sorted(_tags(feature))}"
+    assert _criterion(feature) in RELEASES[releases[0]], (
+        f"{feature.name}: {_criterion(feature)} is not a {releases[0]} criterion"
+    )
+
+
+def test_every_member_facing_criterion_through_1_0_has_a_journey() -> None:
+    """AC-BETA-07 (docs match reality) is a document audit, not a member journey."""
+    covered = {_criterion(f) for f in FEATURES}
+    assert covered == set().union(*RELEASES.values())
 
 
 @pytest.mark.parametrize("feature", FEATURES, ids=lambda p: p.name)
@@ -62,6 +86,6 @@ def test_unbound_features_are_marked_wip(feature: Path) -> None:
 
 
 def test_scenario_count_is_recorded() -> None:
-    """Changes here are deliberate: update the count with the scenarios (26 on 2026-12-20)."""
-    assert sum(_runnable_scenarios(f) for f in FEATURES) == 26
-    assert sum(len(SCENARIO.findall(f.read_text())) for f in FEATURES) == 16
+    """Changes here are deliberate: update the count with the scenarios (43 through 1.0 on 2026-12-20)."""
+    assert sum(_runnable_scenarios(f) for f in FEATURES) == 43
+    assert sum(len(SCENARIO.findall(f.read_text())) for f in FEATURES) == 27

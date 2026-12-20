@@ -1,8 +1,9 @@
 # Plan: member journey acceptance scenarios
 
 Nothing tests what a member does: sign in, scaffold, ship, promote. The member journeys in
-`tests/acceptance/member_journeys/` write each Beta criterion (AC-BETA-01 to 06) as scenarios a
-person can read, then bind their steps one journey at a time against the dev clusters.
+`tests/acceptance/member_journeys/` write each member-facing release criterion through 1.0 (owner,
+2026-12-20: Beta first, then 0.7, 0.8 and 1.0) as scenarios a person can read, then bind their steps
+one journey at a time against the dev clusters. Journeys after 1.0 join when their criteria are written.
 
 Sign-in on the dev clusters uses a Dex test login, a dev-only exception to ADR-043 chosen by the
 owner (2026-12-20): local Dex users in the `developers`, `approvers` and neither group, with
@@ -16,7 +17,8 @@ repositories, so it needs a cleanup rule); a nightly workflow on the LAN runner.
 
 ## Verification Strategy
 
-- `pytest tests/unit/test_member_journeys.py`: every feature names one Beta criterion, AC-BETA-01
-  to 06 are all covered, scenarios are counted, and unbound features stay tagged `@wip`.
+- `pytest tests/unit/test_member_journeys.py`: every feature names one criterion and the release
+  it ships in, every member-facing criterion from 0.4 to 1.0 has a journey, scenarios are counted,
+  and unbound features stay tagged `@wip`.
 - Each later slice removes `@wip` from a feature only with step definitions that pass against
   k3s-lan in the nightly report.
