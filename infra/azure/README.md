@@ -113,7 +113,7 @@ All pools use `Standard_D4ads_v6` and allow `node_max_pods` (50) pods per node.
 | Pool   | Nodes              | Priority | For                                                  |
 | ------ | ------------------ | -------- | ---------------------------------------------------- |
 | system | 1, fixed           | Regular  | Cluster services                                     |
-| user   | 1 to 3, autoscaled | Regular  | Platform and stateful workloads                      |
+| user   | 3 to 3, autoscaled | Regular  | Platform and stateful workloads                      |
 | spot   | 0 to the set limit | Spot     | Work that can be evicted; off unless the limit is >0 |
 
 #### Quota these sizes need
