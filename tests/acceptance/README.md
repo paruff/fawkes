@@ -354,8 +354,7 @@ kubectl get applications -n argocd -o json | \
 
 ## AT-E1-004: Tekton CI/CD
 
-Jenkins was retired in favour of Tekton (ADR-036). This acceptance test now
-validates the golden-path Tekton pipeline that replaced it.
+This acceptance test validates the golden-path Tekton pipeline (ADR-036).
 
 ### Acceptance Criteria
 

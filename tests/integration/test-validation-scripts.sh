@@ -94,7 +94,7 @@ main() {
 
   local failed=0
 
-  # Test AT-E1-004 script (Tekton golden path; Jenkins retired per ADR-036)
+  # Test AT-E1-004 script (Tekton golden path, ADR-036)
   log_info "Testing AT-E1-004 validation script..."
   test_script_exists "$ROOT_DIR/scripts/validate-golden-path-pipeline.sh" "AT-E1-004 script" || failed=$((failed + 1))
   test_script_executable "$ROOT_DIR/scripts/validate-golden-path-pipeline.sh" "AT-E1-004 script" || failed=$((failed + 1))
