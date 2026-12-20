@@ -317,6 +317,23 @@ kubectl -n argocd rollout status deployment argocd-server
 kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d
 ```
 
+### One state per cluster
+
+`scripts/ignite.sh` keeps this module's state in one Terraform workspace per cluster: `aks-<region>`
+for AKS, and `ctx-<kube context>` for any other cluster (`ctx-k3s-lan`, `ctx-minikube`). Before this,
+every non-AKS cluster shared the `default` workspace, so two clusters updated from one machine
+overwrote each other's state.
+
+The first ignite run on a cluster finds its new workspace empty. If Argo CD is already installed
+there, ignite imports that Helm release into the workspace (state only) and then upgrades it in
+place. The old `default` workspace is left as it was. Once every cluster has run ignite, remove the
+release from it without touching any cluster:
+
+```bash
+terraform workspace select default
+terraform state rm helm_release.argocd   # never `terraform destroy` here: it deletes whichever cluster KUBECONFIG names
+```
+
 ### Terraform State Issues
 
 If Terraform state is out of sync:
