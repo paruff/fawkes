@@ -36,7 +36,9 @@ pytestmark = pytest.mark.skipif(
 def _pinned_version() -> str:
     text = (ROOT / "infra" / "azure" / "variables.tf").read_text()
     block = text[text.index('variable "kubernetes_version"') :]
-    return re.search(r'default\s*=\s*"([0-9.]+)"', block).group(1)
+    match = re.search(r'default\s*=\s*"([0-9.]+)"', block)
+    assert match, "no kubernetes_version default in infra/azure/variables.tf"
+    return match.group(1)
 
 
 def _run(tmp_path: Path, manifest: str, fill: dict[str, object]) -> subprocess.CompletedProcess:
