@@ -12,9 +12,10 @@ This replaces the range from #3317: ADR-040 wants one exact version everywhere, 
 pins on the same version can both be met, so the problem the range solved
 (`docs/ai-sdlc/terraform-provider-constraints/plan.md`) does not come back while they agree.
 
-Left open: Dependabot updates `/infra/azure` and `/infra/terraform` (not the subdirectories) on
-their own, so the next azurerm bump will split the versions again. Grouping those directories in
-`.github/dependabot.yml` needs the owner's approval (AGENTS.md section 6).
+Follow-up (owner's choice, 2026-12-20): `.github/dependabot.yml`'s Azure entry now covers
+`infra/azure`, every Azure module and every Azure example, with one `azurerm` group
+(`group-by: dependency-name`), so the next bump lands everywhere in one PR.
+`tests/unit/test_dependabot_azure_group.py` fails if a new Azure directory is left out.
 
 ## Verification Strategy
 

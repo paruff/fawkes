@@ -90,11 +90,22 @@ updates:
       prefix: "chore"
       include: "scope"
 
-  # Terraform - Azure infrastructure
+  # Terraform - Azure infrastructure: the live root, every Azure module and every
+  # Azure example. One group, so an azurerm bump lands everywhere in one PR and the
+  # version-pin guard (ADR-040, tests/unit/test_version_pins.py) stays green.
   - package-ecosystem: "terraform"
     cooldown:
       default-days: 7
-    directory: "/infra/azure"
+    directories:
+      - "/infra/azure"
+      - "/infra/terraform/modules/azure/*"
+      - "/infra/terraform/modules/azure/examples/*"
+      - "/infra/terraform/examples/azure-*"
+    groups:
+      azurerm:
+        group-by: dependency-name
+        patterns:
+          - "hashicorp/azurerm"
     schedule:
       interval: "weekly"
       day: "monday"
