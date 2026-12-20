@@ -130,9 +130,9 @@ esac'
   assert_output "aks-westeurope"
 }
 
-@test "argocd workspace: other clusters use default" {
-  run argocd_workspace_for_server "https://192.168.1.10:6443"
-  assert_output "default"
+@test "argocd workspace: other clusters get their own, by context (#ignite state)" {
+  run argocd_workspace_for_server "https://192.168.1.10:6443" k3s-lan
+  assert_output "ctx-k3s-lan"
 }
 
 @test "prereqs: tfsec and argocd are not needed to deploy" {

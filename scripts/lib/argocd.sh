@@ -89,12 +89,39 @@ validate_cluster_target() {
 
 # One Terraform workspace per target cluster, so one cluster's state is never applied to another.
 # shortcut: two AKS clusters in one region would share a workspace; add the cluster name then.
+# One Terraform workspace per cluster, so two clusters updated from the same machine never share
+# Argo CD's state: AKS by region, any other cluster by its kube context (k3s-lan -> ctx-k3s-lan).
+# Without a context it falls back to the old shared "default" workspace.
 argocd_workspace_for_server() {
-  if [[ "$1" =~ \.([a-z0-9]+)\.azmk8s\.io(:[0-9]+)?$ ]]; then
+  local server="$1" context="${2:-}" safe
+  if [[ "$server" =~ \.([a-z0-9]+)\.azmk8s\.io(:[0-9]+)?$ ]]; then
     echo "aks-${BASH_REMATCH[1]}"
+  elif [[ -n "$context" ]]; then
+    safe="$(tr '[:upper:]' '[:lower:]' <<< "$context" | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//')"
+    echo "ctx-${safe}"
   else
     echo "default"
   fi
+}
+
+# A cluster's own workspace starts empty, but Argo CD may already be installed there (by the old
+# shared workspace, or by hand). Import that Helm release into the empty workspace, so the plan
+# upgrades it in place instead of failing on a release name already in use. Changes only state.
+argocd_adopt_existing_release() {
+  local release="${ARGOCD_RELEASE_NAME:-argocd}" ns="${ARGO_NS:-argocd}" found
+  if [[ -n "$(terraform state list 2> /dev/null)" ]]; then
+    return 0
+  fi
+  found="$(kubectl -n "$ns" get secret -l "owner=helm,name=${release}" -o name 2>&1)" || {
+    echo "Cannot check for an existing Argo CD release: ${found}" >&2
+    return 1
+  }
+  [[ -n "$found" ]] || return 0
+  echo "Argo CD release ${ns}/${release} is already on this cluster; importing it into this workspace"
+  terraform import -input=false helm_release.argocd "${ns}/${release}" || {
+    echo "Importing ${ns}/${release} into Terraform state failed. Nothing was applied." >&2
+    return 1
+  }
 }
 
 # Per-cluster Argo CD values, applied after the module's base values.yaml (variables.tf
@@ -154,7 +181,10 @@ deploy_argocd() {
   terraform init -lockfile=readonly -input=false 2>&1 | tee terraform.log
   local server
   server=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}')
-  terraform workspace select -or-create "$(argocd_workspace_for_server "${server}")"
+  terraform workspace select -or-create "$(argocd_workspace_for_server "${server}" "$(kubectl config current-context)")"
+  if [[ ${DRY_RUN:-0} -eq 0 ]]; then
+    argocd_adopt_existing_release || error_exit "Could not adopt the Argo CD release already on this cluster"
+  fi
   echo "Running: terraform plan"
   terraform plan -input=false -out=plan.tfplan 2>&1 | tee -a terraform.log
   local rc=0
