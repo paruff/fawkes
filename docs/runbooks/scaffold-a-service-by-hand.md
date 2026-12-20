@@ -1,7 +1,8 @@
 # Scaffold a service and take it to staging, by hand
 
-Until the template automates onboarding (tracked as a Beta issue), a service scaffolded from
-Backstage needs four manual steps. Learned from #2354; verified live on `fawkes-dev-aks`.
+The Python template now creates the gitops repo and opens the onboarding PR itself (#2599), so
+steps 2 and 3 below only need checking. Registering the catalog entry (step 1) and the pipeline's
+access (step 4) are still by hand. Learned from #2354; verified live on `fawkes-dev-aks`.
 
 Replace `<name>` with the service name; the repo must be `paruff/<name>-fawkes-path`.
 
@@ -22,17 +23,22 @@ curl -sS -X POST localhost:7007/api/catalog/locations -H "Authorization: Bearer 
 
 API scaffolds skip form defaults; send `port` (8000) explicitly if you do not use the form.
 
-## 2. Create the gitops repo
+## 2. Check the gitops repo (automatic)
 
-Copy `paruff/python-fawkes-path-gitops`, replace `python-fawkes-path` with `<name>-fawkes-path`
-throughout (the image name must match `deployment.yaml`), and push to
-`paruff/<name>-fawkes-path-gitops` (private is fine).
+The template publishes `paruff/<name>-fawkes-path-gitops` (public, because Argo CD has no repository
+credentials) from `templates/python-service/gitops-skeleton/`: a canary Rollout with its Services,
+ServiceAccount, ServiceMonitor and AnalysisTemplates, and `overlays/beta` and `overlays/prod`.
+Check that the repo exists. For a service scaffolded before #2599, create it by hand: copy
+`paruff/python-fawkes-path-gitops`, replace `python-fawkes-path` with `<name>-fawkes-path` throughout
+(the image name must match `deployment.yaml`), and push it.
 
-## 3. Open the onboarding PR
+## 3. Review and merge the onboarding PR (automatic PR, manual merge)
 
-Add `platform/apps/golden-paths/<name>-fawkes-path/config.yaml` (copy the python one; `name`,
+The template opens a PR on `paruff/fawkes`, branch `golden-path/<name>-fawkes-path`, adding
+`platform/apps/golden-paths/<name>-fawkes-path/config.yaml`. A person reviews and merges it; the
+`golden-paths` ApplicationSet then generates the Application. For a service scaffolded
+before #2599, add the file by hand (copy the python one; `name`,
 `repoURL: https://github.com/paruff/<name>-fawkes-path-gitops.git`, `targetRevision: main`).
-A person reviews and merges it; the `golden-paths` ApplicationSet generates the Application.
 
 ## 4. Let the pipeline reach the repos
 
