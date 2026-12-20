@@ -12,6 +12,8 @@ mock_provider "azurerm" {
   }
 }
 mock_provider "local" {}
+mock_provider "azapi" {}
+mock_provider "random" {}
 mock_provider "http" {
   mock_data "http" {
     defaults = { response_body = "203.0.113.7" }
