@@ -6,6 +6,19 @@
 
 <!-- Issue number(s): Closes #N -->
 
+## Testing
+
+<!-- What you ran and what it showed: paste `make validate`, `make lint`, `make test-unit`
+output, or the `terraform plan` / `helm template` result. Say what you did not verify. -->
+
+## Risk
+
+<!-- Tier from REVIEW.md ("Risk sets the depth"): Low, Medium or High. What could this break, and what would the checks miss? -->
+
+## How to revert
+
+<!-- The exact revert: `git revert <sha>`, or the Argo CD rollback, or the steps that undo it. Say if it can't be undone (data, secrets). -->
+
 ---
 
 ## AI-Assisted Review Block

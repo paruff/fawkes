@@ -2,6 +2,25 @@
 name: planner
 description: "Turns an intent into committed intent.md, spec.md, and plan.md. Use for a new feature or capability that needs requirements before code. Loads the adr-writer, dora-metrics, and golden-paths skills. Writes no implementation code."
 mode: all
+tools: Read, Grep, Glob, Write, Edit, Bash, Skill
+skills:
+  - adr-writer
+  - dora-metrics
+  - golden-paths
+permissions:
+  - {action: edit, resource: "*", effect: deny}
+  - {action: edit, resource: "docs/ai-sdlc/**", effect: allow}
+  - {action: edit, resource: "docs/adr/**", effect: allow}
+hooks:
+  PreToolUse:
+    - matcher: "Edit|Write"
+      hooks:
+        - type: command
+          command: 'uv run --python 3.14 --no-project --with pyyaml python "${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/agent-write-scope.py" planner'
+fawkes:
+  writes: ["docs/ai-sdlc/**", "docs/adr/**"]
+  hands_off_to: builder
+  model_tier: planning
 ---
 
 # Agent: Planner

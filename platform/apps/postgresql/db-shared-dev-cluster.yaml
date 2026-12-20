@@ -125,8 +125,9 @@ spec:
     # named "default") - live-verified this gap during Phase 1 of #1751.
 
   resources:
+    # Used about 10m CPU (2026-12-19); the 2-CPU limit stays.
     requests:
-      cpu: 500m
+      cpu: 250m
       memory: 1Gi
     limits:
       cpu: 2

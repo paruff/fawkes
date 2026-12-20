@@ -52,14 +52,28 @@ check() { # name, command...
   fi
 }
 
+# The scaffolded trigger names every run scaffolded-fawkes-path-<id>, so match the run's app-repo param, exactly.
 pipelinerun_exists() {
-  kubectl get pipelinerun -n "$NAMESPACE" -o name | grep -q "$SERVICE"
+  kubectl get pipelinerun -n "$NAMESPACE" \
+    -o jsonpath='{range .items[*]}{range .spec.params[*]}{.name}={.value}{"\n"}{end}{end}' \
+    | grep -xF "app-repo=$REPO" > /dev/null # no -q: an early exit would SIGPIPE kubectl and pipefail would fail the check
 }
 
 check "GitHub repo $REPO exists" gh api "repos/${REPO}" --jq .full_name
 check "catalog-info.yaml in $REPO" gh api "repos/${REPO}/contents/catalog-info.yaml" --jq .path
-check "Backstage catalog has component $SERVICE" \
-  curl -fsS --max-time 10 -H "Authorization: Bearer ${BACKSTAGE_TOKEN:-}" "${BACKSTAGE_URL}/api/catalog/entities/by-name/component/default/${SERVICE}"
+# The component's catalog name is the one in the repo's catalog-info.yaml; it need not be the repo name.
+catalog_name() {
+  gh api "repos/${REPO}/contents/catalog-info.yaml" --jq .content | base64 --decode \
+    | awk '/^metadata:/ {m = 1; next} m && /^[[:space:]]+name:/ {print $2; exit}'
+}
+CATALOG_NAME=$(catalog_name || true)
+if [ -z "$CATALOG_NAME" ]; then
+  echo "warning: no metadata.name in $REPO catalog-info.yaml; looking up the repo name $SERVICE" >&2
+  CATALOG_NAME="$SERVICE"
+fi
+
+check "Backstage catalog has component $CATALOG_NAME" \
+  curl -fsS --max-time 10 -H "Authorization: Bearer ${BACKSTAGE_TOKEN:-}" "${BACKSTAGE_URL}/api/catalog/entities/by-name/component/default/${CATALOG_NAME}"
 check "PipelineRun for $SERVICE in $NAMESPACE" pipelinerun_exists
 
 exit "$failed"

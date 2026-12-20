@@ -41,7 +41,10 @@ def test_an_external_secret_materialises_it_from_openbao():
     assert es["spec"]["dataFrom"] == [{"extract": {"key": f"fawkes/{SECRET}"}}]
 
 
-def test_the_plane_token_stays_catalog_read_only():
+def test_the_plane_token_reaches_only_the_catalog_and_techdocs():
     entries = _backstage_values()["appConfig"]["backend"]["auth"]["externalAccess"]
     plane = next(e for e in entries if e["options"]["subject"] == "golden-path-plane")
-    assert plane["accessRestrictions"] == [{"plugin": "catalog", "permission": ["catalog.entity.read"]}]
+    assert plane["accessRestrictions"] == [
+        {"plugin": "catalog", "permission": ["catalog.entity.read"]},
+        {"plugin": "techdocs"},
+    ]

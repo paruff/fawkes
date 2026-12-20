@@ -77,7 +77,7 @@ fi
 
 if [[ "$PROMTOOL" == "true" ]]; then
     echo "=== Promtool Test Rules ==="
-    cd /Users/philruff/projects/github/paruff/fawkes
+    cd "$(git rev-parse --show-toplevel)"
     docker run --rm \
         -v "$(pwd):/w" \
         -w "/w/tests/prometheus" \

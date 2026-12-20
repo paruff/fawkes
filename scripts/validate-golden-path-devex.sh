@@ -18,6 +18,8 @@ set -euo pipefail
 
 # shellcheck source=lib/wait-for-http.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/wait-for-http.sh"
+# shellcheck source=lib/golden-path-service.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/golden-path-service.sh"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -26,10 +28,10 @@ BLUE='\033[0;34m'
 NC='\033[0m'
 
 NAMESPACE="${NAMESPACE:-fawkes}"
-SERVICE_NAME="python-fawkes-path"
+SERVICE_NAME="$GOLDEN_PATH_SERVICE"
 REFERENCE_REPO="${REFERENCE_REPO:-paruff/${SERVICE_NAME}}"
 CATALOG_INFO_PATH="catalog-info.yaml"
-REPORT_FILE="reports/golden-path-devex-validation-$(date +%Y%m%d-%H%M%S).json"
+REPORT_FILE="reports/golden-path-devex-${GOLDEN_PATH_SERVICE}-validation-$(date +%Y%m%d-%H%M%S).json"
 REPORT_DIR="reports"
 PF_PID=""
 WORK_DIR="${TMPDIR:-/tmp}"
@@ -52,7 +54,7 @@ usage() {
   cat << EOF
 Usage: $0 [OPTIONS]
 
-Validate the DevEx plane: python-fawkes-path has a catalog-info.yaml, Backstage
+Validate the DevEx plane: $GOLDEN_PATH_SERVICE has a catalog-info.yaml, Backstage
 is deployed, and the component is actually registered in its catalog.
 
 OPTIONS:
@@ -114,7 +116,7 @@ check_backstage_deployed() {
 }
 
 check_component_registered() {
-  log_info "Checking python-fawkes-path is registered in the Backstage catalog..."
+  log_info "Checking $SERVICE_NAME is registered in the Backstage catalog..."
   kubectl port-forward -n "$NAMESPACE" svc/backstage 17007:7007 &> "$WORK_DIR/backstage-pf.log" &
   PF_PID=$!
   wait_for_http "http://localhost:17007/api/catalog/entities" 20 > /dev/null || true

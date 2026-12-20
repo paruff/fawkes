@@ -19,8 +19,13 @@ BLUE='\033[0;34m'
 NC='\033[0m'
 
 NAMESPACE="${NAMESPACE:-fawkes}"
-GOLDEN_PATH_DEPLOYMENTS=("python-fawkes-path" "dora-metrics" "smart-alerting")
-REPORT_FILE="reports/golden-path-resources-validation-$(date +%Y%m%d-%H%M%S).json"
+# The golden-path workload (python-fawkes-path) runs in staging and prod (#3053); platform services stay in NAMESPACE.
+WORKLOAD_NAMESPACE="${WORKLOAD_NAMESPACE:-staging}"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/golden-path-service.sh"
+GOLDEN_PATH_DEPLOYMENTS=("$GOLDEN_PATH_SERVICE")
+# Platform services are not per-service: only the default service's run checks them.
+$GP_IS_DEFAULT_SERVICE && GOLDEN_PATH_DEPLOYMENTS+=("dora-metrics" "smart-alerting")
+REPORT_FILE="reports/golden-path-resources-${GOLDEN_PATH_SERVICE}-validation-$(date +%Y%m%d-%H%M%S).json"
 REPORT_DIR="reports"
 
 TOTAL_TESTS=0
@@ -71,11 +76,11 @@ check_cluster_access() {
 }
 
 check_resource_requests_limits() {
-  local deployment="$1"
+  local deployment="$1" ns="${2:-$NAMESPACE}"
   log_info "Checking CPU/memory requests and limits for '$deployment'..."
   local dep_json
-  if ! dep_json=$(kubectl get rollout.argoproj.io "$deployment" -n "$NAMESPACE" -o json 2> /dev/null || kubectl get deployment "$deployment" -n "$NAMESPACE" -o json 2> /dev/null); then
-    record_test "Resource Limits: $deployment" "FAIL" "Rollout or Deployment '$deployment' not found in namespace '$NAMESPACE'"
+  if ! dep_json=$(kubectl get rollout.argoproj.io "$deployment" -n "$ns" -o json 2> /dev/null || kubectl get deployment "$deployment" -n "$ns" -o json 2> /dev/null); then
+    record_test "Resource Limits: $deployment" "FAIL" "Rollout or Deployment '$deployment' not found in namespace '$ns'"
     return
   fi
 
@@ -214,13 +219,40 @@ main() {
     exit 1
   }
   for dep in "${GOLDEN_PATH_DEPLOYMENTS[@]}"; do
-    check_resource_requests_limits "$dep"
+    if [ "$dep" = "$GOLDEN_PATH_SERVICE" ]; then
+      check_resource_requests_limits "$dep" "$WORKLOAD_NAMESPACE" || {
+        generate_report
+        print_summary
+        exit 1
+      }
+    else
+      check_resource_requests_limits "$dep" || {
+        generate_report
+        print_summary
+        exit 1
+      }
+    fi
   done
-  check_actual_usage
-  check_pvcs_bound
-  check_postgresql_cluster
+  check_actual_usage || {
+    generate_report
+    print_summary
+    exit 1
+  }
+  check_pvcs_bound || {
+    generate_report
+    print_summary
+    exit 1
+  }
+  check_postgresql_cluster || {
+    generate_report
+    print_summary
+    exit 1
+  }
   generate_report
   print_summary
 }
 
-main "$@"
+# Run only when executed, so tests can source the checks.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

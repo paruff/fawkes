@@ -119,7 +119,7 @@ spec:
             description: Short (7 char) commit SHA of the checked-out revision
         steps:
           - name: clone
-            image: docker.io/alpine/git:v2.45.2
+            image: docker.io/alpine/git:v2.56.1
             script: |
               #!/bin/sh
               set -eu
@@ -187,7 +187,7 @@ spec:
           - name: source
         steps:
           - name: sonar-scan
-            image: docker.io/sonarsource/sonar-scanner-cli:11.2
+            image: docker.io/sonarsource/sonar-scanner-cli:12.5
             workingDir: $(workspaces.source.path)
             env:
               - name: SONAR_TOKEN
@@ -211,10 +211,16 @@ spec:
                 -Dsonar.qualitygate.wait=true
 
     # ------------------------------------------------------------------
-    # 3. Build + push, tagged by immutable short SHA (kaniko)
+    # 3. Build + push, tagged by immutable short SHA, with Cloud Native
+    #    Buildpacks (the buildpacks-build Task, paruff/fawkes#3220). There is
+    #    no Dockerfile. package.json's start script gives the start command, on Node.js 24 like the golden path.
+    #    The runtime certificate helper only reads CA bindings, which no
+    #    service mounts, so it's left out.
     # ------------------------------------------------------------------
     - name: build-and-push
       runAfter: [lint-and-test, sonar-scan]
+      taskRef:
+        name: buildpacks-build
       workspaces:
         - name: source
           workspace: source
@@ -223,26 +229,10 @@ spec:
       params:
         - name: image
           value: $(params.image-name):$(tasks.fetch-source.results.short-sha)
-      taskSpec:
-        params:
-          - name: image
-            type: string
-        workspaces:
-          - name: source
-          - name: dockerconfig
-            optional: true
-        steps:
-          - name: build-and-push
-            image: gcr.io/kaniko-project/executor:v1.23.2
-            workingDir: $(workspaces.source.path)
-            env:
-              - name: DOCKER_CONFIG
-                value: $(workspaces.dockerconfig.path)
-            args:
-              - --dockerfile=Dockerfile
-              - --context=$(workspaces.source.path)
-              - --destination=$(params.image)
-              - --customPlatform=linux/amd64,linux/arm64
+        - name: build-env
+          value: |
+            BP_NODE_VERSION=24.*
+            BP_RUNTIME_CERT_BINDING_DISABLED=true
 
     # ------------------------------------------------------------------
     # 4. Vulnerability scan of the published image (Trivy)
@@ -258,7 +248,7 @@ spec:
             type: string
         steps:
           - name: trivy-scan
-            image: docker.io/aquasec/trivy:0.74.0
+            image: docker.io/aquasec/trivy:0.77.0
             timeout: 10m
             script: |
               #!/bin/sh
@@ -295,7 +285,7 @@ spec:
             type: string
         steps:
           - name: open-promotion-pr
-            image: docker.io/alpine/git:v2.45.2
+            image: docker.io/alpine/git:v2.56.1
             env:
               - name: GH_TOKEN
                 valueFrom:

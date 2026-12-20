@@ -55,8 +55,14 @@ class RepoSourceCollector(ABC):
     """
 
     @abstractmethod
-    def list_merged_prs(self, repo: str, since: datetime, until: datetime) -> list[MergedPR]:
-        """Merged PRs/MRs for `repo` in [since, until), with commits populated."""
+    def list_merged_prs(
+        self, repo: str, since: datetime, until: datetime, title_prefix: str | None = None
+    ) -> list[MergedPR]:
+        """Merged PRs/MRs for `repo` in [since, until), with commits populated.
+
+        With `title_prefix`, only PRs whose title starts with it. A busy repo merges far more PRs than a caller
+        that wants only releases can afford to list, so the source narrows the query itself.
+        """
         raise NotImplementedError
 
     @abstractmethod

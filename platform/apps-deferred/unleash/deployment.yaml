@@ -53,34 +53,8 @@ data:
   ENABLE_OPENAPI: "true"
   ENABLE_PROMETHEUS_METRICS: "true"
 
----
-apiVersion: v1
-kind: Secret
-metadata:
-  name: unleash-secret
-  namespace: fawkes
-  labels:
-    app: unleash
-    component: feature-flags
-  annotations:
-    # WARNING: This secret contains default development values
-    # For production, use External Secrets Operator to sync from Vault
-    # or replace with secure values generated as follows:
-    # kubectl create secret generic unleash-secret \
-    #   --from-literal=ADMIN_PASSWORD="$(openssl rand -base64 32)" \
-    #   --from-literal=INIT_ADMIN_API_TOKENS="*:*.$(openssl rand -hex 32)" \
-    #   --from-literal=INIT_CLIENT_API_TOKENS="*:development.$(openssl rand -hex 32)" \
-    #   --dry-run=client -o yaml | kubectl apply -f -
-type: Opaque
-stringData:
-  # ⚠️ SECURITY WARNING: Replace these default values before production deployment!
-  # Admin user password (username: admin@fawkes.local)
-  ADMIN_PASSWORD: "changeme-unleash-admin-password"
-  # API tokens for admin and client access
-  # Format: <project>:<environment>.<token>
-  INIT_ADMIN_API_TOKENS: "*:*.changeme-admin-api-token-replace-in-production"
-  INIT_CLIENT_API_TOKENS: "*:development.changeme-client-api-token-replace-in-production"
-
+# unleash-secret (ADMIN_PASSWORD, INIT_ADMIN_API_TOKENS, INIT_CLIENT_API_TOKENS) comes from OpenBao:
+# scripts/store-secrets.sh generates it and platform/apps/openbao-secrets/externalsecrets.yaml syncs it (#2717).
 ---
 # Unleash main application deployment
 apiVersion: apps/v1

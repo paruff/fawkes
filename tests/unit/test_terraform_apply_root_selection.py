@@ -1,6 +1,7 @@
 """Which Terraform roots CI plans for a change (#2353, found debugging PR #3042).
 
-`terraform-apply.yml` plans and applies a root when a file under the root, or under
+The reusable `terraform-plan.yml` (called by `terraform-apply.yml` on push/dispatch and
+`terraform-pr-plan.yml` on pull_request) plans a root when a file under the root, or under
 `infra/terraform/modules`, changes. An example or a README under `modules/` feeds no root, yet it
 selected `infra/azure`, whose plan needs `backup_alert_email`, so adding the adopter example failed
 CI. These tests run the step's own shell against a throwaway git repo.
@@ -14,7 +15,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-WORKFLOW = ROOT / ".github/workflows/terraform-apply.yml"
+WORKFLOW = ROOT / ".github/workflows/terraform-plan.yml"
 STEP = "Select changed root modules"
 FILES = [
     "infra/azure/main.tf",
@@ -54,7 +55,7 @@ def _git(repo: Path, *args: str) -> str:
     return done.stdout.strip()
 
 
-def _select(tmp_path: Path, changed: str) -> dict[str, str]:
+def _select(tmp_path: Path, changed: str, event: str = "pull_request") -> dict[str, str]:
     repo = tmp_path / "repo"
     for name in FILES:
         (repo / name).parent.mkdir(parents=True, exist_ok=True)
@@ -69,8 +70,9 @@ def _select(tmp_path: Path, changed: str) -> dict[str, str]:
     out.write_text("")
     env = {
         "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin",
-        "EVENT_NAME": "push",
-        "PR_BASE_SHA": "",
+        "EVENT_NAME": event,
+        "ACTOR": "paruff",
+        "PR_BASE_SHA": base,
         "PUSH_BEFORE_SHA": base,
         "HEAD_SHA": _git(repo, "rev-parse", "HEAD"),
         "HAS_AWS": "false",
@@ -98,3 +100,17 @@ def _select(tmp_path: Path, changed: str) -> dict[str, str]:
 def test_only_changes_that_feed_a_root_select_it(tmp_path: Path, changed: str, roots: str, aks_root: str) -> None:
     got = _select(tmp_path, changed)
     assert (got.get("roots", ""), got.get("aks_root")) == (roots, aks_root)
+
+
+@pytest.mark.skipif(not _bash_has_mapfile(), reason="needs bash 4+ (mapfile)")
+@pytest.mark.parametrize(
+    ("changed", "roots"),
+    [
+        ("infra/azure/main.tf", ""),
+        ("infra/terraform/modules/azure/aks/main.tf", "infra/terraform/argocd"),
+    ],
+    ids=["a-root", "a-real-module"],
+)
+def test_a_push_to_main_never_plans_infra_azure_for_apply(tmp_path: Path, changed: str, roots: str) -> None:
+    """infra/azure is applied by hand: a CI apply would take the admin role and allowed IP for the runner (#3306)."""
+    assert _select(tmp_path, changed, event="push").get("roots", "") == roots

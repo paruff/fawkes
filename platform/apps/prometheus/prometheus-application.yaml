@@ -168,7 +168,7 @@ spec:
               rules:
               # Syncs per series in 30 days, counting a new series' first value. First in the
               # group: the sync rules below read it.
-              - record: "dora:argocd_syncs:increase30d"
+              - record: "dora:argocd_syncs_all:increase30d"
                 expr: |
                   increase(argocd_app_sync_total[30d])
                   + (
@@ -176,21 +176,63 @@ spec:
                       unless last_over_time(argocd_app_sync_total[5d] offset 30d))
                     or 0 * min_over_time(argocd_app_sync_total[30d])
                   )
+              # Canary deploys (#3057): the nightly run reports each canary as
+              # fawkes_canary_argocd_syncs_total{name,phase}; Argo CD's counter cannot tell them apart.
+              - record: "dora:canary_syncs:increase30d"
+                expr: |
+                  sum by (name, phase) (
+                    increase(fawkes_canary_argocd_syncs_total[30d])
+                    + (
+                      (min_over_time(fawkes_canary_argocd_syncs_total[30d])
+                        unless last_over_time(fawkes_canary_argocd_syncs_total[5d] offset 30d))
+                      or 0 * min_over_time(fawkes_canary_argocd_syncs_total[30d])
+                    )
+                  )
+              # Every dora:* sync rule below reads this one: syncs in 30 days, canaries removed.
+              - record: "dora:argocd_syncs:increase30d"
+                expr: |
+                  clamp_min(
+                    dora:argocd_syncs_all:increase30d
+                    - on (name, phase) group_left () dora:canary_syncs:increase30d,
+                    0
+                  )
+                  or dora:argocd_syncs_all:increase30d
               - record: "dora:deployment_frequency:rate30d"
                 expr: |
                   sum(dora:argocd_syncs:increase30d{phase="Succeeded"}) / 30
+              # Run durations per pipeline and bucket in 30 days, canary runs removed (#3057): Tekton's
+              # histogram has no per-run label, so the canary reports fawkes_canary_pipelinerun_duration_seconds_bucket.
+              - record: "dora:pipelinerun_duration_bucket_all:increase30d"
+                expr: |
+                  sum by (le, pipeline) (
+                    increase(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[30d])
+                    + (
+                      (min_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[30d])
+                        unless last_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[5d] offset 30d))
+                      or 0 * min_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[30d])
+                    )
+                  )
+              - record: "dora:canary_pipelinerun_duration_bucket:increase30d"
+                expr: |
+                  sum by (le, pipeline) (
+                    increase(fawkes_canary_pipelinerun_duration_seconds_bucket{status="success"}[30d])
+                    + (
+                      (min_over_time(fawkes_canary_pipelinerun_duration_seconds_bucket{status="success"}[30d])
+                        unless last_over_time(fawkes_canary_pipelinerun_duration_seconds_bucket{status="success"}[5d] offset 30d))
+                      or 0 * min_over_time(fawkes_canary_pipelinerun_duration_seconds_bucket{status="success"}[30d])
+                    )
+                  )
+              - record: "dora:pipelinerun_duration_bucket:increase30d"
+                expr: |
+                  clamp_min(
+                    dora:pipelinerun_duration_bucket_all:increase30d
+                    - on (le, pipeline) group_left () dora:canary_pipelinerun_duration_bucket:increase30d,
+                    0
+                  )
+                  or dora:pipelinerun_duration_bucket_all:increase30d
               - record: "dora:lead_time_hours:p50_30d"
                 expr: |
-                  histogram_quantile(0.5,
-                    sum by (le) (
-                      increase(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[30d])
-                      + (
-                        (min_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[30d])
-                          unless last_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[5d] offset 30d))
-                        or 0 * min_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success"}[30d])
-                      )
-                    )
-                  ) / 3600
+                  histogram_quantile(0.5, sum by (le) (dora:pipelinerun_duration_bucket:increase30d)) / 3600
               - record: "dora:change_failure_rate:ratio30d"
                 expr: |
                   (sum(dora:argocd_syncs:increase30d{phase="Failed"}) or 0 * sum(dora:argocd_syncs:increase30d))
@@ -249,14 +291,7 @@ spec:
                 expr: |
                   label_replace(
                     histogram_quantile(0.5,
-                      sum by (le, pipeline) (
-                        increase(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success", pipeline=~".+-pipeline"}[30d])
-                        + (
-                          (min_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success", pipeline=~".+-pipeline"}[30d])
-                            unless last_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success", pipeline=~".+-pipeline"}[5d] offset 30d))
-                          or 0 * min_over_time(tekton_pipelines_controller_pipelinerun_duration_seconds_bucket{status="success", pipeline=~".+-pipeline"}[30d])
-                        )
-                      )
+                      sum by (le, pipeline) (dora:pipelinerun_duration_bucket:increase30d{pipeline=~".+-pipeline"})
                     ) / 3600,
                     "name", "$1", "pipeline", "(.+)-pipeline"
                   )
@@ -495,7 +530,7 @@ spec:
 
           # Keeps the verified image: the chart's default is the -distroless variant.
           image:
-            tag: "13.3.2"
+            tag: "13.4.0"
 
           # Bumped from the original 256Mi/512Mi: this is the one consolidated
           # Grafana, serving Loki, Tempo and Prometheus panels.
@@ -516,8 +551,9 @@ spec:
               requests:
                 cpu: 50m
                 memory: 64Mi
+              # 100m throttled the dashboard sidecar 25-45% (CPUThrottlingHigh).
               limits:
-                cpu: 100m
+                cpu: 200m
                 memory: 128Mi
             dashboards:
               enabled: true
@@ -638,9 +674,28 @@ spec:
             requests:
               cpu: 50m
               memory: 64Mi
+            # 100m throttled it 25-55% around the clock (CPUThrottlingHigh).
+            # Only the limit rises, so scheduling and KubeCPUOvercommit are unchanged.
             limits:
-              cpu: 100m
+              cpu: 250m
               memory: 128Mi
+
+        # ============================================================
+        # AKS control plane
+        # ============================================================
+        # AKS runs the scheduler, controller manager and etcd for us and does
+        # not expose them, and kube-proxy's metrics listen on localhost only.
+        # Enabled, the chart's absent() rules fire KubeSchedulerDown,
+        # KubeControllerManagerDown and KubeProxyDown as critical forever.
+        # Disabling a component drops its scrape config and its rules.
+        kubeControllerManager:
+          enabled: false
+        kubeScheduler:
+          enabled: false
+        kubeProxy:
+          enabled: false
+        kubeEtcd:
+          enabled: false
 
         # ============================================================
         # Default Rules

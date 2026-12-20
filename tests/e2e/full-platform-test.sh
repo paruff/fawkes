@@ -31,7 +31,7 @@ MAX_TIME=1200 # 20 minutes in seconds
 TESTS_TOTAL=0  # test groups (one per test function)
 TESTS_PASSED=0 # checks passed (log_success)
 TESTS_FAILED=0 # checks failed (log_error)
-# AT-E1-004 now validates Tekton (Jenkins retired per ADR-036); see Makefile validate-e1.
+# AT-E1-004 validates the Tekton golden path (ADR-036); see Makefile validate-e1.
 # AT id:plane; the plane names the make target validate-plane-<plane>.
 EPIC_TESTS=("AT-E1-001:cluster" "AT-E1-002:gitops" "AT-E1-003:portal" "AT-E1-005:devsecops" "AT-E1-006:observability" "AT-E1-009:registry")
 

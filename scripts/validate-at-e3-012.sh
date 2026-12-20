@@ -6,8 +6,8 @@
 # This script validates that all Epic 3 documentation is complete including
 # runbooks, API references, tutorials, how-to guides, and architecture docs.
 #
-# Note: Uses set -uo pipefail only (without -e) to collect all validation results
-set -uo pipefail
+# Note: strict mode; every check records a result and counters pre-increment, so the summary always prints
+set -euo pipefail
 
 # Color codes for output
 RED='\033[0;31m'
@@ -34,17 +34,17 @@ print_check() {
 
 print_pass() {
   echo -e "${GREEN}✅ PASS: $1${NC}"
-  ((CHECKS_PASSED++))
+  ((++CHECKS_PASSED))
 }
 
 print_fail() {
   echo -e "${RED}❌ FAIL: $1${NC}"
-  ((CHECKS_FAILED++))
+  ((++CHECKS_FAILED))
 }
 
 print_warning() {
   echo -e "${YELLOW}⚠️  WARNING: $1${NC}"
-  ((CHECKS_WARNING++))
+  ((++CHECKS_WARNING))
 }
 
 # Parse command line arguments
@@ -491,7 +491,7 @@ documented_tests=0
 for i in $(seq -w 1 12); do
   test_id="AT-E3-0${i#0}"
   if grep -rqi "$test_id" docs/ tests/acceptance/README.md 2> /dev/null; then
-    ((documented_tests++))
+    ((++documented_tests))
   fi
 done
 

@@ -26,7 +26,7 @@ metadata:
   labels:
     app: smart-alerting
     app.kubernetes.io/name: smart-alerting
-    app.kubernetes.io/version: 57282ad
+    app.kubernetes.io/version: e822808
     app.kubernetes.io/component: observability
     app.kubernetes.io/part-of: fawkes
     app.kubernetes.io/managed-by: argocd
@@ -40,7 +40,7 @@ spec:
       labels:
         app: smart-alerting
         app.kubernetes.io/name: smart-alerting
-        app.kubernetes.io/version: 57282ad
+        app.kubernetes.io/version: e822808
         app.kubernetes.io/component: observability
         app.kubernetes.io/part-of: fawkes
       annotations:
@@ -59,7 +59,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: smart-alerting
-          image: ghcr.io/paruff/smart-alerting:57282ad
+          image: ghcr.io/paruff/smart-alerting:e822808
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -113,8 +113,9 @@ spec:
                   name: smart-alerting-secrets
                   key: alerting-api-token
           resources:
+            # Used under 4m CPU per pod (2026-12-19); the 500m limit stays for bursts.
             requests:
-              cpu: 200m
+              cpu: 100m
               memory: 256Mi
             limits:
               cpu: 500m

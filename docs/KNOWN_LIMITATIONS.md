@@ -11,20 +11,22 @@
 
 ---
 
-## KL-01 — No Terraform Remote Backend
+## KL-01 — AWS Terraform Root Uses Local State
 
-**Description:** All Terraform state is stored locally (`.tfstate` files on disk). There
-is no remote backend (S3 + DynamoDB, Azure Blob, Terraform Cloud, etc.) configured for
-any module under `infra/`.
+**Description:** The Azure roots (`infra/azure/`, `infra/azure-argocd/`) use the
+`azurerm` remote backend with Azure Blob Storage state and lease locking
+(`infra/azure/backend.tf`, `infra/azure-argocd/backend.tf`). The AWS root
+(`infra/aws/backend.tf`) still has its S3 + DynamoDB backend commented out, so its
+state is local by default.
 
 **Impact:**
 
-- State files may be committed to Git accidentally, exposing sensitive resource metadata.
-- Concurrent `terraform apply` runs will corrupt state — no state locking is in place.
-- Disaster recovery of infrastructure state is not possible without the local file.
-- Collaborative IaC workflows (multiple engineers or CI) are unsafe without a shared backend.
+- AWS state can be lost with the local checkout and has no state locking until the
+  S3 bucket and DynamoDB lock table are provisioned.
+- Azure state is remote and locked; no action is needed there.
+- Collaborative IaC on the AWS root is unsafe without a shared backend.
 
-**Tracking:** GAP-7 — Migrate Terraform state to a remote backend with locking.
+**Tracking:** GAP-7 — configure and migrate the AWS S3 + DynamoDB backend.
 
 ---
 
@@ -66,7 +68,7 @@ board data.
 ## KL-04 — Azure Module Duplication (Pending Migration)
 
 **Description:** Two Azure Terraform configurations exist:
-- **`infra/azure/` (ACTIVE)**: Monolithic configuration with `main.tf`, `variables.tf`, `outputs.tf`, and live state (`.tfstate`, `.tfplan` files). Currently used for the live `fawkes-dev-aks` cluster.
+- **`infra/azure/` (ACTIVE)**: Monolithic configuration with `main.tf`, `variables.tf`, `outputs.tf`, and remote state in the `azurerm` backend (`infra/azure/backend.tf`). Currently used for the live `fawkes-dev-aks` cluster.
 - **`infra/terraform/modules/azure/` (TARGET)**: Modular, consolidated structure with separate modules (`aks/`, `database/`, `network/`, `resource-group/`, `storage/`, `vnet/`, `kubernetes-cluster/`). Not yet wired for production use.
 
 The two have diverged in variable naming, output schemas, and resource organization. `infra/terraform/modules/` is the intended canonical form per the consolidation strategy, but migration has not been executed.
@@ -289,11 +291,11 @@ The `--ignore-unfixed` flag causes Trivy to **not fail** on CRITICAL/HIGH vulner
 **Impact:**
 
 - A merged PR that edits `platform/bootstrap/*.yaml` can silently not be reflected on any live cluster until someone remembers the manual step.
-- No alert exists for "bootstrap files changed in git but the live ApplicationSet/Application specs still differ" — drift here is invisible until someone notices unexpected behavior downstream.
+- Scheduled drift detection (`.github/workflows/detect-bootstrap-drift.yml` + `scripts/detect-drift.sh`) alerts when live `ApplicationSet`/`Application` specs differ from git, but it does not apply the change.
 
 **Accepted for now, not silently assumed away** (per `docs/elite-engineering-bridge-plan.md` Phase 3): this is a one-time-per-change manual bootstrap step, not a bug. `platform/bootstrap/README.md`'s "Bootstrap the Platform" / "Bootstrap Failed" sections are the runbook — re-run `kubectl apply -k platform/bootstrap` (or `scripts/bootstrap.sh`) after any change under this directory.
 
-**Tracking:** No reconciliation job exists yet to diff live `ApplicationSet`/`Application` specs against git and alert on drift for this directory specifically — that would close the gap fully but is real new infrastructure, not wiring. Revisit if bootstrap-directory drift causes a real incident.
+**Tracking:** No automatic reconciliation job exists yet to apply bootstrap drift from git; detection and alerting are in place, but applying changes remains manual. Revisit if bootstrap-directory drift causes a real incident.
 
 ## KL-15 — DevLake's Live API Is Blocked on an Unapproved DB Migration (DEPRECATED: DevLake Optional)
 
@@ -325,7 +327,7 @@ Pattern analysis first ruled out a node-wide network problem: only `argocd-repo-
 - Blocked Phase 0 of `docs/phase-2-closure-plan.md`, and by extension every phase after it (1-6) that depends on ArgoCD actually reconciling.
 - Not specific to this repo's config — any `argo-cd` chart install with a comparably slower node in the mix could hit the same default.
 
-**Fix:** `infra/terraform/argocd/values.yaml` now overrides `repoServer.livenessProbe.timeoutSeconds: 10`, verified via `helm template` to render correctly. **Not yet confirmed live** — needs the PR merged and `terraform apply`'d (CI-gated, not applied by hand per `AGENTS.md` §2's GitOps rule) before re-checking `kubectl get applications -n argocd` shows real sync statuses again.
+**Fix:** `infra/terraform/argocd/values.yaml` sets `repoServer.livenessProbe.timeoutSeconds: 10` (merged; the Azure `infra/azure-argocd` root consumes that module). **Not yet confirmed live** — the remaining step is the CI-gated `terraform apply` for the Argo CD root, then re-check `kubectl get applications -n argocd` shows real sync statuses again.
 
 **Tracking:** No dedicated issue yet — fixed directly as part of closing `docs/phase-2-closure-plan.md`'s Phase 0.
 
@@ -375,7 +377,7 @@ Pattern analysis first ruled out a node-wide network problem: only `argocd-repo-
 - `npm audit fix --force` would downgrade `@lhci/cli` to `0.12.0` (breaking change)
 - Accepted risk: Lighthouse CI runs locally or in isolated CI environments where symlink archive exploitation is not a practical attack vector
 
-**Mitigation:** Documented as accepted risk. Monitor upstream (`@lhci/cli`, `puppeteer-core`) for migration away from `extract-zip`. Revisit when a patched version or alternative is available.
+**Mitigation:** Documented as accepted risk. Monitor upstream (`@lhci/cli`, `puppeteer-core`) for migration away from `extract-zip`; Dependabot watches `/design-system` npm updates. Revisit when a patched version or alternative is available.
 
 **Tracking:** Issue #2004.
 
@@ -402,3 +404,23 @@ Pattern analysis first ruled out a node-wide network problem: only `argocd-repo-
 - The failure alert can never fire, because no backup job runs
 
 **Tracking:** Real enrolment (for example AKS Backup) needs a design; until then treat all cluster data as unrecoverable.
+
+---
+
+## KL-23 — Golden-Path Scaffold Security Debt (Accepted Until Named Fixes Land)
+
+**Description:** Taking a Backstage-scaffolded service to staging (#2354) left five security items. The owner approved a decision for each on 2026-12-19 (#2603):
+
+| # | Item | Decision | Revisit when |
+|---|---|---|---|
+| 1 | Backstage's static `BACKSTAGE_SCAFFOLDER_TOKEN` is long-lived and plugin-wide, because `catalog:register` cannot use a restricted token inside a task | Accepted | Sign-in (#2190) lands; then remove the token |
+| 2 | The template's `webhookUrl` was a hard-coded plain-HTTP load balancer IP | Fixed (#3055): Backstage reads `${TEKTON_WEBHOOK_URL}` from `platform-endpoints`, an HTTPS hostname | — |
+| 3 | Backstage's pod holds the one shared `GITHUB_WEBHOOK_SECRET` for every scaffolded repo | Accepted | The GitHub App (#2600) can issue per-repo credentials |
+| 4 | Template repos are public by default | Accepted (owner decision, #2590); images stay private under #2601 option 2 | Image publishing changes |
+| 5 | The push EventListener builds any `paruff/<name>-fawkes-path` repo (#2588) | Accepted: the CEL filter in `platform/apps/tekton/eventlistener-github-skeleton.yaml` matches only `paruff/...-fawkes-path`, `paruff` is a personal account, and the webhook must carry the shared signature | The golden paths move to an organization, where more people can create repos |
+
+**Impact:**
+- A leaked scaffolder token or webhook secret works for every template and every scaffolded repo until rotated.
+- Anyone who can create repos under `paruff` and holds the webhook secret can trigger a build.
+
+**Tracking:** #2603 (closed by this entry), #2190, #2600.

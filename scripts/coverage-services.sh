@@ -12,7 +12,11 @@ fail_under="${FAIL_UNDER:-0}"
 py="${COVERAGE_PYTHON:-3.13}"
 rc=0
 printf '| service | stmts | cover |\n|---|---|---|\n'
-for dir in "$root"/services/*/; do
+# With service names as arguments, test only those (the pre-push hook passes the changed ones); with none, test all.
+dirs=("$root"/services/*/)
+[ "$#" -eq 0 ] || dirs=("${@/#/$root/services/}")
+for dir in "${dirs[@]}"; do
+  dir="${dir%/}/"
   svc="$(basename "$dir")"
   [ -d "$dir/tests" ] && [ -f "$dir/requirements.txt" ] || continue
   reqs=(--with-requirements requirements.txt)

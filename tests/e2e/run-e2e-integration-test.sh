@@ -236,7 +236,7 @@ test_scaffold_service() {
   local required_files=(
     "templates/python-service/template.yaml"
     "templates/python-service/skeleton/tekton-pipeline.yaml"
-    "templates/python-service/skeleton/Dockerfile"
+    "templates/python-service/skeleton/Procfile"
     "templates/python-service/skeleton/catalog-info.yaml"
   )
 

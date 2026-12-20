@@ -20,7 +20,9 @@ from .base import MergedPR, RepoSourceCollector
 class _UnimplementedCollector(RepoSourceCollector):
     source_name = "unimplemented"
 
-    def list_merged_prs(self, repo: str, since: datetime, until: datetime) -> list[MergedPR]:
+    def list_merged_prs(
+        self, repo: str, since: datetime, until: datetime, title_prefix: str | None = None
+    ) -> list[MergedPR]:
         raise NotImplementedError(f"{self.source_name} collector is not implemented yet")
 
     def get_golden_path(self, repo: str) -> str | None:

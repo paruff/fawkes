@@ -78,7 +78,7 @@ repos:
   # Terraform Formatting & Validation
   # ============================================================================
   - repo: https://github.com/antonbabenko/pre-commit-terraform
-    rev: v1.109.5
+    rev: v1.110.0
     hooks:
       - id: terraform_fmt
         name: Terraform format
@@ -155,7 +155,7 @@ repos:
   # Python Code Quality (ruff format + lint replaces black + flake8)
   # ============================================================================
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.6
+    rev: v0.17.7
     hooks:
       # Commit-stage hooks alert; they do not rewrite files. Run scripts/fix.sh to apply the fixes.
       - id: ruff
@@ -177,7 +177,7 @@ repos:
         args: ["--severity=warning"]
 
   - repo: https://github.com/scop/pre-commit-shfmt
-    rev: v3.14.1-1
+    rev: v3.15.0-1
     hooks:
       - id: shfmt
         name: Format shell scripts with shfmt
@@ -188,7 +188,7 @@ repos:
   # Go Code Quality
   # ============================================================================
   - repo: https://github.com/golangci/golangci-lint
-    rev: v2.15.0
+    rev: v2.16.0
     hooks:
       - id: golangci-lint
         name: Lint Go code
@@ -228,14 +228,15 @@ repos:
       # which this hook never touched before. -ignore-missing-schemas skips
       # CRD types kubeconform doesn't have a schema for (ArgoCD Application,
       # ApplicationSet, etc.) rather than failing on them.
-      # NETWORK (#2730): kubeconform fetches JSON schemas on first use and they are not vendored,
-      # so this runs at pre-push, never on commit (vendoring: follow-up issue). CI is the gate.
+      # NETWORK (#2730, #2762): schemas come from a cache outside the repo, for the cluster's pinned
+      # Kubernetes version; scripts/kubeconform-offline.sh downloads what is missing once, and later
+      # runs need no network. Still pre-push, as the owner decided on #2762.
       - id: kubeval
         name: Validate Kubernetes manifests (kubeconform)
         entry: |
           scripts/shift-left.sh require-tool kubeconform -- bash -c '
             EXCLUDE_PATTERN="values.*\.yaml|kustomization\.yaml|devfiles/|recording-rules\.yaml|scrape-configs\.yaml|aliases\.yaml|dora\.yml|golden-paths/[^/]*/config\.yaml"
-            find infra/kubernetes platform -name "*.yaml" -o -name "*.yml" | grep -vE "$EXCLUDE_PATTERN" | xargs -I {} kubeconform -strict -ignore-missing-schemas {}
+            find infra/kubernetes platform -name "*.yaml" -o -name "*.yml" | grep -vE "$EXCLUDE_PATTERN" | xargs scripts/kubeconform-offline.sh
           '
         language: script
         pass_filenames: false
@@ -388,7 +389,7 @@ repos:
         name: Lint GitHub Actions workflows (actionlint)
 
   - repo: https://github.com/python-jsonschema/check-jsonschema
-    rev: 0.39.0
+    rev: 0.40.0
     hooks:
       - id: check-github-workflows
         name: Validate workflow schemas
@@ -420,6 +421,23 @@ repos:
         require_serial: true
         files: ^(services|extensions)/.*\.py$
         exclude: (^|/)(tests?|conftest)(/|\.py$)|test_
+
+      # The same checks code-quality.yml runs over tests/unit ("Python Lint & Test"). The hook above skips
+      # tests, so a type or lint error in a test file used to pass every local gate and fail on the PR (#3291).
+      # They run in the project venv (requirements-dev.txt), because the tests import pytest, yaml and more.
+      - id: mypy-tests
+        name: Type-check test files (mypy, as CI)
+        entry: tests/hooks/run-test-linter.sh mypy
+        language: script
+        args: ["--install-types", "--non-interactive", "--ignore-missing-imports"]
+        require_serial: true
+        files: ^tests/unit/.*\.py$
+      - id: pylint-tests
+        name: Lint test files (pylint errors, as CI)
+        entry: tests/hooks/run-test-linter.sh pylint
+        language: script
+        args: ["--rcfile=/dev/null", "--max-line-length=120", "--disable=C,R,W"]
+        files: ^tests/unit/.*\.py$
 
   # ============================================================================
   # Type-check design-system (shift-left spec R2, decided 2026-10-06): the
@@ -473,6 +491,17 @@ repos:
         pass_filenames: false
         files: ^\.agents/skills/(skill-router/|_lint/)
 
+  # Agents and commands (#3182): each agent declares its write paths, tools, hand-off and
+  # write-scope hook, and the seven sdlc commands exist. Needs uv (the hook installs pyyaml).
+  - repo: local
+    hooks:
+      - id: agent-boundaries
+        name: Agent and command boundaries
+        entry: scripts/shift-left.sh require-tool uv -- uv run --python 3.14 --no-project --with pyyaml python scripts/check-agent-boundaries.py
+        language: script
+        pass_filenames: false
+        files: ^(\.agents/(agents|commands)/|\.claude/agents$|\.opencode/agents$|scripts/(check-agent-boundaries\.py|hooks/agent-write-scope\.py)$)
+
   # Unit tests (pre-push): what code-quality.yml runs as `pytest tests/unit/`, about 25s.
   - repo: local
     hooks:
@@ -483,6 +512,16 @@ repos:
         stages: [pre-push]
         pass_filenames: false
         always_run: true
+
+      # Coverage of the services this push changes, at CI's per-service floor (code-quality.yml).
+      # Only changed services run, so one service takes a minute or two, not the full ~13 (#2754).
+      - id: coverage-changed-services
+        name: Service coverage (changed services)
+        entry: bash -c 'svcs=$(git diff --name-only origin/main...HEAD -- services/ | cut -d/ -f2 | sort -u); [ -z "$svcs" ] || FAIL_UNDER=60 scripts/coverage-services.sh $svcs'
+        language: system
+        stages: [pre-push]
+        pass_filenames: false
+        files: ^services/
 
   # Values of the DORA recording rules. docker_image needs a Docker daemon, so
   # CI runs it in the Platform layer.
@@ -501,7 +540,7 @@ repos:
   # every hook above ran). Tools that aren't hooks run through scripts/shift-left.sh.
   # ============================================================================
   - repo: https://github.com/paruff/uFawkesPipe
-    rev: v3.1.0
+    rev: v3.1.1
     hooks:
       - id: shift-left-parity
       - id: semgrep

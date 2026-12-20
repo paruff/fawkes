@@ -28,10 +28,12 @@ NC='\033[0m'
 # Set by --expect-sha: the 7-character commit SHA the live image must have been built from.
 EXPECT_SHA=""
 NAMESPACE="${NAMESPACE:-fawkes}"
+# The golden-path workload (python-fawkes-path) runs in staging and prod (#3053); platform services stay in NAMESPACE.
+WORKLOAD_NAMESPACE="${WORKLOAD_NAMESPACE:-staging}"
 REPO="${REPO:-paruff/fawkes}"
-PYTHON_FAWKES_PATH_IMAGE="ghcr.io/paruff/python-fawkes-path"
-WORKFLOW="python-fawkes-path-ci.yml"
-REPORT_FILE="reports/golden-path-security-validation-$(date +%Y%m%d-%H%M%S).json"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/golden-path-service.sh"
+WORKFLOW="${GOLDEN_PATH_SERVICE}-ci.yml"
+REPORT_FILE="reports/golden-path-security-${GOLDEN_PATH_SERVICE}-validation-$(date +%Y%m%d-%H%M%S).json"
 REPORT_DIR="reports"
 
 TOTAL_TESTS=0
@@ -48,7 +50,7 @@ usage() {
   cat << EOF
 Usage: $0 [OPTIONS]
 
-Validate the Security plane: the live python-fawkes-path image is signed,
+Validate the Security plane: the live golden-path image is signed,
 workload pods run hardened, and smart-alerting rejects unauthenticated
 alert-ingestion requests.
 
@@ -84,16 +86,16 @@ check_cluster_access() {
 }
 
 check_live_image_signature() {
-  log_info "Checking the live python-fawkes-path image is signed..."
+  log_info "Checking the live $GOLDEN_PATH_SERVICE image is signed..."
   if ! command -v cosign &> /dev/null; then
     record_test "Live Image Signature" "FAIL" "cosign not installed - cannot verify (install to complete this check)"
     return
   fi
 
   local live_image
-  live_image=$(kubectl get rollout.argoproj.io python-fawkes-path -n "$NAMESPACE" -o jsonpath='{.spec.template.spec.containers[0].image}' 2> /dev/null || echo "")
+  live_image=$(kubectl get rollout.argoproj.io "$GOLDEN_PATH_SERVICE" -n "$WORKLOAD_NAMESPACE" -o jsonpath='{.spec.template.spec.containers[0].image}' 2> /dev/null || echo "")
   if [ -z "$live_image" ]; then
-    record_test "Live Image Signature" "FAIL" "Could not read the live python-fawkes-path Rollout image"
+    record_test "Live Image Signature" "FAIL" "Could not read the live $GOLDEN_PATH_SERVICE Rollout image"
     return
   fi
 
@@ -125,11 +127,11 @@ check_live_image_signature() {
 }
 
 check_pod_security_context() {
-  local deployment="$1"
+  local deployment="$1" ns="${2:-$NAMESPACE}"
   log_info "Checking pod securityContext for '$deployment'..."
   local dep_json
-  if ! dep_json=$(kubectl get rollout.argoproj.io "$deployment" -n "$NAMESPACE" -o json 2> /dev/null || kubectl get deployment "$deployment" -n "$NAMESPACE" -o json 2> /dev/null); then
-    record_test "SecurityContext: $deployment" "FAIL" "Rollout or Deployment '$deployment' not found in namespace '$NAMESPACE'"
+  if ! dep_json=$(kubectl get rollout.argoproj.io "$deployment" -n "$ns" -o json 2> /dev/null || kubectl get deployment "$deployment" -n "$ns" -o json 2> /dev/null); then
+    record_test "SecurityContext: $deployment" "FAIL" "Rollout or Deployment '$deployment' not found in namespace '$ns'"
     return
   fi
 
@@ -262,11 +264,34 @@ main() {
     print_summary
     exit 1
   }
-  check_live_image_signature
-  check_pod_security_context "python-fawkes-path"
-  check_pod_security_context "smart-alerting"
-  check_smart_alerting_auth
-  check_no_placeholder_credentials
+  check_live_image_signature || {
+    generate_report
+    print_summary
+    exit 1
+  }
+  check_pod_security_context "$GOLDEN_PATH_SERVICE" "$WORKLOAD_NAMESPACE" || {
+    generate_report
+    print_summary
+    exit 1
+  }
+  # Platform checks run once, in the default service's run.
+  if $GP_IS_DEFAULT_SERVICE; then
+    check_pod_security_context "smart-alerting" || {
+      generate_report
+      print_summary
+      exit 1
+    }
+    check_smart_alerting_auth || {
+      generate_report
+      print_summary
+      exit 1
+    }
+    check_no_placeholder_credentials || {
+      generate_report
+      print_summary
+      exit 1
+    }
+  fi
   generate_report
   print_summary
 }

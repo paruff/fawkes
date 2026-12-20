@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# List every image running in a cluster and its open HIGH or CRITICAL findings (#3054, AC-BETA-06).
+#
+# Usage: scripts/aks-image-findings.sh [--context <kube-context>] [--accepted <file>]
+#   --context   kube context to read (default: fawkes-dev-aks)
+#   --accepted  the owner's acceptance list (default: docs/reference/accepted-image-findings.md)
+#
+# Reads pods only; changes nothing. Needs kubectl, trivy, jq and awk on PATH.
+# Every finding is printed. One on the acceptance list is marked "accepted until <date>" and does
+# not fail the run until that review date passes; then it is marked "acceptance expired" and fails.
+# Exit codes: 0 no finding that is not accepted, 1 findings, 2 an image could not be scanned or the
+# acceptance list is unreadable (an image that cannot be scanned is never a pass).
+# Images are read from their registry (--image-src remote): no Docker daemon needed, same answer anywhere.
+# TRIVY_PLATFORM sets the image platform to scan (default linux/amd64, what AKS nodes run).
+set -euo pipefail
+
+context="fawkes-dev-aks"
+accepted_file="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/docs/reference/accepted-image-findings.md"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --context)
+      context="${2:?--context needs a value}"
+      shift 2
+      ;;
+    --accepted)
+      accepted_file="${2:?--accepted needs a value}"
+      shift 2
+      ;;
+    *)
+      echo "unknown argument: $1" >&2
+      exit 2
+      ;;
+  esac
+done
+
+for tool in kubectl trivy jq awk; do
+  command -v "$tool" > /dev/null || {
+    echo "missing tool: $tool" >&2
+    exit 2
+  }
+done
+
+[ -r "$accepted_file" ] || {
+  echo "cannot read the acceptance list $accepted_file" >&2
+  exit 2
+}
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+# Rows of the Markdown table that start with an image in backticks:
+# | `image` | finding | package | accepted YYYY-MM-DD | review by YYYY-MM-DD | why |
+# Written out as: image (Docker Hub prefix removed), finding, package, review date, image as written.
+if ! awk -F'|' -v file="$accepted_file" '
+  function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+  function norm(i) { sub(/^(index\.)?docker\.io\//, "", i); sub(/^library\//, "", i); return i }
+  function bad(why) { printf "bad row in acceptance list %s line %d (%s): %s\n", file, FNR, why, $0 > "/dev/stderr"; failed = 1 }
+  /^\| `/ {
+    if (NF != 8) { bad("needs 6 columns"); next }
+    image = trim($2); gsub(/`/, "", image)
+    id = trim($3); pkg = trim($4); from = trim($5); review_by = trim($6); why = trim($7)
+    date = "^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$"
+    if (image == "" || id == "" || pkg == "") { bad("image, finding and package are required"); next }
+    if (from !~ date || review_by !~ date) { bad("dates must be YYYY-MM-DD"); next }
+    if (why == "") { bad("a reason is required"); next }
+    print norm(image) "\t" id "\t" pkg "\t" review_by "\t" image
+  }
+  END { exit failed }
+' "$accepted_file" > "$work/accepted.tsv"; then
+  exit 2
+fi
+
+platform="${TRIVY_PLATFORM:-linux/amd64}"
+list='{range .items[*]}{range .spec.initContainers[*]}{.image}{"\n"}{end}{range .spec.containers[*]}{.image}{"\n"}{end}{end}'
+
+images=$(kubectl --context "$context" get pods -A -o jsonpath="$list" | sort -u | sed '/^$/d')
+[ -n "$images" ] || {
+  echo "no images found in context $context" >&2
+  exit 2
+}
+
+errors=0
+count=0
+while IFS= read -r image; do
+  count=$((count + 1))
+  if ! report=$(trivy image --quiet --image-src remote --platform "$platform" --severity HIGH,CRITICAL --format json "$image" 2>&1); then
+    echo "cannot scan $image: $report" >&2
+    errors=$((errors + 1))
+    continue
+  fi
+  lines=$(printf '%s' "$report" | jq -r --arg image "$image" \
+    '.Results[]? | .Vulnerabilities[]? | [$image, .VulnerabilityID, .Severity, .PkgName] | @tsv')
+  [ -z "$lines" ] || printf '%s\n' "$lines" >> "$work/findings.tsv"
+done <<< "$images"
+touch "$work/findings.tsv"
+
+# Mark each finding that is on the list; report list entries this run did not see.
+today=$(date -u +%F)
+awk -F'\t' -v today="$today" '
+  function norm(i) { sub(/^(index\.)?docker\.io\//, "", i); sub(/^library\//, "", i); return i }
+  FILENAME == ARGV[1] { key = $1 FS $2 FS $3; review_by[key] = $4; shown[key] = $5; next }
+  {
+    key = norm($1) FS $2 FS $4
+    if (!(key in review_by)) { print; next }
+    seen[key] = 1
+    if (review_by[key] >= today) print $0 "\taccepted until " review_by[key]
+    else print $0 "\tacceptance expired " review_by[key]
+  }
+  END {
+    for (key in review_by) if (!(key in seen)) {
+      split(key, k, FS)
+      printf "accepted finding not seen in this run: %s %s %s\n", shown[key], k[2], k[3] > "/dev/stderr"
+    }
+  }
+' "$work/accepted.tsv" "$work/findings.tsv" > "$work/marked.tsv"
+
+cat "$work/marked.tsv"
+accepted=$(grep -c $'\taccepted until ' "$work/marked.tsv" || true)
+findings=$(($(wc -l < "$work/marked.tsv") - accepted))
+
+echo "scanned $count images in $context: $findings high or critical findings not accepted, $accepted accepted, $errors not scanned"
+[ "$errors" -eq 0 ] || exit 2
+[ "$findings" -eq 0 ] || exit 1

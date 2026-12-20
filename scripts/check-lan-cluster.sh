@@ -34,9 +34,24 @@ while read -r name state _; do
 done <<< "$nodes"
 
 apps=$(k -n argocd get applications -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.health.status}{"\n"}{end}' 2> /dev/null) || apps=""
+
+# Required applications (#3150): one list, shared with tests/smoke/test_argocd.py. Without the file,
+# every application is required. A Degraded optional application is reported, never silently skipped.
+REQUIRED_APPS_FILE="${REQUIRED_APPS_FILE:-$(dirname "$0")/lib/lan-required-apps.txt}"
+required=""
+if [[ -f "$REQUIRED_APPS_FILE" ]]; then
+  required=" $(grep -vE '^[[:space:]]*(#|$)' "$REQUIRED_APPS_FILE" | tr '\n' ' ')"
+  for app in $required; do
+    grep -q "^$app " <<< "$apps" || fail "required Argo CD application $app is not deployed ($REQUIRED_APPS_FILE)"
+  done
+fi
 while read -r app health _; do
   [[ "$health" == Degraded ]] || continue
-  fail "Argo CD application $app is Degraded: kubectl --context $CTX -n argocd describe application $app"
+  if [[ -n "$required" && "$required " != *" $app "* ]]; then
+    warn "Argo CD application $app is Degraded, not required by the gate ($REQUIRED_APPS_FILE)"
+  else
+    fail "Argo CD application $app is Degraded: kubectl --context $CTX -n argocd describe application $app"
+  fi
 done <<< "$apps"
 
 if ((fails > 0)); then

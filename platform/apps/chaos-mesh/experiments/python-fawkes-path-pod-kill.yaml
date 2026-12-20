@@ -31,11 +31,8 @@
 #   kubectl delete -f platform/apps/chaos-mesh/experiments/python-fawkes-path-pod-kill.yaml
 # Requires the Chaos Mesh controller (#1939) installed first.
 #
-# Namespace: targets `fawkes`, where python-fawkes-path actually runs today
-# (confirmed live: `kubectl get pods -n fawkes` shows python-fawkes-path-*).
-# Re-point at fawkes-alpha/-beta once the phased ApplicationSet promotion
-# (#1804) actually migrates it there - tracked as a follow-up, not done
-# here since that migration hasn't landed yet.
+# Namespace: targets `staging`, where python-fawkes-path runs (#3053). The `fawkes` copy was removed once staging
+# and prod were verified, so a selector on `fawkes` would match no pods.
 # ============================================================================
 apiVersion: chaos-mesh.org/v1alpha1
 kind: PodChaos
@@ -51,6 +48,6 @@ spec:
   mode: one
   selector:
     namespaces:
-      - fawkes
+      - staging
     labelSelectors:
       app: python-fawkes-path

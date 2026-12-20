@@ -19,7 +19,8 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m'
 
-NAMESPACE="${NAMESPACE:-fawkes}"
+# The golden-path workload runs in staging and prod, not in fawkes (#3053); platform planes keep NAMESPACE.
+NAMESPACE="${WORKLOAD_NAMESPACE:-staging}"
 ROLLOUT_NAME="${ROLLOUT_NAME:-python-fawkes-path}"
 REPORT_FILE="reports/golden-path-progressive-delivery-validation-$(date +%Y%m%d-%H%M%S).json"
 REPORT_DIR="reports"

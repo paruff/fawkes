@@ -37,17 +37,22 @@ server:
 
 dex:
   enabled: true
+  # 128Mi starved Dex: it runs a 267 MB binary, and a limit below what must stay resident makes the
+  # container thrash its file cache and never listen (GitHub sign-in failed, #3052).
   resources:
     requests:
-      cpu: 25m
-      memory: 64Mi
+      cpu: 50m
+      memory: 256Mi
     limits:
-      cpu: 200m
-      memory: 128Mi
+      cpu: 500m
+      memory: 512Mi
 
 configs:
   cm:
     url: https://argocd.platform.ufawkes.dev
+    # GitHub (Dex) is the only way in (#2437 rule 3, #3052). The local-dev values leave the
+    # built-in admin password login on; recovery if Dex breaks is a values edit through CI.
+    admin.enabled: "false"
     dex.config: |
       connectors:
         - type: github
@@ -70,6 +75,8 @@ configs:
       g, uFawkes:approvers, role:approver
       p, role:developer, applications, get, */*, allow
       p, role:developer, applications, sync, golden-paths/*, allow
+      p, role:developer, applications, sync, golden-paths-staging/*, allow
       g, role:approver, role:developer
       p, role:approver, applications, sync, */*, allow
+      p, role:approver, applications, sync, golden-paths-prod/*, allow
     scopes: "[groups]"

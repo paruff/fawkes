@@ -120,6 +120,7 @@ Thumbs.db
 
 # Python tooling caches & virtual envs
 .venv/
+.venv-hooks
 .tox/
 .pytest_cache/
 .mypy_cache/
@@ -154,6 +155,8 @@ terraform_*.zip
 backend.tfvars
 **/backend.hcl
 !*.tfvars.example
+# The live dev cluster's values, no secrets: see the file's header.
+!infra/azure/fawkes-dev.auto.tfvars
 !backend.tfvars.example
 
 # Sentinel / policy test outputs (if added later)
@@ -243,8 +246,13 @@ docs/research/dora/*.pdf
 .agents/logs/
 ci-diagnosis.md
 ci-fix-report.md
-# Local AI tool state (not project source)
-.claude/
+# Local AI tool state (not project source). The links into .agents/ and the shared
+# settings are project source; scripts/check-agent-boundaries.py needs the agents mount.
+.claude/*
+!.claude/agents
+!.claude/commands
+!.claude/skills
+!.claude/settings.json
 # Serena: the project config is shared intent (language servers, ignore
 # rules); caches and personal overrides stay local.
 .serena/*
@@ -252,6 +260,10 @@ ci-fix-report.md
 !.serena/project.yml
 .opencode/*
 .opencode/plugins/
+!.opencode/agents
+!.opencode/commands
+!.opencode/skills
+!.opencode/opencode.json
 # Committed: unified observability MCP backend list (no secrets, env-overridable)
 !.opencode/observability-mcp.sources.yaml
 # .agents/skills/ and .agents/commands/ are project source (skills, commands)

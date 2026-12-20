@@ -53,7 +53,7 @@ spec:
 
 The two workspaces come from the trigger template: `source` (a 2Gi PVC per run, so two pushes
 cannot share a checkout) and `dockerconfig` (Secret `ghcr-push-creds`, with `.dockerconfigjson`
-mapped to `config.json`, which is what kaniko reads).
+mapped to `config.json`, which is what the Buildpacks build reads).
 
 `secrets-scan` and `sonar-scan` finish before `build-and-push` starts, so a failing gate stops the
 run before an image reaches the registry.
@@ -210,9 +210,10 @@ today. `--ignore-unfixed` is the one allowance the gate builds in.
    - **Next Review**: 2024-12-15
    ```
 
-2. **Ask the platform team** for the pipeline change that admits it (severity filter,
-   `--ignore-unfixed`, or a pinned digest with the finding documented): a PipelineRun cannot
-   override a task's arguments.
+2. **Ask the platform team** to add it to the accepted-findings list in the `trivy-scan`
+   step of `golden-path-pipeline.yaml`: one entry per CVE, naming the package version as a
+   PURL, with an `expired_at` date equal to the Next Review date. From that date the scan
+   fails on it again. A PipelineRun cannot override a task's arguments.
 
 **Override Approval Process**:
 
@@ -314,7 +315,7 @@ The Fawkes platform uses defense-in-depth with multiple quality gates:
                            ▼ PASS
          ┌─────────────────────────────────┐
          │  3. Build and push to ghcr.io    │
-         │     kaniko, tag = short SHA      │
+         │     Buildpacks, tag = short SHA  │
          └─────────────────────────────────┘
                            │
                            ▼

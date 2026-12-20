@@ -24,3 +24,19 @@ tests/hooks/run-unit-tests.sh    # runs pytest from the main checkout's .venv
 - Red first: on `main`, the clone-worktree and bare-worktree cases print `FAIL ... (got 'none')`.
 - A worktree's own `.venv` still wins (case 2 passes before and after).
 - Real run: the hook ran `pytest tests/unit` (804 passed) from a worktree with no `.venv`.
+
+## Follow-up: `make hooks-env` for the rest of the hooks (2026-12-14)
+
+The pytest hook now finds a venv, but other hooks run plain `python3` or `mkdocs`: `hooks-doctor.sh`,
+the artifact-chain and CI-parity checks need PyYAML, and the pre-push docs build needs the pinned
+`mkdocs` and `mkdocs-material`. In a fresh worktree they failed with `No module named 'yaml'` or
+`... 'material'`, three times in one session.
+
+`scripts/hooks-env.sh` (`make hooks-env`) builds one venv, `.venv-hooks` in the main checkout (found through
+the git common dir, shared by every worktree), from the pinned files only: `requirements-dev.txt` plus the
+two mkdocs lines of `requirements.txt`. `eval "$(scripts/hooks-env.sh --print-path)"` puts it on PATH. It
+installs nothing a hook did not already need and skips no hook.
+
+Verification: `pytest tests/unit/test_hooks_env.py` (6 tests, red first); a real `make hooks-env` run, then
+`python -c "import yaml, pytest, material"` and `mkdocs --version` from the new PATH; and this change's own
+commit and push ran their hooks with only that PATH.

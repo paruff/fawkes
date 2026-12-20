@@ -1,0 +1,58 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# ============================================================================
+# FILE: platform/apps/chaos-mesh/schedules/python-fawkes-path-pod-kill-schedule.yaml
+# PURPOSE: epic #1805 chaos criterion - kill one python-fawkes-path pod in staging
+#          every day, with nobody applying anything each time.
+# The one-shot PodChaos (python-fawkes-path-pod-kill.yaml) stays manual. This Schedule
+# creates that same fault on a cron. Pod-kill of ONE pod on a 2-replica Rollout: the
+# service stays up while the Rollout replaces it.
+# Synced by the chaos-mesh-experiments Argo CD Application (owner-approved 2026-12-16), so it runs with nobody
+# applying anything. To stop it, delete this file in a PR, or pause it:
+#   kubectl annotate schedule python-fawkes-path-pod-kill-schedule -n chaos-mesh experiment.chaos-mesh.org/pause=true
+# 06:00 UTC is three hours after the nightly golden-path-verification (03:00 UTC), so the
+# nightly run never sees a half-replaced pod.
+# ============================================================================
+apiVersion: chaos-mesh.org/v1alpha1
+kind: Schedule
+metadata:
+  name: python-fawkes-path-pod-kill-schedule
+  namespace: chaos-mesh
+  labels:
+    app: chaos-mesh
+    version: v1
+    component: resilience
+    managed-by: fawkes
+    target: python-fawkes-path
+spec:
+  schedule: "0 6 * * *"
+  type: PodChaos
+  concurrencyPolicy: Forbid
+  historyLimit: 5
+  startingDeadlineSeconds: 300
+  podChaos:
+    action: pod-kill
+    mode: one
+    selector:
+      namespaces:
+        - staging
+      labelSelectors:
+        app: python-fawkes-path

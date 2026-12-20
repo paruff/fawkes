@@ -74,6 +74,8 @@ spec:
                   target: https://github.com/paruff/python-fawkes-path/blob/main/catalog-info.yaml
                 - type: url
                   target: https://github.com/paruff/java-fawkes-path/blob/main/catalog-info.yaml
+                - type: url
+                  target: https://github.com/paruff/nodejs-fawkes-path/blob/main/catalog-info.yaml
             # What publish:github creates repos with (#2354); the token is supplied by hand.
             integrations:
               github:
@@ -105,8 +107,8 @@ spec:
                   database: ${POSTGRES_DB}
               auth:
                 externalAccess:
-                  # The golden-path verification plane reads the catalog with this token.
-                  # It can read catalog entities and nothing else.
+                  # The golden-path verification plane reads the catalog and the TechDocs site with this token.
+                  # Catalog entities are read-only; TechDocs has no permission list, so it is granted plugin-wide.
                   - type: static
                     options:
                       token: ${BACKSTAGE_PLANE_TOKEN}
@@ -114,6 +116,7 @@ spec:
                     accessRestrictions:
                       - plugin: catalog
                         permission: [catalog.entity.read]
+                      - plugin: techdocs
                   # Lets the verifier run one template (#2354) until sign-in lands (#2190).
                   # Scaffolder plus catalog, plugin-wide: the scaffolder forwards this token to the catalog to
                   # resolve its template, and Backstage forwards a restricted token only when the target
@@ -222,8 +225,10 @@ spec:
 
           replicas: 2
           resources:
+            # Used under 4m CPU per pod (2026-12-19); 500m each tripped KubeCPUOvercommit.
+            # The 2-CPU limit stays for start-up bursts.
             requests:
-              cpu: 500m
+              cpu: 150m
               memory: 512Mi
             limits:
               cpu: 2
@@ -245,6 +250,16 @@ spec:
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 3
+          # Start-up counts as done only when Backstage is ready. Liveness answers as soon as the HTTP server is up,
+          # even when the backend failed to start (2026-12-20: Postgres was restarting, the pod stayed 0/1 for hours).
+          # Not ready within 5 minutes (30 x 10s) means the container is restarted.
+          startupProbe:
+            httpGet:
+              path: /.backstage/health/v1/readiness
+              port: 7007
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
           podSecurityContext:
             runAsNonRoot: true
             runAsUser: 1000

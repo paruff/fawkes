@@ -130,7 +130,7 @@ Scripts for managing the physical/virtual homelab cluster:
 | `weekly-metrics.sh` | DORA metrics collection (cron job) |
 | `access-summary.sh` | Display service URLs and credentials |
 | `dev-status.sh` | Check development environment status |
-| `github-issues-generator.sh` / `create_issues_script.sh` | GitHub issue automation |
+| `github-issues-generator.sh` | GitHub issue automation |
 | `render-all-applications.sh` | Render all Helm/Kustomize manifests |
 
 ## Usage Patterns

@@ -13,8 +13,8 @@
 #   .cursor/rules/AGENTS.md      -> ../../AGENTS.md
 #   .github/copilot-instructions.md, CLAUDE.md, GEMINI.md, .cursorrules
 #                                 -> AGENTS.md
-# .opencode/agents is deliberately NOT a symlink: those three reviewer agents
-# are OpenCode-specific and have no canonical counterpart.
+#   .claude/agents, .opencode/agents -> ../.agents/agents (#3182; the symlinks are
+#                                 checked by scripts/check-agent-boundaries.py)
 #
 # Exit 0 = clean. Exit 1 = drift found (fails CI and pre-commit).
 

@@ -1,0 +1,118 @@
+# Platform smoke tests against the cluster, after every apply and nightly (#3113, AC-BETA-01 and 05).
+#
+# A deploy is only done when every platform service answers with the content that proves it works,
+# not when its pod is Ready (Argo CD's Dex was Ready but never listened, 2026-12-15, #3052).
+# Read-only: the tests only `get`, and reach services through the API server's service proxy.
+#
+# Needs the GOLDEN_PATH_KUBECONFIG secret. Its account must be able to read what the tests read;
+# the "Check permissions" step names anything missing, so a red run says what to grant instead of
+# failing deep inside pytest.
+name: AKS Smoke Tests
+
+on:
+  workflow_run:
+    workflows: ["CI-Gated Terraform Apply"]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "30 4 * * *" # nightly, after golden-path-verification (03:00)
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aks-smoke-tests
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: Platform smoke tests
+    # An apply that failed or was rejected deploys nothing new; scheduled and manual runs always go.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: [self-hosted, fawkes-lan]
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # After an apply, test the commit that was applied; otherwise the triggering commit.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Configure kubeconfig
+        env:
+          KUBECONFIG_B64: ${{ secrets.GOLDEN_PATH_KUBECONFIG }}
+        run: |
+          if [ -z "${KUBECONFIG_B64:-}" ]; then
+            echo "::error::GOLDEN_PATH_KUBECONFIG secret not set - nothing can be checked, so this run must not be green"
+            exit 1
+          fi
+          mkdir -p "$HOME/.kube"
+          echo "$KUBECONFIG_B64" | base64 -d > "$HOME/.kube/config"
+          chmod 600 "$HOME/.kube/config"
+
+      - name: Check permissions
+        run: |
+          set -euo pipefail
+          missing=()
+          # "<resource> <namespace or -A or ->": every read the smoke tests make.
+          while read -r resource scope; do
+            args=(auth can-i get "$resource")
+            case "$scope" in
+              -A) args+=(-A) ;;
+              -) ;;
+              *) args+=(-n "$scope") ;;
+            esac
+            if ! kubectl "${args[@]}" > /dev/null 2>&1; then missing+=("get $resource ${scope}"); fi
+          done <<'EOF'
+          namespaces -
+          deployments.apps -A
+          statefulsets.apps -A
+          pods -A
+          configmaps argocd
+          ingresses.networking.k8s.io argocd
+          externalsecrets.external-secrets.io -A
+          clustersecretstores.external-secrets.io -
+          certificates.cert-manager.io -A
+          validatingwebhookconfigurations.admissionregistration.k8s.io -
+          eventlisteners.triggers.tekton.dev fawkes
+          clusters.postgresql.cnpg.io -A
+          rollouts.argoproj.io -A
+          applications.argoproj.io argocd
+          customresourcedefinitions.apiextensions.k8s.io -
+          services/proxy -A
+          EOF
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::the kubeconfig's account cannot read what the smoke tests read. Missing:"
+            printf '::error::  %s\n' "${missing[@]}"
+            exit 1
+          fi
+          echo "all reads allowed"
+
+      # The self-hosted runner has no python3-venv, so `python3 -m venv` fails; setup-python brings its own.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.13"
+
+      - name: Install pytest
+        run: python -m pip install --quiet pytest==9.2.0
+
+      - name: Run the platform smoke tests
+        run: |
+          python -m pytest -m smoke \
+            tests/smoke/test_argocd.py \
+            tests/smoke/test_platform_services.py \
+            tests/smoke/test_platform_workloads.py
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"

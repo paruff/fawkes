@@ -31,7 +31,8 @@
 # meant to *prove* the platform works - it shouldn't be able to fail for
 # reasons outside the platform itself.
 #
-# Flow: clone -> lint+test -> build+push (kaniko) -> scan (trivy) ->
+# Flow: clone -> lint+test -> build+push (Cloud Native Buildpacks for
+#       every language, #3220) -> scan (trivy) ->
 #       GitOps image-tag bump PR against paruff/python-fawkes-path-gitops
 #
 # The final gitops-promote task needs a GitHub token with contents+PR write
@@ -117,7 +118,7 @@ spec:
       description: >-
         Registry credentials for the build/push step. Attaching a
         dockerconfigjson Secret to the pipeline ServiceAccount is NOT
-        sufficient for kaniko - it reads $DOCKER_CONFIG/config.json, and the
+        sufficient for the builder - it reads $DOCKER_CONFIG/config.json, and the
         Secret's key is `.dockerconfigjson`, so it has to be mounted with an
         explicit key->filename mapping (see the PipelineRun example in this
         repo's docs). Verified: without this the push fails with
@@ -154,7 +155,7 @@ spec:
             description: Short (7 char) commit SHA of the checked-out revision
         steps:
           - name: clone
-            image: docker.io/alpine/git:v2.45.2
+            image: docker.io/alpine/git:v2.56.1
             script: |
               #!/bin/sh
               set -eu
@@ -223,16 +224,16 @@ spec:
           - name: source
         steps:
           - name: lint
-            image: docker.io/library/python:3.13.15-slim
+            image: docker.io/library/python:3.13.18-slim
             workingDir: $(workspaces.source.path)
             script: |
               #!/bin/sh
               set -eu
-              pip install --no-cache-dir --quiet ruff==0.17.6
+              pip install --no-cache-dir --quiet ruff==0.17.7
               ruff check .
               ruff format --check .
           - name: test
-            image: docker.io/library/python:3.13.15-slim
+            image: docker.io/library/python:3.13.18-slim
             workingDir: $(workspaces.source.path)
             script: |
               #!/bin/sh
@@ -327,7 +328,7 @@ spec:
           - name: source
         steps:
           - name: sonar-scan
-            image: docker.io/sonarsource/sonar-scanner-cli:11.2
+            image: docker.io/sonarsource/sonar-scanner-cli:12.5
             workingDir: $(workspaces.source.path)
             # fetch-source clones as root and this image runs as a non-root user,
             # so the scanner cannot create .scannerwork in the source: it keeps its
@@ -385,11 +386,20 @@ spec:
                 -Dsonar.qualitygate.wait=true
 
     # ------------------------------------------------------------------
-    # 3. Build + push, tagged by immutable short SHA
-    #    (kaniko: no docker daemon / privileged container needed)
+    # 3. Build + push, tagged by immutable short SHA (#3220)
+    #    Every language builds with Cloud Native Buildpacks (the
+    #    buildpacks-build Task). The builder writes the digest to the
+    #    source workspace and build-and-push hands it on as one result
+    #    for scan, sign and promote.
     # ------------------------------------------------------------------
-    - name: build-and-push
+    - name: build-with-buildpacks
       runAfter: [lint-and-test, lint-and-test-java, lint-and-test-nodejs, sonar-scan, secrets-scan]
+      when:
+        - input: $(params.language)
+          operator: in
+          values: ["python", "nodejs", "java"]
+      taskRef:
+        name: buildpacks-build
       workspaces:
         - name: source
           workspace: source
@@ -398,36 +408,64 @@ spec:
       params:
         - name: image
           value: $(params.image-name):$(tasks.fetch-source.results.short-sha)
+        - name: digest-file
+          value: .fawkes-image-digest
+        # Each language's buildpacks read only their own variables, so one
+        # list serves all three. Paketo's default is Python 3.11; the
+        # Dockerfile images ran python:3.13, node:24 and temurin 21. Java
+        # gets a JDK, not Paketo's default JRE, because java-fawkes-path
+        # attaches the OpenTelemetry agent at start-up with runtime-attach,
+        # which needs one. The runtime certificate helper only reads CA
+        # bindings, which no golden path mounts; leaving it out drops its
+        # Go binary (#3220).
+        - name: build-env
+          value: |
+            BP_CPYTHON_VERSION=3.13.*
+            BP_NODE_VERSION=24.*
+            BP_JVM_VERSION=21
+            BP_JVM_TYPE=JDK
+            BP_RUNTIME_CERT_BINDING_DISABLED=true
+
+    - name: build-and-push
+      runAfter:
+        - lint-and-test
+        - lint-and-test-java
+        - lint-and-test-nodejs
+        - sonar-scan
+        - secrets-scan
+        - build-with-buildpacks
+      workspaces:
+        - name: source
+          workspace: source
       taskSpec:
-        params:
-          - name: image
-            type: string
         workspaces:
           - name: source
-          - name: dockerconfig
-            optional: true
         results:
           - name: digest
             description: Digest of the image that was pushed
         steps:
-          - name: build-and-push
-            image: gcr.io/kaniko-project/executor:v1.23.2
-            workingDir: $(workspaces.source.path)
-            env:
-              # kaniko looks for $DOCKER_CONFIG/config.json
-              - name: DOCKER_CONFIG
-                value: $(workspaces.dockerconfig.path)
-            args:
-              - --dockerfile=Dockerfile
-              - --context=$(workspaces.source.path)
-              - --destination=$(params.image)
-              - --digest-file=$(results.digest.path)
+          - name: digest
+            image: docker.io/library/python:3.13.18-slim
+            script: |
+              #!/bin/sh
+              set -eu
+              file="$(workspaces.source.path)/.fawkes-image-digest"
+              digest=$(cat "$file")
+              if ! printf '%s' "$digest" | grep -Eqx 'sha256:[0-9a-f]{64}'; then
+                echo "no image digest in $file" >&2
+                exit 1
+              fi
+              printf '%s' "$digest" > "$(results.digest.path)"
 
     # ------------------------------------------------------------------
     # 4. Vulnerability scan of the published image
     # ------------------------------------------------------------------
     - name: scan-image
       runAfter: [build-and-push]
+      # New ghcr packages are private, so Trivy pulls with the build's registry credentials (#2601).
+      workspaces:
+        - name: dockerconfig
+          workspace: dockerconfig
       params:
         - name: image
           value: $(params.image-name)@$(tasks.build-and-push.results.digest)
@@ -438,9 +476,23 @@ spec:
         results:
           - name: ignored-cves
             description: JSON list of ignored (unfixed) CRITICAL/HIGH CVEs
+        workspaces:
+          - name: dockerconfig
+            optional: true
+        volumes:
+          # The accepted-findings list is written here, so the step works
+          # even where the root filesystem is read-only.
+          - name: trivy-ignore
+            emptyDir: {}
         steps:
           - name: trivy-scan
-            image: docker.io/aquasec/trivy:0.74.0
+            image: docker.io/aquasec/trivy:0.77.0
+            env:
+              - name: DOCKER_CONFIG
+                value: $(workspaces.dockerconfig.path)
+            volumeMounts:
+              - name: trivy-ignore
+                mountPath: /trivy-ignore
             # A stalled vuln-DB download (flaky network, GHCR rate limit) hung
             # this step for 5+ hours with no feedback until TaskRunTimeout
             # killed the whole PipelineRun - a real failure seen on this
@@ -449,16 +501,131 @@ spec:
             script: |
               #!/bin/sh
               set -eu
+              # Accepted findings. Each entry names one package version and
+              # expires, so it fails the scan again on its date. Record each in
+              # SECURITY.md under "Accepted container findings".
+              cat > /trivy-ignore/accepted.yaml <<'IGNORE'
+              vulnerabilities:
+                - id: CVE-2025-47273
+                  purls:
+                    - pkg:pypi/setuptools@70.3.0
+                  expired_at: 2027-03-31
+                  statement: >-
+                    pip vendors only pkg_resources from setuptools 70.3.0; the
+                    flaw is in package_index, which pip leaves out (#3220).
+                # npm's own tar inside Node.js. The app starts with node, so npm
+                # runs only at build time (#3220).
+                - id: CVE-2026-140118
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140119
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140229
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140230
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140231
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140234
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140235
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140236
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140238
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140239
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140240
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140241
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140242
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140244
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140245
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140246
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140247
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140248
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140249
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140250
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140251
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                - id: CVE-2026-140252
+                  purls: [pkg:npm/tar@7.5.22]
+                  expired_at: 2027-01-31
+                  statement: npm bundles tar 7.5.22; npm runs only at build time
+                # Paketo npm-install 2.4.1's exec.d link helper (Node.js) and
+                # jvm-vendors 1.3.0's helper (Java); fixed once a builder ships
+                # golang.org/x/net 0.64.0 (#3220).
+                - id: CVE-2026-97044
+                  purls: [pkg:golang/golang.org/x/net@v0.63.0]
+                  expired_at: 2027-01-31
+                  statement: Paketo npm-install and jvm-vendors helpers; no fixed builder yet
+                - id: CVE-2026-97047
+                  purls: [pkg:golang/golang.org/x/net@v0.63.0]
+                  expired_at: 2027-01-31
+                  statement: Paketo npm-install and jvm-vendors helpers; no fixed builder yet
+              IGNORE
               # Fail the pipeline on CRITICAL/HIGH that HAVE fixes.
               # --ignore-unfixed: don't block on unfixed CVEs (KL-13).
               trivy image --quiet --no-progress \
                 --severity CRITICAL,HIGH \
                 --ignore-unfixed \
+                --ignorefile /trivy-ignore/accepted.yaml \
                 --exit-code 1 \
                 "$(params.image)"
 
           - name: trivy-ignored-cves
-            image: docker.io/aquasec/trivy:0.74.0
+            image: docker.io/aquasec/trivy:0.77.0
             script: |
               #!/bin/sh
               set -eu
@@ -501,7 +668,7 @@ spec:
               mountPath: /sbom
         steps:
           - name: sbom
-            image: docker.io/aquasec/trivy:0.74.0
+            image: docker.io/aquasec/trivy:0.77.0
             timeout: 10m
             env:
               - name: DOCKER_CONFIG
@@ -600,7 +767,7 @@ spec:
             type: string
         steps:
           - name: open-promotion-pr
-            image: docker.io/alpine/git:v2.45.2
+            image: docker.io/alpine/git:v2.56.1
             env:
               - name: GH_TOKEN
                 valueFrom:

@@ -10,8 +10,16 @@ local-only:
     reason: skill-lint.yml runs check_router.py, the allowlist ratchet and check.py on every PR
   - id: skill-router-data
     reason: skill-lint.yml runs check_router.py on every PR
+  - id: agent-boundaries
+    reason: code-quality.yml runs pytest tests/unit/, and test_agent_boundaries_check.py runs the same checker over the whole repo
+  - id: mypy-tests
+    reason: code-quality.yml's Python Lint & Test job runs the same mypy over tests/unit on every PR (needs the project venv)
+  - id: pylint-tests
+    reason: code-quality.yml's Python Lint & Test job runs the same pylint over tests/unit on every PR (needs the project venv)
   - id: pytest-unit
     reason: code-quality.yml runs pytest tests/unit/ on every PR
+  - id: coverage-changed-services
+    reason: code-quality.yml runs scripts/coverage-services.sh with the same FAIL_UNDER over every service on every PR
   - id: design-token-sync
     reason: design-system/src/tokens/suiteTokens.test.ts runs the same script in code-quality.yml's TypeScript job
   - id: conventional-commit-msg

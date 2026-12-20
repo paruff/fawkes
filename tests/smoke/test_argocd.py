@@ -3,17 +3,27 @@
 Replaces tests/bdd/features/argocd-deployment.feature and argocd_bootstrap.feature. Run with `make test-live`.
 """
 
-import base64
 import json
+import os
 import subprocess
+import urllib.request
+import warnings
 from functools import cache
+from pathlib import Path
+from urllib.parse import urlparse
 
 import pytest
 
 pytestmark = pytest.mark.smoke
 
 NS = "argocd"
-CORE_DEPLOYMENTS = ["argocd-server", "argocd-repo-server", "argocd-applicationset-controller", "argocd-redis"]
+CORE_DEPLOYMENTS = [
+    "argocd-server",
+    "argocd-repo-server",
+    "argocd-applicationset-controller",
+    "argocd-redis",
+    "argocd-dex-server",  # GitHub sign-in; Ready without listening on 2026-12-15 (#3052)
+]
 
 
 @cache
@@ -49,10 +59,23 @@ def test_every_pod_is_running_and_ready() -> None:
     assert bad == []
 
 
-def test_ui_ingress_routes_the_nip_io_host_through_nginx() -> None:
+def external_url() -> str:
+    """The URL Argo CD is configured to be reached at (argocd-cm `url`)."""
+    return kubectl("-n", NS, "get", "cm", "argocd-cm")["data"]["url"].rstrip("/")
+
+
+def test_ui_ingress_routes_the_configured_host_through_nginx() -> None:
     spec = kubectl("-n", NS, "get", "ingress", "argocd-server")["spec"]
     assert spec["ingressClassName"] == "nginx"
-    assert spec["rules"][0]["host"] == "argocd.127.0.0.1.nip.io"
+    assert spec["rules"][0]["host"] == urlparse(external_url()).hostname
+
+
+def test_dex_answers_with_its_issuer_over_the_public_host() -> None:
+    """Ready is not enough: sign-in needs Dex to listen and describe itself (#3052, #3113)."""
+    url = f"{external_url()}/api/dex/.well-known/openid-configuration"
+    with urllib.request.urlopen(url, timeout=20) as response:
+        assert response.status == 200
+        assert json.load(response)["issuer"] == f"{external_url()}/api/dex"
 
 
 def test_server_service_is_clusterip_on_http_and_https() -> None:
@@ -61,9 +84,10 @@ def test_server_service_is_clusterip_on_http_and_https() -> None:
     assert {80, 443} <= {p["port"] for p in spec["ports"]}
 
 
-def test_initial_admin_password_is_in_a_secret_not_a_config() -> None:
-    secret = kubectl("-n", NS, "get", "secret", "argocd-initial-admin-secret")
-    assert base64.b64decode(secret["data"]["password"])  # decodes and is non-empty
+def test_no_admin_password_is_in_the_config() -> None:
+    # Reads the ConfigMap only: the verifier account has no access to Secrets, by design (read-rbac.yaml).
+    keys = kubectl("-n", NS, "get", "cm", "argocd-cm").get("data", {})
+    assert [k for k in keys if "password" in k.lower()] == []
 
 
 @pytest.mark.parametrize("crd", ["applications", "applicationsets", "appprojects"])
@@ -72,15 +96,33 @@ def test_crd_is_established(crd: str) -> None:
     assert {c["type"]: c["status"] for c in conditions}["Established"] == "True"
 
 
+def read_required(path: str | None) -> set[str] | None:
+    """The required-app list (#3150); None means every application is required."""
+    if not path:
+        return None
+    lines = (line.strip() for line in Path(path).read_text(encoding="utf-8").splitlines())
+    return {line for line in lines if line and not line.startswith("#")}
+
+
+def gate_result(apps: list[dict], required: set[str] | None) -> tuple[dict, dict]:
+    """Split unhealthy applications into failures (required or no list) and warnings (optional)."""
+    state = {a["metadata"]["name"]: (a["status"]["sync"]["status"], a["status"]["health"]["status"]) for a in apps}
+    unhealthy = {name: s for name, s in state.items() if s != ("Synced", "Healthy")}
+    if required is None:
+        return unhealthy, {}
+    failures = {name: s for name, s in unhealthy.items() if name in required}
+    failures |= {name: ("missing", "missing") for name in required - state.keys()}
+    return failures, {name: s for name, s in unhealthy.items() if name not in required}
+
+
 def test_every_application_is_synced_and_healthy() -> None:
+    """Every application, or with REQUIRED_APPS_FILE (the LAN gate) every required one; the rest are warned."""
     apps = kubectl("-n", NS, "get", "applications.argoproj.io")["items"]
     assert apps, "no Applications: nothing is being reconciled"
-    unhealthy = {
-        a["metadata"]["name"]: (a["status"]["sync"]["status"], a["status"]["health"]["status"])
-        for a in apps
-        if (a["status"]["sync"]["status"], a["status"]["health"]["status"]) != ("Synced", "Healthy")
-    }
-    assert unhealthy == {}
+    failures, optional = gate_result(apps, read_required(os.environ.get("REQUIRED_APPS_FILE")))
+    for name, (sync, health) in optional.items():
+        warnings.warn(f"optional Argo CD application {name} is {sync}/{health}, not required by the gate", stacklevel=1)
+    assert failures == {}
 
 
 def test_most_components_declare_requests_and_limits() -> None:

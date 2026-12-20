@@ -25,6 +25,11 @@ run "default_sizes_and_no_spot_pool" {
   command = plan
 
   assert {
+    condition     = azurerm_kubernetes_cluster_node_pool.user.min_count == 3
+    error_message = "the user pool keeps 3 nodes so the cluster can lose one (KubeCPUOvercommit)"
+  }
+
+  assert {
     condition     = azurerm_kubernetes_cluster.aks.default_node_pool[0].vm_size == "Standard_D4ads_v6"
     error_message = "B-series is not supported for system node pools"
   }
@@ -72,5 +77,21 @@ run "spot_pool_scales_from_zero_and_repels_by_default" {
   assert {
     condition     = azurerm_kubernetes_cluster_node_pool.spot[0].node_labels["kubernetes.azure.com/scalesetpriority"] == "spot"
     error_message = "workloads select Spot nodes by this label"
+  }
+}
+
+# fawkes-dev.auto.tfvars loads by itself, so a plan with no -var-file targets the cluster that exists.
+# Without it the defaults (eastus2, fawkes-rg, fawkes-aks) plan a replacement of the whole cluster.
+run "plans_against_the_live_dev_cluster" {
+  command = plan
+
+  assert {
+    condition = (
+      azurerm_kubernetes_cluster.aks.name == "fawkes-dev-aks" &&
+      azurerm_kubernetes_cluster.aks.location == "westeurope" &&
+      azurerm_kubernetes_cluster.aks.resource_group_name == "fawkes-dev-rg" &&
+      azurerm_kubernetes_cluster.aks.dns_prefix == "fawkes-dev"
+    )
+    error_message = "infra/azure/fawkes-dev.auto.tfvars must match fawkes-dev-aks, or a plan replaces the cluster"
   }
 }

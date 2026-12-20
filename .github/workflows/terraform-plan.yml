@@ -1,0 +1,330 @@
+---
+name: Terraform Plan
+
+# Reusable plan job. Called by terraform-apply.yml (push/dispatch) and
+# terraform-pr-plan.yml (pull_request), so the PR-triggered workflow never contains
+# a self-hosted job a fork could rewrite to run on the LAN runner (audit 2026-12-18).
+on:
+  workflow_call:
+    # Explicit least-privilege secret passing (shift-left rule: no `secrets: inherit`).
+    # required: false keeps the pre-split monolith's behaviour when a secret is absent
+    # (the expression evaluates to an empty string instead of failing the run).
+    secrets:
+      AWS_ACCOUNT_ID:
+        required: false
+      AZURE_CLIENT_ID:
+        required: false
+      AZURE_TENANT_ID:
+        required: false
+      AZURE_SUBSCRIPTION_ID:
+        required: false
+      BACKUP_ALERT_EMAIL:
+        required: false
+    outputs:
+      tfplan_path:
+        value: ${{ jobs.terraform-plan.outputs.tfplan_path }}
+      changed_dirs:
+        value: ${{ jobs.terraform-plan.outputs.changed_dirs }}
+      roots:
+        value: ${{ jobs.terraform-plan.outputs.roots }}
+      aks_root:
+        value: ${{ jobs.terraform-plan.outputs.aks_root }}
+      changes:
+        value: ${{ jobs.terraform-plan.outputs.changes }}
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+  actions: read
+
+env:
+  TF_VERSION: "1.15.8"
+
+jobs:
+  terraform-plan:
+    name: Terraform Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      tfplan_path: ${{ steps.upload-plan.outputs.artifact-url }}
+      changed_dirs: ${{ steps.find-dirs.outputs.dirs }}
+      roots: ${{ steps.select-roots.outputs.roots }}
+      aks_root: ${{ steps.select-roots.outputs.aks_root }}
+      changes: ${{ steps.gen-plans.outputs.changes }}
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+          echo "event:${{ github.event_name }}"
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Cache Terraform providers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.terraform.d/plugin-cache
+          key: ${{ runner.os }}-terraform-${{ hashFiles('**/.terraform.lock.hcl') }}
+          restore-keys: |
+            ${{ runner.os }}-terraform-
+
+      - name: Find changed Terraform directories
+        id: find-dirs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t TF_DIRS < <(find infra -type f -name '*.tf' -not -path '*/.terraform/*' -print0 | xargs -0 -n1 dirname | sort -u)
+          if [[ ${#TF_DIRS[@]} -eq 0 ]]; then
+            echo "dirs=" >> "$GITHUB_OUTPUT"
+            echo "No Terraform directories found"
+            exit 0
+          fi
+          DIRS=$(IFS=,; echo "${TF_DIRS[*]}")
+          echo "dirs=$DIRS" >> "$GITHUB_OUTPUT"
+          echo "Found Terraform directories: $DIRS"
+
+      # Only root modules are planned and applied, and only when something that feeds them changed:
+      # files under the root itself, or under infra/terraform/modules. Everything else is validated above.
+      - name: Select changed root modules
+        id: select-roots
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          ACTOR: ${{ github.actor }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+          HAS_AWS: ${{ vars.TF_STATE_BUCKET != '' }}
+          HAS_AZURE: ${{ vars.TF_STATE_STORAGE_ACCOUNT != '' }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "roots=" >> "$GITHUB_OUTPUT"
+            echo "aks_root=true" >> "$GITHUB_OUTPUT"
+            echo "- Manual run: AKS Argo CD root selected (self-hosted jobs); no other root is planned" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # Dependabot-triggered runs get Dependabot's secret store, not the Actions secrets, so the Azure login has no
+          # client-id and a plan cannot run (#3093). Such a PR is gated by fmt, validate and tflint below; the merge to
+          # main plans and applies as usual.
+          if [[ "$EVENT_NAME" == "pull_request" && "$ACTOR" == "dependabot[bot]" ]]; then
+            echo "roots=" >> "$GITHUB_OUTPUT"
+            echo "aks_root=false" >> "$GITHUB_OUTPUT"
+            echo "- Dependabot PR: no root planned (it cannot read the Actions secrets); fmt, validate and tflint are the gate" >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::Terraform plan skipped for a Dependabot PR: fmt, validate and tflint still run"
+            exit 0
+          fi
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then base="$PR_BASE_SHA"; else base="$PUSH_BEFORE_SHA"; fi
+          if [[ -z "$base" || "$base" =~ ^0+$ ]]; then
+            echo "::error::No base commit to diff against; cannot select changed root modules"
+            exit 1
+          fi
+          mapfile -t CHANGED < <(git diff --name-only "$base" "$HEAD_SHA")
+          modules_changed=false
+          for f in "${CHANGED[@]}"; do
+            # Examples and docs under modules/ feed no root; planning one for them is noise and, for
+            # infra/azure, fails on its required backup_alert_email (found on PR #3042).
+            if [[ "$f" == infra/terraform/modules/* && "$f" != */examples/* && "$f" != *.md ]]; then modules_changed=true; fi
+          done
+          selected=()
+          aks_root=false
+          for r in infra/azure infra/azure-argocd infra/aws infra/terraform/argocd; do
+            [[ -d "$r" ]] || continue
+            if [[ "$r" == infra/azure* && "$HAS_AZURE" != true ]]; then continue; fi
+            if [[ "$r" == infra/aws && "$HAS_AWS" != true ]]; then continue; fi
+            # infra/azure is applied by hand: it takes the admin role and allowed IP from whoever runs it, so a CI
+            # apply would hand the cluster to the runner (PR #3306's plan). PRs still plan it for review.
+            if [[ "$r" == infra/azure && "$EVENT_NAME" != pull_request ]]; then
+              echo "- infra/azure: applied by hand, not planned on $EVENT_NAME" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            hit=$modules_changed
+            for f in "${CHANGED[@]}"; do
+              if [[ "$f" == "$r"/* ]]; then hit=true; fi
+            done
+            if [[ "$hit" == true && "$r" == infra/azure-argocd ]]; then aks_root=true; continue; fi
+            if [[ "$hit" == true ]]; then selected+=("$r"); fi
+          done
+          roots=""
+          if [[ ${#selected[@]} -gt 0 ]]; then roots=$(IFS=,; echo "${selected[*]}"); fi
+          echo "roots=$roots" >> "$GITHUB_OUTPUT"
+          echo "aks_root=$aks_root" >> "$GITHUB_OUTPUT"
+          echo "- AKS Argo CD root changed (self-hosted jobs): \`$aks_root\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Selected root modules: ${roots:-none}"
+          echo "- Root modules selected: \`${roots:-none}\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Terraform fmt check
+        run: terraform fmt -check -recursive infra/
+
+      - name: Terraform init and validate (per module, no backend)
+        shell: bash
+        run: |
+          set -euo pipefail
+          IFS=',' read -ra DIRS <<< "${{ steps.find-dirs.outputs.dirs }}"
+          if [[ ${#DIRS[@]} -eq 0 ]]; then
+            echo "No Terraform directories to validate"
+            exit 0
+          fi
+          for d in "${DIRS[@]}"; do
+            echo "\n=== Validating Terraform in $d ==="
+            pushd "$d" >/dev/null
+            terraform init -backend=false -input=false -no-color -upgrade
+            terraform validate -no-color
+            popd >/dev/null
+          done
+
+      - name: Setup TFLint
+        uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337
+        with:
+          tflint_version: v0.64.0
+          github_token: ${{ github.token }}
+
+      - name: Run TFLint
+        run: tflint --recursive
+
+      # Planning needs a real backend and cloud credentials. Without the TF_STATE_*
+      # variables a PR plan cannot succeed (init -backend=false then plan fails on any
+      # root with a backend block), so fmt/validate/tflint above are the PR gate until
+      # they are configured.
+      - name: Configure AWS credentials (OIDC)
+        if: ${{ steps.select-roots.outputs.roots != '' && vars.TF_STATE_BUCKET != '' }}
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/GitHubActionsTerraform
+          role-session-name: GitHubActionsTerraform-${{ github.run_id }}
+          aws-region: ${{ vars.TF_STATE_REGION || 'us-east-1' }}
+
+      - name: Configure Azure credentials (OIDC)
+        if: ${{ steps.select-roots.outputs.roots != '' && vars.TF_STATE_STORAGE_ACCOUNT != '' }}
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # Plans only root modules (those declaring a backend); child modules need
+      # variables from their caller and are covered by validate above.
+      - name: Generate Terraform plans
+        id: gen-plans
+        if: steps.select-roots.outputs.roots != ''
+        shell: bash
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          TF_STATE_KEY_PREFIX: ${{ vars.TF_STATE_KEY_PREFIX }}
+          TF_STATE_REGION: ${{ vars.TF_STATE_REGION }}
+          TF_STATE_LOCK_TABLE: ${{ vars.TF_STATE_LOCK_TABLE }}
+          TF_STATE_RESOURCE_GROUP: ${{ vars.TF_STATE_RESOURCE_GROUP }}
+          TF_STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
+          TF_STATE_CONTAINER: ${{ vars.TF_STATE_CONTAINER }}
+          # infra/azure requires a real alert address (#2459). A secret, so a public repo's logs mask it.
+          TF_VAR_backup_alert_email: ${{ secrets.BACKUP_ALERT_EMAIL }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${TF_STATE_BUCKET}${TF_STATE_STORAGE_ACCOUNT}" ]]; then
+            echo "::notice::Terraform plan skipped: set TF_STATE_BUCKET (AWS) or TF_STATE_STORAGE_ACCOUNT (Azure) in the repository variables to enable it"
+            exit 0
+          fi
+          IFS=',' read -ra DIRS <<< "${{ steps.select-roots.outputs.roots }}"
+          mkdir -p tfplans
+          any_changes=false
+          for d in "${DIRS[@]}"; do
+            grep -qE '^\s*backend "' "$d"/*.tf 2>/dev/null || continue
+            echo "=== Planning Terraform in $d ==="
+            key="${d//\//-}"
+            if [[ "$d" == infra/azure* ]]; then
+              state_key="${TF_STATE_KEY_PREFIX:-azure}/$key.tfstate"
+              # fawkes-dev-aks was applied from backend.tf's own key; any other key is an empty state
+              # and plans a second cluster (18 to add on PR #3306).
+              if [[ "$d" == infra/azure ]]; then state_key="azure/terraform.tfstate"; fi
+              printf 'resource_group_name  = "%s"\nstorage_account_name = "%s"\ncontainer_name       = "%s"\nkey                  = "%s"\nuse_azuread_auth     = true\n' \
+                "$TF_STATE_RESOURCE_GROUP" "$TF_STATE_STORAGE_ACCOUNT" "${TF_STATE_CONTAINER:-tfstate}" "$state_key" > "$d/backend.hcl"
+            else
+              printf 'bucket         = "%s"\nkey            = "%s/%s.tfstate"\nregion         = "%s"\ndynamodb_table = "%s"\nencrypt        = true\n' \
+                "$TF_STATE_BUCKET" "${TF_STATE_KEY_PREFIX:-aws}" "$key" "${TF_STATE_REGION:-us-east-1}" "$TF_STATE_LOCK_TABLE" > "$d/backend.hcl"
+            fi
+            pushd "$d" >/dev/null
+            terraform init -input=false -no-color -backend-config=backend.hcl
+            plan_exit=0
+            terraform plan -input=false -no-color -detailed-exitcode \
+              -out="$GITHUB_WORKSPACE/tfplans/${key}.tfplan" || plan_exit=$?
+            rm -f backend.hcl
+            popd >/dev/null
+            if [[ $plan_exit -eq 1 ]]; then
+              echo "::error::Terraform plan failed in $d"
+              exit 1
+            elif [[ $plan_exit -eq 2 ]]; then
+              echo "::notice::Terraform plan has changes in $d"
+              any_changes=true
+            fi
+          done
+          echo "changes=$any_changes" >> "$GITHUB_OUTPUT"
+
+      - name: Upload plan artifacts
+        if: steps.gen-plans.outputs.changes == 'true'
+        id: upload-plan
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: terraform-plans
+          path: tfplans/
+          retention-days: 7
+
+      - name: Show plan summary in PR
+        if: github.event_name == 'pull_request' && steps.select-roots.outputs.roots != ''
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const plansDir = 'tfplans';
+            if (!fs.existsSync(plansDir)) {
+              console.log('No plan files found');
+              return;
+            }
+            const files = fs.readdirSync(plansDir);
+            let comment = '## Terraform Plan Summary\n\n';
+            comment += 'Root modules selected: `${{ steps.select-roots.outputs.roots }}`\n\n';
+            comment += '| Directory | Changes | Plan File |\n';
+            comment += '|-----------|---------|-----------|\n';
+            for (const file of files) {
+              const dir = file.replace('.tfplan', '').replace(/-/g, '/');
+              comment += '| `' + dir + '` | Generated | `' + file + '` |\n';
+            }
+            comment += '\n> Plans are uploaded as workflow artifacts. Download to inspect with `terraform show`.\n';
+            comment += '> **Do not merge until you have reviewed the plan.**\n';
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number
+            });
+            const botComment = comments.find(c => c.user.type === 'Bot' && c.body.includes('Terraform Plan Summary'));
+            if (botComment) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: botComment.id,
+                body: comment
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body: comment
+              });
+            }
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"

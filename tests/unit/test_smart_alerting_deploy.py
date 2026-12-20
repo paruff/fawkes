@@ -53,7 +53,7 @@ def test_redis_is_pinned_and_hardened() -> None:
     (dep,) = [d for d in _k8s_docs() if d["kind"] == "Deployment" and d["metadata"]["name"] == "redis"]
     pod = dep["spec"]["template"]["spec"]
     (container,) = pod["containers"]
-    assert container["image"] == "valkey/valkey:9.2.1-alpine"  # BSD-licensed; Redis 8 is AGPL
+    assert container["image"] == "valkey/valkey:9.2.2-alpine"  # BSD-licensed; Redis 8 is AGPL
     assert pod["securityContext"]["runAsNonRoot"] is True
     sc = container["securityContext"]
     assert sc["readOnlyRootFilesystem"] is True and sc["allowPrivilegeEscalation"] is False
@@ -88,3 +88,16 @@ def test_the_generated_secret_has_no_empty_value() -> None:
     data = json.loads(out)
     assert data["alerting-api-token"]
     assert all(data.values()), data
+
+
+def test_a_local_host_is_not_issued_by_a_public_acme_issuer() -> None:
+    """Let's Encrypt refuses `.local` names, so its certificate never issued (#3134); use the internal issuer."""
+    for ingress in [d for d in _k8s_docs() if d["kind"] == "Ingress"]:
+        hosts = [h for t in ingress["spec"].get("tls", []) for h in t["hosts"]]
+        if any(h.endswith(".local") for h in hosts):
+            assert ingress["metadata"]["annotations"]["cert-manager.io/cluster-issuer"] == "selfsigned-issuer"
+
+
+def test_smart_alerting_has_no_ingress() -> None:
+    """Its API has no sign-in, so it is reached in-cluster or by port-forward, not through the public LB (#3052)."""
+    assert not [d for d in _k8s_docs() if d["kind"] == "Ingress"]

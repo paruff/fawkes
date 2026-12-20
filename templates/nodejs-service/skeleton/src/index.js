@@ -1,3 +1,5 @@
+// Tracing first, so express is instrumented when it loads.
+require('./tracing').startTracing();
 const express = require('express');
 const promClient = require('prom-client');
 const winston = require('winston');
@@ -15,6 +17,8 @@ const logger = winston.createLogger({
 
 // Create Express app
 const app = express();
+// Do not tell clients which framework answers.
+app.disable('x-powered-by');
 const port = process.env.PORT || 3000;
 
 // Prometheus metrics
@@ -53,7 +57,9 @@ app.use((req, res, next) => {
 
 // Logging middleware
 app.use((req, res, next) => {
-  logger.info(`${req.method} ${req.path}`);
+  // Strip line breaks so a request cannot forge log lines.
+  const clean = (value) => String(value).replace(/[\r\n]/g, '');
+  logger.info('request', { method: clean(req.method), path: clean(req.path) });
   next();
 });
 
@@ -95,7 +101,7 @@ app.get('/metrics', async (req, res) => {
 });
 
 // Error handler
-app.use((err, req, res, next) => {
+app.use((err, req, res, _next) => {
   logger.error('Error:', err);
   res.status(500).json({ error: 'Internal server error' });
 });

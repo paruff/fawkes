@@ -24,6 +24,8 @@ namespace: argocd
 resources:
   - project-default.yaml
   - project-golden-paths.yaml
+  - project-golden-paths-staging.yaml
+  - project-golden-paths-prod.yaml
   - networking-application.yaml
   - platform-applicationset.yaml
   - path-based-applications.yaml

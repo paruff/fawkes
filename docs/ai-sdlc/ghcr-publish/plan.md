@@ -1,0 +1,71 @@
+# Plan: publish scaffolded images without a manual ghcr visibility step (#2601)
+
+> **Fable is unavailable and excluded.** No step assumes it. Planned under Goal 2 (#3253).
+
+| | |
+|---|---|
+| Issue | #2601 (AC-BETA-01) |
+| Primary milestone | 0.5 Self-serve delivery |
+| Secondary milestones | 0.8 Live status (#2976 registry support builds on the choice) |
+| Milestone flag | `milestone-forward`, blocked by 0.4 Golden paths you can trust |
+| Track | `duet`. No cluster access needed: GitHub Actions or Tekton credentials change; no cluster command (Goal 1). |
+| Track escalation | **Partial mismatch, raised on #2601.** "A fresh scaffold passes `scan-image` and deploys" is a live run. That proof joins #2599's Cluster sub-issue. |
+| Planned by | Claude Code, Opus 5.5: decomposition, drafting, format check and approval recommendation |
+| ready-for-factory | **no**: the owner picks option 1 or 2 |
+| ready-for-build | **no**: same |
+| Sign-off | @paruff: pending |
+
+## Objective
+
+A new ghcr package pushed by the golden-path pipeline is scannable by `scan-image` (Trivy) and pullable by staging and prod, with no one changing package settings. Today a package pushed with a personal token is private and unlinked; there is no API to change visibility, and the `org.opencontainers.image.source` label does not link it (PR #2592, closed).
+
+## Decision for the owner (options inline)
+
+1. **Build in GitHub Actions with `GITHUB_TOKEN`.** The package inherits the public repo's visibility. Cost: a second build system next to Tekton; DORA spans and signing must move or be duplicated; the scaffolded repo needs a workflow.
+2. **Keep Tekton; give `scan-image` registry credentials and the namespaces an `imagePullSecret`.** Credentials come from OpenBao through External Secrets (`platform/apps/openbao-secrets/`). Cost: one more managed secret per namespace; packages stay private.
+
+**Recommendation: 2.** It keeps one pipeline (the `language` parameter design), keeps the Tekton DORA spans, and is the same shape ACR, ECR and GAR need later (#2976). Private packages are also the safer default for adopters.
+
+## Tasks (written for option 2; option 1 replaces 2 to 4)
+
+| # | Task | Effort | Executor | Depends on |
+|---|---|---|---|---|
+| 1 | Owner picks option 1 or 2 on #2601 | S | owner | — |
+| 2 | Failing test: `golden-path-pipeline.yaml`'s `scan-image` task mounts a docker-config secret; then add it | M | Claude Sonnet (Duet) | 1 |
+| 3 | ExternalSecret for a read-only `ghcr-pull` secret in `staging` and `prod`; failing render test first | M | Claude Sonnet (Duet) | 1 |
+| 4 | Golden-path gitops skeletons reference `imagePullSecrets` (overlay, not base) | S | Claude Sonnet (Duet) | 3 |
+| 5 | `scripts/put-secret.sh` instructions for the owner to store the read-only token | S | Claude Haiku (Duet) | 3 |
+| 6 | Proof joins #2599's Cluster sub-issue | — | Claude Code Sonnet (Cluster, staging) | 2 to 5 |
+
+## Acceptance criteria
+
+1. `scan-image` reads registry credentials from a mounted secret. Test: a unit test over the rendered Tekton task.
+2. `staging` and `prod` each get a `ghcr-pull` Secret from OpenBao. Test: `kustomize build` (offline render) of `platform/apps/openbao-secrets/` shows both ExternalSecrets.
+3. Overlays set `imagePullSecrets`; base does not. Test: render test over the gitops skeleton.
+4. (Cluster sub-issue) A fresh scaffold passes `scan-image` and deploys with the package left private.
+
+## Verification Strategy
+
+Criteria 1 to 3: unit tests and offline renders, dry run. Criterion 4 is the Cluster sub-issue's.
+
+Task 2 (2026-12-19): `scan-image` binds the pipeline's optional `dockerconfig` workspace and sets
+`DOCKER_CONFIG` for its Trivy step, as `sign-and-sbom` already does. Test:
+`test_the_scan_reads_registry_credentials_like_the_sbom_step` in
+`tests/unit/test_pipeline_signs_and_sboms.py`, red before the change and green after; `kustomize build
+platform/apps/tekton` renders both. The `templates/*-service/skeleton/tekton-pipeline.yaml` copies are
+left alone: the golden path builds with `golden-path-pipeline.yaml`.
+
+Task 4 (2026-12-19): the python-service gitops skeleton (#2599 task 2) gets `imagePullSecrets: ghcr-pull`
+on its ServiceAccount from `overlays/beta` and `overlays/prod`, not from base. Test: the render test in
+`tests/unit/test_python_template_creates_gitops_repo.py`, red before (KeyError), green after. The
+`ghcr-pull` Secret itself is task 3, which waits on how each environment's store gets its OpenBao role.
+
+## Factory spec block
+
+- **Spec.** Objective, decision and tasks above. Scenario: a new service's first image is private, and the pipeline scans it and staging pulls it anyway. Out of scope: registries other than ghcr (#2976), GitHub App work (#2600).
+- **Acceptance criteria.** 1 to 3 here; 4 in the Cluster sub-issue.
+- **Queue entry.** Project #7 "Needs human", Gate "Decision"; then "Ready for agent", label `claude-code`, P1.
+- **Worker constraint.** One PR per task, each under 400 lines.
+- **Automated checks.** pre-commit (including the K8s secret scan), unit tests, artifact-chain, pr-size, commit-lint. A worker could commit a token to make the test pass; the secret-scan hooks and the reviewer stop it.
+- **Merge gate.** Human reviewer (@paruff); security review because it touches credentials; no self-merge; never auto-merge.
+- **Out-of-scope guard.** No secret values in Git; no `.github/workflows/` (option 1 would need owner approval for that); no Argo CD `Application` edits; no agent settings.

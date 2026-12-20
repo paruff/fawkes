@@ -16,6 +16,8 @@ set -euo pipefail
 
 # shellcheck source=lib/expect-sha.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/expect-sha.sh"
+# shellcheck source=lib/golden-path-service.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/golden-path-service.sh"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -23,16 +25,17 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m'
 
-NAMESPACE="${NAMESPACE:-fawkes}"
+# The golden-path workload runs in staging and prod, not in fawkes (#3053); platform planes keep NAMESPACE.
+NAMESPACE="${WORKLOAD_NAMESPACE:-staging}"
 ARGOCD_NAMESPACE="${ARGOCD_NAMESPACE:-argocd}"
 # python-fawkes-path's desired-state manifests were extracted to their own repo in
 # #1813/#1804 (paruff/python-fawkes-path-gitops) - there is no local file to read
 # git HEAD from any more. Fetched live via `gh api` instead.
-GITOPS_REPO="${GITOPS_REPO:-paruff/python-fawkes-path-gitops}"
+GITOPS_REPO="${GITOPS_REPO:-$GP_GITOPS_REPO}"
 GITOPS_MANIFEST_PATH="${GITOPS_MANIFEST_PATH:-base/deployment.yaml}"
 # Set by --expect-sha: the 7-character commit SHA git HEAD and the live image must carry.
 EXPECT_SHA=""
-REPORT_FILE="reports/golden-path-gitops-validation-$(date +%Y%m%d-%H%M%S).json"
+REPORT_FILE="reports/golden-path-gitops-${GOLDEN_PATH_SERVICE}-validation-$(date +%Y%m%d-%H%M%S).json"
 REPORT_DIR="reports"
 
 TOTAL_TESTS=0
@@ -49,7 +52,7 @@ usage() {
   cat << EOF
 Usage: $0 [OPTIONS]
 
-Validate the GitOps plane: ArgoCD's python-fawkes-path Application is
+Validate the GitOps plane: ArgoCD's $GOLDEN_PATH_SERVICE Application is
 Synced/Healthy and the live Deployment's image matches git HEAD.
 
 OPTIONS:
@@ -87,31 +90,33 @@ check_cluster_access() {
 }
 
 check_application_status() {
-  log_info "Checking python-fawkes-path Application status..."
+  log_info "Checking $GOLDEN_PATH_SERVICE Application status..."
   local app_json
   # ArgoCD Application CRs always live in the ArgoCD namespace, not the
-  # workload's own namespace - $NAMESPACE (fawkes/fawkes-alpha/etc.) is where
+  # workload's own namespace - $NAMESPACE (staging or prod) is where
   # the Deployment/pods live, which is a different thing (see check_pods_ready).
-  if ! app_json=$(kubectl get application python-fawkes-path -n "$ARGOCD_NAMESPACE" -o json 2> /dev/null); then
-    record_test "Application Exists" "FAIL" "Application 'python-fawkes-path' not found in namespace '$ARGOCD_NAMESPACE'"
+  # One Application per environment (#3053): python-fawkes-path-staging, python-fawkes-path-prod.
+  local app_name="${APP_NAME:-$GOLDEN_PATH_SERVICE-$NAMESPACE}"
+  if ! app_json=$(kubectl get application "$app_name" -n "$ARGOCD_NAMESPACE" -o json 2> /dev/null); then
+    record_test "Application Exists" "FAIL" "Application '$app_name' not found in namespace '$ARGOCD_NAMESPACE'"
     return 1
   fi
-  record_test "Application Exists" "PASS" "Application 'python-fawkes-path' found"
+  record_test "Application Exists" "PASS" "Application '$app_name' found"
 
   local sync_status health_status
   sync_status=$(echo "$app_json" | jq -r '.status.sync.status // "Unknown"')
   health_status=$(echo "$app_json" | jq -r '.status.health.status // "Unknown"')
 
   if [ "$sync_status" = "Synced" ]; then
-    record_test "Sync Status" "PASS" "python-fawkes-path is Synced"
+    record_test "Sync Status" "PASS" "$GOLDEN_PATH_SERVICE is Synced"
   else
-    record_test "Sync Status" "FAIL" "python-fawkes-path sync status is '$sync_status'"
+    record_test "Sync Status" "FAIL" "$GOLDEN_PATH_SERVICE sync status is '$sync_status'"
   fi
 
   if [ "$health_status" = "Healthy" ]; then
-    record_test "Health Status" "PASS" "python-fawkes-path is Healthy"
+    record_test "Health Status" "PASS" "$GOLDEN_PATH_SERVICE is Healthy"
   else
-    record_test "Health Status" "FAIL" "python-fawkes-path health status is '$health_status'"
+    record_test "Health Status" "FAIL" "$GOLDEN_PATH_SERVICE health status is '$health_status'"
   fi
 
   local auto_sync self_heal
@@ -136,10 +141,10 @@ check_image_matches_git() {
   fi
 
   local git_image live_image
-  git_image=$(echo "$manifest_content" | grep -oE 'image: ghcr\.io/paruff/python-fawkes-path:[^[:space:]]+' | head -1 | sed 's/image: //')
+  git_image=$(echo "$manifest_content" | grep -oE "image: ${GP_IMAGE_REPO//./\\.}:[^[:space:]]+" | head -1 | sed 's/image: //')
 
   if [ -z "$git_image" ]; then
-    record_test "Git Image Tag" "FAIL" "Could not find python-fawkes-path image line in $GITOPS_REPO's $GITOPS_MANIFEST_PATH"
+    record_test "Git Image Tag" "FAIL" "Could not find the $GOLDEN_PATH_SERVICE image line in $GITOPS_REPO's $GITOPS_MANIFEST_PATH"
     return 1
   fi
   record_test "Git Image Tag" "PASS" "$GITOPS_REPO HEAD specifies $git_image"
@@ -151,10 +156,10 @@ check_image_matches_git() {
     fi
   fi
 
-  live_image=$(kubectl get rollout.argoproj.io python-fawkes-path -n "$NAMESPACE" -o jsonpath='{.spec.template.spec.containers[0].image}' 2> /dev/null || echo "")
+  live_image=$(kubectl get rollout.argoproj.io "$GOLDEN_PATH_SERVICE" -n "$NAMESPACE" -o jsonpath='{.spec.template.spec.containers[0].image}' 2> /dev/null || echo "")
 
   if [ -z "$live_image" ]; then
-    record_test "Live Rollout" "FAIL" "Rollout 'python-fawkes-path' not found or has no image set"
+    record_test "Live Rollout" "FAIL" "Rollout '$GOLDEN_PATH_SERVICE' not found or has no image set"
     return 1
   fi
 
@@ -174,22 +179,22 @@ check_image_matches_git() {
 }
 
 check_pods_ready() {
-  log_info "Checking python-fawkes-path pods are Ready..."
+  log_info "Checking $GOLDEN_PATH_SERVICE pods are Ready..."
   # Only the Rollout's pods: Tekton copies a PipelineRun's app label onto its pods (#2952).
   local pods_json ready_count total_count
-  pods_json=$(kubectl get pods -n "$NAMESPACE" -l 'app=python-fawkes-path,rollouts-pod-template-hash' -o json 2> /dev/null || echo '{"items":[]}')
+  pods_json=$(kubectl get pods -n "$NAMESPACE" -l "app=$GOLDEN_PATH_SERVICE,rollouts-pod-template-hash" -o json 2> /dev/null || echo '{"items":[]}')
   total_count=$(echo "$pods_json" | jq '.items | length')
 
   if [ "$total_count" -eq 0 ]; then
-    record_test "Pods Ready" "FAIL" "No python-fawkes-path pods found"
+    record_test "Pods Ready" "FAIL" "No $GOLDEN_PATH_SERVICE pods found"
     return 1
   fi
 
   ready_count=$(echo "$pods_json" | jq '[.items[] | select(.status.conditions[]? | select(.type=="Ready" and .status=="True"))] | length')
   if [ "$ready_count" -eq "$total_count" ]; then
-    record_test "Pods Ready" "PASS" "$ready_count/$total_count python-fawkes-path pods Ready"
+    record_test "Pods Ready" "PASS" "$ready_count/$total_count $GOLDEN_PATH_SERVICE pods Ready"
   else
-    record_test "Pods Ready" "FAIL" "$ready_count/$total_count python-fawkes-path pods Ready"
+    record_test "Pods Ready" "FAIL" "$ready_count/$total_count $GOLDEN_PATH_SERVICE pods Ready"
   fi
 }
 
@@ -262,9 +267,21 @@ main() {
     print_summary
     exit 1
   }
-  check_application_status
-  check_image_matches_git
-  check_pods_ready
+  check_application_status || {
+    generate_report
+    print_summary
+    exit 1
+  }
+  check_image_matches_git || {
+    generate_report
+    print_summary
+    exit 1
+  }
+  check_pods_ready || {
+    generate_report
+    print_summary
+    exit 1
+  }
   generate_report
   print_summary
 }

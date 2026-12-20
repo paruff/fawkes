@@ -58,7 +58,7 @@ spec:
   mode: one
   selector:
     namespaces:
-      - fawkes
+      - staging
     labelSelectors:
       app: python-fawkes-path
   delay:
