@@ -1,4 +1,4 @@
-"""The Prometheus stack is running, scraping and not exposed, on the cluster kubectl points at (read-only).
+"""The Prometheus stack is running and scraping, Alertmanager is not exposed and Grafana only over HTTPS, on the cluster kubectl points at (read-only).
 
 Replaces tests/bdd/features/prometheus-stack-deployment.feature and crashloop-notification.feature. Prometheus and
 Alertmanager are queried through the Kubernetes API-server service proxy, so no port-forward or credentials are needed. Run with `make test-live`.
@@ -82,14 +82,35 @@ def test_prometheus_storage_is_a_bound_volume_of_at_least_20gi() -> None:
     assert all(int(p["status"]["capacity"]["storage"].removesuffix("Gi")) >= 20 for p in pvcs)
 
 
-@pytest.mark.parametrize("service", ["prometheus-stack-grafana", "prometheus-alertmanager", "alertmanager-operated"])
-def test_grafana_and_alertmanager_are_not_exposed_by_any_ingress(service: str) -> None:
-    exposed = [
-        i["metadata"]["name"]
+def _ingresses_routing_to(service: str) -> list[dict]:
+    return [
+        i
         for i in kubectl("get", "ingress", "-A")["items"]
         if service in json.dumps(i["spec"].get("rules", []) + [i["spec"].get("defaultBackend", {})])
     ]
-    assert exposed == []
+
+
+@pytest.mark.parametrize("service", ["prometheus-alertmanager", "alertmanager-operated"])
+def test_alertmanager_is_not_exposed_by_any_ingress(service: str) -> None:
+    """Alertmanager has no sign-in of its own, so it stays behind the API-server proxy."""
+    assert [i["metadata"]["name"] for i in _ingresses_routing_to(service)] == []
+
+
+def test_grafana_is_exposed_only_over_https() -> None:
+    """Grafana is a front door (ADR-043, #2437): an ingress with GitHub sign-in, HTTPS only.
+
+    Every host that reaches it must be covered by a TLS entry and redirected from HTTP; plain HTTP
+    would send the sign-in over the network in clear text.
+    """
+    ingresses = _ingresses_routing_to("prometheus-stack-grafana")
+    assert ingresses, "Grafana has no ingress: members cannot reach the DORA, metrics, logs and traces dashboards"
+    for ing in ingresses:
+        name = ing["metadata"]["name"]
+        hosts = {r.get("host") for r in ing["spec"].get("rules", [])}
+        tls_hosts = {h for t in ing["spec"].get("tls", []) for h in t.get("hosts", [])}
+        assert hosts <= tls_hosts, f"ingress {name}: hosts without TLS: {sorted(h or '*' for h in hosts - tls_hosts)}"
+        redirect = ing["metadata"].get("annotations", {}).get("nginx.ingress.kubernetes.io/ssl-redirect", "true")
+        assert redirect == "true", f"ingress {name}: ssl-redirect is {redirect!r}, so HTTP is served"
 
 
 def test_prometheus_api_answers_queries() -> None:
