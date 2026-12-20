@@ -31,7 +31,7 @@ esac
 exit 0
 """
 
-REPORT_CLEAN = {"items": []}
+REPORT_CLEAN: dict[str, list] = {"items": []}
 
 
 def report(result: str) -> dict:
