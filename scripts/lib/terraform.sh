@@ -67,13 +67,22 @@ tf_destroy_dir() {
   else
     # Deleting the node pool on its own drains it, and a PodDisruptionBudget (the
     # single-instance Postgres) blocks that. Deleting the cluster removes it without a drain.
-    local pool="azurerm_kubernetes_cluster_node_pool.user"
+    # The pool's address before and after infra/azure moved onto the AKS module (#2689).
+    local pool=""
+    local candidate
     local in_state=""
     # Read the whole list first: "| grep -q" stops early and pipefail then reports no match.
     if [[ "${PROVIDER:-}" == "azure" ]]; then
       in_state=$(terraform state list) || error_exit "Cannot list the Terraform state in $dir"
     fi
-    if grep -qx "$pool" <<< "$in_state"; then
+    for candidate in "azurerm_kubernetes_cluster_node_pool.user" \
+      'module.aks.module.nodepools["user"].azapi_resource.this[0]'; do
+      if grep -qxF "$candidate" <<< "$in_state"; then
+        pool="$candidate"
+        break
+      fi
+    done
+    if [[ -n "$pool" ]]; then
       # A bad or missing variable must fail here, not after the pool has left the state.
       terraform plan -destroy -input=false 2>&1 | tee -a terraform.log \
         || error_exit "Terraform cannot plan the destroy of $dir; see $dir/terraform.log. Nothing was changed."

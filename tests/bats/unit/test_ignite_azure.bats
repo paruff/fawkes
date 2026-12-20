@@ -178,6 +178,18 @@ exit 0'
   assert_line --index 2 "terraform destroy -auto-approve -input=false"
 }
 
+@test "destroy: finds the user pool at the AKS module's address too" {
+  mock terraform 'echo "terraform $*" >> "${TEST_TEMP_DIR}/tf.log"
+[[ "$*" == "state list" ]] && printf "%s\n" "module.aks.azapi_resource.this" "module.aks.module.nodepools[\"user\"].azapi_resource.this[0]"
+exit 0'
+  mock az 'exit 0'
+  PROVIDER=azure run tf_destroy_dir "${TEST_TEMP_DIR}/tf"
+  assert_success
+  assert_output --partial "deleted with the cluster"
+  run grep -E 'state rm' "${TEST_TEMP_DIR}/tf.log"
+  assert_line --index 0 'terraform state rm module.aks.module.nodepools["user"].azapi_resource.this[0]'
+}
+
 @test "destroy: a variable error stops it before the state is touched" {
   mock terraform 'echo "terraform $*" >> "${TEST_TEMP_DIR}/tf.log"
 case "$*" in
