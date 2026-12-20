@@ -13,9 +13,11 @@ A self-hosted runner runs whatever a workflow tells it to. Before you start it:
 
 1. Settings → Actions → General → "Fork pull request workflows": **Require approval for all
    outside collaborators**.
-2. Only `golden-path-verification.yml` and `release-gate-lan.yml` use the `fawkes-lan` label, and only on `schedule` and
-   `workflow_dispatch` (`tests/unit/test_nas_runner.py` enforces this). Never add
-   `pull_request`, `pull_request_target` or `push` to a workflow that runs on it.
+2. Workflows on the `fawkes-lan` label start only from `schedule`, `workflow_dispatch`, a `push` to
+   `main`, or a `workflow_run` of a `main`-only workflow; `tests/unit/test_nas_runner.py` finds every
+   such workflow and enforces this. Never add `pull_request`, `pull_request_target`, `issue_comment`
+   or another fork-triggerable event to one. This check stops a maintainer or agent from adding one;
+   it cannot stop a fork PR that adds its own workflow, which is what the approval setting in step 1 is for.
 3. The container has no Docker socket, is not privileged, and is limited to 2 GB.
 
 ## Start it

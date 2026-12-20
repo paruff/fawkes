@@ -58,3 +58,82 @@ def test_runner_image_carries_a_pinned_azure_cli() -> None:
         r"signed-by=/etc/apt/keyrings/microsoft\.gpg\] https://packages\.microsoft\.com/repos/azure-cli/ noble main"
     )
     assert re.search(repo_line, dockerfile), "install from Microsoft's azure-cli apt repository, key-signed"
+
+
+# Events a fork can cause to run a workflow (or that run with a fork's input). A job on the LAN
+# runner must never start from one of them.
+FORK_TRIGGERABLE = {
+    "pull_request",
+    "pull_request_target",
+    "pull_request_review",
+    "pull_request_review_comment",
+    "issue_comment",
+    "issues",
+    "discussion",
+    "discussion_comment",
+    "fork",
+    "watch",
+    "merge_group",
+}
+WORKFLOWS_DIR = ROOT / ".github" / "workflows"
+
+
+def _load(path: Path) -> dict:
+    return yaml.safe_load(path.read_text())
+
+
+def _triggers(doc: dict) -> dict:
+    """The `on:` block as a dict (PyYAML reads the bare key `on` as True)."""
+    on = doc.get("on", doc.get(True))
+    if isinstance(on, str):
+        return {on: None}
+    if isinstance(on, list):
+        return dict.fromkeys(on)
+    return on or {}
+
+
+def _uses_lan_runner(doc: dict) -> bool:
+    for job in (doc.get("jobs") or {}).values():
+        runs_on = job.get("runs-on", [])
+        labels = [runs_on] if isinstance(runs_on, str) else list(runs_on or [])
+        if "fawkes-lan" in labels or "self-hosted" in labels:
+            return True
+    return False
+
+
+def _lan_workflows() -> list[Path]:
+    return sorted(p for p in WORKFLOWS_DIR.glob("*.y*ml") if _uses_lan_runner(_load(p)))
+
+
+def _workflow_by_name(name: str) -> Path:
+    matches = [p for p in WORKFLOWS_DIR.glob("*.y*ml") if _load(p).get("name") == name]
+    assert matches, f"workflow_run names {name!r}, but no workflow has that name"
+    return matches[0]
+
+
+def test_lan_runner_workflows_are_discovered() -> None:
+    """Every workflow that names the LAN runner is checked below, not a hand-kept list."""
+    found = {p.name for p in _lan_workflows()}
+    assert {p.name for p in LAN_WORKFLOWS} <= found
+
+
+@pytest.mark.parametrize("workflow", _lan_workflows(), ids=lambda p: p.name)
+def test_every_lan_runner_workflow_is_fork_safe(workflow: Path) -> None:
+    """ADR-041: no self-hosted job may start from an event a fork can cause.
+
+    `push` and `workflow_run` are allowed only for `main`, and a `workflow_run` only when the
+    workflows it waits on are themselves fork-safe; a reusable `workflow_call` is not allowed,
+    because its caller's trigger would decide.
+    """
+    triggers = _triggers(_load(workflow))
+    bad = FORK_TRIGGERABLE & set(triggers)
+    assert not bad, f"{workflow.name} runs on the LAN runner from fork-triggerable events: {sorted(bad)}"
+    assert "workflow_call" not in triggers, f"{workflow.name}: a reusable workflow must not run on the LAN runner"
+    for event in ("push", "workflow_run"):
+        if event in triggers:
+            branches = (triggers[event] or {}).get("branches")
+            assert branches == ["main"], f"{workflow.name}: {event} must be limited to branches [main], got {branches}"
+    if "workflow_run" in triggers:
+        for name in triggers["workflow_run"].get("workflows", []):
+            upstream = set(_triggers(_load(_workflow_by_name(name))))
+            assert not FORK_TRIGGERABLE & upstream, f"{workflow.name} waits on {name!r}, which a fork can trigger"
