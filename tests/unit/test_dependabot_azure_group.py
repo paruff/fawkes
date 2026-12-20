@@ -15,11 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def _azure_entry() -> dict:
     config = yaml.safe_load((ROOT / ".github/dependabot.yml").read_text())
-    entries = [
-        u
-        for u in config["updates"]
-        if u["package-ecosystem"] == "terraform" and "azure" in u.get("labels", [])
-    ]
+    entries = [u for u in config["updates"] if u["package-ecosystem"] == "terraform" and "azure" in u.get("labels", [])]
     assert len(entries) == 1, "one Dependabot entry should own every Azure Terraform directory"
     return entries[0]
 
