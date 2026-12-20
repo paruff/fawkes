@@ -253,7 +253,7 @@ jobs:
           sed -i "s|app.kubernetes.io/version:.*|app.kubernetes.io/version: ${NEW_TAG}|g" \
             "${MANIFEST_DIR}/deployment.yaml"
 
-      - name: Open and merge GitOps PR
+      - name: Open GitOps PR and queue its merge
         env:
           MANIFEST_DIR: ${{ inputs.manifest-dir != '' && inputs.manifest-dir || format('services/{0}/k8s', inputs.service-name) }}
           NEW_TAG: ${{ needs.build.outputs.image_tag }}
@@ -268,8 +268,10 @@ jobs:
             exit 0
           fi
           # main-protection forbids direct pushes to main (GH013) - route the
-          # image-tag bump through a PR instead. required_approving_review_count
-          # is 0, so the bot can merge it immediately without a human click.
+          # image-tag bump through a PR instead. Its required checks only start
+          # after the PR opens, and it needs an approving review, so the job
+          # queues auto-merge and ends; GitHub merges once the rules are met
+          # (#3149, option 1). Needs the repo setting allow_auto_merge.
           BRANCH="gitops/${SERVICE_NAME}-${NEW_TAG}"
           git checkout -b "${BRANCH}"
           git commit -m "chore(${SERVICE_NAME}): update image tag to ${NEW_TAG}"
@@ -277,15 +279,7 @@ jobs:
           gh pr create --title "chore(${SERVICE_NAME}): update image tag to ${NEW_TAG}" \
             --body "Automated GitOps update for commit ${GITHUB_SHA}." \
             --base main --head "${BRANCH}"
-          for attempt in 1 2 3 4 5; do
-            if gh pr merge "${BRANCH}" --squash --delete-branch; then
-              exit 0
-            fi
-            echo "Merge attempt ${attempt}/5 failed, retrying in 10s..."
-            sleep 10
-          done
-          echo "::error::Failed to merge GitOps PR after 5 attempts"
-          exit 1
+          gh pr merge "${BRANCH}" --auto --squash
 
       - name: job-finish
         if: always()
