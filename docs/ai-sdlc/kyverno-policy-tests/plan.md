@@ -31,3 +31,6 @@ pods through External Secrets (ADR-037), so nothing read them. The owner asked f
 - #2723 part 2: in `tests/unit/test_no_vault.py`, the new policy check and the agent-inject check (which no longer
   exempts `platform/policies`) both failed with `main`'s policies and pass after. `kyverno test
   tests/kyverno` (CLI v1.19.2): 19 passed, 0 failed, down from 21 by the two Vault rows.
+- #2723 part 2 cleanup: the `wants-vault` and `no-vault` fixtures, `expected/wants-vault.yaml` and the
+  `add-vault-annotations` rows in `platform/apps/kyverno/README.md` and the policy list are gone; `grep -rn
+  "add-vault-annotations\|wants-vault"` outside ADRs and this plan finds nothing. `kyverno test tests/kyverno`: 19 passed.
