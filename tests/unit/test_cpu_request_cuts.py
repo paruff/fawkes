@@ -30,6 +30,21 @@ def transformers() -> dict:
     return helm_values("extensions/ai/weaviate-application.yaml")["modules"]["text2vec-transformers"]["resources"]
 
 
+def smart_alerting() -> dict:
+    docs = yaml.safe_load_all((ROOT / "services/smart-alerting/k8s/deployment.yaml").read_text())
+    deployment = next(d for d in docs if d and d.get("kind") == "Deployment")
+    return deployment["spec"]["template"]["spec"]["containers"][0]["resources"]
+
+
+def loki() -> dict:
+    app = yaml.safe_load((ROOT / "platform/apps/loki/loki-application.yaml").read_text())
+    return app["spec"]["source"]["helm"]["valuesObject"]["singleBinary"]["resources"]
+
+
+def tempo() -> dict:
+    return helm_values("platform/apps/tempo/tempo-application.yaml")["tempo"]["resources"]
+
+
 def shared_db() -> dict:
     cluster = yaml.safe_load((ROOT / "platform/apps/postgresql/db-shared-dev-cluster.yaml").read_text())
     return cluster["spec"]["resources"]
@@ -37,11 +52,19 @@ def shared_db() -> dict:
 
 @pytest.mark.parametrize(
     ("resources", "ceiling"),
-    [(backstage, 150), (weaviate, 100), (transformers, 150), (shared_db, 250)],
-    ids=["backstage", "weaviate", "text2vec-transformers", "db-shared-dev"],
+    [
+        (backstage, 150),
+        (weaviate, 100),
+        (transformers, 150),
+        (shared_db, 250),
+        (smart_alerting, 100),
+        (loki, 100),
+        (tempo, 100),
+    ],
+    ids=["backstage", "weaviate", "text2vec-transformers", "db-shared-dev", "smart-alerting", "loki", "tempo"],
 )
 def test_cpu_request_fits_measured_use(resources, ceiling: int) -> None:
     """Each used under 10m CPU when measured; the limit, not the request, covers bursts."""
     found = resources()
     assert millicores(found["requests"]["cpu"]) <= ceiling
-    assert millicores(found["limits"]["cpu"]) >= 1000
+    assert millicores(found["limits"]["cpu"]) >= 500

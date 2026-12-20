@@ -25,6 +25,11 @@ run "default_sizes_and_no_spot_pool" {
   command = plan
 
   assert {
+    condition     = azurerm_kubernetes_cluster_node_pool.user.min_count == 3
+    error_message = "the user pool keeps 3 nodes so the cluster can lose one (KubeCPUOvercommit)"
+  }
+
+  assert {
     condition     = azurerm_kubernetes_cluster.aks.default_node_pool[0].vm_size == "Standard_D4ads_v6"
     error_message = "B-series is not supported for system node pools"
   }

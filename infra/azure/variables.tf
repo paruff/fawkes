@@ -123,9 +123,9 @@ variable "user_node_pool_vm_size" {
 }
 
 variable "user_node_pool_min_count" {
-  description = "Minimum node count for user node pool (auto-scaling)"
+  description = "Minimum user pool nodes (auto-scaling). 3 keeps a node's worth of CPU spare (KubeCPUOvercommit)."
   type        = number
-  default     = 1
+  default     = 3
 }
 
 variable "user_node_pool_max_count" {

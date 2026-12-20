@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Tekton is Fawkes' CI/CD engine, replacing Jenkins (ADR-036). It runs the
+Tekton is Fawkes' CI/CD engine (ADR-036). It runs the
 golden-path `Task`/`Pipeline` resources in `platform/apps/tekton/`.
 
 ## Namespace

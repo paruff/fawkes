@@ -125,29 +125,6 @@ The test suite validates acceptance criteria for AT-E1-001:
     path: aks-inspec-results.json
 ```
 
-### Jenkins
-
-```groovy
-stage('InSpec Tests') {
-    steps {
-        withCredentials([azureServicePrincipal('azure-credentials')]) {
-            sh '''
-                az login --service-principal -u $AZURE_CLIENT_ID \
-                  -p $AZURE_CLIENT_SECRET --tenant $AZURE_TENANT_ID
-
-                inspec exec infra/azure/inspec/ -t azure:// \
-                  --reporter cli junit:reports/aks-inspec.xml
-            '''
-        }
-    }
-    post {
-        always {
-            junit 'reports/aks-inspec.xml'
-        }
-    }
-}
-```
-
 ## Troubleshooting
 
 ### Authentication Issues
