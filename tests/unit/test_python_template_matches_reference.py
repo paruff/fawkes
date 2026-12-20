@@ -19,8 +19,8 @@ VALUES = {
     "port": "8000",
     "description": "Minimal service to validate the Fawkes deployment pipeline",
 }
+# The template has no Dockerfile: services build with Cloud Native Buildpacks and start from the Procfile (#3220).
 SHARED = [
-    "Dockerfile",
     "app/__init__.py",
     "app/main.py",
     "requirements.txt",

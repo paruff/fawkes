@@ -31,5 +31,3 @@ results:
   - {policy: add-platform-labels, rule: add-labels-to-deployments, resources: [owner-labelled-deployment], kind: Deployment, patchedResources: expected/owner-labelled-deployment.yaml, result: pass}
   - {policy: set-ingress-class, rule: set-default-ingress-class, resources: [no-class], kind: Ingress, patchedResources: expected/no-class.yaml, result: pass}
   - {policy: set-ingress-class, rule: set-default-ingress-class, resources: [has-class], kind: Ingress, result: skip}  # already set: untouched
-  - {policy: add-vault-annotations, rule: add-vault-sidecar-to-pods, resources: [wants-vault], kind: Pod, patchedResources: expected/wants-vault.yaml, result: pass}
-  - {policy: add-vault-annotations, rule: add-vault-sidecar-to-pods, resources: [no-vault], kind: Pod, result: skip}

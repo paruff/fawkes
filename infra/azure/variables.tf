@@ -123,9 +123,9 @@ variable "user_node_pool_vm_size" {
 }
 
 variable "user_node_pool_min_count" {
-  description = "Minimum node count for user node pool (auto-scaling)"
+  description = "Minimum user pool nodes (auto-scaling). 3 keeps a node's worth of CPU spare (KubeCPUOvercommit)."
   type        = number
-  default     = 1
+  default     = 3
 }
 
 variable "user_node_pool_max_count" {
@@ -281,6 +281,8 @@ variable "backup_storage_redundancy" {
 variable "backup_alert_email" {
   description = "Email address for backup failure alerts. Required: an unread placeholder is no alert."
   type        = string
+  # Kept out of plan output: the repo is public and CI logs are readable by anyone.
+  sensitive = true
 
   validation {
     condition     = can(regex("^[^@ ]+@[^@ ]+$", var.backup_alert_email)) && !endswith(var.backup_alert_email, "@example.com")

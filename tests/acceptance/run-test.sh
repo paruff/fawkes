@@ -175,8 +175,7 @@ run_at_e1_004() {
   log_info "Running AT-E1-004: Tekton CI/CD validation"
   echo ""
 
-  # Jenkins was retired in favour of Tekton (ADR-036); AT-E1-004 now validates
-  # the golden-path Tekton pipeline that replaced it.
+  # AT-E1-004 validates the golden-path Tekton pipeline (ADR-036).
   log_info "Step 1: Running comprehensive validation..."
   if [ -f "$ROOT_DIR/scripts/validate-golden-path-pipeline.sh" ]; then
     if ! "$ROOT_DIR/scripts/validate-golden-path-pipeline.sh"; then

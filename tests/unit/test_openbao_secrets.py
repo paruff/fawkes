@@ -12,6 +12,7 @@ APPS = ROOT / "platform" / "apps"
 # Values only a person can supply; docs/MULTI_PROVIDER_SETUP.md says how to put each one.
 BY_HAND = {
     ("fawkes", "ghcr-push-creds"),
+    ("kyverno", "ghcr-pull-creds"),
     ("fawkes", "sonarqube-scan-token"),
     ("fawkes", "tekton-gitops-github-token"),
     ("fawkes", "cosign-signing-key"),

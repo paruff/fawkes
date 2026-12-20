@@ -143,6 +143,12 @@ jobs:
             [[ -d "$r" ]] || continue
             if [[ "$r" == infra/azure* && "$HAS_AZURE" != true ]]; then continue; fi
             if [[ "$r" == infra/aws && "$HAS_AWS" != true ]]; then continue; fi
+            # infra/azure is applied by hand: it takes the admin role and allowed IP from whoever runs it, so a CI
+            # apply would hand the cluster to the runner (PR #3306's plan). PRs still plan it for review.
+            if [[ "$r" == infra/azure && "$EVENT_NAME" != pull_request ]]; then
+              echo "- infra/azure: applied by hand, not planned on $EVENT_NAME" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
             hit=$modules_changed
             for f in "${CHANGED[@]}"; do
               if [[ "$f" == "$r"/* ]]; then hit=true; fi
@@ -237,8 +243,12 @@ jobs:
             echo "=== Planning Terraform in $d ==="
             key="${d//\//-}"
             if [[ "$d" == infra/azure* ]]; then
-              printf 'resource_group_name  = "%s"\nstorage_account_name = "%s"\ncontainer_name       = "%s"\nkey                  = "%s/%s.tfstate"\nuse_azuread_auth     = true\n' \
-                "$TF_STATE_RESOURCE_GROUP" "$TF_STATE_STORAGE_ACCOUNT" "${TF_STATE_CONTAINER:-tfstate}" "${TF_STATE_KEY_PREFIX:-azure}" "$key" > "$d/backend.hcl"
+              state_key="${TF_STATE_KEY_PREFIX:-azure}/$key.tfstate"
+              # fawkes-dev-aks was applied from backend.tf's own key; any other key is an empty state
+              # and plans a second cluster (18 to add on PR #3306).
+              if [[ "$d" == infra/azure ]]; then state_key="azure/terraform.tfstate"; fi
+              printf 'resource_group_name  = "%s"\nstorage_account_name = "%s"\ncontainer_name       = "%s"\nkey                  = "%s"\nuse_azuread_auth     = true\n' \
+                "$TF_STATE_RESOURCE_GROUP" "$TF_STATE_STORAGE_ACCOUNT" "${TF_STATE_CONTAINER:-tfstate}" "$state_key" > "$d/backend.hcl"
             else
               printf 'bucket         = "%s"\nkey            = "%s/%s.tfstate"\nregion         = "%s"\ndynamodb_table = "%s"\nencrypt        = true\n' \
                 "$TF_STATE_BUCKET" "${TF_STATE_KEY_PREFIX:-aws}" "$key" "${TF_STATE_REGION:-us-east-1}" "$TF_STATE_LOCK_TABLE" > "$d/backend.hcl"

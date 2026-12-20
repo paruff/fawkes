@@ -188,7 +188,16 @@ fi
 # are chunked so a large tree cannot blow past ARG_MAX.
 # ---------------------------------------------------------------------------
 declare -a FINDINGS=()
-declare -A INVENTORY=()
+# Per-keyword counters as INV_<kw> variables, not an associative array: macOS ships bash 3.2,
+# which has no `declare -A`, and the commit gate must run there too.
+inv_add() {
+  local v="INV_$1"
+  printf -v "$v" '%s' "$((${!v:-0} + $2))"
+}
+inv_get() {
+  local v="INV_$1"
+  printf '%s' "${!v:-}"
+}
 
 # Only the REGEX half of each entry may go in here. Joining the whole
 # 'id|regex' entry makes the pattern table match its own identifiers
@@ -261,12 +270,12 @@ scan_chunk() {
   local k1 k2 k3 k4 k5 k6
   while read -r k1 k2 k3 k4 k5 k6; do
     [ -n "${k1:-}${k2:-}${k3:-}${k4:-}${k5:-}${k6:-}" ] || continue
-    if [ "${k1:-0}" -gt 0 ]; then INVENTORY[token]=$((${INVENTORY[token]:-0} + k1)); fi
-    if [ "${k2:-0}" -gt 0 ]; then INVENTORY[password]=$((${INVENTORY[password]:-0} + k2)); fi
-    if [ "${k3:-0}" -gt 0 ]; then INVENTORY[secret]=$((${INVENTORY[secret]:-0} + k3)); fi
-    if [ "${k4:-0}" -gt 0 ]; then INVENTORY[api_key]=$((${INVENTORY[api_key]:-0} + k4)); fi
-    if [ "${k5:-0}" -gt 0 ]; then INVENTORY[bearer]=$((${INVENTORY[bearer]:-0} + k5)); fi
-    if [ "${k6:-0}" -gt 0 ]; then INVENTORY[jwt]=$((${INVENTORY[jwt]:-0} + k6)); fi
+    if [ "${k1:-0}" -gt 0 ]; then inv_add token "${k1}"; fi
+    if [ "${k2:-0}" -gt 0 ]; then inv_add password "${k2}"; fi
+    if [ "${k3:-0}" -gt 0 ]; then inv_add secret "${k3}"; fi
+    if [ "${k4:-0}" -gt 0 ]; then inv_add api_key "${k4}"; fi
+    if [ "${k5:-0}" -gt 0 ]; then inv_add bearer "${k5}"; fi
+    if [ "${k6:-0}" -gt 0 ]; then inv_add jwt "${k6}"; fi
   done < <(LC_ALL=C awk '
     { lt = tolower($0)
       if (lt !~ /token|password|secret|api_key|bearer|jwt/) next
@@ -319,12 +328,14 @@ if [ "$QUIET" -eq 0 ]; then
     echo "  status:  PASS — no credential-shaped findings"
   fi
 
-  if [ "${#INVENTORY[@]}" -gt 0 ]; then
+  inv_total=''
+  for kw in token password secret api_key bearer jwt; do inv_total="${inv_total}$(inv_get "$kw")"; done
+  if [ -n "$inv_total" ]; then
     echo
     echo "  inventory (non-blocking keyword occurrences, not findings):"
     for kw in token password secret api_key bearer jwt; do
-      if [ -n "${INVENTORY["$kw"]:-}" ]; then
-        printf '    %-10s %s\n' "$kw" "${INVENTORY[$kw]}"
+      if [ -n "$(inv_get "$kw")" ]; then
+        printf '    %-10s %s\n' "$kw" "$(inv_get "$kw")"
       fi
     done
     echo "    ^ these are secret *type* keywords, not detections. They do not"
@@ -350,10 +361,10 @@ if [ "$WRITE_JSON" -eq 1 ]; then
     printf '  "inventory": {'
     first=1
     for kw in token password secret api_key bearer jwt; do
-      if [ -n "${INVENTORY["$kw"]:-}" ]; then
+      if [ -n "$(inv_get "$kw")" ]; then
         [ $first -eq 1 ] || printf ','
         first=0
-        printf ' "%s": %s' "$kw" "${INVENTORY[$kw]}"
+        printf ' "%s": %s' "$kw" "$(inv_get "$kw")"
       fi
     done
     printf ' },\n'

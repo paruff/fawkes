@@ -9,7 +9,7 @@ from pathlib import Path
 import yaml
 
 PIPELINE = Path(__file__).resolve().parents[2] / "platform" / "apps" / "tekton" / "golden-path-pipeline.yaml"
-# Same Node release as templates/nodejs-service/skeleton/Dockerfile, so tests run on what ships.
+# Node 24, the major the Buildpacks build pins with BP_NODE_VERSION=24.*, so tests run on what ships.
 NODE_IMAGE = "docker.io/library/node:24.22.3-alpine"
 TASK = "lint-and-test-nodejs"
 

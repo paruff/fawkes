@@ -7,7 +7,7 @@ ${{ values.description }}
 ### Prerequisites
 
 - Python 3.12+
-- Docker
+- Docker and the `pack` CLI (only to build the image locally)
 - kubectl
 
 ### Local Development

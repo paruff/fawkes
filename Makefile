@@ -216,7 +216,7 @@ test-bats-coverage: ## Run BATS tests with coverage reporting
 test-integration: ## Run integration tests
 	@pytest tests/integration -v
 
-test-all: test-unit test-bats test-integration ## Run all tests (BDD deprecated, see KL-19)
+test-all: test-unit test-bats test-integration ## Run all tests (BDD deprecated, see KL-19); service coverage is make test-coverage-services, and pre-push checks changed services
 
 test-coverage: ## tests/unit coverage (same flags and 80% gate as CI; measures only tests/unit helpers, see test-coverage-services); report in coverage.xml + htmlcov/
 	@pytest --cov=. --cov-report=term-missing --cov-report=xml --cov-report=html --cov-fail-under=80 tests/unit/

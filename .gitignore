@@ -155,6 +155,8 @@ terraform_*.zip
 backend.tfvars
 **/backend.hcl
 !*.tfvars.example
+# The live dev cluster's values, no secrets: see the file's header.
+!infra/azure/fawkes-dev.auto.tfvars
 !backend.tfvars.example
 
 # Sentinel / policy test outputs (if added later)

@@ -1,0 +1,26 @@
+###############################################
+# The live dev cluster, fawkes-dev-aks (westeurope).
+#
+# Terraform loads this file by itself, so a plain `terraform plan` here targets
+# the cluster that exists. Without it, the defaults in variables.tf (eastus2,
+# fawkes-rg, fawkes-aks) make the plan replace the cluster.
+#
+# No secrets here: the repo is public. backup_alert_email is still required;
+# pass it with TF_VAR_backup_alert_email or an untracked terraform.tfvars.
+# To build a different cluster, delete or edit this file first.
+###############################################
+
+location            = "westeurope"
+resource_group_name = "fawkes-dev-rg"
+cluster_name        = "fawkes-dev-aks"
+dns_prefix          = "fawkes-dev"
+environment         = "dev"
+
+tags = {
+  Project     = "Fawkes"
+  Environment = "Dev"
+  ManagedBy   = "Terraform"
+  Owner       = "platform-team"
+  CostCenter  = "Platform"
+  Schedule    = "BusinessHours"
+}
