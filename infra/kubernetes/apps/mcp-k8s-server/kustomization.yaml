@@ -26,3 +26,4 @@ resources:
   - deployment.yaml
   - service.yaml
   - networkpolicy.yaml
+  - secret.yaml

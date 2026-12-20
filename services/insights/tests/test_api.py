@@ -290,3 +290,13 @@ def test_get_nonexistent_insight(client):
     """Test getting a non-existent insight."""
     response = client.get("/insights/99999")
     assert response.status_code == status.HTTP_404_NOT_FOUND
+
+
+def test_non_ascii_token_is_rejected_with_401_not_a_server_error(client):
+    """hmac.compare_digest raises TypeError on a non-ASCII str, which would surface as a 500."""
+    from app.main import app
+    from fastapi.testclient import TestClient
+
+    with TestClient(app, raise_server_exceptions=False) as raw:
+        response = raw.get("/tags", headers={"Authorization": "Bearer caf\xe9".encode("latin-1")})
+    assert response.status_code == 401

@@ -79,7 +79,6 @@ spec:
                 secretKeyRef:
                   name: mcp-k8s-server-secrets
                   key: token
-                  optional: true
 
           livenessProbe:
             httpGet:

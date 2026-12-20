@@ -47,3 +47,10 @@ def test_refuses_when_token_not_configured(monkeypatch):
     with pytest.raises(HTTPException) as exc_info:
         main.verify_api_token(authorization=None)
     assert exc_info.value.status_code == 503
+
+
+def test_non_ascii_token_is_rejected_with_401_not_a_server_error(with_token):
+    """hmac.compare_digest raises TypeError on a non-ASCII str, which would surface as a 500."""
+    with pytest.raises(HTTPException) as exc_info:
+        main.verify_api_token(authorization="Bearer café")
+    assert exc_info.value.status_code == 401

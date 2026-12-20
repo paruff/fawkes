@@ -53,20 +53,8 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# Configure CORS
-ALLOWED_ORIGINS = os.getenv("CORS_ALLOWED_ORIGINS", "https://backstage.fawkes.idp,https://insights.fawkes.idp").split(
-    ","
-)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=ALLOWED_ORIGINS,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-# No default: without INSIGHTS_API_TOKEN every data route refuses requests.
+# Shared bearer token for survey-link generation and NPS metrics.
+# Set via secret management; while it is empty the protected routes answer 503.
 INSIGHTS_API_TOKEN = os.getenv("INSIGHTS_API_TOKEN", "")
 PUBLIC_PATHS = {"/health", "/metrics", "/docs", "/redoc", "/openapi.json"}
 
@@ -82,11 +70,26 @@ async def require_api_token(request: Request, call_next):
 
     authorization = request.headers.get("authorization", "")
     if not authorization.startswith("Bearer ") or not hmac.compare_digest(
-        authorization.removeprefix("Bearer "), INSIGHTS_API_TOKEN
+        authorization.removeprefix("Bearer ").encode(), INSIGHTS_API_TOKEN.encode()
     ):
         return JSONResponse(status_code=401, content={"detail": "Invalid API token"})
 
     return await call_next(request)
+
+
+# Added after auth so CORS is the outer layer: browser preflight OPTIONS requests
+# carry no bearer token, and 401/503 responses still get the CORS headers.
+ALLOWED_ORIGINS = os.getenv("CORS_ALLOWED_ORIGINS", "https://backstage.fawkes.idp,https://insights.fawkes.idp").split(
+    ","
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 # Health check endpoint

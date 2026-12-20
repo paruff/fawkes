@@ -59,7 +59,7 @@ class SurveyRecipient(Base):
     mattermost_id = Column(String(255), nullable=True)
     slack_id = Column(String(255), nullable=True)
     token = Column(String(64), unique=True, nullable=False)
-    sent_at = Column(UtcDateTime, default=func.now())
+    sent_at = Column(UtcDateTime, nullable=True)
     responded_at = Column(UtcDateTime, nullable=True)
     reminder_sent = Column(Boolean, default=False)
     reminder_sent_at = Column(UtcDateTime, nullable=True)

@@ -269,19 +269,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Add CORS middleware
-# SECURITY: In production, set ALLOWED_ORIGINS environment variable
-# Example: ALLOWED_ORIGINS=https://backstage.fawkes.idp,https://nps.fawkes.idp
-# Empty by default: no cross-origin browser access until origins are named explicitly.
-ALLOWED_ORIGINS = [origin for origin in os.getenv("ALLOWED_ORIGINS", "").split(",") if origin]
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=ALLOWED_ORIGINS,
-    allow_credentials=bool(ALLOWED_ORIGINS),
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
+# Shared bearer token for survey-link generation and NPS metrics.
 # No default: without NPS_API_TOKEN the management routes refuse every request.
 NPS_API_TOKEN = os.getenv("NPS_API_TOKEN", "")
 PROTECTED_PATHS = {"/api/v1/survey/generate", "/api/v1/nps/metrics"}
@@ -298,11 +286,26 @@ async def require_api_token(request: Request, call_next):
 
     authorization = request.headers.get("authorization", "")
     if not authorization.startswith("Bearer ") or not hmac.compare_digest(
-        authorization.removeprefix("Bearer "), NPS_API_TOKEN
+        authorization.removeprefix("Bearer ").encode(), NPS_API_TOKEN.encode()
     ):
         return JSONResponse(status_code=401, content={"detail": "Invalid API token"})
 
     return await call_next(request)
+
+
+# Add CORS middleware
+# SECURITY: In production, set ALLOWED_ORIGINS environment variable
+# Example: ALLOWED_ORIGINS=https://backstage.fawkes.idp,https://nps.fawkes.idp
+# Empty by default: no cross-origin browser access until origins are named explicitly.
+# Added after auth so CORS is the outer layer: preflight OPTIONS requests carry no token.
+ALLOWED_ORIGINS = [origin for origin in os.getenv("ALLOWED_ORIGINS", "").split(",") if origin]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=bool(ALLOWED_ORIGINS),
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 # Mount Prometheus metrics
@@ -799,7 +802,7 @@ async def generate_survey_link(user_id: str, email: str):
         raise HTTPException(status_code=503, detail="Service unavailable")
 
     try:
-        token = secrets.token_urlsafe(32)
+        token = secrets.token_urlsafe(32)  # pragma: allowlist secret
         expires_at = utcnow() + timedelta(days=SURVEY_EXPIRY_DAYS)
 
         async with db_pool.acquire() as conn:

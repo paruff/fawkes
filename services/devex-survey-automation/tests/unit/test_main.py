@@ -174,3 +174,14 @@ def test_campaign_response_model():
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+def test_non_ascii_admin_token_is_rejected_with_401_not_a_server_error(monkeypatch):
+    """hmac.compare_digest raises TypeError on a non-ASCII str, which would surface as a 500."""
+    from app import main
+    from fastapi import HTTPException
+
+    monkeypatch.setattr(main, "ADMIN_TOKEN", "test-admin-token")
+    with pytest.raises(HTTPException) as exc_info:
+        main.verify_admin_token(authorization="Bearer café")
+    assert exc_info.value.status_code == 401

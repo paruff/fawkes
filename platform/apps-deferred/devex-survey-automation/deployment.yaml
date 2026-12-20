@@ -85,7 +85,6 @@ spec:
                 secretKeyRef:
                   name: devex-survey-admin
                   key: admin-token
-                  optional: true
             - name: NPS_SERVICE_URL
               value: "http://nps-service.fawkes.svc:8000"
             - name: MATTERMOST_URL

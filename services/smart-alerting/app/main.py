@@ -9,10 +9,10 @@ This service provides intelligent alerting that reduces noise through:
 """
 
 import hmac
-import json
 import logging
 import os
 import uuid
+from collections.abc import Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Any, Dict, List, Optional
@@ -21,7 +21,8 @@ import httpx
 import redis.asyncio as redis
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
 from prometheus_client import Counter, Gauge, Histogram, make_asgi_app
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
+from redis.exceptions import WatchError
 
 from .correlation import AlertCorrelator
 from .routing import AlertRouter
@@ -57,8 +58,8 @@ def verify_api_token(authorization: str | None = Header(None)) -> None:
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Missing or malformed Authorization header")
 
-    token = authorization.removeprefix("Bearer ")
-    if not hmac.compare_digest(token, ALERTING_API_TOKEN):
+    token = authorization.removeprefix("Bearer ")  # pragma: allowlist secret
+    if not hmac.compare_digest(token.encode(), ALERTING_API_TOKEN.encode()):
         raise HTTPException(status_code=401, detail="Invalid API token")
 
 
@@ -207,7 +208,7 @@ async def lifespan(app: FastAPI):
         backstage_url=BACKSTAGE_URL,
         mattermost_webhook=MATTERMOST_WEBHOOK_URL,
         slack_webhook=SLACK_WEBHOOK_URL,
-        pagerduty_api_key=PAGERDUTY_API_KEY,
+        pagerduty_api_key=PAGERDUTY_API_KEY,  # pragma: allowlist secret
     )
 
     # Load suppression rules from files, then the rules created through the API.
@@ -370,14 +371,39 @@ async def _load_alert(alert_id: str) -> Alert:
     if not alert_data:
         raise HTTPException(status_code=404, detail="Alert not found")
 
-    return Alert(**json.loads(alert_data))
+    try:
+        return Alert.model_validate_json(alert_data)
+    except ValidationError as e:
+        logger.error(f"Stored alert {alert_id} is malformed: {e}")
+        raise HTTPException(status_code=503, detail="Alert state is unavailable") from None
 
 
-async def _save_alert(alert: Alert) -> None:
+async def _mutate_alert(alert_id: str, change: Callable[[Alert], None]) -> Alert:
+    """Apply an update atomically so concurrent acknowledge/resolve cannot drop each other's write."""
     if not redis_client:
         raise HTTPException(status_code=503, detail="Redis not initialized")
 
-    await redis_client.set(f"alert:{alert.id}", alert.model_dump_json())
+    key = f"alert:{alert_id}"
+    for _ in range(5):
+        async with redis_client.pipeline(transaction=True) as pipe:
+            try:
+                await pipe.watch(key)
+                raw = await pipe.get(key)
+                if not raw:
+                    raise HTTPException(status_code=404, detail="Alert not found")
+                try:
+                    alert = Alert.model_validate_json(raw)
+                except ValidationError as e:
+                    logger.error(f"Stored alert {alert_id} is malformed: {e}")
+                    raise HTTPException(status_code=503, detail="Alert state is unavailable") from None
+                change(alert)
+                pipe.multi()
+                pipe.set(key, alert.model_dump_json())
+                await pipe.execute()
+                return alert
+            except WatchError:
+                continue
+    raise HTTPException(status_code=503, detail="Alert changed concurrently, retry")
 
 
 @app.get("/api/v1/alerts/{alert_id}")
@@ -389,22 +415,24 @@ async def get_alert(alert_id: str, _: None = Depends(verify_api_token)) -> Alert
 @app.put("/api/v1/alerts/{alert_id}/acknowledge")
 async def acknowledge_alert(alert_id: str, _: None = Depends(verify_api_token)):
     """Acknowledge an alert."""
-    alert = await _load_alert(alert_id)
-    alert.acknowledged = True
-    alert.acknowledged_at = datetime.now(UTC)
-    await _save_alert(alert)
 
+    def apply(alert: Alert) -> None:
+        alert.acknowledged = True
+        alert.acknowledged_at = datetime.now(UTC)
+
+    await _mutate_alert(alert_id, apply)
     return {"message": "Alert acknowledged", "alert_id": alert_id}
 
 
 @app.put("/api/v1/alerts/{alert_id}/resolve")
 async def resolve_alert(alert_id: str, _: None = Depends(verify_api_token)):
     """Resolve an alert."""
-    alert = await _load_alert(alert_id)
-    alert.status = "resolved"
-    alert.resolved_at = datetime.now(UTC)
-    await _save_alert(alert)
 
+    def apply(alert: Alert) -> None:
+        alert.status = "resolved"
+        alert.resolved_at = datetime.now(UTC)
+
+    await _mutate_alert(alert_id, apply)
     return {"message": "Alert resolved", "alert_id": alert_id}
 
 
@@ -414,14 +442,11 @@ async def get_suppression_rules(_: None = Depends(verify_api_token)) -> list[Sup
     if not suppression_engine:
         raise HTTPException(status_code=503, detail="Suppression engine not initialized")
 
-    # Convert rules to Pydantic models (copy so an id assigned here never leaks into the stored rule)
+    await suppression_engine.load_rules_from_redis()
     result = []
     for rule in suppression_engine.rules:
         if isinstance(rule, dict):
-            data = dict(rule)
-            if "id" not in data:
-                data["id"] = str(uuid.uuid4())
-            result.append(SuppressionRule(**data))
+            result.append(SuppressionRule(**rule))
         else:
             result.append(rule)
 
@@ -445,6 +470,7 @@ async def get_suppression_rule(rule_id: str, _: None = Depends(verify_api_token)
     if not suppression_engine:
         raise HTTPException(status_code=503, detail="Suppression engine not initialized")
 
+    await suppression_engine.load_rules_from_redis()
     for rule in suppression_engine.rules:
         # Handle both dict and Pydantic models
         rid = rule.get("id") if isinstance(rule, dict) else getattr(rule, "id", None)

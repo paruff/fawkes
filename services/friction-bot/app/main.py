@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 
 # Configuration
 INSIGHTS_API_URL = os.getenv("INSIGHTS_API_URL", "http://insights-service.fawkes.svc.cluster.local:8000")
+INSIGHTS_API_TOKEN = os.getenv("INSIGHTS_API_TOKEN", "")
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 MATTERMOST_URL = os.getenv("MATTERMOST_URL", "http://mattermost.fawkes.svc.cluster.local:8065")
 SLACK_SIGNING_SECRET = os.getenv("SLACK_SIGNING_SECRET", "")
@@ -72,7 +73,8 @@ def send_to_insights_api(friction_data: dict[str, Any]) -> dict[str, Any]:
         requests.HTTPError: If API request fails
     """
     try:
-        response = requests.post(f"{INSIGHTS_API_URL}/insights", json=friction_data, timeout=10)
+        headers = {"Authorization": f"Bearer {INSIGHTS_API_TOKEN}"} if INSIGHTS_API_TOKEN else {}
+        response = requests.post(f"{INSIGHTS_API_URL}/insights", json=friction_data, headers=headers, timeout=10)
         response.raise_for_status()
         return response.json()
     except requests.RequestException as e:
@@ -273,7 +275,7 @@ async def mattermost_friction_command(request: Request):
     slash_commands_total.labels(command="friction", platform="mattermost").inc()
 
     # Extract form data
-    token = form_data.get("token", "")
+    token = form_data.get("token", "")  # pragma: allowlist secret
     user_name = form_data.get("user_name", "unknown")
     text = form_data.get("text", "")
     team_id = form_data.get("team_id", "")

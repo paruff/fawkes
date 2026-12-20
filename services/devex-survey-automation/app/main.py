@@ -63,7 +63,7 @@ def verify_admin_token(authorization: str | None = Header(None)) -> None:
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Missing or malformed Authorization header")
 
-    if not hmac.compare_digest(authorization.removeprefix("Bearer "), ADMIN_TOKEN):
+    if not hmac.compare_digest(authorization.removeprefix("Bearer ").encode(), ADMIN_TOKEN.encode()):
         raise HTTPException(status_code=401, detail="Invalid API token")
 
 
@@ -232,13 +232,12 @@ async def distribute_survey(request: SurveyDistributionRequest, _: None = Depend
                         logger.info(f"Skipping opted-out user: {recipient_info['user_id']}")
                         continue
 
-                    token = secrets.token_urlsafe(32)
+                    token = secrets.token_urlsafe(32)  # pragma: allowlist secret
                     recipient = SurveyRecipient(
                         campaign_id=campaign.id,
                         user_id=recipient_info["user_id"],
                         email=recipient_info["email"],
                         token=token,
-                        sent_at=now,
                     )
                     session.add(recipient)
                     recipients.append((recipient, recipient_info))
@@ -247,21 +246,26 @@ async def distribute_survey(request: SurveyDistributionRequest, _: None = Depend
                 # link that may already have been delivered, and no transaction is held while sending.
                 await session.commit()
 
-                sent_count = 0
+                delivered: list[SurveyRecipient] = []
                 for recipient, recipient_info in recipients:
                     if mattermost_client and request.type == "pulse":
                         survey_url = f"{settings.survey_base_url}/survey/{recipient.token}"
                         success = await mattermost_client.send_pulse_survey(
                             recipient_info["email"], recipient_info["user_id"], survey_url
                         )
-                        if success:
-                            sent_count += 1
                     else:
                         # Would send via email or other channels
                         logger.info(f"Would send {request.type} survey to {recipient_info['email']}")
-                        sent_count += 1
+                        success = True
 
-                # Update campaign
+                    if success:
+                        delivered.append(recipient)
+
+                # Only a recipient whose message actually went out is marked sent.
+                sent_at = datetime.now(timezone.utc)
+                for recipient in delivered:
+                    recipient.sent_at = sent_at
+                sent_count = len(delivered)
                 campaign.total_sent = sent_count
                 await session.commit()
 

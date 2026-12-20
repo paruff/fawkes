@@ -88,3 +88,12 @@ def test_a_stored_naive_expiry_can_be_compared():
         submit = client.post("/api/v1/survey/token/submit", json={"score": 9})
     assert page.status_code in (200, 400, 410) and "xpired" in page.text, page.text
     assert submit.status_code == 400, submit.text
+
+
+def test_non_ascii_token_is_rejected_with_401_not_a_server_error(monkeypatch):
+    """hmac.compare_digest raises TypeError on a non-ASCII str, which would surface as a 500."""
+    monkeypatch.setattr(main, "NPS_API_TOKEN", "test-nps-token")
+    response = TestClient(main.app, raise_server_exceptions=False).get(
+        "/api/v1/nps/metrics", headers={"Authorization": "Bearer caf\xe9".encode("latin-1")}
+    )
+    assert response.status_code == 401

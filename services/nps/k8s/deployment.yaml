@@ -95,6 +95,11 @@ spec:
                 secretKeyRef:
                   name: nps-service-secret
                   key: mattermost_bot_user_id
+            - name: NPS_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: nps-service-secret
+                  key: api_token
             - name: BASE_SURVEY_URL
               valueFrom:
                 configMapKeyRef:

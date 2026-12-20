@@ -11,7 +11,7 @@ import base64
 import hmac
 import logging
 import os
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from datetime import datetime
 from typing import Any, List, Optional
 
@@ -58,7 +58,25 @@ DATABASE_URL = os.getenv(
 )
 # No default: without ADMIN_TOKEN the admin endpoints refuse every request.
 ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "")
-METRICS_REFRESH_SECONDS = int(os.getenv("METRICS_REFRESH_SECONDS", "300"))
+
+
+def _positive_int_env(name: str, default: int) -> int:
+    """Read a positive integer setting, falling back to the default on bad input."""
+    raw = os.getenv(name, str(default))
+    try:
+        value = int(raw)
+    except ValueError:
+        logger.warning(f"{name}={raw!r} is not an integer; using {default}")
+        return default
+    if value < 1:
+        logger.warning(f"{name}={raw!r} must be positive; using {default}")
+        return default
+    return value
+
+
+METRICS_REFRESH_SECONDS = _positive_int_env("METRICS_REFRESH_SECONDS", 300)
+# A row claimed by a worker that crashed is retried after this many seconds.
+STALE_CLAIM_SECONDS = _positive_int_env("STALE_CLAIM_SECONDS", 900)
 
 # Global database pool
 db_pool = None
@@ -224,13 +242,16 @@ async def lifespan(app: FastAPI):
 
     metrics_task = asyncio.create_task(refresh_metrics_forever())
 
-    yield
-
-    # Shutdown
-    metrics_task.cancel()
-    if db_pool:
-        await db_pool.close()
-    logger.info("Shutting down feedback service")
+    try:
+        yield
+    finally:
+        # Shutdown
+        metrics_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await metrics_task
+        if db_pool:
+            await db_pool.close()
+        logger.info("Shutting down feedback service")
 
 
 # Create FastAPI app
@@ -874,6 +895,18 @@ async def automate_validated_feedback(
 
     try:
         async with db_pool.acquire() as conn:
+            # Recover rows left in_progress by a crashed worker so they can be retried.
+            await conn.execute(
+                """
+                UPDATE feedback
+                SET status = 'open', updated_at = CURRENT_TIMESTAMP
+                WHERE status = 'in_progress'
+                  AND github_issue_url IS NULL
+                  AND updated_at < CURRENT_TIMESTAMP - ($1::int * INTERVAL '1 second')
+                """,
+                STALE_CLAIM_SECONDS,
+            )
+
             # Build query to fetch validated feedback
             query_parts = [
                 (
@@ -997,15 +1030,19 @@ async def automate_validated_feedback(
                             f"{issue_url} (Priority: {triage_result['priority']})"
                         )
 
-                        # Send notification about issue creation
-                        await notify_issue_created(
-                            feedback_id=feedback_id,
-                            issue_url=issue_url,
-                            priority=triage_result["priority"],
-                            category=feedback["category"],
-                            feedback_type=feedback["feedback_type"] or "feedback",
-                            comment_preview=feedback["comment"],
-                        )
+                        # Send notification about issue creation; a notification failure must not
+                        # make the recorded issue look unprocessed.
+                        try:
+                            await notify_issue_created(
+                                feedback_id=feedback_id,
+                                issue_url=issue_url,
+                                priority=triage_result["priority"],
+                                category=feedback["category"],
+                                feedback_type=feedback["feedback_type"] or "feedback",
+                                comment_preview=feedback["comment"],
+                            )
+                        except Exception as e:
+                            logger.error(f"Failed to notify issue creation for feedback ID {feedback_id}: {e}")
                     else:
                         # Release the claim so the next run retries this feedback
                         await conn.execute("UPDATE feedback SET status = 'open' WHERE id = $1", feedback_id)
@@ -1013,7 +1050,10 @@ async def automate_validated_feedback(
                         errors.append(f"Failed to create issue for feedback ID {feedback_id}")
 
                 except Exception as e:
-                    await conn.execute("UPDATE feedback SET status = 'open' WHERE id = $1", feedback_id)
+                    await conn.execute(
+                        "UPDATE feedback SET status = 'open' WHERE id = $1 AND github_issue_url IS NULL",
+                        feedback_id,
+                    )
                     logger.error(f"Error processing feedback ID {feedback_id}: {e!s}", exc_info=True)
                     errors.append(f"Error processing feedback ID {feedback_id}")
 

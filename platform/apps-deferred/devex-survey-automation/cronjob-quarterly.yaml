@@ -58,8 +58,15 @@ spec:
                 - |
                   curl -X POST http://devex-survey-automation.fawkes.svc:8000/api/v1/survey/distribute \
                     -H "Content-Type: application/json" \
+                    -H "Authorization: Bearer $SURVEY_ADMIN_TOKEN" \
                     -d '{"type": "deep_dive", "test_mode": false}' \
                     -f || exit 1
+              env:
+                - name: SURVEY_ADMIN_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: devex-survey-admin
+                      key: admin-token
               securityContext:
                 runAsNonRoot: true
                 allowPrivilegeEscalation: false
