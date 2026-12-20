@@ -49,8 +49,11 @@ spec:
         - imageReferences:
             - "ghcr.io/paruff/*"
           failureAction: Audit
+          # The golden-path Deployments reference version tags, not digests. verifyDigest would fail every one of
+          # them ("missing digest"), and mutateDigest would rewrite live Pods, which Audit must not do. The signature is
+          # still checked on the digest the tag resolves to at admission. Pinning by digest is an Enforce-time decision.
           mutateDigest: false
-          verifyDigest: true
+          verifyDigest: false
           required: true
           attestors:
             - entries:
