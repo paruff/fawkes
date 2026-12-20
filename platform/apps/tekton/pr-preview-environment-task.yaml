@@ -140,7 +140,14 @@ spec:
         git clone --depth 1 "https://github.com/$(params.gitops-repo).git" base
 
     - name: deploy-preview
-      image: docker.io/bitnami/kubectl:1.31.2
+      # Bitnami removed its versioned tags from Docker Hub (#2385); same pinned image as prune-runs.
+      image: docker.io/alpine/k8s:1.37.4@sha256:cab28545efcaa712d0493994d01040683f625ee4db65aa43c37d8e666a65a887
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+      env:
+        - name: HOME
+          value: /tmp
       workingDir: $(workspaces.source.path)
       computeResources:
         requests:
@@ -224,7 +231,14 @@ spec:
       description: Pull request number - deletes namespace fawkes-pr-<pr-number>
   steps:
     - name: delete-namespace
-      image: docker.io/bitnami/kubectl:1.31.2
+      # Bitnami removed its versioned tags from Docker Hub (#2385); same pinned image as prune-runs.
+      image: docker.io/alpine/k8s:1.37.4@sha256:cab28545efcaa712d0493994d01040683f625ee4db65aa43c37d8e666a65a887
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+      env:
+        - name: HOME
+          value: /tmp
       computeResources:
         requests:
           cpu: 50m

@@ -60,7 +60,7 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 | distroless Python | `.security-plane/templates/` | debian13 | debian13 base | debian13 LTS 2028-06-30 | current (#2379). Verified live on kind v1.31.6: image pulls, `python3` runs, pod log `distroless python3-debian13 works` |
 | Kaniko | none | removed (#3220): the golden paths and service templates build with Cloud Native Buildpacks | n/a | **repo archived** | current |
 | Trivy | Tekton pipelines; `security-and-terraform.yml` | 0.77.0 (#3054) | 0.77.0 | n/r | current (#3054): one version everywhere; the 0.74.0 image had 47 high or critical findings, 0.77.0 has 2 |
-| alpine/git, bitnami/kubectl, sonar-scanner-cli, busybox | Tekton | v2.45.2, 1.31.2 (2024-10-23), 11.2, 1.36 | n/r (kubectl follows Kubernetes 1.37) | kubectl 1.31 past EOL | behind #2385 |
+| alpine/git, bitnami/kubectl, sonar-scanner-cli, busybox | Tekton | v2.45.2, 1.31.2 (2024-10-23), 11.2, 1.36 | n/r (kubectl follows Kubernetes 1.37) | kubectl 1.31 past EOL, and Bitnami's versioned tags are gone from Docker Hub. The PR preview Task moved to `alpine/k8s` 1.37.4 (2026-12-20); `bitnami/kubectl` is left only in the undeployed `reconcile-bootstrap-job.yaml` | behind #2385 |
 | alpine/k8s | Tekton sync check (#3223) | 1.37.4 (2026-12-13) | 1.37.4 | n/r (kubectl follows Kubernetes 1.37) | current |
 | ZAP | Tekton DAST task | 2.16.1 (2025-03-25) | v2.17.0 (2025-12-15) | n/r | behind #2385 |
 | Fluent Bit | none | removed (#2377): the unused `platform/observability/civo/` configs (2.2.0) were deleted | n/a | n/a | current |
