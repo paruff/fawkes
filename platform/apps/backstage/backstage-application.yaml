@@ -250,6 +250,16 @@ spec:
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 3
+          # Start-up counts as done only when Backstage is ready. Liveness answers as soon as the HTTP server is up,
+          # even when the backend failed to start (2026-12-20: Postgres was restarting, the pod stayed 0/1 for hours).
+          # Not ready within 5 minutes (30 x 10s) means the container is restarted.
+          startupProbe:
+            httpGet:
+              path: /.backstage/health/v1/readiness
+              port: 7007
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
           podSecurityContext:
             runAsNonRoot: true
             runAsUser: 1000

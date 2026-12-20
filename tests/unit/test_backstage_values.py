@@ -116,6 +116,14 @@ def test_probes_use_backstages_health_endpoints(probe: str) -> None:
     assert path.startswith("/.backstage/health/v1/")
 
 
+def test_startup_waits_for_readiness_and_restarts_a_backend_that_never_gets_ready() -> None:
+    """The chart's default startup probe checks liveness, which passes even when the backend failed to start."""
+    probe = values()["backstage"]["startupProbe"]
+    assert probe["httpGet"]["path"] == "/.backstage/health/v1/readiness"
+    window = probe["periodSeconds"] * probe["failureThreshold"]
+    assert 180 <= window <= 600, f"start-up window is {window}s"
+
+
 def test_image_tag_is_pinned() -> None:
     assert values()["backstage"]["image"]["tag"] not in {"", "latest"}
 
