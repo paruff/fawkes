@@ -180,6 +180,14 @@ read -rs PAT && jq -n --arg u <github-username> --arg p "$PAT" \
 ```
 `image-name`: `ghcr.io/<owner>/<repo>`
 
+Kyverno reads the same private packages to check signatures (#3058), with its own token: a classic PAT with `read:packages` only, not the push token.
+
+```bash
+read -rs PAT && jq -n --arg u <github-username> --arg p "$PAT" \
+  '{auths: {"ghcr.io": {username: $u, password: $p, auth: ("\($u):\($p)" | @base64)}}}' \
+  | ./scripts/put-secret.sh kyverno ghcr-pull-creds .dockerconfigjson=-; unset PAT
+```
+
 ### GitLab Container Registry
 
 ```bash

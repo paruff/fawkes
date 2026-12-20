@@ -101,3 +101,18 @@ async def test_time_range_is_used(sessions, path):
 def test_unknown_time_range_is_rejected(dimension):
     response = TestClient(app).get(f"/api/v1/metrics/space{dimension}", params={"time_range": "1y"})
     assert response.status_code == 422
+
+
+def _health_samples(text: str) -> list[str]:
+    return [line for line in text.splitlines() if line.startswith("space_devex_health_score ")]
+
+
+async def test_no_data_exports_no_health_score(sessions):
+    # A placeholder 0 fired DevExHealthScoreCritical on an empty database.
+    assert _health_samples(await metrics.expose_prometheus_metrics()) == []
+
+
+async def test_data_exports_the_health_score(sessions):
+    just_now = datetime.now(timezone.utc).replace(tzinfo=None)
+    await _add(sessions, SpacePerformance(timestamp=just_now, change_failure_rate=0.0))
+    assert _health_samples(await metrics.expose_prometheus_metrics()) == ["space_devex_health_score 100.0"]
