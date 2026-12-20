@@ -65,6 +65,11 @@ Test: `tests/unit/test_python_template_opens_golden_path_pr.py`, red before (4 f
 adding an `autoMerge` input fails it. Not verified: that Backstage's GitHub token may open PRs on the
 platform repo (the Cluster sub-issue, task 6).
 
+Task 5 (2026-12-20): `docs/runbooks/scaffold-a-service-by-hand.md` now says steps 2 and 3 are done
+by the template (a person still merges the onboarding PR) and keeps the by-hand route for services
+scaffolded earlier. Steps 1 and 4 stay manual until sign-in (#2190) and task 4 (D1). Docs only;
+`mkdocs build --strict` passes.
+
 ## Factory spec block
 
 - **Spec.** Objective, state, decision and tasks above. Scenario: a developer fills the Backstage form and the only human step left is a reviewer merging the config PR. Out of scope: sign-in (#2190), Java and Node.js templates (same pattern later).
