@@ -46,7 +46,7 @@ module "network" {
   address_space           = [var.vnet_address_space]
   subnet_name             = "${var.cluster_name}-aks-subnet"
   subnet_address_prefixes = [var.aks_subnet_address_prefix]
-  # Required by azurerm_storage_account.backup_staging's network_rules
+  # Required by the backup module's staging account network_rules
   # (backup.tf), which ACLs itself to this subnet - confirmed live via a real
   # apply failure ("SubnetsHaveNoServiceEndpointsConfigured") before it was added.
   subnet_service_endpoints = ["Microsoft.Storage"]
@@ -66,6 +66,77 @@ moved {
 moved {
   from = azurerm_subnet.aks_subnet
   to   = module.network.azurerm_subnet.main
+}
+
+# Backup for the cluster's persistent volumes, from the shared backup module (KL-04
+# slice 4, docs/ai-sdlc/azure-backup-module/plan.md). The moved blocks keep the live
+# vaults and their recovery points: nothing is replaced.
+module "backup" {
+  source = "../terraform/modules/azure/backup"
+
+  name_prefix         = var.cluster_name
+  location            = module.resource_group.location
+  resource_group_name = module.resource_group.name
+  resource_group_id   = module.resource_group.id
+  staging_subnet_id   = module.network.subnet_id
+
+  timezone           = var.backup_timezone
+  daily_backup_time  = var.backup_time
+  retention_daily    = var.backup_retention_daily
+  retention_weekly   = var.backup_retention_weekly
+  storage_redundancy = var.backup_storage_redundancy
+  alert_email        = var.backup_alert_email
+  tags               = var.tags
+}
+
+moved {
+  from = azurerm_recovery_services_vault.aks_backup
+  to   = module.backup.azurerm_recovery_services_vault.aks_backup
+}
+
+moved {
+  from = azurerm_backup_policy_vm.daily_backup
+  to   = module.backup.azurerm_backup_policy_vm.daily_backup
+}
+
+moved {
+  from = azurerm_data_protection_backup_policy_disk.disk_backup_policy
+  to   = module.backup.azurerm_data_protection_backup_policy_disk.disk_backup_policy
+}
+
+moved {
+  from = azurerm_data_protection_backup_vault.disk_backup_vault
+  to   = module.backup.azurerm_data_protection_backup_vault.disk_backup_vault
+}
+
+moved {
+  from = azurerm_role_assignment.backup_vault_disk_reader
+  to   = module.backup.azurerm_role_assignment.backup_vault_disk_reader
+}
+
+moved {
+  from = azurerm_role_assignment.backup_vault_disk_snapshot
+  to   = module.backup.azurerm_role_assignment.backup_vault_disk_snapshot
+}
+
+moved {
+  from = azurerm_monitor_action_group.backup_alerts
+  to   = module.backup.azurerm_monitor_action_group.backup_alerts
+}
+
+moved {
+  from = azurerm_monitor_metric_alert.backup_failure
+  to   = module.backup.azurerm_monitor_metric_alert.backup_failure
+}
+
+moved {
+  from = azurerm_storage_account.backup_staging
+  to   = module.backup.azurerm_storage_account.backup_staging
+}
+
+moved {
+  from = azurerm_storage_container.backup_staging
+  to   = module.backup.azurerm_storage_container.backup_staging
 }
 
 # AKS cluster with system and user node pools

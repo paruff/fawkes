@@ -18,17 +18,25 @@
 # OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
 # OR OTHER DEALINGS IN THE SOFTWARE.
 
-# ============================================================================
-# FILE: infra/azure/backup.tf
-# PURPOSE: Azure Backup configuration for persistent volumes
-#          Provides automated backup and recovery for AKS persistent storage
-# ============================================================================
+# Backup for an AKS cluster: a Recovery Services vault with a daily VM policy, a
+# Data Protection vault with a 4-hourly disk policy and its two role assignments,
+# a failure alert and a staging storage account locked to one subnet.
 
-# Recovery Services Vault for backup storage
+terraform {
+  required_version = ">= 1.6.0"
+
+  required_providers {
+    azurerm = {
+      source  = "hashicorp/azurerm"
+      version = ">= 5.15.0, < 6.0.0" # the calling root pins the exact version
+    }
+  }
+}
+
 resource "azurerm_recovery_services_vault" "aks_backup" {
-  name                = "${var.cluster_name}-backup-vault"
-  location            = module.resource_group.location
-  resource_group_name = module.resource_group.name
+  name                = "${var.name_prefix}-backup-vault"
+  location            = var.location
+  resource_group_name = var.resource_group_name
   sku                 = "Standard"
 
   tags = merge(var.tags, {
@@ -39,27 +47,27 @@ resource "azurerm_recovery_services_vault" "aks_backup" {
 
 # Backup policy for daily backups with retention
 resource "azurerm_backup_policy_vm" "daily_backup" {
-  name                = "${var.cluster_name}-daily-backup-policy"
-  resource_group_name = module.resource_group.name
+  name                = "${var.name_prefix}-daily-backup-policy"
+  resource_group_name = var.resource_group_name
   recovery_vault_name = azurerm_recovery_services_vault.aks_backup.name
 
   # Time zone for backup schedule
-  timezone = var.backup_timezone
+  timezone = var.timezone
 
   # Daily backup at specified time
   backup {
     frequency = "Daily"
-    time      = var.backup_time
+    time      = var.daily_backup_time
   }
 
   # Retention policy for daily backups
   retention_daily {
-    count = var.backup_retention_daily
+    count = var.retention_daily
   }
 
   # Weekly retention
   retention_weekly {
-    count    = var.backup_retention_weekly
+    count    = var.retention_weekly
     weekdays = ["Sunday"]
   }
 
@@ -73,7 +81,7 @@ resource "azurerm_backup_policy_vm" "daily_backup" {
 
 # Disk snapshot backup policy for managed disks
 resource "azurerm_data_protection_backup_policy_disk" "disk_backup_policy" {
-  name     = "${var.cluster_name}-disk-backup-policy"
+  name     = "${var.name_prefix}-disk-backup-policy"
   vault_id = azurerm_data_protection_backup_vault.disk_backup_vault.id
 
   # Backup schedule - every 4 hours
@@ -105,11 +113,11 @@ resource "azurerm_data_protection_backup_policy_disk" "disk_backup_policy" {
 
 # Data Protection Backup Vault for disk backups
 resource "azurerm_data_protection_backup_vault" "disk_backup_vault" {
-  name                = "${var.cluster_name}-disk-backup-vault"
-  resource_group_name = module.resource_group.name
-  location            = module.resource_group.location
+  name                = "${var.name_prefix}-disk-backup-vault"
+  resource_group_name = var.resource_group_name
+  location            = var.location
   datastore_type      = "VaultStore"
-  redundancy          = var.backup_storage_redundancy
+  redundancy          = var.storage_redundancy
 
   identity {
     type = "SystemAssigned"
@@ -123,27 +131,27 @@ resource "azurerm_data_protection_backup_vault" "disk_backup_vault" {
 
 # Role assignment for backup vault to read disks
 resource "azurerm_role_assignment" "backup_vault_disk_reader" {
-  scope                = module.resource_group.id
+  scope                = var.resource_group_id
   role_definition_name = "Disk Backup Reader"
   principal_id         = azurerm_data_protection_backup_vault.disk_backup_vault.identity[0].principal_id
 }
 
 # Role assignment for backup vault to create snapshots
 resource "azurerm_role_assignment" "backup_vault_disk_snapshot" {
-  scope                = module.resource_group.id
+  scope                = var.resource_group_id
   role_definition_name = "Disk Snapshot Contributor"
   principal_id         = azurerm_data_protection_backup_vault.disk_backup_vault.identity[0].principal_id
 }
 
 # Action Group for backup alerts
 resource "azurerm_monitor_action_group" "backup_alerts" {
-  name                = "${var.cluster_name}-backup-alerts"
-  resource_group_name = module.resource_group.name
+  name                = "${var.name_prefix}-backup-alerts"
+  resource_group_name = var.resource_group_name
   short_name          = "bkpalert"
 
   email_receiver {
     name          = "platform-team"
-    email_address = var.backup_alert_email
+    email_address = var.alert_email
   }
 
   tags = var.tags
@@ -151,8 +159,8 @@ resource "azurerm_monitor_action_group" "backup_alerts" {
 
 # Alert rule for backup failures
 resource "azurerm_monitor_metric_alert" "backup_failure" {
-  name                = "${var.cluster_name}-backup-failure-alert"
-  resource_group_name = module.resource_group.name
+  name                = "${var.name_prefix}-backup-failure-alert"
+  resource_group_name = var.resource_group_name
   scopes              = [azurerm_recovery_services_vault.aks_backup.id]
   description         = "Alert when backup jobs fail"
   severity            = 1
@@ -184,16 +192,16 @@ resource "azurerm_monitor_metric_alert" "backup_failure" {
 resource "azurerm_storage_account" "backup_staging" {
   # Azure storage account names: 3-24 chars, lowercase alphanumeric only
   # Remove hyphens, underscores, and convert to lowercase, then truncate
-  name                     = lower(substr(replace(replace("${var.cluster_name}bkpstg", "-", ""), "_", ""), 0, 24))
-  resource_group_name      = module.resource_group.name
-  location                 = module.resource_group.location
+  name                     = lower(substr(replace(replace("${var.name_prefix}bkpstg", "-", ""), "_", ""), 0, 24))
+  resource_group_name      = var.resource_group_name
+  location                 = var.location
   account_tier             = "Standard"
   account_replication_type = "LRS"
 
   network_rules {
     default_action             = "Deny"
     bypass                     = ["AzureServices"]
-    virtual_network_subnet_ids = [module.network.subnet_id]
+    virtual_network_subnet_ids = [var.staging_subnet_id]
   }
 
   tags = merge(var.tags, {
