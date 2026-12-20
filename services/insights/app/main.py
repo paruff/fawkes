@@ -1,5 +1,6 @@
 """Main FastAPI application for Insights service."""
 
+import hmac
 import logging
 import os
 from typing import List, Optional
@@ -52,7 +53,32 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# Configure CORS
+# Shared bearer token for survey-link generation and NPS metrics.
+# Set via secret management; while it is empty the protected routes answer 503.
+INSIGHTS_API_TOKEN = os.getenv("INSIGHTS_API_TOKEN", "")
+PUBLIC_PATHS = {"/health", "/metrics", "/docs", "/redoc", "/openapi.json"}
+
+
+@app.middleware("http")
+async def require_api_token(request: Request, call_next):
+    """Protect every tag, category, insight and statistics route with one shared bearer token."""
+    if request.url.path in PUBLIC_PATHS:
+        return await call_next(request)
+
+    if not INSIGHTS_API_TOKEN:
+        return JSONResponse(status_code=503, content={"detail": "INSIGHTS_API_TOKEN is not configured"})
+
+    authorization = request.headers.get("authorization", "")
+    if not authorization.startswith("Bearer ") or not hmac.compare_digest(
+        authorization.removeprefix("Bearer ").encode(), INSIGHTS_API_TOKEN.encode()
+    ):
+        return JSONResponse(status_code=401, content={"detail": "Invalid API token"})
+
+    return await call_next(request)
+
+
+# Added after auth so CORS is the outer layer: browser preflight OPTIONS requests
+# carry no bearer token, and 401/503 responses still get the CORS headers.
 ALLOWED_ORIGINS = os.getenv("CORS_ALLOWED_ORIGINS", "https://backstage.fawkes.idp,https://insights.fawkes.idp").split(
     ","
 )

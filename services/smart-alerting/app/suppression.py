@@ -10,9 +10,11 @@ Supports multiple suppression types:
 """
 
 import asyncio
+import json
 import logging
 import os
 import re
+import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -26,6 +28,9 @@ logger = logging.getLogger(__name__)
 # Configuration
 FLAPPING_THRESHOLD = int(os.getenv("FLAPPING_THRESHOLD", "3"))
 FLAPPING_WINDOW = int(os.getenv("FLAPPING_WINDOW", "600"))  # 10 minutes
+# Rules created through the API live here as a hash of rule id -> JSON, so every replica sees
+# each update and a restart keeps them.
+RULES_REDIS_KEY = "suppression:rules"
 
 
 class SuppressionEngine:
@@ -58,14 +63,49 @@ class SuppressionEngine:
                         return yaml.safe_load(f)
 
                 rule_data = await asyncio.to_thread(_read_rule, rule_file)
+                if not isinstance(rule_data, dict):
+                    logger.warning(f"Skipping suppression rule {rule_file}: expected a mapping")
+                    continue
 
-                # Add file path for tracking
+                # File-path-based id stays the same across restarts and replicas.
+                rule_data["id"] = f"file:{rule_file.name}"
                 rule_data["file_path"] = str(rule_file)
 
+                if any(existing.get("id") == rule_data["id"] for existing in self.rules):
+                    continue
                 self.rules.append(rule_data)
                 logger.info(f"Loaded rule: {rule_data.get('name')} from {rule_file}")
             except Exception as e:
                 logger.error(f"Failed to load rule from {rule_file}: {e}")
+
+    async def load_rules_from_redis(self):
+        """Replace the API-managed rules with the shared hash stored in Redis."""
+        if not self.redis:
+            return
+
+        try:
+            stored = await self.redis.hgetall(RULES_REDIS_KEY)
+        except Exception as e:
+            logger.error(f"Failed to load suppression rules from Redis: {e}")
+            return
+
+        file_rules = [rule for rule in self.rules if rule.get("file_path")]
+        api_rules: list[dict] = []
+        for raw_id, raw_rule in stored.items():
+            rule_id = raw_id.decode() if isinstance(raw_id, bytes) else str(raw_id)
+            raw_text = raw_rule.decode() if isinstance(raw_rule, bytes) else raw_rule
+            try:
+                rule = json.loads(raw_text)
+            except (TypeError, json.JSONDecodeError) as e:
+                logger.error(f"Ignoring malformed suppression rule {rule_id} in Redis: {e}")
+                continue
+            if not isinstance(rule, dict) or rule.get("file_path"):
+                logger.error(f"Ignoring invalid suppression rule {rule_id} in Redis")
+                continue
+            rule["id"] = rule_id
+            api_rules.append(rule)
+
+        self.rules = file_rules + api_rules
 
     async def _create_example_rules(self, rules_path: Path):
         """Create example suppression rules."""
@@ -106,6 +146,9 @@ class SuppressionEngine:
         Returns:
             (should_suppress: bool, reason: str)
         """
+        # Pick up rules added or changed on another replica before matching.
+        await self.load_rules_from_redis()
+
         # Check each rule type
         for rule in self.rules:
             if not rule.get("enabled", True):
@@ -310,24 +353,72 @@ class SuppressionEngine:
         return False
 
     async def add_rule(self, rule: dict):
-        """Add a new suppression rule."""
-        self.rules.append(rule)
-        logger.info(f"Added rule: {rule.get('name')}")
+        """Add a new suppression rule, shared across replicas through Redis."""
+        new_rule = dict(rule)
+        new_rule.pop("file_path", None)
+        rule_id = new_rule.setdefault("id", str(uuid.uuid4()))
+        if not self.redis:
+            self.rules.append(new_rule)
+            return
+
+        try:
+            await self.redis.hset(RULES_REDIS_KEY, rule_id, json.dumps(new_rule, default=str))
+        except Exception as e:
+            logger.error(f"Failed to save suppression rule to Redis: {e}")
+            self.rules.append(new_rule)
+            return
+        await self.load_rules_from_redis()
+        logger.info(f"Added rule: {new_rule.get('name')}")
 
     async def update_rule(self, rule: dict):
-        """Update existing suppression rule."""
-        rule_id = rule.get("id")
+        """Update an existing suppression rule, persisting API rules in Redis."""
+        updated = dict(rule)
+        rule_id = updated.get("id")
+        if not rule_id:
+            await self.add_rule(updated)
+            return
 
-        for i, existing_rule in enumerate(self.rules):
-            if existing_rule.get("id") == rule_id:
-                self.rules[i] = rule
-                logger.info(f"Updated rule: {rule.get('name')}")
+        for i, existing in enumerate(self.rules):
+            if existing.get("id") == rule_id and existing.get("file_path"):
+                # File-backed rules are re-read from the mounted ConfigMap on restart.
+                updated["file_path"] = existing["file_path"]
+                self.rules[i] = updated
+                logger.info(f"Updated in-memory file rule: {updated.get('name')}")
                 return
 
-        # If not found, add as new
-        await self.add_rule(rule)
+        if not self.redis:
+            self._replace_or_add_local(updated)
+            return
+
+        try:
+            await self.redis.hset(RULES_REDIS_KEY, rule_id, json.dumps(updated, default=str))
+        except Exception as e:
+            logger.error(f"Failed to save suppression rule to Redis: {e}")
+            self._replace_or_add_local(updated)
+            return
+        await self.load_rules_from_redis()
+        logger.info(f"Updated rule: {updated.get('name')}")
+
+    def _replace_or_add_local(self, rule: dict) -> None:
+        for i, existing in enumerate(self.rules):
+            if existing.get("id") == rule.get("id"):
+                self.rules[i] = rule
+                return
+        self.rules.append(rule)
 
     async def delete_rule(self, rule_id: str):
-        """Delete suppression rule."""
-        self.rules = [r for r in self.rules if r.get("id") != rule_id]
+        """Delete a suppression rule from Redis (or the local file-rule view)."""
+        if not self.redis:
+            self.rules = [r for r in self.rules if r.get("id") != rule_id]
+            return
+
+        try:
+            removed_api_rule = await self.redis.hdel(RULES_REDIS_KEY, rule_id)
+        except Exception as e:
+            logger.error(f"Failed to delete suppression rule from Redis: {e}")
+            removed_api_rule = 0
+
+        if not removed_api_rule:
+            self.rules = [r for r in self.rules if not (r.get("file_path") and r.get("id") == rule_id)]
+        await self.load_rules_from_redis()
         logger.info(f"Deleted rule: {rule_id}")

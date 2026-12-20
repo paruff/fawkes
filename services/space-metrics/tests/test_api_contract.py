@@ -57,6 +57,42 @@ def test_pulse_survey_is_accepted_and_validated(client, auth):
     assert client.post("/api/v1/surveys/pulse/submit", json=too_much, headers=auth).status_code == 422
 
 
+def test_pulse_survey_records_the_friction_flag(client, auth):
+    answer = {
+        "valuable_work_percentage": 65.0,
+        "flow_state_days": 3.0,
+        "cognitive_load": 2.0,
+        "friction_experienced": True,
+    }
+    assert client.post("/api/v1/surveys/pulse/submit", json=answer, headers=auth).status_code == 200
+    assert client.get("/api/v1/metrics/space/efficiency").json()["friction_incidents"] == 1
+
+
+def test_activity_below_the_anonymity_threshold_is_hidden(client):
+    import asyncio
+    from datetime import datetime, timezone
+
+    from app import database
+    from app.models import SpaceActivity
+
+    async def seed() -> None:
+        async with database.AsyncSessionLocal() as session:
+            session.add(
+                SpaceActivity(
+                    timestamp=datetime.now(timezone.utc),
+                    commits_count=100,
+                    pull_requests_count=20,
+                    active_developers_count=1,
+                )
+            )
+            await session.commit()
+
+    asyncio.run(seed())
+    activity = client.get("/api/v1/metrics/space/activity").json()
+    assert activity["commits_count"] == 0
+    assert activity["active_developers_count"] == 0
+
+
 def test_health_score_is_a_bounded_score_with_a_status(client):
     body = client.get("/api/v1/metrics/space/health").json()
     assert 0 <= body["health_score"] <= 100

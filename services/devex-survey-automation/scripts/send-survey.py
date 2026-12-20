@@ -9,6 +9,7 @@ Usage:
 
 import argparse
 import asyncio
+import os
 import sys
 from pathlib import Path
 
@@ -34,9 +35,19 @@ async def distribute_survey(
     if test_users:
         print(f"Test users: {', '.join(test_users)}")
 
+    token = os.getenv("SURVEY_ADMIN_TOKEN", "")
+    if not token:
+        print("\n❌ SURVEY_ADMIN_TOKEN is not set")
+        return False
+
     try:
         async with httpx.AsyncClient() as client:
-            response = await client.post(endpoint, json=payload, timeout=30.0)
+            response = await client.post(
+                endpoint,
+                json=payload,
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=30.0,
+            )
 
             if response.status_code == 200:
                 data = response.json()
@@ -59,9 +70,18 @@ async def check_campaigns(base_url: str = "http://localhost:8000"):
     """Check recent campaigns"""
     endpoint = f"{base_url}/api/v1/survey/campaigns"
 
+    token = os.getenv("SURVEY_ADMIN_TOKEN", "")
+    if not token:
+        print("❌ SURVEY_ADMIN_TOKEN is not set")
+        return
+
     try:
         async with httpx.AsyncClient() as client:
-            response = await client.get(endpoint, timeout=10.0)
+            response = await client.get(
+                endpoint,
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=10.0,
+            )
 
             if response.status_code == 200:
                 campaigns = response.json()

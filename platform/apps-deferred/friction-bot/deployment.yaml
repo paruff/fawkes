@@ -65,6 +65,12 @@ spec:
           env:
             - name: INSIGHTS_API_URL
               value: "http://insights-service.fawkes.svc.cluster.local:8000"
+            - name: INSIGHTS_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: friction-bot-secret
+                  key: insights-api-token
+                  optional: true
             - name: BOT_TOKEN
               valueFrom:
                 secretKeyRef:

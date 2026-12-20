@@ -136,10 +136,12 @@ async def collect_activity_metrics(session: AsyncSession, start_time: datetime, 
 
         row = result.first()
 
-        # Check aggregation threshold
+        # Below the threshold the aggregate is not anonymous; return the shape with zeros
+        # rather than logging a warning and leaking the real numbers.
         active_devs = int(row.active_developers_count) if row.active_developers_count else 0
         if active_devs < AGGREGATION_THRESHOLD:
             logger.warning(f"Active developers ({active_devs}) below threshold ({AGGREGATION_THRESHOLD})")
+            return ActivityMetrics()
 
         return ActivityMetrics(
             commits_count=int(row.commits_count) if row.commits_count else 0,

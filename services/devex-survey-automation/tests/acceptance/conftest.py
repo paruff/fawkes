@@ -4,11 +4,15 @@ from collections.abc import Callable, Iterator
 
 import pytest
 from app import database
+from app import main as service
 from app.main import app
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 from testcontainers.community.postgres import PostgresContainer
+
+ADMIN_TOKEN = "acceptance-survey-admin-token"  # pragma: allowlist secret
+ADMIN = {"Authorization": f"Bearer {ADMIN_TOKEN}"}
 
 
 def pytest_bdd_apply_tag(tag: str, function: Callable) -> bool | None:
@@ -29,7 +33,9 @@ def client(database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestC
     engine = create_async_engine(database_url, poolclass=NullPool)
     monkeypatch.setattr(database, "engine", engine)
     monkeypatch.setattr(database, "async_session_factory", async_sessionmaker(engine, class_=AsyncSession))
+    monkeypatch.setattr(service, "ADMIN_TOKEN", ADMIN_TOKEN)
     with TestClient(app) as test_client:
+        test_client.headers.update(ADMIN)
         yield test_client
         test_client.portal.call(_drop_all, engine)
 

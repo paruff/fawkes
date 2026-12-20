@@ -49,6 +49,7 @@ case "$service" in
   smart-alerting) redis=1 ;;
   insights)
     database=sqlalchemy
+    extra_env=(-e "INSIGHTS_API_TOKEN=$token")
     prepare="alembic upgrade head"
     expect_db=1
     requests=('POST|/categories|{"name":"smoke","slug":"smoke"}|201' 'GET|/categories||200' 'GET|/insights||200')
@@ -71,11 +72,13 @@ case "$service" in
     ;;
   nps)
     database=sqlalchemy # plain postgresql:// URL, read by asyncpg
+    extra_env=(-e "NPS_API_TOKEN=$token")
     expect_db=1
     requests=('POST|/api/v1/survey/generate?user_id=u&email=a%40b.co||200' 'GET|/api/v1/nps/metrics||200')
     ;;
   devex-survey-automation)
     database=asyncpg
+    extra_env=(-e "SURVEY_ADMIN_TOKEN=$token")
     expect_db=1
     requests=('POST|/api/v1/survey/distribute|{"type":"pulse","test_mode":true,"test_users":["a@b.co"]}|200' 'GET|/api/v1/survey/campaigns||200')
     ;;

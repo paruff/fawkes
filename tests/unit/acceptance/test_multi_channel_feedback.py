@@ -13,7 +13,7 @@ scenarios("multi_channel_feedback.feature")
 ROOT = Path(__file__).resolve().parents[3]
 DEPLOYED = ROOT / "platform/apps"
 SERVICE = ROOT / "platform/apps-deferred/feedback-service"
-BOT = DEPLOYED / "feedback-bot"
+BOT = ROOT / "platform/apps-deferred/feedback-bot"
 
 
 def docs(path: Path) -> list[dict[str, Any]]:

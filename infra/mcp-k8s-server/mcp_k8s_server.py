@@ -14,11 +14,31 @@ local kubeconfig (useful for local testing).
 
 from __future__ import annotations
 
+import hmac
+import os
 from contextlib import asynccontextmanager
-from typing import Any, Dict, List
+from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from kubernetes import client, config
+
+ALLOWED_NAMESPACES = {n.strip() for n in os.getenv("MCP_K8S_NAMESPACES", "fawkes").split(",") if n.strip()}
+MCP_K8S_TOKEN = os.getenv("MCP_K8S_TOKEN", "")
+
+
+def verify_token(authorization: str | None = Header(None)) -> None:
+    """Require the shared bearer token; fail closed when it is not configured."""
+    if not MCP_K8S_TOKEN:
+        raise HTTPException(status_code=503, detail="MCP_K8S_TOKEN is not configured")
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing or malformed Authorization header")
+    if not hmac.compare_digest(authorization.removeprefix("Bearer ").encode(), MCP_K8S_TOKEN.encode()):
+        raise HTTPException(status_code=401, detail="Invalid API token")
+
+
+def _check_namespace(namespace: str) -> None:
+    if namespace not in ALLOWED_NAMESPACES:
+        raise HTTPException(status_code=403, detail=f"Namespace {namespace} is not allowed")
 
 
 def _load_kubeconfig() -> None:
@@ -44,7 +64,8 @@ def health() -> dict[str, str]:
 
 
 @app.get("/applications")
-def list_applications(namespace: str = "fawkes") -> list[dict[str, Any]]:
+def list_applications(namespace: str = "fawkes", _: None = Depends(verify_token)) -> list[dict[str, Any]]:
+    _check_namespace(namespace)
     try:
         co = client.CustomObjectsApi()
         data = co.list_namespaced_custom_object(
@@ -72,13 +93,11 @@ def list_applications(namespace: str = "fawkes") -> list[dict[str, Any]]:
 
 
 @app.get("/pods")
-def list_pods(namespace: str | None = None) -> list[dict[str, Any]]:
+def list_pods(namespace: str = "fawkes", _: None = Depends(verify_token)) -> list[dict[str, Any]]:
+    _check_namespace(namespace)
     try:
         v1 = client.CoreV1Api()
-        if namespace:
-            resp = v1.list_namespaced_pod(namespace=namespace)
-        else:
-            resp = v1.list_pod_for_all_namespaces()
+        resp = v1.list_namespaced_pod(namespace=namespace)
     except Exception as e:  # pragma: no cover
         raise HTTPException(status_code=500, detail=str(e))
     return [
