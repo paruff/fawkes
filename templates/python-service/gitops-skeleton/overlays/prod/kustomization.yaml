@@ -36,3 +36,12 @@ patches:
       - op: replace
         path: /spec/strategy/canary/analysis/args/1/value
         value: prod
+  # Packages are private (#2601 option 2): pull with this environment's ghcr-pull Secret.
+  - target:
+      kind: ServiceAccount
+      name: ${{ values.name }}
+    patch: |-
+      - op: add
+        path: /imagePullSecrets
+        value:
+          - name: ghcr-pull
