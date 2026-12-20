@@ -14,9 +14,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// azureResources maps "type.name" to its attributes and nested blocks for one infra/azure file.
+// azureResources maps "type.name" to its attributes and nested blocks for one file under infra/.
 func azureResources(t *testing.T, file string) map[string]*hcl.BodyContent {
-	f, diags := hclparse.NewParser().ParseHCLFile("../../infra/azure/" + file)
+	f, diags := hclparse.NewParser().ParseHCLFile("../../infra/" + file)
 	require.False(t, diags.HasErrors(), diags.Error())
 	content, _, diags := f.Body.PartialContent(&hcl.BodySchema{
 		Blocks: []hcl.BlockHeaderSchema{{Type: "resource", LabelNames: []string{"type", "name"}}},
@@ -51,7 +51,7 @@ func refs(t *testing.T, resources map[string]*hcl.BodyContent, address, attribut
 
 func TestAzureDNSRecordsPointAtTheIngressValidation(t *testing.T) {
 	t.Parallel()
-	dns := azureResources(t, "dns.tf")
+	dns := azureResources(t, "azure/dns.tf")
 	for _, record := range []string{"root", "wildcard"} {
 		assert.Contains(t, refs(t, dns, "azurerm_dns_a_record."+record, "records"), "data.azurerm_public_ip.ingress.ip_address")
 		assert.Contains(t, refs(t, dns, "azurerm_dns_a_record."+record, "zone_name"), "azurerm_dns_zone.fawkes.name")
@@ -60,7 +60,7 @@ func TestAzureDNSRecordsPointAtTheIngressValidation(t *testing.T) {
 
 func TestAzureBackupWiringValidation(t *testing.T) {
 	t.Parallel()
-	backup := azureResources(t, "backup.tf")
+	backup := azureResources(t, "terraform/modules/azure/backup/main.tf")
 	assert.Contains(t, refs(t, backup, "azurerm_monitor_metric_alert.backup_failure", "scopes"),
 		"azurerm_recovery_services_vault.aks_backup.id")
 	assert.Contains(t, refs(t, backup, "azurerm_data_protection_backup_policy_disk.disk_backup_policy", "vault_id"),
