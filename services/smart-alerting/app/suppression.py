@@ -10,6 +10,7 @@ Supports multiple suppression types:
 """
 
 import asyncio
+import json
 import logging
 import os
 import re
@@ -26,6 +27,8 @@ logger = logging.getLogger(__name__)
 # Configuration
 FLAPPING_THRESHOLD = int(os.getenv("FLAPPING_THRESHOLD", "3"))
 FLAPPING_WINDOW = int(os.getenv("FLAPPING_WINDOW", "600"))  # 10 minutes
+# Rules created through the API live here so every replica sees them and a restart keeps them.
+RULES_REDIS_KEY = "suppression:rules"
 
 
 class SuppressionEngine:
@@ -66,6 +69,42 @@ class SuppressionEngine:
                 logger.info(f"Loaded rule: {rule_data.get('name')} from {rule_file}")
             except Exception as e:
                 logger.error(f"Failed to load rule from {rule_file}: {e}")
+
+    async def load_rules_from_redis(self):
+        """Load the rules created through the API, shared by every replica."""
+        if not self.redis:
+            return
+
+        try:
+            data = await self.redis.get(RULES_REDIS_KEY)
+        except Exception as e:
+            logger.error(f"Failed to load suppression rules from Redis: {e}")
+            return
+
+        if not data:
+            return
+
+        try:
+            rules = json.loads(data)
+        except json.JSONDecodeError as e:
+            logger.error(f"Stored suppression rules are not valid JSON: {e}")
+            return
+
+        known = {rule.get("id") for rule in self.rules}
+        for rule in rules:
+            if rule.get("id") not in known:
+                self.rules.append(rule)
+
+    async def _save_rules(self):
+        """Persist the API-managed rules (the ones with an id)."""
+        if not self.redis:
+            return
+
+        api_rules = [rule for rule in self.rules if rule.get("id")]
+        try:
+            await self.redis.set(RULES_REDIS_KEY, json.dumps(api_rules, default=str))
+        except Exception as e:
+            logger.error(f"Failed to save suppression rules to Redis: {e}")
 
     async def _create_example_rules(self, rules_path: Path):
         """Create example suppression rules."""
@@ -312,6 +351,7 @@ class SuppressionEngine:
     async def add_rule(self, rule: dict):
         """Add a new suppression rule."""
         self.rules.append(rule)
+        await self._save_rules()
         logger.info(f"Added rule: {rule.get('name')}")
 
     async def update_rule(self, rule: dict):
@@ -321,6 +361,7 @@ class SuppressionEngine:
         for i, existing_rule in enumerate(self.rules):
             if existing_rule.get("id") == rule_id:
                 self.rules[i] = rule
+                await self._save_rules()
                 logger.info(f"Updated rule: {rule.get('name')}")
                 return
 
@@ -330,4 +371,5 @@ class SuppressionEngine:
     async def delete_rule(self, rule_id: str):
         """Delete suppression rule."""
         self.rules = [r for r in self.rules if r.get("id") != rule_id]
+        await self._save_rules()
         logger.info(f"Deleted rule: {rule_id}")

@@ -32,8 +32,11 @@ def db_session():
 
 
 @pytest.fixture(scope="function")
-def client(db_session):
-    """Create a test client with database dependency override."""
+def client(db_session, monkeypatch):
+    """Create a test client with database dependency override and the API token configured."""
+    from app import main as service
+
+    monkeypatch.setattr(service, "INSIGHTS_API_TOKEN", "test-insights-token")
 
     def override_get_db():
         try:
@@ -44,6 +47,7 @@ def client(db_session):
     app.dependency_overrides[get_db] = override_get_db
 
     with TestClient(app) as test_client:
+        test_client.headers.update({"Authorization": "Bearer test-insights-token"})
         yield test_client
 
     app.dependency_overrides.clear()

@@ -47,12 +47,29 @@ def pool(conn):
     return patch.object(main, "db_pool", Pool())
 
 
-def test_generating_a_link_sends_a_naive_expiry():
+def test_generating_a_link_sends_a_naive_expiry(monkeypatch):
     conn = Conn()
+    monkeypatch.setattr(main, "NPS_API_TOKEN", "test-nps-token")
     with pool(conn):
-        response = TestClient(main.app).post("/api/v1/survey/generate", params={"user_id": "u", "email": "a@b.co"})
+        response = TestClient(main.app).post(
+            "/api/v1/survey/generate",
+            params={"user_id": "u", "email": "a@b.co"},
+            headers={"Authorization": "Bearer test-nps-token"},
+        )
     assert response.status_code == 200, response.text
     assert any(isinstance(value, datetime) for value in conn.args)
+
+
+def test_management_routes_require_the_token(monkeypatch):
+    monkeypatch.setattr(main, "NPS_API_TOKEN", "test-nps-token")
+    client = TestClient(main.app)
+    assert client.post("/api/v1/survey/generate", params={"user_id": "u", "email": "a@b.co"}).status_code == 401
+    assert client.get("/api/v1/nps/metrics").status_code == 401
+
+
+def test_management_routes_refuse_when_no_token_is_configured(monkeypatch):
+    monkeypatch.setattr(main, "NPS_API_TOKEN", "")
+    assert TestClient(main.app).get("/api/v1/nps/metrics").status_code == 503
 
 
 async def test_metrics_periods_are_naive_even_when_the_caller_is_not():

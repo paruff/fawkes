@@ -41,7 +41,9 @@ def test_correct_token_accepted(with_token):
     main.verify_api_token(authorization="Bearer test-token-123")  # does not raise
 
 
-def test_open_when_token_not_configured(monkeypatch):
-    """Matches friction-bot's BOT_TOKEN pattern: empty token = local-dev escape hatch."""
+def test_refuses_when_token_not_configured(monkeypatch):
+    """A missing token must fail closed, not disable auth."""
     monkeypatch.setattr(main, "ALERTING_API_TOKEN", "")
-    main.verify_api_token(authorization=None)  # does not raise
+    with pytest.raises(HTTPException) as exc_info:
+        main.verify_api_token(authorization=None)
+    assert exc_info.value.status_code == 503

@@ -271,6 +271,7 @@ async def submit_pulse_survey(request: PulseSurveyRequest):
                 timestamp=_to_naive_utc(datetime.now(timezone.utc)),
                 flow_state_days=request.flow_state_days,
                 valuable_work_percentage=request.valuable_work_percentage,
+                friction_incidents=1 if request.friction_experienced else 0,
                 cognitive_load_avg=request.cognitive_load,
             )
             session.add(efficiency)

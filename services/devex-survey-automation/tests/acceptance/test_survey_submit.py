@@ -38,3 +38,30 @@ def test_parallel_submits_record_one_response(client: TestClient, token: str) ->
         )
     assert sorted(codes) == [200] + [400] * 11
     assert client.get("/api/v1/survey/campaigns").json()[0]["total_responses"] == 1
+
+
+def test_management_routes_require_the_admin_token(client: TestClient) -> None:
+    client.headers.pop("Authorization")
+    assert client.post("/api/v1/survey/distribute", json={"type": "pulse"}).status_code == 401
+    assert client.get("/api/v1/survey/campaigns").status_code == 401
+    assert client.get("/api/v1/nasa-tlx/assessments").status_code == 401
+    assert client.get("/api/v1/analytics/response-rate").status_code == 401
+
+
+def test_management_routes_refuse_when_no_token_is_configured(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(main, "ADMIN_TOKEN", "")
+    assert client.get("/api/v1/survey/campaigns").status_code == 503
+
+
+def test_a_failed_space_metrics_sync_is_reported(
+    client: TestClient, token: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def reject(*_args, **_kwargs) -> bool:
+        return False
+
+    monkeypatch.setattr(main.space_metrics_client, "submit_pulse_survey", reject)
+    response = client.post(f"/api/v1/survey/{token}/submit", json=PULSE)
+    assert response.status_code == 200
+    assert "sync failed" in response.json()["message"].lower()

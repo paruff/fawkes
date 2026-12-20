@@ -22,6 +22,6 @@ on the next sync - no other config change needed.
 
 Contents: ai-code-review, analytics-dashboard, anomaly-detection,
 design-system, devex-survey-automation, discovery-metrics,
-eclipse-che, experimentation, feedback-service, focalboard, friction-bot,
+eclipse-che, experimentation, feedback-bot, feedback-service, focalboard, friction-bot,
 harbor, hasura, openreplay, opensearch, penpot, plausible, smart-alerting,
 unleash, vsm-service.

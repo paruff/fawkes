@@ -2,15 +2,17 @@
 FastAPI application for DevEx Survey Automation Service
 """
 
+import hmac
 import html
 import logging
+import os
 import secrets
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 from urllib.parse import quote
 
-from fastapi import FastAPI, HTTPException, Path, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Path, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from integrations.mattermost import mattermost_client
@@ -47,6 +49,23 @@ from .schemas import (
 # Configure logging
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
+
+# Management endpoints (distribution, campaigns, analytics, assessments) share one bearer token.
+# No default: without SURVEY_ADMIN_TOKEN they refuse every request.
+ADMIN_TOKEN = os.getenv("SURVEY_ADMIN_TOKEN", "")
+
+
+def verify_admin_token(authorization: str | None = Header(None)) -> None:
+    """Verify the bearer token on management routes; fail closed when it is not configured."""
+    if not ADMIN_TOKEN:
+        raise HTTPException(status_code=503, detail="SURVEY_ADMIN_TOKEN is not configured")
+
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing or malformed Authorization header")
+
+    if not hmac.compare_digest(authorization.removeprefix("Bearer "), ADMIN_TOKEN):
+        raise HTTPException(status_code=401, detail="Invalid API token")
+
 
 # Prometheus metrics
 surveys_distributed = Counter("devex_survey_distributed_total", "Total surveys distributed", ["type"])
@@ -151,7 +170,7 @@ async def root():
 
 
 @app.post("/api/v1/survey/distribute", tags=["Survey Distribution"])
-async def distribute_survey(request: SurveyDistributionRequest):
+async def distribute_survey(request: SurveyDistributionRequest, _: None = Depends(verify_admin_token)):
     """Distribute surveys to developers"""
     with request_duration.labels(endpoint="distribute_survey").time():
         try:
@@ -206,18 +225,14 @@ async def distribute_survey(request: SurveyDistributionRequest):
                 opt_out_users = await session.execute(select(SurveyOptOut.user_id))
                 opted_out = {row[0] for row in opt_out_users.fetchall()}
 
-                # Create recipients and send surveys
-                sent_count = 0
+                # Create every recipient (and its token) first.
+                recipients: list[tuple[SurveyRecipient, dict]] = []
                 for recipient_info in recipients_list:
                     if recipient_info["user_id"] in opted_out:
                         logger.info(f"Skipping opted-out user: {recipient_info['user_id']}")
                         continue
 
-                    # Generate token
                     token = secrets.token_urlsafe(32)
-                    survey_url = f"{settings.survey_base_url}/survey/{token}"
-
-                    # Create recipient record
                     recipient = SurveyRecipient(
                         campaign_id=campaign.id,
                         user_id=recipient_info["user_id"],
@@ -226,9 +241,16 @@ async def distribute_survey(request: SurveyDistributionRequest):
                         sent_at=now,
                     )
                     session.add(recipient)
+                    recipients.append((recipient, recipient_info))
 
-                    # Send via Mattermost
+                # Commit the tokens before any external call: a failed DM must not roll back a
+                # link that may already have been delivered, and no transaction is held while sending.
+                await session.commit()
+
+                sent_count = 0
+                for recipient, recipient_info in recipients:
                     if mattermost_client and request.type == "pulse":
+                        survey_url = f"{settings.survey_base_url}/survey/{recipient.token}"
                         success = await mattermost_client.send_pulse_survey(
                             recipient_info["email"], recipient_info["user_id"], survey_url
                         )
@@ -266,7 +288,9 @@ async def distribute_survey(request: SurveyDistributionRequest):
 
 @app.get("/api/v1/survey/campaigns", response_model=list[CampaignResponse], tags=["Survey Management"])
 async def list_campaigns(
-    type: str | None = Query(None, description="Filter by survey type"), limit: int = Query(10, ge=1, le=100)
+    type: str | None = Query(None, description="Filter by survey type"),
+    limit: int = Query(10, ge=1, le=100),
+    _: None = Depends(verify_admin_token),
 ):
     """List survey campaigns"""
     try:
@@ -286,7 +310,7 @@ async def list_campaigns(
 
 
 @app.get("/api/v1/survey/campaign/{campaign_id}", response_model=CampaignResponse, tags=["Survey Management"])
-async def get_campaign(campaign_id: int = Path(..., description="Campaign ID")):
+async def get_campaign(campaign_id: int = Path(..., description="Campaign ID"), _: None = Depends(verify_admin_token)):
     """Get campaign details"""
     try:
         async with get_db_session() as session:
@@ -666,8 +690,11 @@ async def submit_survey(*, token: str = Path(..., description="Survey token"), r
 
                 await session.commit()
 
-                # Submit to space-metrics
-                await space_metrics_client.submit_pulse_survey(response_data)
+                # Submit to space-metrics. The response is already saved; a failed sync is
+                # reported rather than silently dropped.
+                synced = await space_metrics_client.submit_pulse_survey(response_data)
+                if not synced:
+                    logger.error(f"Survey response {recipient.id} saved, but space-metrics sync failed")
 
                 # Update metrics
                 survey_responses.labels(type=campaign.type).inc()
@@ -677,7 +704,9 @@ async def submit_survey(*, token: str = Path(..., description="Survey token"), r
 
                 return SurveySubmissionResponse(
                     success=True,
-                    message="Survey submitted successfully",
+                    message=(
+                        "Survey submitted successfully" if synced else "Survey submitted, but DevEx metrics sync failed"
+                    ),
                     recipient_id=recipient.id,
                     submitted_at=recipient.responded_at,
                 )
@@ -1142,7 +1171,10 @@ async def get_nasa_tlx_page():
 
 
 @app.get("/api/v1/analytics/pulse/weekly", response_model=list[PulseAnalytics], tags=["Analytics"])
-async def get_pulse_weekly_analytics(weeks: int = Query(12, ge=1, le=52, description="Number of weeks to retrieve")):
+async def get_pulse_weekly_analytics(
+    weeks: int = Query(12, ge=1, le=52, description="Number of weeks to retrieve"),
+    _: None = Depends(verify_admin_token),
+):
     """Get weekly pulse survey analytics"""
     try:
         async with get_db_session() as session:
@@ -1161,7 +1193,7 @@ async def get_pulse_weekly_analytics(weeks: int = Query(12, ge=1, le=52, descrip
 
 
 @app.get("/api/v1/analytics/response-rate", response_model=list[ResponseRateMetrics], tags=["Analytics"])
-async def get_response_rate_metrics():
+async def get_response_rate_metrics(_: None = Depends(verify_admin_token)):
     """Get response rate metrics for all survey types"""
     try:
         async with get_db_session() as session:
@@ -1287,6 +1319,7 @@ async def submit_nasa_tlx(assessment: NASATLXRequest, user_id: str = Query(..., 
 async def get_nasa_tlx_assessments(
     task_type: str | None = Query(None, description="Filter by task type"),
     limit: int = Query(50, ge=1, le=500, description="Number of assessments to return"),
+    _: None = Depends(verify_admin_token),
 ):
     """Get NASA-TLX assessments with optional filtering"""
     try:
@@ -1337,6 +1370,7 @@ async def _nasa_tlx_groups(session, weeks: int, task_type: str | None = None):
 async def get_nasa_tlx_analytics(
     task_type: str | None = Query(None, description="Filter by task type"),
     weeks: int = Query(4, ge=1, le=52, description="Number of weeks to analyze"),
+    _: None = Depends(verify_admin_token),
 ):
     """Get aggregated NASA-TLX analytics"""
     try:
@@ -1365,7 +1399,10 @@ async def get_nasa_tlx_analytics(
 
 
 @app.get("/api/v1/nasa-tlx/trends", response_model=list[NASATLXTrendData], tags=["NASA-TLX"])
-async def get_nasa_tlx_trends(weeks: int = Query(12, ge=1, le=52, description="Number of weeks to analyze")):
+async def get_nasa_tlx_trends(
+    weeks: int = Query(12, ge=1, le=52, description="Number of weeks to analyze"),
+    _: None = Depends(verify_admin_token),
+):
     """Get NASA-TLX trends by task type over time"""
     try:
         async with get_db_session() as session:
@@ -1394,7 +1431,7 @@ async def get_nasa_tlx_trends(weeks: int = Query(12, ge=1, le=52, description="N
 
 
 @app.get("/api/v1/nasa-tlx/task-types", response_model=list[TaskTypeStats], tags=["NASA-TLX"])
-async def get_task_type_stats():
+async def get_task_type_stats(_: None = Depends(verify_admin_token)):
     """Get statistics grouped by task type"""
     try:
         async with get_db_session() as session:
@@ -1422,7 +1459,7 @@ async def get_task_type_stats():
                     "effort": float(row.effort or 0.0),
                     "frustration": float(row.frustration or 0.0),
                 }
-                most_demanding = max(dimensions, key=dimensions.get)
+                most_demanding = max(dimensions, key=lambda name: dimensions[name])
 
                 if avg_workload < 40:
                     health_status = "healthy"

@@ -9,6 +9,7 @@ This service provides NPS survey automation including:
 - Integration with Mattermost for survey distribution
 """
 
+import hmac
 import logging
 import os
 import secrets
@@ -18,9 +19,9 @@ from typing import Optional
 from urllib.parse import quote
 
 import asyncpg
-from fastapi import FastAPI, HTTPException, Path, Query
+from fastapi import FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from prometheus_client import Counter, Gauge, Histogram, make_asgi_app
 from pydantic import BaseModel, Field
 
@@ -271,14 +272,38 @@ app = FastAPI(
 # Add CORS middleware
 # SECURITY: In production, set ALLOWED_ORIGINS environment variable
 # Example: ALLOWED_ORIGINS=https://backstage.fawkes.idp,https://nps.fawkes.idp
-ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "*").split(",")
+# Empty by default: no cross-origin browser access until origins are named explicitly.
+ALLOWED_ORIGINS = [origin for origin in os.getenv("ALLOWED_ORIGINS", "").split(",") if origin]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
-    allow_credentials=True,
+    allow_credentials=bool(ALLOWED_ORIGINS),
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# No default: without NPS_API_TOKEN the management routes refuse every request.
+NPS_API_TOKEN = os.getenv("NPS_API_TOKEN", "")
+PROTECTED_PATHS = {"/api/v1/survey/generate", "/api/v1/nps/metrics"}
+
+
+@app.middleware("http")
+async def require_api_token(request: Request, call_next):
+    """Protect survey-link generation and NPS metrics with a shared bearer token."""
+    if request.url.path not in PROTECTED_PATHS:
+        return await call_next(request)
+
+    if not NPS_API_TOKEN:
+        return JSONResponse(status_code=503, content={"detail": "NPS_API_TOKEN is not configured"})
+
+    authorization = request.headers.get("authorization", "")
+    if not authorization.startswith("Bearer ") or not hmac.compare_digest(
+        authorization.removeprefix("Bearer "), NPS_API_TOKEN
+    ):
+        return JSONResponse(status_code=401, content={"detail": "Invalid API token"})
+
+    return await call_next(request)
+
 
 # Mount Prometheus metrics
 metrics_app = make_asgi_app()

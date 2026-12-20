@@ -216,3 +216,19 @@ async def test_every_rule_type_reports_its_own_reason(
         await engine.redis.set("cascade:root_cause:NodeDown", "active")
     await engine.add_rule({"name": "r", **rule})
     assert await engine.should_suppress(group) == (True, reason)
+
+
+async def test_api_rules_survive_a_restart_and_are_shared_between_replicas() -> None:
+    """Both replicas read the same Redis list, so a rule created on one applies to the other."""
+    client = FakeAsyncRedis(decode_responses=True)
+    try:
+        first = SuppressionEngine(client)
+        await first.add_rule({"id": "rule-1", "name": "Silence checkout", "type": "known_issue", "alert_pattern": ".*"})
+
+        second = SuppressionEngine(client)
+        await second.load_rules_from_redis()
+
+        assert [rule["id"] for rule in second.rules] == ["rule-1"]
+        assert await second.should_suppress(alerts()) == (True, "known_issue: Silence checkout")
+    finally:
+        await client.aclose()

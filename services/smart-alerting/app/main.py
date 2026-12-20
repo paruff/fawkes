@@ -9,6 +9,7 @@ This service provides intelligent alerting that reduces noise through:
 """
 
 import hmac
+import json
 import logging
 import os
 import uuid
@@ -46,15 +47,12 @@ ALERTING_API_TOKEN = os.getenv("ALERTING_API_TOKEN", "")
 def verify_api_token(authorization: str | None = Header(None)) -> None:
     """Verify the shared bearer token on every /api/v1/* route.
 
-    This service is exposed externally via k8s/ingress.yaml
-    (smart-alerting.fawkes.local) with no auth of its own otherwise -
-    without this, anyone reachable could ingest, acknowledge, resolve, or
-    suppress alerts. Same optional-token pattern as friction-bot's
-    BOT_TOKEN check: leave ALERTING_API_TOKEN empty only for local
-    development where auth isn't wanted; production must set it.
+    Fails closed: without ALERTING_API_TOKEN configured the service refuses
+    requests rather than silently disabling auth, so a missing Secret cannot
+    leave ingest, acknowledge, resolve and suppression open to anyone.
     """
     if not ALERTING_API_TOKEN:
-        return
+        raise HTTPException(status_code=503, detail="ALERTING_API_TOKEN is not configured")
 
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Missing or malformed Authorization header")
@@ -102,6 +100,9 @@ class Alert(BaseModel):
     status: str = "firing"
     generatorURL: str | None = None
     fingerprint: str | None = None
+    acknowledged: bool = False
+    acknowledged_at: datetime | None = None
+    resolved_at: datetime | None = None
 
 
 class AlertGroup(BaseModel):
@@ -209,8 +210,9 @@ async def lifespan(app: FastAPI):
         pagerduty_api_key=PAGERDUTY_API_KEY,
     )
 
-    # Load suppression rules
+    # Load suppression rules from files, then the rules created through the API.
     await suppression_engine.load_rules_from_directory("rules/")
+    await suppression_engine.load_rules_from_redis()
     logger.info(f"✅ Loaded {len(suppression_engine.rules)} suppression rules")
 
     yield
@@ -359,9 +361,8 @@ async def get_alert_group(group_id: str, _: None = Depends(verify_api_token)) ->
     return AlertGroup(**group)
 
 
-@app.get("/api/v1/alerts/{alert_id}")
-async def get_alert(alert_id: str, _: None = Depends(verify_api_token)) -> Alert:
-    """Get specific alert."""
+async def _load_alert(alert_id: str) -> Alert:
+    """Read one alert, or 404 when it was never ingested (or has expired)."""
     if not redis_client:
         raise HTTPException(status_code=503, detail="Redis not initialized")
 
@@ -369,19 +370,29 @@ async def get_alert(alert_id: str, _: None = Depends(verify_api_token)) -> Alert
     if not alert_data:
         raise HTTPException(status_code=404, detail="Alert not found")
 
-    import json
-
     return Alert(**json.loads(alert_data))
+
+
+async def _save_alert(alert: Alert) -> None:
+    if not redis_client:
+        raise HTTPException(status_code=503, detail="Redis not initialized")
+
+    await redis_client.set(f"alert:{alert.id}", alert.model_dump_json())
+
+
+@app.get("/api/v1/alerts/{alert_id}")
+async def get_alert(alert_id: str, _: None = Depends(verify_api_token)) -> Alert:
+    """Get specific alert."""
+    return await _load_alert(alert_id)
 
 
 @app.put("/api/v1/alerts/{alert_id}/acknowledge")
 async def acknowledge_alert(alert_id: str, _: None = Depends(verify_api_token)):
     """Acknowledge an alert."""
-    if not redis_client:
-        raise HTTPException(status_code=503, detail="Redis not initialized")
-
-    await redis_client.hset(f"alert:{alert_id}", "acknowledged", "true")
-    await redis_client.hset(f"alert:{alert_id}", "acknowledged_at", datetime.now(UTC).isoformat())
+    alert = await _load_alert(alert_id)
+    alert.acknowledged = True
+    alert.acknowledged_at = datetime.now(UTC)
+    await _save_alert(alert)
 
     return {"message": "Alert acknowledged", "alert_id": alert_id}
 
@@ -389,11 +400,10 @@ async def acknowledge_alert(alert_id: str, _: None = Depends(verify_api_token)):
 @app.put("/api/v1/alerts/{alert_id}/resolve")
 async def resolve_alert(alert_id: str, _: None = Depends(verify_api_token)):
     """Resolve an alert."""
-    if not redis_client:
-        raise HTTPException(status_code=503, detail="Redis not initialized")
-
-    await redis_client.hset(f"alert:{alert_id}", "status", "resolved")
-    await redis_client.hset(f"alert:{alert_id}", "resolved_at", datetime.now(UTC).isoformat())
+    alert = await _load_alert(alert_id)
+    alert.status = "resolved"
+    alert.resolved_at = datetime.now(UTC)
+    await _save_alert(alert)
 
     return {"message": "Alert resolved", "alert_id": alert_id}
 
@@ -404,14 +414,14 @@ async def get_suppression_rules(_: None = Depends(verify_api_token)) -> list[Sup
     if not suppression_engine:
         raise HTTPException(status_code=503, detail="Suppression engine not initialized")
 
-    # Convert rules to Pydantic models
+    # Convert rules to Pydantic models (copy so an id assigned here never leaks into the stored rule)
     result = []
     for rule in suppression_engine.rules:
         if isinstance(rule, dict):
-            # Add id if missing
-            if "id" not in rule:
-                rule["id"] = str(uuid.uuid4())
-            result.append(SuppressionRule(**rule))
+            data = dict(rule)
+            if "id" not in data:
+                data["id"] = str(uuid.uuid4())
+            result.append(SuppressionRule(**data))
         else:
             result.append(rule)
 
@@ -425,7 +435,7 @@ async def create_suppression_rule(rule: SuppressionRule, _: None = Depends(verif
         raise HTTPException(status_code=503, detail="Suppression engine not initialized")
 
     # Convert to dict for suppression engine
-    await suppression_engine.add_rule(rule.dict())
+    await suppression_engine.add_rule(rule.model_dump(mode="json"))
     return rule
 
 
@@ -457,7 +467,7 @@ async def update_suppression_rule(
 
     rule.id = rule_id
     # Convert to dict for suppression engine
-    await suppression_engine.update_rule(rule.dict())
+    await suppression_engine.update_rule(rule.model_dump(mode="json"))
     return rule
 
 
@@ -520,6 +530,10 @@ async def process_alerts(alerts: list[Alert], source: str):
     start_time = datetime.now(UTC)
 
     try:
+        # Keep each alert individually so it can be read, acknowledged or resolved later.
+        for alert in alerts:
+            await redis_client.set(f"alert:{alert.id}", alert.model_dump_json())
+
         # Correlate alerts
         groups = await correlator.correlate_alerts(alerts)
         for group in groups:

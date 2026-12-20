@@ -71,6 +71,15 @@ spec:
             - name: http
               containerPort: 8080
               protocol: TCP
+          env:
+            - name: MCP_K8S_NAMESPACES
+              value: "fawkes"
+            - name: MCP_K8S_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: mcp-k8s-server-secrets
+                  key: token
+                  optional: true
 
           livenessProbe:
             httpGet:

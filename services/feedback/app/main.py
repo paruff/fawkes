@@ -6,6 +6,7 @@ Users can submit feedback with ratings, categories, and comments.
 Admins can view and manage all feedback submissions.
 """
 
+import asyncio
 import base64
 import hmac
 import logging
@@ -57,6 +58,7 @@ DATABASE_URL = os.getenv(
 )
 # No default: without ADMIN_TOKEN the admin endpoints refuse every request.
 ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "")
+METRICS_REFRESH_SECONDS = int(os.getenv("METRICS_REFRESH_SECONDS", "300"))
 
 # Global database pool
 db_pool = None
@@ -72,7 +74,7 @@ class FeedbackSubmission(BaseModel):
     email: EmailStr | None = Field(None, description="Optional email for follow-up")
     page_url: str | None = Field(None, description="Page URL where feedback was submitted")
     feedback_type: str = Field("feedback", description="Type of feedback (feedback, bug_report, feature_request)")
-    screenshot: str | None = Field(None, description="Base64 encoded screenshot data (optional)")
+    screenshot: str | None = Field(None, max_length=10_000_000, description="Base64 encoded screenshot data (optional)")
     browser_info: str | None = Field(None, description="Browser information (name, version)")
     user_agent: str | None = Field(None, description="User agent string")
     create_github_issue: bool = Field(False, description="Whether to automatically create a GitHub issue")
@@ -191,6 +193,19 @@ async def init_database():
         db_pool = None
 
 
+async def refresh_metrics_forever() -> None:
+    """Keep the gauges current; the admin endpoint is no longer the only refresh path."""
+    while True:
+        await asyncio.sleep(METRICS_REFRESH_SECONDS)
+        if not db_pool:
+            continue
+        try:
+            async with db_pool.acquire() as conn:
+                await update_all_metrics(conn)
+        except Exception:
+            logger.exception("Periodic metrics refresh failed")
+
+
 # Lifespan context manager
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -207,9 +222,12 @@ async def lifespan(app: FastAPI):
         except Exception as e:
             logger.warning(f"⚠️  Initial metrics refresh failed: {e}")
 
+    metrics_task = asyncio.create_task(refresh_metrics_forever())
+
     yield
 
     # Shutdown
+    metrics_task.cancel()
     if db_pool:
         await db_pool.close()
     logger.info("Shutting down feedback service")
@@ -298,11 +316,15 @@ async def submit_feedback(feedback: FeedbackSubmission, background_tasks: Backgr
             screenshot_bytes = None
             if feedback.screenshot:
                 try:
-                    # Validate and decode base64 screenshot
                     # Remove data URL prefix if present (e.g., "data:image/png;base64,")
                     screenshot_data = feedback.screenshot
                     if "," in screenshot_data:
                         screenshot_data = screenshot_data.split(",", 1)[1]
+
+                    # Reject on the encoded length before decoding: base64 is ~4/3 the size,
+                    # so this caps the decoded buffer at 5 MB without allocating it first.
+                    if len(screenshot_data) > 7_000_000:
+                        raise HTTPException(status_code=400, detail="Screenshot too large (max 5MB)")
 
                     screenshot_bytes = base64.b64decode(screenshot_data)
 
@@ -311,6 +333,8 @@ async def submit_feedback(feedback: FeedbackSubmission, background_tasks: Backgr
                         raise HTTPException(status_code=400, detail="Screenshot too large (max 5MB)")
 
                     logger.info(f"Screenshot received: {len(screenshot_bytes)} bytes")
+                except HTTPException:
+                    raise
                 except Exception as e:
                     logger.error(f"Error processing screenshot: {e}")
                     raise HTTPException(
@@ -893,10 +917,27 @@ async def automate_validated_feedback(
 
             # Process each feedback item
             for feedback in feedback_items:
+                feedback_id = feedback["id"]
+
+                # Claim the row before triage so two overlapping runs cannot both create an
+                # issue for it. Only one UPDATE matches; the other run moves on.
+                claimed = await conn.fetchval(
+                    """
+                    UPDATE feedback
+                    SET status = 'in_progress', updated_at = CURRENT_TIMESTAMP
+                    WHERE id = $1 AND status = 'open' AND github_issue_url IS NULL
+                    RETURNING id
+                    """,
+                    feedback_id,
+                )
+                if not claimed:
+                    skipped_duplicates += 1
+                    continue
+
                 try:
                     # Run AI triage
                     triage_result = await triage_feedback(
-                        feedback_id=feedback["id"],
+                        feedback_id=feedback_id,
                         feedback_type=feedback["feedback_type"] or "feedback",
                         category=feedback["category"],
                         comment=feedback["comment"],
@@ -906,16 +947,17 @@ async def automate_validated_feedback(
 
                     processed += 1
 
-                    # Skip if duplicates found
+                    # Skip if duplicates found; release the claim so the row stays visible as open
                     if not triage_result["should_create_issue"]:
                         skipped_duplicates += 1
-                        logger.info(f"Skipping feedback ID {feedback['id']}: {triage_result['triage_reason']}")
+                        await conn.execute("UPDATE feedback SET status = 'open' WHERE id = $1", feedback_id)
+                        logger.info(f"Skipping feedback ID {feedback_id}: {triage_result['triage_reason']}")
 
                         # Notify about duplicates
                         if triage_result["potential_duplicates"]:
                             background_tasks.add_task(
                                 notify_duplicate_detected,
-                                feedback["id"],
+                                feedback_id,
                                 triage_result["potential_duplicates"],
                                 feedback["category"],
                                 feedback["comment"],
@@ -923,61 +965,57 @@ async def automate_validated_feedback(
 
                         continue
 
-                    # Create GitHub issue in background
-                    # Bind loop variables as defaults: BackgroundTasks run after the
-                    # loop finishes, so referencing `feedback`/`triage_result` directly
-                    # would capture the last iteration for every task (B023).
-                    async def create_issue_background(feedback_item=feedback, triage=triage_result):
-                        success, issue_url, error = await create_github_issue(
-                            feedback_id=feedback_item["id"],
-                            feedback_type=feedback_item["feedback_type"] or "feedback",
-                            category=feedback_item["category"],
-                            comment=feedback_item["comment"],
-                            page_url=feedback_item["page_url"],
-                            rating=feedback_item["rating"],
-                            email=feedback_item["email"],
-                            screenshot_data=None,  # Screenshots not auto-attached in batch
-                            browser_info=feedback_item["browser_info"],
-                            user_agent=feedback_item["user_agent"],
+                    # Create the issue here rather than in a background task, so the
+                    # reported count is what GitHub actually accepted.
+                    success, issue_url, error = await create_github_issue(
+                        feedback_id=feedback_id,
+                        feedback_type=feedback["feedback_type"] or "feedback",
+                        category=feedback["category"],
+                        comment=feedback["comment"],
+                        page_url=feedback["page_url"],
+                        rating=feedback["rating"],
+                        email=feedback["email"],
+                        screenshot_data=None,  # Screenshots not auto-attached in batch
+                        browser_info=feedback["browser_info"],
+                        user_agent=feedback["user_agent"],
+                    )
+
+                    if success and issue_url:
+                        # Record the issue; status is already 'in_progress' from the claim
+                        await conn.execute(
+                            """
+                            UPDATE feedback
+                            SET github_issue_url = $1, updated_at = CURRENT_TIMESTAMP
+                            WHERE id = $2
+                            """,
+                            issue_url,
+                            feedback_id,
+                        )
+                        issues_created += 1
+                        logger.info(
+                            f"✅ Automated issue created for feedback ID {feedback_id}: "
+                            f"{issue_url} (Priority: {triage_result['priority']})"
                         )
 
-                        if success and issue_url:
-                            # Update feedback with GitHub issue URL
-                            async with db_pool.acquire() as update_conn:
-                                await update_conn.execute(
-                                    """
-                                    UPDATE feedback
-                                    SET github_issue_url = $1,
-                                        status = 'in_progress',
-                                        updated_at = CURRENT_TIMESTAMP
-                                    WHERE id = $2
-                                    """,
-                                    issue_url,
-                                    feedback_item["id"],
-                                )
-                            logger.info(
-                                f"✅ Automated issue created for feedback ID {feedback_item['id']}: "
-                                f"{issue_url} (Priority: {triage['priority']})"
-                            )
-
-                            # Send notification about issue creation
-                            await notify_issue_created(
-                                feedback_id=feedback_item["id"],
-                                issue_url=issue_url,
-                                priority=triage["priority"],
-                                category=feedback_item["category"],
-                                feedback_type=feedback_item["feedback_type"] or "feedback",
-                                comment_preview=feedback_item["comment"],
-                            )
-                        elif error:
-                            logger.error(f"❌ Failed to create issue for feedback ID {feedback_item['id']}: {error}")
-
-                    background_tasks.add_task(create_issue_background)
-                    issues_created += 1
+                        # Send notification about issue creation
+                        await notify_issue_created(
+                            feedback_id=feedback_id,
+                            issue_url=issue_url,
+                            priority=triage_result["priority"],
+                            category=feedback["category"],
+                            feedback_type=feedback["feedback_type"] or "feedback",
+                            comment_preview=feedback["comment"],
+                        )
+                    else:
+                        # Release the claim so the next run retries this feedback
+                        await conn.execute("UPDATE feedback SET status = 'open' WHERE id = $1", feedback_id)
+                        logger.error(f"❌ Failed to create issue for feedback ID {feedback_id}: {error}")
+                        errors.append(f"Failed to create issue for feedback ID {feedback_id}")
 
                 except Exception as e:
-                    logger.error(f"Error processing feedback ID {feedback['id']}: {e!s}", exc_info=True)
-                    errors.append(f"Error processing feedback ID {feedback['id']}")
+                    await conn.execute("UPDATE feedback SET status = 'open' WHERE id = $1", feedback_id)
+                    logger.error(f"Error processing feedback ID {feedback_id}: {e!s}", exc_info=True)
+                    errors.append(f"Error processing feedback ID {feedback_id}")
 
             result = {
                 "status": "success",

@@ -1,5 +1,6 @@
 """Main FastAPI application for Insights service."""
 
+import hmac
 import logging
 import os
 from typing import List, Optional
@@ -64,6 +65,28 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# No default: without INSIGHTS_API_TOKEN every data route refuses requests.
+INSIGHTS_API_TOKEN = os.getenv("INSIGHTS_API_TOKEN", "")
+PUBLIC_PATHS = {"/health", "/metrics", "/docs", "/redoc", "/openapi.json"}
+
+
+@app.middleware("http")
+async def require_api_token(request: Request, call_next):
+    """Protect every tag, category, insight and statistics route with one shared bearer token."""
+    if request.url.path in PUBLIC_PATHS:
+        return await call_next(request)
+
+    if not INSIGHTS_API_TOKEN:
+        return JSONResponse(status_code=503, content={"detail": "INSIGHTS_API_TOKEN is not configured"})
+
+    authorization = request.headers.get("authorization", "")
+    if not authorization.startswith("Bearer ") or not hmac.compare_digest(
+        authorization.removeprefix("Bearer "), INSIGHTS_API_TOKEN
+    ):
+        return JSONResponse(status_code=401, content={"detail": "Invalid API token"})
+
+    return await call_next(request)
 
 
 # Health check endpoint
