@@ -23,6 +23,15 @@ account `fawkestfstate01`, container `tfstate`). This PR's first CI plan read th
 Both workflows now give `infra/azure` the key `azure/terraform.tfstate`; every other root keeps its key. This edits
 `.github/workflows` and brings the PR to 8 files, both covered by that choice (AGENTS.md §6).
 
+## CI never applies infra/azure (added after the second CI run)
+
+With the right key, CI's plan (run 50622100592) read the real state: 2 to add, 3 to change, 1 to destroy. `infra/azure`
+takes the API server's allowed IP (an HTTP lookup) and the cluster-admin principal (`azurerm_client_config`) from
+whoever runs it, so a CI apply would swap the owner's IP for the runner's, move cluster admin to the CI identity and
+change the alert address to the CI secret's. The owner chose on 2026-12-20 to stop CI applies. Now: `terraform-plan.yml`
+selects `infra/azure` only on pull requests (a review plan), and `terraform-apply.yml` skips an `infra/azure` plan if
+one ever arrives. `backup_alert_email` is marked sensitive, because that run printed the old address in a public log.
+
 ## Verification Strategy
 
 - `infra/azure/tests/node_pools.tftest.hcl`, new run `plans_against_the_live_dev_cluster`: passes with the file and
@@ -30,7 +39,10 @@ Both workflows now give `infra/azure` the key `azure/terraform.tfstate`; every o
 - `terraform validate` and `terraform fmt -check` pass.
 - `tests/unit/test_terraform_apply_workflow.py::test_ci_reads_infra_azure_state_from_the_key_in_its_backend_tf`
   (plan and apply): red on main, green here.
-- This PR's next CI plan should read the real state and show 0 to destroy and at most the local kubeconfig to add.
-  If the CI identity lacks read access to fawkes-dev-rg, the plan fails instead, which is safe.
+- `tests/unit/test_terraform_apply_root_selection.py::test_a_push_to_main_never_plans_infra_azure_for_apply` and
+  `tests/unit/test_terraform_apply_workflow.py` (`test_infra_azure_is_never_planned_for_apply_on_main`,
+  `test_the_apply_loop_skips_an_infra_azure_plan_too`): red on the previous head, green here.
+- This PR's CI plan still shows the runner's IP and principal as changes; that is expected for a review plan and is
+  why CI never applies it. The alert address should now show as `(sensitive value)`.
 - After merge, the owner runs `terraform plan` in `infra/azure` with only `TF_VAR_backup_alert_email` set: it should
   show 0 to destroy and at most the local kubeconfig file to add.

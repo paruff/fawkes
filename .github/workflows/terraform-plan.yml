@@ -143,6 +143,12 @@ jobs:
             [[ -d "$r" ]] || continue
             if [[ "$r" == infra/azure* && "$HAS_AZURE" != true ]]; then continue; fi
             if [[ "$r" == infra/aws && "$HAS_AWS" != true ]]; then continue; fi
+            # infra/azure is applied by hand: it takes the admin role and allowed IP from whoever runs it, so a CI
+            # apply would hand the cluster to the runner (PR #3306's plan). PRs still plan it for review.
+            if [[ "$r" == infra/azure && "$EVENT_NAME" != pull_request ]]; then
+              echo "- infra/azure: applied by hand, not planned on $EVENT_NAME" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
             hit=$modules_changed
             for f in "${CHANGED[@]}"; do
               if [[ "$f" == "$r"/* ]]; then hit=true; fi

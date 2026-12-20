@@ -134,6 +134,10 @@ jobs:
           for plan in tfplans/*.tfplan; do
             if [ ! -f "$plan" ]; then continue; fi
             DIR=$(basename "$plan" .tfplan | tr '-' '/')
+            if [[ "$DIR" == infra/azure ]]; then
+              echo "::warning::Skipping infra/azure: it is applied by hand (it takes the admin role and allowed IP from whoever runs it)"
+              continue
+            fi
             echo "\n=== Applying Terraform in $DIR ==="
             pushd "$DIR" >/dev/null
 

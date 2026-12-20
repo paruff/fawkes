@@ -281,6 +281,8 @@ variable "backup_storage_redundancy" {
 variable "backup_alert_email" {
   description = "Email address for backup failure alerts. Required: an unread placeholder is no alert."
   type        = string
+  # Kept out of plan output: the repo is public and CI logs are readable by anyone.
+  sensitive = true
 
   validation {
     condition     = can(regex("^[^@ ]+@[^@ ]+$", var.backup_alert_email)) && !endswith(var.backup_alert_email, "@example.com")
