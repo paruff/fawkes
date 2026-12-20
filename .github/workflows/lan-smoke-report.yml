@@ -1,0 +1,57 @@
+# Nightly LAN smoke report: every tests/smoke file on the LAN k3s (kube context k3s-lan), reported, not gated.
+# The release gate (release-gate-lan.yml) runs 2 of the 13 smoke files; this shows which others hold on k3s so
+# they can join it one by one. Test failures are the report and keep the job green; a run that tested nothing
+# fails (scripts/test-live-lan-report.sh).
+# ADR-041: a self-hosted runner on a public repo runs only schedule and workflow_dispatch, never pull_request.
+# Tools come from the runner image (docs/runbooks/nas-runner/Dockerfile); nothing is installed per run.
+name: LAN Smoke Report
+
+on:
+  schedule:
+    - cron: "30 5 * * *" # daily, 05:30 UTC, after the release gate
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lan-smoke-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: smoke-report-lan
+    runs-on: [self-hosted, fawkes-lan]
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Configure kubeconfig
+        env:
+          KUBECONFIG_B64: ${{ secrets.LAN_K3S_KUBECONFIG }}
+        run: |
+          if [ -z "${KUBECONFIG_B64:-}" ]; then
+            echo "::error::LAN_K3S_KUBECONFIG secret not set - nothing can be reported, so this must not be green."
+            exit 1
+          fi
+          umask 077
+          echo "$KUBECONFIG_B64" | base64 -d > "$RUNNER_TEMP/lan.kubeconfig"
+          echo "KUBECONFIG=$RUNNER_TEMP/lan.kubeconfig" >> "$GITHUB_ENV"
+
+      - name: Run every smoke file and report
+        run: ./scripts/test-live-lan-report.sh
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ) status:${{ job.status }}"
