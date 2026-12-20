@@ -67,16 +67,36 @@ configs:
                   - developers
                   - approvers
             teamNameField: slug
+      # Dev-only test login (exception to ADR-043, owner 2026-12-20): local users the member journey
+      # tests sign in as (tests/acceptance/member_journeys). Hashes come from the argocd-dex-test-users
+      # Secret (scripts/store-secrets.sh, OpenBao); Dex's local users carry no groups, so RBAC maps them
+      # by email below.
+      enablePasswordDB: true
+      staticPasswords:
+        - email: fawkes-test-developer@fawkes.test
+          hash: $argocd-dex-test-users:developer-hash
+          username: fawkes-test-developer
+          userID: eeb6048e-8e9b-4aed-9a4a-ba85d02a1e6f
+        - email: fawkes-test-approver@fawkes.test
+          hash: $argocd-dex-test-users:approver-hash
+          username: fawkes-test-approver
+          userID: c1d90a02-eeb4-4c7e-a9e9-d959ae61edde
+        - email: fawkes-test-outsider@fawkes.test
+          hash: $argocd-dex-test-users:outsider-hash
+          username: fawkes-test-outsider
+          userID: f7c56719-9478-4648-a9ed-4122b432b14d
   rbac:
     # Signed-in users with no team get no access.
     policy.default: ""
     policy.csv: |
       g, uFawkes:developers, role:developer
       g, uFawkes:approvers, role:approver
+      g, fawkes-test-developer@fawkes.test, role:developer
+      g, fawkes-test-approver@fawkes.test, role:approver
       p, role:developer, applications, get, */*, allow
       p, role:developer, applications, sync, golden-paths/*, allow
       p, role:developer, applications, sync, golden-paths-staging/*, allow
       g, role:approver, role:developer
       p, role:approver, applications, sync, */*, allow
       p, role:approver, applications, sync, golden-paths-prod/*, allow
-    scopes: "[groups]"
+    scopes: "[groups, email]"

@@ -1,0 +1,69 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# LAN k3s (k3s-lan) overrides, applied after values.yaml as an extra values file (variables.tf
+# extra_values_files). Turns Dex on with the dev-only test login (exception to ADR-043, owner
+# 2026-12-20) so the member journey tests (tests/acceptance/member_journeys) sign in the way a person
+# does, with no GitHub account. The LAN has no GitHub OAuth app, so these local users are its only
+# Dex login; the admin login from values.yaml stays on for recovery. configs.cm.url must already be
+# the LAN Argo CD address: Dex takes its issuer from it.
+dex:
+  enabled: true
+  # Same sizing as AKS: below 256Mi Dex thrashes and never listens (#3052).
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+configs:
+  cm:
+    # Hashes come from the argocd-dex-test-users Secret (scripts/store-secrets.sh, OpenBao). Dex's local
+    # users carry no groups, so RBAC below maps them by email.
+    dex.config: |
+      enablePasswordDB: true
+      staticPasswords:
+        - email: fawkes-test-developer@fawkes.test
+          hash: $argocd-dex-test-users:developer-hash
+          username: fawkes-test-developer
+          userID: eeb6048e-8e9b-4aed-9a4a-ba85d02a1e6f
+        - email: fawkes-test-approver@fawkes.test
+          hash: $argocd-dex-test-users:approver-hash
+          username: fawkes-test-approver
+          userID: c1d90a02-eeb4-4c7e-a9e9-d959ae61edde
+        - email: fawkes-test-outsider@fawkes.test
+          hash: $argocd-dex-test-users:outsider-hash
+          username: fawkes-test-outsider
+          userID: f7c56719-9478-4648-a9ed-4122b432b14d
+  rbac:
+    # The same roles as AKS (infra/azure-argocd/values-aks.yaml); signed-in users with no role get nothing.
+    policy.default: ""
+    policy.csv: |
+      g, fawkes-test-developer@fawkes.test, role:developer
+      g, fawkes-test-approver@fawkes.test, role:approver
+      p, role:developer, applications, get, */*, allow
+      p, role:developer, applications, sync, golden-paths/*, allow
+      p, role:developer, applications, sync, golden-paths-staging/*, allow
+      g, role:approver, role:developer
+      p, role:approver, applications, sync, */*, allow
+      p, role:approver, applications, sync, golden-paths-prod/*, allow
+    scopes: "[groups, email]"
