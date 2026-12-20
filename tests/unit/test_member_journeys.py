@@ -1,0 +1,67 @@
+"""The member journey scenarios (tests/acceptance/member_journeys) stay tied to the Beta criteria.
+
+Reads the .feature files only; no cluster.
+"""
+
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+JOURNEYS = ROOT / "tests" / "acceptance" / "member_journeys"
+FEATURES = sorted(JOURNEYS.glob("*.feature"))
+SCENARIO = re.compile(r"^\s*Scenario( Outline)?:", re.MULTILINE)
+
+
+def _tags(feature: Path) -> set[str]:
+    first = feature.read_text().splitlines()[0]
+    return set(re.findall(r"@[\w-]+", first))
+
+
+def _runnable_scenarios(feature: Path) -> int:
+    """A plain scenario counts once; an outline counts once per example row."""
+    count, in_examples, header_seen = 0, False, False
+    for line in feature.read_text().splitlines():
+        stripped = line.strip()
+        if re.match(r"Scenario Outline:", stripped):
+            in_examples = False
+        elif re.match(r"Scenario:", stripped):
+            count += 1
+            in_examples = False
+        elif stripped.startswith("Examples:"):
+            in_examples, header_seen = True, False
+        elif in_examples and stripped.startswith("|"):
+            if header_seen:
+                count += 1
+            header_seen = True
+    return count
+
+
+def test_there_are_member_journeys() -> None:
+    assert FEATURES, "no member journey features"
+
+
+@pytest.mark.parametrize("feature", FEATURES, ids=lambda p: p.name)
+def test_each_feature_names_exactly_one_beta_criterion(feature: Path) -> None:
+    criteria = {t for t in _tags(feature) if t.startswith("@AC-BETA-")}
+    assert len(criteria) == 1, f"{feature.name}: tags {sorted(_tags(feature))}"
+    assert criteria.pop()[1:] in feature.read_text().splitlines()[1], "the Feature line repeats its criterion"
+
+
+def test_every_member_facing_beta_criterion_has_a_journey() -> None:
+    covered = {t for f in FEATURES for t in _tags(f) if t.startswith("@AC-BETA-")}
+    assert covered == {f"@AC-BETA-0{n}" for n in range(1, 7)}
+
+
+@pytest.mark.parametrize("feature", FEATURES, ids=lambda p: p.name)
+def test_unbound_features_are_marked_wip(feature: Path) -> None:
+    steps = JOURNEYS / f"test_{feature.stem}.py"
+    if not steps.exists():
+        assert "@wip" in _tags(feature), f"{feature.name} has no step definitions, so it must be tagged @wip"
+
+
+def test_scenario_count_is_recorded() -> None:
+    """Changes here are deliberate: update the count with the scenarios (26 on 2026-12-20)."""
+    assert sum(_runnable_scenarios(f) for f in FEATURES) == 26
+    assert sum(len(SCENARIO.findall(f.read_text())) for f in FEATURES) == 16
