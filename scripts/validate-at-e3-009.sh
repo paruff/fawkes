@@ -250,8 +250,7 @@ validate_eslint_jsx_a11y() {
 validate_tekton_pipeline() {
   log_info "Validating Tekton accessibility test coverage..."
 
-  # Jenkins was retired in favour of Tekton (ADR-036); a11y checks run in the
-  # golden-path pipeline's lint-and-test task.
+  # a11y checks run in the golden-path Tekton pipeline's lint-and-test task (ADR-036).
   local pipeline="platform/apps/tekton/golden-path-pipeline.yaml"
 
   if [ -f "$pipeline" ] && grep -q "name: lint-and-test" "$pipeline"; then

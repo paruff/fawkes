@@ -38,7 +38,7 @@ Fawkes uses **External Secrets Operator** to pull secrets from cloud vaults (AWS
 ### Pattern
 
 1. Define a `ClusterSecretStore` per cloud provider (e.g. `aws-secrets-manager`, `azure-keyvault`).
-2. Reference the store from `ExternalSecret` objects (e.g. `externalsecret-jenkins-admin.yaml`).
+2. Reference the store from `ExternalSecret` objects (e.g. `platform/apps/external-secrets/externalsecret-argocd-admin.yaml`).
 3. Helm-managed operator reconciles remote keys into Kubernetes `Secret`s.
 4. Service workloads mount only the synthesized in-cluster secret.
 
