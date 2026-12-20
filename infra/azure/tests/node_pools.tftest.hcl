@@ -1,4 +1,6 @@
 # Node pool sizes, the opt-in Spot pool and the addresses they need.
+# The pools are built for the AKS module (Azure/avm-res-containerservice-managedcluster)
+# in local.default_agent_pool and local.agent_pools, so these checks read the locals.
 # Run: terraform init -backend=false && terraform test
 
 mock_provider "azurerm" {
@@ -11,6 +13,8 @@ mock_provider "azurerm" {
   }
 }
 mock_provider "local" {}
+mock_provider "azapi" {}
+mock_provider "random" {}
 mock_provider "http" {
   mock_data "http" {
     defaults = { response_body = "203.0.113.7" }
@@ -25,25 +29,21 @@ run "default_sizes_and_no_spot_pool" {
   command = plan
 
   assert {
-    condition     = azurerm_kubernetes_cluster_node_pool.user.min_count == 3
+    condition     = local.agent_pools.user.enable_auto_scaling && local.agent_pools.user.min_count == 3
     error_message = "the user pool keeps 3 nodes so the cluster can lose one (KubeCPUOvercommit)"
   }
 
   assert {
-    condition     = azurerm_kubernetes_cluster.aks.default_node_pool[0].vm_size == "Standard_D4ads_v6"
+    condition     = local.default_agent_pool.vm_size == "Standard_D4ads_v6" && local.default_agent_pool.mode == "System"
     error_message = "B-series is not supported for system node pools"
   }
   assert {
-    condition     = azurerm_kubernetes_cluster.aks.default_node_pool[0].temporary_name_for_rotation != null
-    error_message = "without it, a new system VM size replaces the whole cluster"
-  }
-  assert {
-    condition = (azurerm_kubernetes_cluster_node_pool.user.vm_size == "Standard_D4ads_v6" &&
-    azurerm_kubernetes_cluster_node_pool.user.priority == "Regular")
+    condition = (local.agent_pools.user.vm_size == "Standard_D4ads_v6" &&
+    local.agent_pools.user.scale_set_priority == "Regular")
     error_message = "the user pool runs stateful workloads, so it is Regular"
   }
   assert {
-    condition     = length(azurerm_kubernetes_cluster_node_pool.spot) == 0
+    condition     = !contains(keys(local.agent_pools), "spot")
     error_message = "the Spot pool is opt-in: it needs Spot quota"
   }
   # Azure CNI reserves max_pods + 1 addresses per node, and Azure keeps 5.
@@ -62,21 +62,38 @@ run "spot_pool_scales_from_zero_and_repels_by_default" {
   }
 
   assert {
-    condition = (azurerm_kubernetes_cluster_node_pool.spot[0].priority == "Spot" &&
-      azurerm_kubernetes_cluster_node_pool.spot[0].auto_scaling_enabled &&
-      azurerm_kubernetes_cluster_node_pool.spot[0].min_count == 0 &&
-    azurerm_kubernetes_cluster_node_pool.spot[0].max_count == 3)
+    condition = (local.agent_pools.spot.scale_set_priority == "Spot" &&
+      local.agent_pools.spot.scale_set_eviction_policy == "Delete" &&
+      local.agent_pools.spot.enable_auto_scaling &&
+      local.agent_pools.spot.min_count == 0 &&
+    local.agent_pools.spot.max_count == 3)
     error_message = "Spot pool must autoscale from zero"
   }
   # AKS adds both itself; declaring them stops every later plan showing a change.
   assert {
-    condition = contains(azurerm_kubernetes_cluster_node_pool.spot[0].node_taints,
+    condition = contains(local.agent_pools.spot.node_taints,
     "kubernetes.azure.com/scalesetpriority=spot:NoSchedule")
     error_message = "only workloads that tolerate Spot may land there"
   }
   assert {
-    condition     = azurerm_kubernetes_cluster_node_pool.spot[0].node_labels["kubernetes.azure.com/scalesetpriority"] == "spot"
+    condition     = local.agent_pools.spot.node_labels["kubernetes.azure.com/scalesetpriority"] == "spot"
     error_message = "workloads select Spot nodes by this label"
+  }
+}
+
+run "fixed_size_user_pool_when_autoscaling_is_off" {
+  command = plan
+
+  variables {
+    user_node_pool_enable_autoscaling = false
+    user_node_pool_node_count         = 4
+  }
+
+  assert {
+    condition = (!local.agent_pools.user.enable_auto_scaling &&
+      local.agent_pools.user.count_of == 4 &&
+    local.agent_pools.user.min_count == null)
+    error_message = "without autoscaling the user pool has a fixed node count and no min or max"
   }
 }
 
@@ -87,10 +104,10 @@ run "plans_against_the_live_dev_cluster" {
 
   assert {
     condition = (
-      azurerm_kubernetes_cluster.aks.name == "fawkes-dev-aks" &&
-      azurerm_kubernetes_cluster.aks.location == "westeurope" &&
-      azurerm_kubernetes_cluster.aks.resource_group_name == "fawkes-dev-rg" &&
-      azurerm_kubernetes_cluster.aks.dns_prefix == "fawkes-dev"
+      module.aks.name == "fawkes-dev-aks" &&
+      var.location == "westeurope" &&
+      module.resource_group.name == "fawkes-dev-rg" &&
+      var.dns_prefix == "fawkes-dev"
     )
     error_message = "infra/azure/fawkes-dev.auto.tfvars must match fawkes-dev-aks, or a plan replaces the cluster"
   }

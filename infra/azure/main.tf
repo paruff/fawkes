@@ -18,6 +18,11 @@
 # OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
 # OR OTHER DEALINGS IN THE SOFTWARE.
 
+provider "azapi" {
+  subscription_id = var.subscription_id
+  tenant_id       = var.tenant_id
+}
+
 provider "azurerm" {
   # Features block is empty as no Azure-specific features are configured
   # Note: Key Vault configuration removed as Fawkes uses HashiCorp Vault
@@ -139,51 +144,122 @@ moved {
   to   = module.backup.azurerm_storage_container.backup_staging
 }
 
-# AKS cluster with system and user node pools
-resource "azurerm_kubernetes_cluster" "aks" {
-  name                = var.cluster_name
-  location            = module.resource_group.location
-  resource_group_name = module.resource_group.name
-  dns_prefix          = var.dns_prefix
-  kubernetes_version  = var.kubernetes_version
-
-  oidc_issuer_enabled       = var.oidc_issuer_enabled
-  workload_identity_enabled = var.workload_identity_enabled
-
-  # System node pool
-  default_node_pool {
+# AKS cluster and its node pools, from the Azure Verified Module (KL-04 slice 3, #2689,
+# docs/ai-sdlc/azure-aks-avm-module/plan.md). The module manages the cluster with the
+# azapi provider. The moved blocks point at the module's old azurerm addresses, and
+# the module's own moved blocks carry the state on to azapi: nothing is replaced.
+# Proven on a throwaway copy first (infra/terraform/spikes/aks-avm, 2026-12-20).
+locals {
+  default_agent_pool = {
     name                 = "system"
+    mode                 = "System"
+    type                 = "VirtualMachineScaleSets"
     orchestrator_version = var.kubernetes_version
     vm_size              = var.system_node_pool_vm_size
-    node_count           = var.system_node_pool_count
+    count_of             = var.system_node_pool_count
     vnet_subnet_id       = module.network.subnet_id
-    type                 = "VirtualMachineScaleSets"
     os_disk_size_gb      = 128
     max_pods             = var.node_max_pods
-
-    # Lets a new vm_size or max_pods replace this pool instead of the cluster.
-    temporary_name_for_rotation = "sysrot"
-
     node_labels = {
       "nodepool-type" = "system"
       "environment"   = var.environment
     }
-
-    tags = merge(var.tags, {
-      nodepool = "system"
-    })
+    tags = merge(var.tags, { nodepool = "system" })
   }
 
-  identity {
-    type = "SystemAssigned"
+  agent_pools = merge(
+    {
+      user = {
+        name                 = "user"
+        mode                 = "User"
+        type                 = "VirtualMachineScaleSets"
+        orchestrator_version = var.kubernetes_version
+        vm_size              = var.user_node_pool_vm_size
+        vnet_subnet_id       = module.network.subnet_id
+        enable_auto_scaling  = var.user_node_pool_enable_autoscaling
+        # When autoscaling is enabled, specify min/max. Otherwise, set a fixed node count.
+        min_count       = var.user_node_pool_enable_autoscaling ? var.user_node_pool_min_count : null
+        max_count       = var.user_node_pool_enable_autoscaling ? var.user_node_pool_max_count : null
+        count_of        = var.user_node_pool_enable_autoscaling ? null : var.user_node_pool_node_count
+        os_disk_size_gb = 128
+        max_pods        = var.node_max_pods
+        # Spot instances for cost savings in dev (keep system pool Regular)
+        scale_set_priority        = var.user_node_pool_priority
+        scale_set_eviction_policy = var.user_node_pool_priority == "Spot" ? var.user_node_pool_eviction_policy : null
+        spot_max_price            = var.user_node_pool_priority == "Spot" ? var.user_node_pool_spot_max_price : null
+        node_labels = {
+          "nodepool-type" = "user"
+          "environment"   = var.environment
+        }
+        tags = merge(var.tags, { nodepool = "user" })
+      }
+    },
+    # Optional Spot pool beside the Regular user pool, for work that can be evicted.
+    # Only pods that tolerate the Spot taint are scheduled here.
+    var.spot_node_pool_max_count > 0 ? {
+      spot = {
+        name                      = "spot"
+        mode                      = "User"
+        type                      = "VirtualMachineScaleSets"
+        orchestrator_version      = var.kubernetes_version
+        vm_size                   = var.spot_node_pool_vm_size
+        vnet_subnet_id            = module.network.subnet_id
+        enable_auto_scaling       = true
+        min_count                 = 0
+        max_count                 = var.spot_node_pool_max_count
+        os_disk_size_gb           = 128
+        max_pods                  = var.node_max_pods
+        scale_set_priority        = "Spot"
+        scale_set_eviction_policy = "Delete"
+        spot_max_price            = -1 # capped at the on-demand price
+        # AKS adds this label and taint to every Spot pool; declared so plans stay clean.
+        node_labels = {
+          "nodepool-type"                         = "spot"
+          "environment"                           = var.environment
+          "kubernetes.azure.com/scalesetpriority" = "spot"
+        }
+        node_taints = ["kubernetes.azure.com/scalesetpriority=spot:NoSchedule"]
+        tags        = merge(var.tags, { nodepool = "spot" })
+      }
+    } : {}
+  )
+}
+
+module "aks" {
+  source  = "Azure/avm-res-containerservice-managedcluster/azurerm"
+  version = "0.11.0"
+
+  name               = var.cluster_name
+  location           = module.resource_group.location
+  parent_id          = module.resource_group.id
+  dns_prefix         = var.dns_prefix
+  kubernetes_version = var.kubernetes_version
+  enable_telemetry   = false
+
+  managed_identities  = { system_assigned = true }
+  oidc_issuer_profile = { enabled = var.oidc_issuer_enabled }
+  security_profile    = { workload_identity = { enabled = var.workload_identity_enabled } }
+
+  # Enable Azure RBAC
+  enable_rbac = true
+  aad_profile = {
+    managed                = true
+    enable_azure_rbac      = true
+    admin_group_object_ids = []
   }
 
-  network_profile {
+  network_profile = {
     network_plugin    = "azure"
     network_policy    = var.network_policy
     dns_service_ip    = var.dns_service_ip
     service_cidr      = var.service_cidr
     load_balancer_sku = "standard"
+  }
+
+  # Allow access from your current IPv4 address
+  api_server_access_profile = {
+    authorized_ip_ranges   = ["${chomp(data.http.my_ip.response_body)}/32"]
+    enable_private_cluster = var.private_cluster_enabled
   }
 
   # Azure Monitor Container Insights (oms_agent) intentionally NOT enabled:
@@ -198,32 +274,30 @@ resource "azurerm_kubernetes_cluster" "aks" {
   # with updatePolicy.updateMode: "Off" (recommend only, never
   # auto-mutate pods) - see docs/KNOWN_LIMITATIONS.md for which workloads
   # still need one created.
-  workload_autoscaler_profile {
-    vertical_pod_autoscaler_enabled = true
-  }
+  workload_auto_scaler_profile = { vertical_pod_autoscaler = { enabled = true } }
 
-  # Enable Azure RBAC
-  azure_active_directory_role_based_access_control {
-    admin_group_object_ids = []
-    azure_rbac_enabled     = true
-  }
+  # Node pools are managed explicitly (no AKS Node Auto Provisioning)
+  node_provisioning_profile = { mode = "Manual" }
 
-  # Private cluster configuration
-  private_cluster_enabled = var.private_cluster_enabled
-
-  # Allow access from your current IPv4 address
-  api_server_access_profile {
-    authorized_ip_ranges = [
-      "${chomp(data.http.my_ip.response_body)}/32"
-    ]
-  }
-
-  # Node pools are managed manually via azurerm_kubernetes_cluster_node_pool (no AKS Node Auto Provisioning)
-  node_provisioning_profile {
-    mode = "Manual"
-  }
+  default_agent_pool = local.default_agent_pool
+  agent_pools        = local.agent_pools
 
   tags = var.tags
+}
+
+moved {
+  from = azurerm_kubernetes_cluster.aks
+  to   = module.aks.azurerm_kubernetes_cluster.this
+}
+
+moved {
+  from = azurerm_kubernetes_cluster_node_pool.user
+  to   = module.aks.module.nodepools["user"].azurerm_kubernetes_cluster_node_pool.this[0]
+}
+
+moved {
+  from = azurerm_kubernetes_cluster_node_pool.spot[0]
+  to   = module.aks.module.nodepools["spot"].azurerm_kubernetes_cluster_node_pool.this[0]
 }
 
 # Writes the kubeconfig to the path outputs.tf's kubeconfig_path output
@@ -238,83 +312,9 @@ resource "azurerm_kubernetes_cluster" "aks" {
 # downstream - this resource only needed to exist for it to have something
 # to convert).
 resource "local_file" "kubeconfig" {
-  content         = azurerm_kubernetes_cluster.aks.kube_config_raw
+  content         = module.aks.kube_config
   filename        = "${path.root}/.kube/config"
   file_permission = "0600"
-}
-
-# User node pool with auto-scaling
-resource "azurerm_kubernetes_cluster_node_pool" "user" {
-  name                  = "user"
-  kubernetes_cluster_id = azurerm_kubernetes_cluster.aks.id
-  orchestrator_version  = var.kubernetes_version
-  vm_size               = var.user_node_pool_vm_size
-  vnet_subnet_id        = module.network.subnet_id
-
-  auto_scaling_enabled = var.user_node_pool_enable_autoscaling
-  # When autoscaling is enabled, specify min/max. Otherwise, set a fixed node_count.
-  min_count  = var.user_node_pool_enable_autoscaling ? var.user_node_pool_min_count : null
-  max_count  = var.user_node_pool_enable_autoscaling ? var.user_node_pool_max_count : null
-  node_count = var.user_node_pool_enable_autoscaling ? null : var.user_node_pool_node_count
-
-  mode            = "User"
-  os_disk_size_gb = 128
-  max_pods        = var.node_max_pods
-
-  # Spot instances for cost savings in dev (keep system pool Regular)
-  priority        = var.user_node_pool_priority
-  eviction_policy = var.user_node_pool_priority == "Spot" ? var.user_node_pool_eviction_policy : null
-  spot_max_price  = var.user_node_pool_priority == "Spot" ? var.user_node_pool_spot_max_price : null
-
-  # Required when updating properties like vm_size on existing pools
-  temporary_name_for_rotation = "userrot"
-
-  node_labels = {
-    "nodepool-type" = "user"
-    "environment"   = var.environment
-  }
-
-  tags = merge(var.tags, {
-    nodepool = "user"
-  })
-}
-
-# Optional Spot pool beside the Regular user pool, for work that can be evicted.
-# Only pods that tolerate the Spot taint are scheduled here.
-resource "azurerm_kubernetes_cluster_node_pool" "spot" {
-  count = var.spot_node_pool_max_count > 0 ? 1 : 0
-
-  name                  = "spot"
-  kubernetes_cluster_id = azurerm_kubernetes_cluster.aks.id
-  orchestrator_version  = var.kubernetes_version
-  vm_size               = var.spot_node_pool_vm_size
-  vnet_subnet_id        = module.network.subnet_id
-
-  auto_scaling_enabled = true
-  min_count            = 0
-  max_count            = var.spot_node_pool_max_count
-
-  mode            = "User"
-  os_disk_size_gb = 128
-  max_pods        = var.node_max_pods
-
-  priority        = "Spot"
-  eviction_policy = "Delete"
-  spot_max_price  = -1 # capped at the on-demand price
-
-  temporary_name_for_rotation = "spotrot"
-
-  # AKS adds this label and taint to every Spot pool; declared so plans stay clean.
-  node_labels = {
-    "nodepool-type"                         = "spot"
-    "environment"                           = var.environment
-    "kubernetes.azure.com/scalesetpriority" = "spot"
-  }
-  node_taints = ["kubernetes.azure.com/scalesetpriority=spot:NoSchedule"]
-
-  tags = merge(var.tags, {
-    nodepool = "spot"
-  })
 }
 
 # NOTE: Automated shutdown for cost optimization
@@ -343,7 +343,7 @@ data "azurerm_client_config" "current" {}
 
 # Grant cluster admin role to the current user
 resource "azurerm_role_assignment" "aks_cluster_admin" {
-  scope                = azurerm_kubernetes_cluster.aks.id
+  scope                = module.aks.resource_id
   role_definition_name = "Azure Kubernetes Service RBAC Cluster Admin"
   principal_id         = data.azurerm_client_config.current.object_id
 }
@@ -366,7 +366,7 @@ module "dns" {
   resource_group_name    = module.resource_group.name
   create_records         = var.create_dns_records
   ingress_public_ip_name = var.ingress_public_ip_name
-  node_resource_group    = azurerm_kubernetes_cluster.aks.node_resource_group
+  node_resource_group    = module.aks.node_resource_group_name
   tags                   = var.tags
 }
 

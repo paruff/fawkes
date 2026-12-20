@@ -25,17 +25,17 @@ output "resource_group_name" {
 
 output "cluster_name" {
   description = "Name of the AKS cluster"
-  value       = azurerm_kubernetes_cluster.aks.name
+  value       = module.aks.name
 }
 
 output "cluster_id" {
   description = "ID of the AKS cluster"
-  value       = azurerm_kubernetes_cluster.aks.id
+  value       = module.aks.resource_id
 }
 
 output "kube_config" {
   description = "Kubeconfig for the AKS cluster"
-  value       = azurerm_kubernetes_cluster.aks.kube_config_raw
+  value       = module.aks.kube_config
   sensitive   = true
 }
 
@@ -46,23 +46,23 @@ output "kubeconfig_path" {
 
 output "host" {
   description = "Kubernetes API server endpoint"
-  value       = azurerm_kubernetes_cluster.aks.kube_config[0].host
+  value       = "https://${module.aks.fqdn}:443"
   sensitive   = true
 }
 
 output "cluster_fqdn" {
   description = "FQDN of the AKS cluster"
-  value       = azurerm_kubernetes_cluster.aks.fqdn
+  value       = module.aks.fqdn
 }
 
 output "node_resource_group" {
   description = "Resource group containing AKS nodes"
-  value       = azurerm_kubernetes_cluster.aks.node_resource_group
+  value       = module.aks.node_resource_group_name
 }
 
 output "oidc_issuer_url" {
   description = "OIDC issuer URL for AKS (used for federated identity)"
-  value       = azurerm_kubernetes_cluster.aks.oidc_issuer_url
+  value       = module.aks.oidc_issuer_profile_issuer_url
 }
 
 # NOTE: ACR outputs removed - Fawkes uses Harbor for container registry
