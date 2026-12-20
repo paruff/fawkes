@@ -2,6 +2,11 @@ FROM python:3.13.15-slim
 
 WORKDIR /app
 
+# upgrade: the publish scan fails on fixed Debian CVEs the base image still
+# carries (apt, glibc, openssl, zlib and others in run #58).
+RUN apt-get update && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
+
 # Install dependencies (pip upgrade fixes CVE-2026-13346, present in the base image's bundled pip)
 COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip && \

@@ -1,8 +1,8 @@
-"""The Python and Node.js golden paths build with Buildpacks; Java stays on kaniko for now (#3220).
+"""Every golden path (Python, Node.js and Java) builds with Cloud Native Buildpacks (#3220).
 
-Scan, sign and promote take the digest from one task, `build-and-push`, whichever
-builder ran. A task that reads a result of a skipped task is skipped too, so the two
-builders write the digest to the source workspace and `build-and-push` reads it back.
+Scan, sign and promote take the digest from one task, `build-and-push`. The builder
+writes the digest to the source workspace and `build-and-push` reads it back, which
+keeps that contract the same as when kaniko built Java.
 """
 
 from pathlib import Path
@@ -26,31 +26,28 @@ def languages(task: dict) -> list[str]:
     return when["values"]
 
 
-def test_python_and_nodejs_build_with_the_buildpacks_task() -> None:
+def test_every_language_builds_with_the_buildpacks_task() -> None:
     build = tasks()["build-with-buildpacks"]
     assert build["taskRef"] == {"name": "buildpacks-build"}
-    assert languages(build) == ["python", "nodejs"]
+    assert languages(build) == ["python", "nodejs", "java"]
     params = {p["name"]: p["value"] for p in build["params"]}
     assert params["image"] == "$(params.image-name):$(tasks.fetch-source.results.short-sha)"
     assert params["digest-file"] == DIGEST_FILE
 
 
-def test_only_java_still_builds_with_kaniko() -> None:
-    build = tasks()["build-with-kaniko"]
-    assert languages(build) == ["java"]
-    (step,) = build["taskSpec"]["steps"]
-    assert step["image"].startswith("gcr.io/kaniko-project/executor:")
-    assert f"--digest-file=$(workspaces.source.path)/{DIGEST_FILE}" in step["args"]
+def test_no_language_builds_with_kaniko_any_more() -> None:
+    assert "build-with-kaniko" not in tasks()
+    pipeline = (TEKTON / "golden-path-pipeline.yaml").read_text()
+    assert "kaniko-project/executor" not in pipeline
 
 
-def test_both_builders_wait_for_every_gate() -> None:
-    for name in ("build-with-buildpacks", "build-with-kaniko"):
-        assert GATES <= set(tasks()[name]["runAfter"]), name
+def test_the_builder_waits_for_every_gate() -> None:
+    assert GATES <= set(tasks()["build-with-buildpacks"]["runAfter"])
 
 
-def test_build_and_push_hands_on_the_digest_whichever_builder_ran() -> None:
+def test_build_and_push_hands_on_the_builders_digest() -> None:
     join = tasks()["build-and-push"]
-    assert {"build-with-buildpacks", "build-with-kaniko"} <= set(join["runAfter"])
+    assert "build-with-buildpacks" in join["runAfter"]
     assert "when" not in join
     spec = join["taskSpec"]
     assert [r["name"] for r in spec["results"]] == ["digest"]
@@ -77,3 +74,16 @@ def test_images_leave_out_the_runtime_certificate_helper() -> None:
     # mounts, and its Go 1.27.4 binary carried 6 high findings (#3220).
     params = {p["name"]: p["value"] for p in tasks()["build-with-buildpacks"]["params"]}
     assert "BP_RUNTIME_CERT_BINDING_DISABLED=true" in params["build-env"].split()
+
+
+def test_java_builds_on_java_21_like_the_old_dockerfile() -> None:
+    # The Dockerfile image ran eclipse-temurin 21 (#3220).
+    params = {p["name"]: p["value"] for p in tasks()["build-with-buildpacks"]["params"]}
+    assert "BP_JVM_VERSION=21" in params["build-env"].split()
+
+
+def test_java_images_carry_a_jdk_so_the_tracing_agent_can_attach() -> None:
+    # java-fawkes-path attaches the OpenTelemetry agent at start-up with runtime-attach,
+    # which needs a JDK; Paketo puts a JRE in the image by default (#3220).
+    params = {p["name"]: p["value"] for p in tasks()["build-with-buildpacks"]["params"]}
+    assert "BP_JVM_TYPE=JDK" in params["build-env"].split()

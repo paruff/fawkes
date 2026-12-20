@@ -34,6 +34,11 @@ The infrastructure is designed with the following principles:
 
 ### 1. Configure Variables
 
+`fawkes-dev.auto.tfvars` holds the live dev cluster's values (fawkes-dev-aks in westeurope) and Terraform loads it
+by itself, so a plain `terraform plan` here targets that cluster. It holds no secrets. `backup_alert_email` is still
+required: export `TF_VAR_backup_alert_email` or put it in an untracked `terraform.tfvars`. Values in the auto file win
+over `terraform.tfvars`, so to build a different cluster, delete or edit `fawkes-dev.auto.tfvars` first.
+
 Copy the example configuration and customize it:
 
 ```bash
@@ -113,7 +118,7 @@ All pools use `Standard_D4ads_v6` and allow `node_max_pods` (50) pods per node.
 | Pool   | Nodes              | Priority | For                                                  |
 | ------ | ------------------ | -------- | ---------------------------------------------------- |
 | system | 1, fixed           | Regular  | Cluster services                                     |
-| user   | 1 to 3, autoscaled | Regular  | Platform and stateful workloads                      |
+| user   | 3 to 3, autoscaled | Regular  | Platform and stateful workloads                      |
 | spot   | 0 to the set limit | Spot     | Work that can be evicted; off unless the limit is >0 |
 
 #### Quota these sizes need

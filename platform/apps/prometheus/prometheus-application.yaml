@@ -551,8 +551,9 @@ spec:
               requests:
                 cpu: 50m
                 memory: 64Mi
+              # 100m throttled the dashboard sidecar 25-45% (CPUThrottlingHigh).
               limits:
-                cpu: 100m
+                cpu: 200m
                 memory: 128Mi
             dashboards:
               enabled: true
@@ -673,9 +674,28 @@ spec:
             requests:
               cpu: 50m
               memory: 64Mi
+            # 100m throttled it 25-55% around the clock (CPUThrottlingHigh).
+            # Only the limit rises, so scheduling and KubeCPUOvercommit are unchanged.
             limits:
-              cpu: 100m
+              cpu: 250m
               memory: 128Mi
+
+        # ============================================================
+        # AKS control plane
+        # ============================================================
+        # AKS runs the scheduler, controller manager and etcd for us and does
+        # not expose them, and kube-proxy's metrics listen on localhost only.
+        # Enabled, the chart's absent() rules fire KubeSchedulerDown,
+        # KubeControllerManagerDown and KubeProxyDown as critical forever.
+        # Disabling a component drops its scrape config and its rules.
+        kubeControllerManager:
+          enabled: false
+        kubeScheduler:
+          enabled: false
+        kubeProxy:
+          enabled: false
+        kubeEtcd:
+          enabled: false
 
         # ============================================================
         # Default Rules

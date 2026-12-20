@@ -39,8 +39,10 @@ kubectl get cluster db-unleash-dev -n $NAMESPACE
 # Check secrets
 echo ""
 echo "✓ Checking secrets..."
-kubectl get secret unleash-secret -n $NAMESPACE
-kubectl get secret db-unleash-credentials -n $NAMESPACE
+for name in unleash-secret db-unleash-credentials; do
+  kubectl wait --for=condition=Ready externalsecret "$name" -n "$NAMESPACE" --timeout=60s
+  kubectl get secret "$name" -n "$NAMESPACE"
+done
 
 # Port forward and health check
 echo ""

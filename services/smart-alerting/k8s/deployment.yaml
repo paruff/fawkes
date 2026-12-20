@@ -113,8 +113,9 @@ spec:
                   name: smart-alerting-secrets
                   key: alerting-api-token
           resources:
+            # Used under 4m CPU per pod (2026-12-19); the 500m limit stays for bursts.
             requests:
-              cpu: 200m
+              cpu: 100m
               memory: 256Mi
             limits:
               cpu: 500m

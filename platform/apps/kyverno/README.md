@@ -70,7 +70,6 @@ Located in `platform/policies/mutation-policies.yaml`:
 | Policy                         | Description                    | Mutation               |
 | ------------------------------ | ------------------------------ | ---------------------- |
 | `add-platform-labels`          | Add Fawkes platform labels     | Add labels             |
-| `add-vault-annotations`        | Add Vault Agent sidecar config | Add annotations        |
 | `set-default-security-context` | Set secure defaults            | Modify securityContext |
 
 ### Generation Policies (Generate Mode)

@@ -54,3 +54,17 @@ Unit tests and the secret scan offline; criteria 1 and 5 on `fawkes-dev-aks` aft
 - **Automated checks.** Unit tests, secret-scan hooks, gitleaks, pre-commit, pr-size, commit-lint. A worker could add a host to the sign-in allowlist to pass the guard; the reviewer checks every allowlist change.
 - **Merge gate.** Human reviewer (@paruff) with security review; no self-merge; never auto-merge.
 - **Out-of-scope guard.** Only `platform/apps/` for the named apps, `scripts/`, `tests/`, `docs/`. No Argo CD `Application` edits without asking; never approve an Argo CD apply whose plan says "to add" for the live release; no `.github/workflows/`, no agent settings.
+
+## Task 5 note (2026-12-19): the validation script was stale
+
+`scripts/validate-at-beta-04-sso.sh` failed 8 of 17 checks on `fawkes-dev-aks` although the cluster is set up correctly.
+It read the Dex config from a ConfigMap Argo CD no longer uses (`argocd-dex-config`; it is `dex.config` in `argocd-cm`),
+looked for roles named `argocd-developer` and `argocd-admin` (the policy defines `role:developer` and `role:approver`),
+counted Argo CD's 303 redirect to sign-in as a failure, took the webhook listener for Backstage (`hooks.platform.ufawkes.dev`), and
+checked "developers cannot sync production" against a role that does not exist, so that check could never fail.
+
+Now it checks `argocd-cm`, the real role names, that `admin.enabled` is false, any redirect to sign-in, Dex's 400 on a stateless callback,
+and treats a missing Backstage Ingress as "not open". The production gate fails if the developer role can sync `*/*` or a `prod` project.
+`tests/unit/test_validate_at_beta_04_sso.py` runs the script against stub `kubectl` and `curl` shaped like the live cluster
+(red before: 9 failed; green after) and fails on a missing GitHub connector and on a developer role that can sync everything.
+Live run on AKS with the fixed script: 16 of 16 pass.

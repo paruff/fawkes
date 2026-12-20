@@ -53,7 +53,7 @@ spec:
 
 The two workspaces come from the trigger template: `source` (a 2Gi PVC per run, so two pushes
 cannot share a checkout) and `dockerconfig` (Secret `ghcr-push-creds`, with `.dockerconfigjson`
-mapped to `config.json`, which is what kaniko reads).
+mapped to `config.json`, which is what the Buildpacks build reads).
 
 `secrets-scan` and `sonar-scan` finish before `build-and-push` starts, so a failing gate stops the
 run before an image reaches the registry.
@@ -315,7 +315,7 @@ The Fawkes platform uses defense-in-depth with multiple quality gates:
                            ▼ PASS
          ┌─────────────────────────────────┐
          │  3. Build and push to ghcr.io    │
-         │     kaniko, tag = short SHA      │
+         │     Buildpacks, tag = short SHA  │
          └─────────────────────────────────┘
                            │
                            ▼

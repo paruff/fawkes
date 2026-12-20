@@ -90,7 +90,7 @@ value() { jq -r ".\"$2\"" "$STORE/$1"; }
 @test "stores every generated secret with non-empty values" {
   store
   [ "$status" -eq 0 ]
-  [ "$(find "$STORE" -type f | wc -l | tr -d ' ')" -eq 18 ]
+  [ "$(find "$STORE" -type f | wc -l | tr -d ' ')" -eq 19 ]
   [ "$(value fawkes_db-backstage-credentials password | wc -c)" -eq 49 ]
   [ "$(value fawkes_smart-alerting-secrets alerting-api-token | wc -c)" -eq 65 ]
   [ "$(value fawkes_space-metrics-secrets api-token | wc -c)" -eq 65 ]
@@ -98,6 +98,14 @@ value() { jq -r ".\"$2\"" "$STORE/$1"; }
   [[ "$(value fawkes_db-backstage-credentials uri)" == *"$(value fawkes_db-backstage-credentials password)"* ]]
   [ "$(value monitoring_grafana-admin admin-user)" = admin ]
   [ "$(value fawkes_github-webhook-secret secretToken | wc -c)" -eq 41 ]
+}
+
+@test "unleash-secret gets a generated admin password and tokens in Unleash's format (#2717)" {
+  store
+  [ "$status" -eq 0 ]
+  [ "$(value fawkes_unleash-secret ADMIN_PASSWORD | wc -c)" -eq 49 ]
+  [[ "$(value fawkes_unleash-secret INIT_ADMIN_API_TOKENS)" =~ ^\*:\*\.[0-9a-f]{64}$ ]]
+  [[ "$(value fawkes_unleash-secret INIT_CLIENT_API_TOKENS)" =~ ^\*:development\.[0-9a-f]{64}$ ]]
 }
 
 @test "a value already in OpenBao is never replaced" {
@@ -139,7 +147,7 @@ value() { jq -r ".\"$2\"" "$STORE/$1"; }
 @test "waits for a pod Argo CD has not created yet (fresh cluster)" {
   POD_AFTER=2 OPENBAO_POLL=0 store
   [ "$status" -eq 0 ]
-  [ "$(find "$STORE" -type f | wc -l | tr -d ' ')" -eq 18 ]
+  [ "$(find "$STORE" -type f | wc -l | tr -d ' ')" -eq 19 ]
 }
 
 @test "gives up, writing nothing, if the pod never appears" {
