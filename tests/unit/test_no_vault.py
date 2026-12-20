@@ -1,5 +1,6 @@
 """HashiCorp Vault is gone; OpenBao replaces it (ADR-037, #2380)."""
 
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -23,5 +24,7 @@ def test_no_vault_agent_injection_is_requested() -> None:
 
 def test_no_policy_writes_vault_annotations() -> None:
     # Nothing reads vault.hashicorp.com/* (no injector, #2723), so no policy should add them to pods or accounts.
-    hits = [p.name for p in (ROOT / "platform" / "policies").rglob("*.yaml") if "vault.hashicorp.com/" in p.read_text()]
+    # Matches an annotation key such as `vault.hashicorp.com/role:`, not a URL.
+    key = re.compile(r"vault\.hashicorp\.com/[\w.-]+\)?:")
+    hits = [p.name for p in (ROOT / "platform" / "policies").rglob("*.yaml") if key.search(p.read_text())]
     assert hits == [], hits
