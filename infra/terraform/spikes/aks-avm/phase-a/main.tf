@@ -33,31 +33,6 @@ terraform {
   }
 }
 
-provider "azurerm" {
-  features {}
-  subscription_id = var.subscription_id
-}
-
-module "resource_group" {
-  source = "../../../modules/azure/resource-group"
-
-  name     = "${var.name_prefix}-rg"
-  location = var.location
-  tags     = var.tags
-}
-
-module "network" {
-  source = "../../../modules/azure/network"
-
-  vnet_name               = "${var.name_prefix}-vnet"
-  location                = module.resource_group.location
-  resource_group_name     = module.resource_group.name
-  address_space           = ["10.0.0.0/16"]
-  subnet_name             = "${var.name_prefix}-aks-subnet"
-  subnet_address_prefixes = ["10.0.4.0/22"]
-  tags                    = var.tags
-}
-
 resource "azurerm_kubernetes_cluster" "aks" {
   name                = var.name_prefix
   location            = module.resource_group.location

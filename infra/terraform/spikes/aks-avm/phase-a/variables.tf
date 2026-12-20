@@ -18,7 +18,7 @@
 # OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
 # OR OTHER DEALINGS IN THE SOFTWARE.
 
-# Identical in phase-a and phase-b: phase-b plans against phase-a's state.
+# Shared by phase-a and phase-b (phase-b/variables.tf is a link to this file).
 
 variable "subscription_id" {
   description = "Azure subscription for the throwaway spike cluster"
