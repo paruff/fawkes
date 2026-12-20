@@ -1,4 +1,4 @@
-@AC-BETA-06 @wip
+@AC-BETA-06 @v0.4 @wip
 Feature: A member's service and the platform carry no known P0 security gaps (AC-BETA-06)
   As a team shipping on Fawkes
   I want secrets, images and credentials handled safely by default

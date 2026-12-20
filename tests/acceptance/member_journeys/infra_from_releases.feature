@@ -1,4 +1,4 @@
-@AC-BETA-03 @wip @release
+@AC-BETA-03 @v0.6 @wip @release
 Feature: An adopter builds Fawkes from tagged releases (AC-BETA-03)
   As an adopter with an empty Azure subscription
   I want to stand up AKS and Fawkes from versioned releases

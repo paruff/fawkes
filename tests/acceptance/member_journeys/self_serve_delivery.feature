@@ -1,4 +1,4 @@
-@AC-BETA-01 @wip
+@AC-BETA-01 @v0.5 @wip
 Feature: A member delivers a new service without a maintainer (AC-BETA-01)
   As a developer who is not a Fawkes maintainer
   I want to create a service from a template and ship it
