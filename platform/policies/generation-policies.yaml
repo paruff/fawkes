@@ -325,5 +325,3 @@ spec:
             labels:
               app.kubernetes.io/part-of: fawkes
               app.kubernetes.io/component: service-account
-            annotations:
-              vault.hashicorp.com/role: platform-service
