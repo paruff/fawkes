@@ -68,6 +68,29 @@ spec:
         repoVisibility: public
         repoUrl: ${{ parameters.repoUrl }}
 
+    # The service's GitOps config repo, <repo>-gitops: the name the pipeline promotes to (#2599).
+    # Fetched only after the app repo is published, so it is not pushed into the app repo too.
+    - id: fetch-gitops
+      name: Fetch the GitOps config
+      action: fetch:template
+      input:
+        url: ./gitops-skeleton
+        targetPath: ./gitops
+        values:
+          name: ${{ (parameters.repoUrl | parseRepoUrl).repo }}
+          owner: ${{ (parameters.repoUrl | parseRepoUrl).owner }}
+          port: ${{ parameters.port | default(8000) }}
+
+    - id: publish-gitops
+      name: Publish the GitOps repo
+      action: publish:github
+      input:
+        description: GitOps config for ${{ parameters.name }}
+        # Argo CD has no repository credentials, so it can only read a public repo.
+        repoVisibility: public
+        repoUrl: github.com?owner=${{ (parameters.repoUrl | parseRepoUrl).owner }}&repo=${{ (parameters.repoUrl | parseRepoUrl).repo }}-gitops
+        sourcePath: ./gitops
+
     - id: webhook
       name: Create the push webhook that starts the pipeline
       action: github:webhook
@@ -90,5 +113,7 @@ spec:
     links:
       - title: Repository
         url: ${{ steps.publish.output.remoteUrl }}
+      - title: GitOps repository
+        url: ${{ steps['publish-gitops'].output.remoteUrl }}
       - title: View in Catalog
         url: ${{ steps.register.output.catalogInfoUrl }}

@@ -49,6 +49,15 @@ A service scaffolded from `templates/python-service/` reaches staging with no ma
 
 Criteria 1 to 3: unit tests and offline renders, dry run. Criterion 4 belongs to the Cluster sub-issue and is not claimed here.
 
+Task 2 (2026-12-19, owner approved the template change in Slack): after `publish`, the template
+fetches `templates/python-service/gitops-skeleton` into `./gitops` and publishes it as the public
+`<repo>-gitops` (Argo CD has no repository credentials). The skeleton is a trimmed copy of
+`python-fawkes-path-gitops`: base (Rollout, Services, ServiceAccount, ServiceMonitor, the two
+AnalysisTemplates) and `overlays/beta` and `overlays/prod`, the two the ApplicationSet deploys. Left out:
+the dev-only root and chaos files, `overlays/alpha`, the Ingress and the AWS IRSA annotation. Test:
+`tests/unit/test_python_template_creates_gitops_repo.py`, red before (5 failed), green after; it renders
+both overlays with `kubectl kustomize`.
+
 ## Factory spec block
 
 - **Spec.** Objective, state, decision and tasks above. Scenario: a developer fills the Backstage form and the only human step left is a reviewer merging the config PR. Out of scope: sign-in (#2190), Java and Node.js templates (same pattern later).

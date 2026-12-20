@@ -1,0 +1,184 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# The service's GitOps config, created by the python-service template (#2599) from
+# paruff/python-fawkes-path-gitops. The golden-paths ApplicationSet deploys overlays/beta to
+# staging and overlays/prod to prod; the pipeline's gitops-promote step replaces the image tag
+# below. Until the first build is promoted, the tag "unbuilt" does not exist and the pods wait.
+# Canary with automated rollback (docs/DEPLOYMENT_STRATEGY.md): 50%, smoke test, pause, 100%.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: ${{ values.name }}
+  labels:
+    app: ${{ values.name }}
+    version: v0.1.0
+    component: backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ${{ values.name }}
+  strategy:
+    canary:
+      analysis:
+        templates:
+          - templateName: ${{ values.name }}-canary-success
+        args:
+          - name: service-name
+            value: ${{ values.name }}
+          # Each overlay replaces this with its namespace.
+          - name: namespace
+            value: default
+      canaryService: ${{ values.name }}-canary
+      steps:
+        - setWeight: 50
+        - analysis:
+            templates:
+              - templateName: ${{ values.name }}-smoke-test
+        - pause:
+            duration: 60s
+        - setWeight: 100
+  template:
+    metadata:
+      labels:
+        app: ${{ values.name }}
+        version: v0.1.0
+        component: backend
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "${{ values.port }}"
+        prometheus.io/path: "/metrics"
+    spec:
+      # The pipeline builds amd64 images only.
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      serviceAccountName: ${{ values.name }}
+      # A Buildpacks image runs as the builder's CNB user and group, 1001.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+      containers:
+        - name: ${{ values.name }}
+          image: ghcr.io/${{ values.owner }}/${{ values.name }}:unbuilt
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: ${{ values.port }}
+              protocol: TCP
+          env:
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "otel-collector-opentelemetry-collector.monitoring.svc.cluster.local:4317"
+            - name: OTEL_SERVICE_NAME
+              value: "${{ values.name }}"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ${{ values.name }}
+  labels:
+    app: ${{ values.name }}
+    version: v0.1.0
+    component: backend
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ${{ values.name }}
+  labels:
+    app: ${{ values.name }}
+    version: v0.1.0
+    component: backend
+spec:
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+  selector:
+    app: ${{ values.name }}
+---
+# Argo Rollouts points this Service at the canary pods; the smoke test calls it. Its own app
+# label keeps the ServiceMonitor from scraping each pod twice.
+apiVersion: v1
+kind: Service
+metadata:
+  name: ${{ values.name }}-canary
+  labels:
+    app: ${{ values.name }}-canary
+    version: v0.1.0
+    component: backend
+spec:
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+  selector:
+    app: ${{ values.name }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ${{ values.name }}
+  labels:
+    app: ${{ values.name }}
+    version: v0.1.0
+    component: backend
+spec:
+  selector:
+    matchLabels:
+      app: ${{ values.name }}
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s

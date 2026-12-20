@@ -1,0 +1,118 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# The canary's error-rate check and its smoke test, as in paruff/python-fawkes-path-gitops.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: ${{ values.name }}-canary-success
+  labels:
+    app: ${{ values.name }}
+    version: v0.1.0
+    component: progressive-delivery
+spec:
+  args:
+    - name: service-name
+    - name: namespace
+    - name: error-rate-threshold
+      value: "0.05"
+    - name: prometheus-endpoint
+      value: http://prometheus-prometheus.monitoring.svc.cluster.local:9090
+  metrics:
+    - name: error-rate
+      interval: 60s
+      initialDelay: 90s
+      consecutiveErrorLimit: 4
+      count: 3
+      successCondition: "result[0] < {{args.error-rate-threshold}}"
+      failureCondition: "result[0] >= {{args.error-rate-threshold}}"
+      failureLimit: 0
+      provider:
+        prometheus:
+          address: "{{args.prometheus-endpoint}}"
+          query: |
+            (sum(rate(http_requests_total{
+              namespace="{{args.namespace}}", service="{{args.service-name}}", status=~"5.."
+            }[2m])) or vector(0))
+            /
+            sum(rate(http_requests_total{
+              namespace="{{args.namespace}}", service="{{args.service-name}}"
+            }[2m]))
+---
+# A failed smoke test aborts the rollout.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: ${{ values.name }}-smoke-test
+  labels:
+    app: ${{ values.name }}
+    version: v0.1.0
+    component: progressive-delivery
+spec:
+  args:
+    - name: canary-url
+      value: http://${{ values.name }}-canary
+    - name: paths
+      value: "/ /health"
+  metrics:
+    - name: smoke-test
+      count: 1
+      failureLimit: 0
+      provider:
+        job:
+          spec:
+            backoffLimit: 0
+            activeDeadlineSeconds: 120
+            template:
+              metadata:
+                labels:
+                  app: ${{ values.name }}-smoke-test
+              spec:
+                restartPolicy: Never
+                automountServiceAccountToken: false
+                securityContext:
+                  runAsNonRoot: true
+                  runAsUser: 100
+                  seccompProfile:
+                    type: RuntimeDefault
+                containers:
+                  - name: smoke-test
+                    image: docker.io/curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+                    command: [sh, -c]
+                    args:
+                      - |
+                        set -eu
+                        for p in {{args.paths}}; do
+                          code=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 --retry-all-errors --max-time 5 "{{args.canary-url}}$p")
+                          echo "GET $p -> $code"
+                          case "$code" in 2??) ;; *) echo "smoke test failed on $p" >&2; exit 1 ;; esac
+                        done
+                    resources:
+                      requests:
+                        cpu: 10m
+                        memory: 16Mi
+                      limits:
+                        cpu: 100m
+                        memory: 64Mi
+                    securityContext:
+                      allowPrivilegeEscalation: false
+                      readOnlyRootFilesystem: true
+                      capabilities:
+                        drop: [ALL]
