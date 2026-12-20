@@ -79,3 +79,19 @@ run "spot_pool_scales_from_zero_and_repels_by_default" {
     error_message = "workloads select Spot nodes by this label"
   }
 }
+
+# fawkes-dev.auto.tfvars loads by itself, so a plan with no -var-file targets the cluster that exists.
+# Without it the defaults (eastus2, fawkes-rg, fawkes-aks) plan a replacement of the whole cluster.
+run "plans_against_the_live_dev_cluster" {
+  command = plan
+
+  assert {
+    condition = (
+      azurerm_kubernetes_cluster.aks.name == "fawkes-dev-aks" &&
+      azurerm_kubernetes_cluster.aks.location == "westeurope" &&
+      azurerm_kubernetes_cluster.aks.resource_group_name == "fawkes-dev-rg" &&
+      azurerm_kubernetes_cluster.aks.dns_prefix == "fawkes-dev"
+    )
+    error_message = "infra/azure/fawkes-dev.auto.tfvars must match fawkes-dev-aks, or a plan replaces the cluster"
+  }
+}

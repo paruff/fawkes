@@ -187,17 +187,19 @@ def _select_roots_script() -> str:
     return step["run"]
 
 
-def _select_roots(tmp_path: Path, actor: str, event: str = "pull_request") -> tuple[str, str]:
-    """Runs the real "Select changed root modules" script on a repo where infra/azure changed; returns (roots, aks_root)."""
+def _select_roots(
+    tmp_path: Path, actor: str, event: str = "pull_request", root: str = "infra/azure"
+) -> tuple[str, str]:
+    """Runs the real "Select changed root modules" script on a repo where `root` changed; returns (roots, aks_root)."""
     repo = tmp_path / "repo"
-    (repo / "infra/azure").mkdir(parents=True)
+    (repo / root).mkdir(parents=True)
     git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.com"]
     subprocess.run([*git[:3], "init", "-q"], check=True)
-    (repo / "infra/azure/versions.tf").write_text("# v1\n")
+    (repo / root / "versions.tf").write_text("# v1\n")
     subprocess.run([*git, "add", "-A"], check=True)
     subprocess.run([*git, "commit", "-q", "-m", "base"], check=True)
     base = subprocess.run([*git, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
-    (repo / "infra/azure/versions.tf").write_text("# v2\n")
+    (repo / root / "versions.tf").write_text("# v2\n")
     subprocess.run([*git, "commit", "-q", "-am", "bump"], check=True)
     head = subprocess.run([*git, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
     out, summary = tmp_path / "output", tmp_path / "summary"
@@ -233,8 +235,18 @@ def test_a_person_changing_infra_azure_still_gets_it_planned(tmp_path: Path) -> 
 
 def test_dependabot_is_only_skipped_on_pull_requests(tmp_path: Path) -> None:
     """A merge to main plans and applies as usual, whoever the actor is."""
-    roots, _ = _select_roots(tmp_path, actor="dependabot[bot]", event="push")
-    assert roots == "infra/azure"
+    roots, _ = _select_roots(tmp_path, actor="dependabot[bot]", event="push", root="infra/terraform/argocd")
+    assert roots == "infra/terraform/argocd"
+
+
+def test_infra_azure_is_never_planned_for_apply_on_main(tmp_path: Path) -> None:
+    """It takes the admin role and allowed IP from whoever runs it: a CI apply hands the cluster to the runner (#3306)."""
+    roots, _ = _select_roots(tmp_path, actor="paruff", event="push")
+    assert roots == ""
+
+
+def test_the_apply_loop_skips_an_infra_azure_plan_too() -> None:
+    assert 'if [[ "$DIR" == infra/azure ]]; then\n              echo "::warning::Skipping infra/azure' in _text()
 
 
 @pytest.mark.parametrize(
@@ -243,3 +255,15 @@ def test_dependabot_is_only_skipped_on_pull_requests(tmp_path: Path) -> None:
 def test_dependabot_pull_requests_still_run_the_checks_that_need_no_credentials(step: str) -> None:
     found = next(s for s in _plan_jobs()["terraform-plan"]["steps"] if s.get("name") == step)
     assert "if" not in found, f"{step} must run for every actor"
+
+
+@pytest.mark.parametrize("workflow", [PLAN_WORKFLOW, WORKFLOW], ids=["plan", "apply"])
+def test_ci_reads_infra_azure_state_from_the_key_in_its_backend_tf(workflow: Path) -> None:
+    """fawkes-dev-aks was applied from backend.tf's key. Any other key is an empty state: PR #3306's plan was 18 to add."""
+    backend = (ROOT / "infra/azure/backend.tf").read_text()
+    key = next(
+        line.split("=", 1)[1].strip().strip('"')
+        for line in backend.splitlines()
+        if line.strip().startswith("key ") and "=" in line
+    )
+    assert f'== infra/azure ]]; then state_key="{key}"; fi' in workflow.read_text()

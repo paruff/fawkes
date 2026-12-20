@@ -134,6 +134,10 @@ jobs:
           for plan in tfplans/*.tfplan; do
             if [ ! -f "$plan" ]; then continue; fi
             DIR=$(basename "$plan" .tfplan | tr '-' '/')
+            if [[ "$DIR" == infra/azure ]]; then
+              echo "::warning::Skipping infra/azure: it is applied by hand (it takes the admin role and allowed IP from whoever runs it)"
+              continue
+            fi
             echo "\n=== Applying Terraform in $DIR ==="
             pushd "$DIR" >/dev/null
 
@@ -151,7 +155,10 @@ jobs:
               printf 'resource_group_name  = "%s"\n' "$TF_STATE_RESOURCE_GROUP" > backend.hcl
               printf 'storage_account_name = "%s"\n' "$TF_STATE_STORAGE_ACCOUNT" >> backend.hcl
               printf 'container_name       = "%s"\n' "${TF_STATE_CONTAINER:-tfstate}" >> backend.hcl
-              printf 'key                  = "%s/%s.tfstate"\n' "${TF_STATE_KEY_PREFIX:-azure}" "${DIR//\//-}" >> backend.hcl
+              state_key="${TF_STATE_KEY_PREFIX:-azure}/${DIR//\//-}.tfstate"
+              # Must match the plan job: fawkes-dev-aks's state is backend.tf's own key.
+              if [[ "$DIR" == infra/azure ]]; then state_key="azure/terraform.tfstate"; fi
+              printf 'key                  = "%s"\n' "$state_key" >> backend.hcl
               printf 'use_azuread_auth     = true\n' >> backend.hcl
               terraform init -input=false -no-color -upgrade -backend-config=backend.hcl
             else
