@@ -51,7 +51,7 @@ func refs(t *testing.T, resources map[string]*hcl.BodyContent, address, attribut
 
 func TestAzureDNSRecordsPointAtTheIngressValidation(t *testing.T) {
 	t.Parallel()
-	dns := azureResources(t, "azure/dns.tf")
+	dns := azureResources(t, "terraform/modules/azure/dns/main.tf")
 	for _, record := range []string{"root", "wildcard"} {
 		assert.Contains(t, refs(t, dns, "azurerm_dns_a_record."+record, "records"), "data.azurerm_public_ip.ingress.ip_address")
 		assert.Contains(t, refs(t, dns, "azurerm_dns_a_record."+record, "zone_name"), "azurerm_dns_zone.fawkes.name")
