@@ -16,7 +16,15 @@ settings, one node per pool) and `phase-b` (the module, pinned to 0.11.0, azapi 
 `enable_telemetry = false`), plus a README with the owner's steps. Nothing here touches
 `infra/azure`; CI's plan workflow doesn't select `infra/terraform/spikes`.
 
+## IPv4 check (added 2026-12-20)
+
+The owner's first phase-a apply stopped on an IPv6 address from `curl ifconfig.me`, which the
+azurerm provider rejects with a hard-to-read error. `authorized_ip_ranges` now validates IPv4
+CIDRs and names `curl -4 -s ifconfig.me`; the README's example says IPv4.
+
 ## Verification Strategy
+
+- `phase-a/tests/ipv4.tftest.hcl` accepts `203.0.113.7/32` and rejects `2001:db8::1/32`.
 
 - `terraform validate` passes in both phases (Terraform 1.15.8; the module and its
   `avm-utl-interfaces` 0.9.0 dependency were vendored locally because the registry is blocked
