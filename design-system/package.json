@@ -75,7 +75,7 @@
     "eslint": "^8.56.0",
     "eslint-plugin-jsx-a11y": "^6.8.0",
     "eslint-plugin-react": "^7.33.2",
-    "eslint-plugin-react-hooks": "^4.6.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-storybook": "^11.0.5",
     "identity-obj-proxy": "^3.0.0",
     "jest": "^30.5.2",
