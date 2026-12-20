@@ -24,6 +24,8 @@ BY_HAND = {
     ("argocd", "argocd-github-oauth"),
     ("monitoring", "grafana-github-oauth"),
     ("fawkes", "backstage-github-oauth"),
+    ("staging", "ghcr-pull"),
+    ("prod", "ghcr-pull"),
 }
 
 
@@ -106,3 +108,16 @@ def test_openbao_creates_a_role_per_environment_that_reads_only_its_path() -> No
         role = role[: role.index("}")]
         assert f'token_policies = ["external-secrets-{env}"]' in role
         assert 'bound_service_account_names = ["external-secrets"]' in role
+
+
+def test_each_environment_gets_a_ghcr_pull_secret_for_private_images() -> None:
+    found = {
+        (d["metadata"]["namespace"], d["metadata"]["name"]): d["spec"]
+        for d in docs(APPS / "openbao-secrets" / "externalsecrets.yaml")
+    }
+    for env in ENVIRONMENTS:
+        spec = found[(env, "ghcr-pull")]
+        assert spec["target"]["template"]["type"] == "kubernetes.io/dockerconfigjson"
+        # Stopgap the owner chose (#2601 option B): the shared store until the running OpenBao has the
+        # per-environment roles; then this becomes openbao-<env> and the shared store drops the namespace.
+        assert spec["secretStoreRef"] == {"kind": "ClusterSecretStore", "name": "openbao"}

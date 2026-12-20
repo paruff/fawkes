@@ -69,6 +69,16 @@ then. Test: `test_each_environment_has_a_store_limited_to_its_namespace` and
 `test_openbao_creates_a_role_per_environment_that_reads_only_its_path` in `tests/unit/test_openbao_secrets.py`, red
 before (2 failed), green after. Not verified: the self-init HCL on a live OpenBao.
 
+Task 3, part 2, and task 5 (2026-12-20): a `ghcr-pull` ExternalSecret (type `kubernetes.io/dockerconfigjson`) in
+`staging` and in `prod`, read from `staging/ghcr-pull` and `prod/ghcr-pull`. As the stopgap, they use the shared
+`openbao` store, whose namespaces now include `staging` and `prod`; once the running OpenBao has the per-environment
+roles, they switch to `openbao-<env>` and the shared store drops both namespaces. `docs/MULTI_PROVIDER_SETUP.md` gives
+the `put-secret.sh` commands for a read-only token. Test: `test_each_environment_gets_a_ghcr_pull_secret_for_private_images`,
+`test_every_stored_secret_has_an_external_secret` and `test_every_hand_provided_secret_is_documented`, red before
+(4 failed), green after (9 passed); removing the stopgap namespaces fails `test_only_the_platform_namespaces_may_use_the_store`.
+`kubectl kustomize platform/apps/openbao-secrets` renders both. Not verified: that `staging` and `prod` exist before
+`openbao-secrets` syncs on a fresh cluster.
+
 ## Factory spec block
 
 - **Spec.** Objective, decision and tasks above. Scenario: a new service's first image is private, and the pipeline scans it and staging pulls it anyway. Out of scope: registries other than ghcr (#2976), GitHub App work (#2600).
