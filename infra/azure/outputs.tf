@@ -80,7 +80,7 @@ output "aks_subnet_id" {
 
 output "dns_zone_id" {
   description = "ID of the DNS zone (if created)"
-  value       = var.dns_zone_name != null ? azurerm_dns_zone.fawkes[0].id : null
+  value       = var.dns_zone_name != null ? module.dns[0].zone_id : null
 }
 
 output "dns_zone_name" {
@@ -90,36 +90,41 @@ output "dns_zone_name" {
 
 output "ingress_public_ip" {
   description = "Public IP address of the ingress controller (if DNS records are created)"
-  value       = var.dns_zone_name != null && var.create_dns_records ? data.azurerm_public_ip.ingress[0].ip_address : null
+  value       = var.dns_zone_name != null ? module.dns[0].ingress_ip_address : null
 }
 
 # Backup outputs
 output "recovery_vault_name" {
   description = "Name of the Recovery Services vault for backups"
-  value       = azurerm_recovery_services_vault.aks_backup.name
+  value       = module.backup.recovery_vault_name
 }
 
 output "recovery_vault_id" {
   description = "ID of the Recovery Services vault"
-  value       = azurerm_recovery_services_vault.aks_backup.id
+  value       = module.backup.recovery_vault_id
 }
 
 output "disk_backup_vault_name" {
   description = "Name of the Data Protection backup vault for disk backups"
-  value       = azurerm_data_protection_backup_vault.disk_backup_vault.name
+  value       = module.backup.disk_backup_vault_name
 }
 
 output "disk_backup_vault_id" {
   description = "ID of the Data Protection backup vault"
-  value       = azurerm_data_protection_backup_vault.disk_backup_vault.id
+  value       = module.backup.disk_backup_vault_id
 }
 
 output "backup_policy_id" {
   description = "ID of the daily backup policy"
-  value       = azurerm_backup_policy_vm.daily_backup.id
+  value       = module.backup.backup_policy_id
 }
 
 output "disk_backup_policy_id" {
   description = "ID of the disk backup policy"
-  value       = azurerm_data_protection_backup_policy_disk.disk_backup_policy.id
+  value       = module.backup.disk_backup_policy_id
+}
+
+output "dns_zone_name_servers" {
+  description = "Name servers for DNS zone delegation. Update your domain registrar with these nameservers."
+  value       = var.dns_zone_name != null ? module.dns[0].name_servers : []
 }

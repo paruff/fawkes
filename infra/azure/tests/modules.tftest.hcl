@@ -45,3 +45,39 @@ run "resource_group_and_network_come_from_the_modules" {
     error_message = "the subnet needs the Storage endpoint, or the backup staging account's network rule fails"
   }
 }
+
+run "backup_comes_from_its_module" {
+  command = plan
+
+  assert {
+    condition     = module.backup.recovery_vault_name == "fawkes-dev-aks-backup-vault" && module.backup.disk_backup_vault_name == "fawkes-dev-aks-disk-backup-vault"
+    error_message = "the backup vaults must keep the live names, or the plan replaces them and their recovery points"
+  }
+
+  assert {
+    condition     = module.backup.staging_storage_account_name == "fawkesdevaksbkpstg"
+    error_message = "the staging account must keep the live name"
+  }
+}
+
+run "dns_is_off_by_default" {
+  command = plan
+
+  assert {
+    condition     = length(module.dns) == 0
+    error_message = "the live cluster has no DNS zone; the default plan must create none"
+  }
+}
+
+run "dns_zone_comes_from_its_module_when_named" {
+  command = plan
+
+  variables {
+    dns_zone_name = "fawkes.example.org"
+  }
+
+  assert {
+    condition     = module.dns[0].zone_name == "fawkes.example.org"
+    error_message = "a named zone must come from the dns module"
+  }
+}
