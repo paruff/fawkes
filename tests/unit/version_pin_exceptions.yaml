@@ -24,9 +24,6 @@
 - component: "image:python-slim"
   versions: ["3.11", "3.13.14", "3.13.15", "3.13.18"]
   issue: "#2379"
-- component: "tool:golangci-lint"
-  versions: ["v2.12.2", "v2.16.0"]
-  issue: "#2385"
 - component: "url:Homebrew/install"
   versions: ["HEAD"]
   reason: "Homebrew publishes its installer from HEAD only; developer-machine bootstrap, not a stack component"
