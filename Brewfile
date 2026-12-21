@@ -1,6 +1,6 @@
 # Homebrew Bundle — local dev tooling
 # NOTE ON DETERMINISM: Homebrew does not support version pinning for most
-# formulae (only a few versioned formulae exist: node@24, python@3.13, helm@3).
+# formulae (only a few versioned formulae exist: node@24, python@3.13).
 # The remaining tools below resolve to latest-stable at `brew bundle` time.
 # Full deterministic local toolchains live in the Nix dev shell (see
 # scripts/tools-install.sh) — infra/nix/flake.nix is a tracked follow-up.
@@ -13,7 +13,8 @@ brew "python@3.13"      # pinned versioned formula (matches CI 3.13)
 brew "terraform"        # floats to latest-stable (no versioned formula)
 brew "tflint"
 brew "terraform-docs"
-brew "helm@3"           # pinned versioned formula (v3 line, CI uses v3)
+brew "tfsec"
+brew "helm"             # floats on the v4 line, like CI (tests/unit/test_helm_cli_major.py)
 brew "kubectl"
 brew "kustomize"
 brew "kubeconform"
