@@ -30,9 +30,10 @@ fawkes:
 > **Skills loaded:** `adr-writer`, `dora-metrics`, `golden-paths`
 > **Token cost:** Medium–High
 >
-> **No repo skill yet for:** discover, spec, design, plan. Run those stages
-> inline from the Scope section below; `adr-writer` covers recorded design
-> decisions, `dora-metrics` the measurable outcome, `golden-paths` the constraints.
+> **Stage commands:** `/sdlc:intent`, `/sdlc:spec`, `/sdlc:plan`. No repo skill yet
+> for discover or design: run those from the Scope section below; `adr-writer`
+> covers recorded design decisions, `dora-metrics` the measurable outcome,
+> `golden-paths` the constraints.
 
 ## Why this is an agent and the stages are not
 

@@ -143,7 +143,7 @@ Link to the GitHub issues that implement this decision.]
 ## Agent Context Rule
 
 After creating an ADR, always check:
-"Does this decision need a corresponding rule in AGENTS.md §4 or §5?"
+"Does this decision need a corresponding rule in AGENTS.md §5?"
 
 If yes: draft the AGENTS.md addition alongside the ADR PR.
 An ADR without a corresponding AGENTS.md rule is not enforced — it is just documented.

@@ -53,7 +53,7 @@ have consequences outside the working tree.
 
 ## Hard rules
 
-- **Never merge.** Merging is a human decision (AGENTS.md rule 2). Prepare and
+- **Never merge.** Merging is a human decision (AGENTS.md §6, "Must never"). Prepare and
   stop.
 - Never force-push, skip hooks, or use interactive rebase unless explicitly
   told to in this session.
