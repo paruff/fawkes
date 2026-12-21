@@ -19,7 +19,7 @@
 # OR OTHER DEALINGS IN THE SOFTWARE.
 
 # AC-BETA-06 (#3058): only images the golden-path pipeline signed run in staging and prod.
-# Audit first; the owner switches to Enforce once the policy report is clean
+# Enforce since 2026-12-22 (owner approval, #3058). It shipped in Audit first, until the policy report was clean
 # (docs/ai-sdlc/signed-image-admission/plan.md). The public key is the one in platform/apps/tekton/cosign.pub.
 apiVersion: kyverno.io/v1
 kind: ClusterPolicy
@@ -35,7 +35,7 @@ metadata:
     policies.kyverno.io/category: Supply Chain Security
     policies.kyverno.io/severity: high
 spec:
-  validationFailureAction: Audit
+  validationFailureAction: Enforce
   background: false
   webhookTimeoutSeconds: 30
   rules:
@@ -48,10 +48,10 @@ spec:
       verifyImages:
         - imageReferences:
             - "ghcr.io/paruff/*"
-          failureAction: Audit
+          failureAction: Enforce
           # The golden-path Deployments reference version tags, not digests. verifyDigest would fail every one of
-          # them ("missing digest"), and mutateDigest would rewrite live Pods, which Audit must not do. The signature is
-          # still checked on the digest the tag resolves to at admission. Pinning by digest is an Enforce-time decision.
+          # them ("missing digest"), and mutateDigest would rewrite live Pods. The signature is still checked on the
+          # digest the tag resolves to at admission. Pinning by digest stays a separate decision, not made in the switch to Enforce.
           mutateDigest: false
           verifyDigest: false
           required: true
