@@ -270,7 +270,8 @@ repos:
       # actually renders each Application's real source and fails on error;
       # it caught 2 genuine, previously-undetected defects (a kyverno values
       # schema mismatch, an OCI chart reference bug) the first time it ran.
-      # NETWORK (#2730): rendering pulls each Application's chart, so pre-push only, never on commit.
+      # NETWORK (#2730): the first run pulls each chart, so pre-push only, never on commit. Charts are
+      # cached per pinned version outside the repo (#2762), so later runs render with the network off.
       - id: argocd-validate
         name: Validate ArgoCD applications (render check)
         entry: scripts/render-all-applications.sh

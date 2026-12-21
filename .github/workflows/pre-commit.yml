@@ -256,7 +256,7 @@ jobs:
       - name: Setup TFLint
         uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6
         with:
-          tflint_version: v0.64.0
+          tflint_version: v0.66.0
 
       - name: Install pre-commit
         run: pip install pre-commit
@@ -325,7 +325,7 @@ jobs:
       - name: Setup kubectl
         uses: azure/setup-kubectl@bda439f5f36b99b262ebdcd3613869bddb064c8e # v5
         with:
-          version: "v1.31.0"
+          version: "v1.37.4"
 
       - name: Setup Helm
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5
@@ -355,7 +355,7 @@ jobs:
 
       - name: Install yq
         run: |
-          sudo wget -qO /usr/local/bin/yq https://github.com/mikefarah/yq/releases/download/v4.53.3/yq_linux_amd64
+          sudo wget -qO /usr/local/bin/yq https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_linux_amd64
           sudo chmod +x /usr/local/bin/yq
 
       - name: Install ArgoCD CLI

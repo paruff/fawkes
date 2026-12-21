@@ -126,6 +126,42 @@ spec:
                     token_ttl = "1h"
                   }
                 }
+                # The openbao-staging store (#2601): reads only secret/staging/, such as its ghcr-pull.
+                request "staging-reader-policy" {
+                  operation = "update"
+                  path = "sys/policies/acl/external-secrets-staging"
+                  data = {
+                    policy = "path \"secret/data/staging/*\" { capabilities = [\"read\"] }\npath \"secret/metadata/staging/*\" { capabilities = [\"read\", \"list\"] }"
+                  }
+                }
+                request "staging-reader-role" {
+                  operation = "update"
+                  path = "auth/kubernetes/role/external-secrets-staging"
+                  data = {
+                    bound_service_account_names = ["external-secrets"]
+                    bound_service_account_namespaces = ["external-secrets"]
+                    token_policies = ["external-secrets-staging"]
+                    token_ttl = "1h"
+                  }
+                }
+                # The openbao-prod store (#2601): reads only secret/prod/, such as its ghcr-pull.
+                request "prod-reader-policy" {
+                  operation = "update"
+                  path = "sys/policies/acl/external-secrets-prod"
+                  data = {
+                    policy = "path \"secret/data/prod/*\" { capabilities = [\"read\"] }\npath \"secret/metadata/prod/*\" { capabilities = [\"read\", \"list\"] }"
+                  }
+                }
+                request "prod-reader-role" {
+                  operation = "update"
+                  path = "auth/kubernetes/role/external-secrets-prod"
+                  data = {
+                    bound_service_account_names = ["external-secrets"]
+                    bound_service_account_namespaces = ["external-secrets"]
+                    token_policies = ["external-secrets-prod"]
+                    token_ttl = "1h"
+                  }
+                }
                 # scripts/store-secrets.sh logs in as this account to store
                 # generated secrets; its token lasts 10 minutes.
                 request "writer-role" {

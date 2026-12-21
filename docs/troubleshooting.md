@@ -265,40 +265,39 @@ This guide provides solutions to common issues encountered while using the Fawke
   - Check if issues are legitimate or need quality gate adjustment
   - See [Quality Gates Configuration Guide](how-to/security/quality-gates-configuration.md)
 
-### Vault Issues
+### OpenBao Issues
 
-#### Vault Pod Sealed
+#### OpenBao Pod Sealed
 
-- **Symptom:** Vault pods show "Sealed" status.
+- **Symptom:** `openbao-0` is not Ready and `bao status` shows `Sealed true`.
 - **Solution:**
-  - Check vault status:
+  - Check OpenBao status:
     ```sh
-    kubectl exec -n vault vault-0 -- vault status
+    kubectl -n openbao exec openbao-0 -- sh -c 'BAO_ADDR=http://127.0.0.1:8200 bao status'
     ```
-  - Unseal vault (requires unseal keys):
+  - OpenBao unseals itself at start with the key in Secret `openbao/openbao-unseal-key`; there are no unseal keys to type. If it stays sealed, that Secret is missing or is not the original. Restore it from backup and restart the pod:
     ```sh
-    kubectl exec -n vault vault-0 -- vault operator unseal <key-1>
-    kubectl exec -n vault vault-0 -- vault operator unseal <key-2>
-    kubectl exec -n vault vault-0 -- vault operator unseal <key-3>
+    kubectl -n openbao delete pod openbao-0
     ```
-  - Repeat for each vault pod (vault-0, vault-1, vault-2)
+  - See [OpenBao Sealed](runbooks/epic-1-platform-operations.md#openbao-sealed) for what to do without the original key.
 
 #### Application Can't Access Secrets
 
 - **Symptom:** Application pods fail to start with secret-related errors.
 - **Solution:**
-  - Verify Vault is unsealed:
+  - Verify OpenBao is unsealed:
     ```sh
-    kubectl exec -n vault vault-0 -- vault status
+    kubectl -n openbao exec openbao-0 -- sh -c 'BAO_ADDR=http://127.0.0.1:8200 bao status'
     ```
   - Check External Secrets Operator:
     ```sh
     kubectl get externalsecrets -n <namespace>
     kubectl describe externalsecret <name> -n <namespace>
     ```
-  - Check service account has proper Vault role:
+  - Check the store the ExternalSecret uses. A store serves only the namespaces it lists, and reports login errors in its status:
     ```sh
-    kubectl exec -n vault vault-0 -- vault read auth/kubernetes/role/<role-name>
+    kubectl get clustersecretstore
+    kubectl describe clustersecretstore <store-name>
     ```
 
 ### Prometheus/Grafana Issues

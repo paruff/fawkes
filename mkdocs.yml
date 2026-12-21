@@ -58,7 +58,7 @@ nav:
     - Getting Started:
       - 1. Deploy Your First Service: tutorials/1-deploy-first-service.md
       - 2. Add Distributed Tracing: tutorials/2-add-tracing-tempo.md
-      - 3. Consume Vault Secrets: tutorials/3-consume-vault-secret.md  # pragma: allowlist secret
+      - 3. Consume a Secret from OpenBao: tutorials/3-consume-vault-secret.md  # pragma: allowlist secret
       - 4. Migrate to Buildpacks: tutorials/4-buildpack-migration.md
       - 5. Create a Golden Path Template: tutorials/5-create-golden-path-template.md
       - 6. Measure DORA Metrics: tutorials/6-measure-dora-metrics.md
@@ -71,7 +71,7 @@ nav:
     - Observability:
       - Trace Requests with Tempo: how-to/observability/trace-request-tempo.md
     - Security:
-      - Rotate Vault Secrets: how-to/security/rotate-vault-secrets.md  # pragma: allowlist secret
+      - Rotate a Secret in OpenBao: how-to/security/rotate-vault-secrets.md  # pragma: allowlist secret
       - Quality Gates Configuration: how-to/security/quality-gates-configuration.md
     - Development:
       - Debug Buildpack Failures: how-to/development/debug-buildpack-failure.md

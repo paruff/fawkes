@@ -396,13 +396,14 @@ az network nsg list --resource-group MC_fawkes-rg_*
 ### Secrets Management
 
 ```bash
-kubectl get secrets -A
-az keyvault secret list --vault-name fawkes-kv
+kubectl -n openbao get pod openbao-0
+kubectl get clustersecretstore
+kubectl get externalsecret -A
 ```
 
-- [ ] No plaintext secrets in cluster
-- [ ] Secrets stored in Key Vault
-- [ ] CSI driver configured (optional)
+- [ ] No plaintext secrets in Git
+- [ ] OpenBao pod running, and the `openbao` ClusterSecretStore reports Ready
+- [ ] Every ExternalSecret reports `SecretSynced`
 
 ## Documentation Validation
 

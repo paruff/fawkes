@@ -21,32 +21,56 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FAILED=0
 CHECKED=0
 
-render_chart() {
-  local file="$1" repo_url="$2" chart="$3" revision="$4" values_file="$5"
-  local chart_ref
+# Charts are pulled once per pinned version into a cache outside the repo (#2762), so
+# later runs render with the network off. CI starts with an empty cache, so it always
+# pulls from the real chart source.
+CHART_CACHE="${FAWKES_CHART_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/fawkes/charts}"
 
-  if [[ "$repo_url" == oci://* ]]; then
-    # For an OCI source, repoURL is already the complete chart reference
-    # (ArgoCD's own convention) - `chart` is redundant, unlike an HTTP(S)
-    # chart repo where repoURL is the repo root and chart names a sub-chart
-    # within it. Appending `chart` here doubled the path and 401'd against
-    # a nonexistent reference (found live: sealed-secrets's repoURL is
-    # oci://registry-1.docker.io/bitnamicharts/sealed-secrets, not a repo
-    # root with sealed-secrets as a sub-chart).
-    chart_ref="$repo_url"
-  else
-    local tmp_repo="render-check-$(echo "$repo_url" | md5sum | cut -c1-8)"
-    if ! helm repo add "$tmp_repo" "$repo_url" > /dev/null 2>&1; then
-      echo "❌ $file: could not add chart repo $repo_url"
+# cached_chart <repo_url> <chart> <revision>: prints the cached tarball, pulling it first if needed.
+cached_chart() {
+  local repo_url="$1" chart="$2" revision="$3"
+  local dir tarball tmp pulled
+  dir="${CHART_CACHE}/$(printf '%s' "$repo_url" | sha256sum | cut -c1-12)"
+  tarball="${dir}/${chart}-${revision}.tgz"
+  if [ ! -s "$tarball" ]; then
+    mkdir -p "$dir"
+    tmp="$(mktemp -d)"
+    if [[ "$repo_url" == oci://* ]]; then
+      # For an OCI source, repoURL is already the complete chart reference
+      # (ArgoCD's own convention) - `chart` is redundant, unlike an HTTP(S)
+      # chart repo where repoURL is the repo root and chart names a sub-chart
+      # within it (found live: sealed-secrets's repoURL is
+      # oci://registry-1.docker.io/bitnamicharts/sealed-secrets).
+      helm pull "$repo_url" --version "$revision" -d "$tmp" > /dev/null 2> /tmp/render-check-err.log
+    else
+      helm pull "$chart" --repo "$repo_url" --version "$revision" -d "$tmp" > /dev/null 2> /tmp/render-check-err.log
+    fi || {
+      rm -rf "$tmp"
+      return 1
+    }
+    pulled=("$tmp"/*.tgz)
+    if [ "${#pulled[@]}" -ne 1 ] || [ ! -s "${pulled[0]}" ]; then
+      echo "helm pull left no single chart tarball" > /tmp/render-check-err.log
+      rm -rf "$tmp"
       return 1
     fi
-    # `|| true` is deliberate (#2730): a failed index refresh falls back to the index `repo add`
-    # fetched; a chart that cannot be rendered still fails at helm template below.
-    helm repo update "$tmp_repo" > /dev/null 2>&1 || true
-    chart_ref="$tmp_repo/$chart"
+    mv "${pulled[0]}" "$tarball"
+    rm -rf "$tmp"
+  fi
+  printf '%s\n' "$tarball"
+}
+
+render_chart() {
+  local file="$1" repo_url="$2" chart="$3" revision="$4" values_file="$5"
+  local tarball
+
+  if ! tarball="$(cached_chart "$repo_url" "$chart" "$revision")"; then
+    echo "❌ $file: could not pull chart=$chart version=$revision from $repo_url (not in the cache $CHART_CACHE)"
+    sed 's/^/    /' /tmp/render-check-err.log
+    return 1
   fi
 
-  if ! helm template render-check "$chart_ref" --version "$revision" \
+  if ! helm template render-check "$tarball" \
     -f "$values_file" > /dev/null 2> /tmp/render-check-err.log; then
     echo "❌ $file: helm template failed for chart=$chart version=$revision"
     sed 's/^/    /' /tmp/render-check-err.log

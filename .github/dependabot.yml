@@ -179,7 +179,15 @@ updates:
     ignore:
       - dependency-name: "@babel/*"
         update-types: ["version-update:semver-major"]
+      # typescript-eslint 8 needs typescript <6.1.0 and this package uses TypeScript 7, so the 8.x
+      # PRs (#3346, #3368) failed npm ci with ERESOLVE. Remove when typescript-eslint supports TS 7.
+      - dependency-name: "@typescript-eslint/*"
+        update-types: ["version-update:semver-major"]
     groups:
+      # The parser and the plugin must move together: one PR each left each PR with a peer conflict.
+      typescript-eslint:
+        patterns:
+          - "@typescript-eslint/*"
       npm-patch:
         patterns:
           - "*"
