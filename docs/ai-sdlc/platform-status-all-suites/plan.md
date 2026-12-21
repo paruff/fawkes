@@ -108,3 +108,7 @@ Member journeys (#3416) write the same report shape from the start.
   a deliberately broken run turns its mark red (the check in #3415's Verify).
 - The issue's own checks: the page in Backstage lists all six suites with an environment each, a skipped night
   shows "no data", and 7 marks show after a week of runs.
+
+## Progress
+
+- Step 3: `scripts/write-suite-report.py` writes the report from a JUnit file (`tests/unit/test_write_suite_report.py`).
