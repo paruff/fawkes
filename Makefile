@@ -1,4 +1,4 @@
-.PHONY: preflight hooks-env hooks-doctor lint-go test-policies test-coverage test-coverage-services test-infra test-live test-live-lan check-lan-cluster test-fullclean doctor terraform-clean help validate validate-cluster sync pre-commit-setup format format-check lint lint-base lint-lang lint-tool lint-platform validate-research-structure validate-at-e0-001 validate-at-e0-002 validate-plane-cluster validate-plane-gitops validate-plane-portal validate-at-e1-004 validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-registry-harbor validate-plane-platform-e2e validate-at-beta-04 validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 validate-epic-3-final validate-discovery-metrics test-e2e-argocd test-e2e-integration test-e2e-integration-verbose test-e2e-integration-dry-run test-e2e-all terraform-test terraform-test-integration terraform-test-e2e terraform-test-cost terraform-test-all dev-up dev-down dev-status check-deps dojo-validate
+.PHONY: preflight hooks-env hooks-doctor lint-go test-policies test-coverage test-coverage-services test-infra test-live test-live-lan check-lan-cluster test-fullclean doctor terraform-clean help list-epic-checks validate validate-cluster sync pre-commit-setup format format-check lint lint-base lint-lang lint-tool lint-platform validate-research-structure validate-at-e0-001 validate-at-e0-002 validate-plane-cluster validate-plane-gitops validate-plane-portal validate-at-e1-004 validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-registry-harbor validate-plane-platform-e2e validate-at-beta-04 validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 validate-epic-3-final validate-discovery-metrics test-e2e-argocd test-e2e-integration test-e2e-integration-verbose test-e2e-integration-dry-run test-e2e-all terraform-test terraform-test-integration terraform-test-e2e terraform-test-cost terraform-test-all dev-up dev-down dev-status check-deps dojo-validate
 
 # Variables
 NAMESPACE ?= fawkes-local
@@ -33,6 +33,12 @@ help: ## Show this help message
 	@echo ""
 	@echo "All other commands:"
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' Makefile | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
+	@echo ""
+	@echo "Epic and acceptance-test checks: make list-epic-checks"
+
+list-epic-checks: ## List the epic and acceptance-test checks, grouped by what they prove
+	@grep -E '^[a-zA-Z0-9_-]+:.*#! \[' Makefile | sed -E 's/^([a-zA-Z0-9_-]+):.*#! \[([^]]+)\] (.*)$$/\2|\1|\3/' | sort -t'|' -k1,1 -k2,2 \
+		| awk -F'|' '$$1 != g {g = $$1; printf "%s:\n", g} {printf "  \033[36m%-28s\033[0m %s\n", $$2, $$3}'
 
 clean: terraform-clean ## Remove agent tooling caches, generated output, and build artifacts
 	rm -rf .opencode/node_modules/
@@ -263,16 +269,16 @@ test-e2e-integration-dry-run: ## Show what E2E test would do without executing
 test-e2e-all: test-e2e-argocd test-e2e-integration ## Run all E2E tests
 
 # Meta-targets for validation groups
-validate-e0: validate-at-e0-001 validate-at-e0-002 ## Run all Epic 0 validations
-validate-e1: validate-plane-cluster validate-plane-gitops validate-plane-portal validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-platform-e2e ## Run all Epic 1 validations (E1-004 is Tekton, not Jenkins)
-validate-e2: validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 ## Run all Epic 2 validations
-validate-e3: validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 ## Run all Epic 3 validations
-validate-all: validate-e0 validate-e1 validate-e2 validate-e3 validate-epic-3-final validate-discovery-metrics ## Run all acceptance validations
+validate-e0: validate-at-e0-001 validate-at-e0-002 #! [Whole epics] Run all Epic 0 validations
+validate-e1: validate-plane-cluster validate-plane-gitops validate-plane-portal validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-platform-e2e #! [Whole epics] Run all Epic 1 validations (E1-004 is Tekton, not Jenkins)
+validate-e2: validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 #! [Whole epics] Run all Epic 2 validations
+validate-e3: validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 #! [Whole epics] Run all Epic 3 validations
+validate-all: validate-e0 validate-e1 validate-e2 validate-e3 validate-epic-3-final validate-discovery-metrics #! [Whole epics] Run all acceptance validations
 
-validate-at-e0-001: ## Run AT-E0-001 acceptance test validation for Code Quality Standards
+validate-at-e0-001: #! [Code quality] Run AT-E0-001 acceptance test validation for Code Quality Standards
 	@./scripts/validate-at-e0-001.sh
 
-validate-at-e0-002: ## Run AT-E0-002 acceptance test validation for Script Refactoring
+validate-at-e0-002: #! [Code quality] Run AT-E0-002 acceptance test validation for Script Refactoring
 	@./scripts/validate-at-e0-002.sh
 
 validate-plane-cluster: ## Run AT-E1-001 acceptance test validation for AKS cluster
@@ -284,7 +290,7 @@ validate-plane-gitops: ## Run AT-E1-002 acceptance test validation for GitOps/Ar
 validate-plane-portal: ## Run AT-E1-003 acceptance test validation for Backstage Developer Portal
 	@./scripts/validate-plane-portal.sh --namespace $(PLATFORM_NAMESPACE)
 
-validate-at-e1-004: ## Run AT-E1-004 acceptance test validation for Tekton CI/CD (replaced Jenkins)
+validate-at-e1-004: #! [Delivery pipeline] Run AT-E1-004 acceptance test validation for Tekton CI/CD (replaced Jenkins)
 	@./scripts/validate-golden-path-pipeline.sh --namespace $(PLATFORM_NAMESPACE)
 
 validate-plane-devsecops: ## Run AT-E1-005 acceptance test validation for DevSecOps Security Scanning
@@ -305,76 +311,76 @@ validate-at-beta-04: ## Run AT-BETA-04-01 acceptance test validation for SSO
 validate-plane-platform-e2e: ## Run AT-E1-012 acceptance test validation for Full Platform Workflow
 	@./scripts/validate-plane-platform-e2e.sh --verify-metrics --verify-observability
 
-validate-at-e2-001: ## Run AT-E2-001 acceptance test validation for AI Coding Assistant (GitHub Copilot)
+validate-at-e2-001: #! [AI assistance] Run AT-E2-001 acceptance test validation for AI Coding Assistant (GitHub Copilot)
 	@./scripts/validate-at-e2-001.sh --namespace $(NAMESPACE)
 
-validate-at-e2-002: ## Run AT-E2-002 acceptance test validation for RAG Service
+validate-at-e2-002: #! [AI assistance] Run AT-E2-002 acceptance test validation for RAG Service
 	@./scripts/validate-at-e2-002.sh --namespace $(NAMESPACE)
 
-validate-at-e2-003: ## Run AT-E2-003 acceptance test validation for DataHub Data Catalog
+validate-at-e2-003: #! [Data] Run AT-E2-003 acceptance test validation for DataHub Data Catalog
 	@./scripts/validate-at-e2-003.sh --namespace $(NAMESPACE)
 
-validate-at-e2-004: ## Run AT-E2-004 acceptance test validation for Data Quality (Great Expectations)
+validate-at-e2-004: #! [Data] Run AT-E2-004 acceptance test validation for Data Quality (Great Expectations)
 	@./scripts/validate-at-e2-004.sh --namespace $(NAMESPACE)
 
-validate-at-e2-005: ## Run AT-E2-005 acceptance test validation for VSM (Value Stream Mapping)
+validate-at-e2-005: #! [Value stream and feedback] Run AT-E2-005 acceptance test validation for VSM (Value Stream Mapping)
 	@./scripts/validate-at-e2-005.sh --namespace $(NAMESPACE)
 
-validate-at-e2-006: ## Run AT-E2-006 acceptance test validation for AI Governance
+validate-at-e2-006: #! [AI assistance] Run AT-E2-006 acceptance test validation for AI Governance
 	@./scripts/validate-at-e2-006.sh --namespace $(NAMESPACE)
 
-validate-at-e2-007: ## Run AT-E2-007 acceptance test validation for AI Code Review Bot
+validate-at-e2-007: #! [AI assistance] Run AT-E2-007 acceptance test validation for AI Code Review Bot
 	@./scripts/validate-at-e2-007.sh --namespace $(NAMESPACE)
 
-validate-at-e2-008: ## Run AT-E2-008 acceptance test validation for Unified GraphQL Data API
+validate-at-e2-008: #! [Data] Run AT-E2-008 acceptance test validation for Unified GraphQL Data API
 	@./scripts/validate-at-e2-008.sh --namespace $(NAMESPACE)
 
-validate-at-e2-009: ## Run AT-E2-009 acceptance test validation for AI Observability Dashboard
+validate-at-e2-009: #! [AI assistance] Run AT-E2-009 acceptance test validation for AI Observability Dashboard
 	@./scripts/validate-at-e2-009.sh --namespace $(NAMESPACE)
 
-validate-at-e2-010: ## Run AT-E2-010 acceptance test validation for Feedback Analytics Dashboard
+validate-at-e2-010: #! [Value stream and feedback] Run AT-E2-010 acceptance test validation for Feedback Analytics Dashboard
 	@./scripts/validate-at-e2-010.sh --namespace $(NAMESPACE)
 
-validate-at-e3-001: ## Run AT-E3-001 acceptance test validation for Research Infrastructure
+validate-at-e3-001: #! [Product research and analytics] Run AT-E3-001 acceptance test validation for Research Infrastructure
 	@./scripts/validate-at-e3-001.sh --namespace $(NAMESPACE)
 
-validate-at-e3-002: ## Run AT-E3-002 acceptance test validation for SPACE Framework Implementation
+validate-at-e3-002: #! [Product research and analytics] Run AT-E3-002 acceptance test validation for SPACE Framework Implementation
 	@./scripts/validate-at-e3-002.sh $(NAMESPACE)
 
-validate-at-e3-003: ## Run AT-E3-003 acceptance test validation for Multi-Channel Feedback System
+validate-at-e3-003: #! [Value stream and feedback] Run AT-E3-003 acceptance test validation for Multi-Channel Feedback System
 	@./scripts/validate-at-e3-003.sh --namespace $(NAMESPACE) --monitoring-ns monitoring
 
-validate-at-e3-004: ## Run AT-E3-004 acceptance test validation for Design System Component Library
+validate-at-e3-004: #! [Design and accessibility] Run AT-E3-004 acceptance test validation for Design System Component Library
 	@./scripts/validate-at-e3-004.sh
 
-validate-at-e3-005: ## Run AT-E3-005 acceptance test validation for Journey Mapping
+validate-at-e3-005: #! [Product research and analytics] Run AT-E3-005 acceptance test validation for Journey Mapping
 	@./scripts/validate-at-e3-005.sh
 
-validate-at-e3-009: ## Run AT-E3-009 acceptance test validation for Accessibility WCAG 2.1 AA
+validate-at-e3-009: #! [Design and accessibility] Run AT-E3-009 acceptance test validation for Accessibility WCAG 2.1 AA
 	@./scripts/validate-at-e3-009.sh --namespace $(NAMESPACE)
 
-validate-at-e3-006: ## Run AT-E3-006 acceptance test validation for Feature Flags (Unleash)
+validate-at-e3-006: #! [Feature flags] Run AT-E3-006 acceptance test validation for Feature Flags (Unleash)
 	@./scripts/validate-at-e3-006.sh --namespace $(NAMESPACE)
 
-validate-at-e3-007: ## Run AT-E3-007 acceptance test validation for Event Tracking Infrastructure
+validate-at-e3-007: #! [Product research and analytics] Run AT-E3-007 acceptance test validation for Event Tracking Infrastructure
 	@./scripts/validate-at-e3-007.sh --namespace $(NAMESPACE)
 
-validate-at-e3-008: ## Run AT-E3-008 acceptance test validation for Continuous Discovery Process
+validate-at-e3-008: #! [Value stream and feedback] Run AT-E3-008 acceptance test validation for Continuous Discovery Process
 	@./scripts/validate-at-e3-008.sh --namespace $(NAMESPACE)
 
-validate-at-e3-010: ## Run AT-E3-010 acceptance test validation for Usability Testing Infrastructure
+validate-at-e3-010: #! [Product research and analytics] Run AT-E3-010 acceptance test validation for Usability Testing Infrastructure
 	@./scripts/validate-at-e3-010.sh --namespace $(NAMESPACE)
 
-validate-at-e3-011: ## Run AT-E3-011 acceptance test validation for Product Analytics Platform
+validate-at-e3-011: #! [Product research and analytics] Run AT-E3-011 acceptance test validation for Product Analytics Platform
 	@./scripts/validate-product-analytics.sh --namespace $(NAMESPACE)
 
-validate-at-e3-012: ## Run AT-E3-012 acceptance test validation for Complete Epic 3 Documentation
+validate-at-e3-012: #! [Documentation] Run AT-E3-012 acceptance test validation for Complete Epic 3 Documentation
 	@./scripts/validate-at-e3-012.sh --namespace $(NAMESPACE)
 
-validate-epic-3-final: ## Run comprehensive Epic 3 final validation (AT-E3-008, 010, 011, 012)
+validate-epic-3-final: #! [Whole epics] Run comprehensive Epic 3 final validation (AT-E3-008, 010, 011, 012)
 	@./scripts/validate-epic-3-final.sh --namespace $(NAMESPACE)
 
-validate-discovery-metrics: ## Run validation for Discovery Metrics Dashboard (Issue #105)
+validate-discovery-metrics: #! [Value stream and feedback] Run validation for Discovery Metrics Dashboard (Issue #105)
 	@./scripts/validate-discovery-metrics.sh $(NAMESPACE)
 
 clean-local: ## Clean up local K8s deployments
@@ -423,7 +429,7 @@ vibe-start: ## Start vibe coding session
 	@echo "5. Iterate: Edit → Deploy → Test"
 	@echo "6. Sync: make sync ENVIRONMENT=dev"
 
-validate-issue-112: ## Validate Code Quality Standards Documentation (Issue #112)
+validate-issue-112: #! [Code quality] Validate Code Quality Standards Documentation (Issue #112)
 	@./scripts/validate-issue-112.sh
 
 ## Azure Infrastructure Management

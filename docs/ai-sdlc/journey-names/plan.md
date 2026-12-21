@@ -73,6 +73,9 @@ Proposal: group them by the service or capability they prove (for example `prove
 `validate-at-e2-007`, `prove-feature-flags` for `validate-at-e3-006`), and leave them out of the default `make help`
 so it shows the journeys above first. Which of these still matter is for the owner to say.
 
+Built (owner's pick, 21 Dec): the 33 targets, `validate-at-e1-004` included, are out of the default
+`make help`; `make list-epic-checks` lists them under what they prove. Their names and behaviour are unchanged.
+
 ### Scripts
 
 Scripts are called by CI, hooks and other scripts, so renaming them touches more files. Proposal: rename a script

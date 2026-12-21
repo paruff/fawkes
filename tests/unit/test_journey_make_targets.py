@@ -41,7 +41,7 @@ def test_make_resolves_a_journey_target_to_the_old_one() -> None:
 
 def test_help_lists_journeys_first() -> None:
     out = subprocess.run(["make", "help"], cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout
-    assert out.index("start-local-platform") < out.index("validate-at-e2-001")
+    assert out.index("start-local-platform") < out.index("All other commands")
 
 
 def test_make_alone_still_shows_help() -> None:
