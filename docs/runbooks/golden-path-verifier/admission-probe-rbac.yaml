@@ -1,0 +1,56 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# Lets the golden-path verifier run the admission probe in scripts/validate-golden-path-admission.sh
+# (#3058, AC-BETA-06): `kubectl create --dry-run=server` of an unsigned pod in staging, so Kyverno's
+# verify-golden-path-images policy can flag or refuse it.
+#
+# Kubernetes checks the create verb for a server-side dry run, and RBAC cannot limit a rule to dry runs,
+# so this Role also lets the account create real pods in staging. That is the one write it gets; the
+# script itself only ever dry-runs. Leave this file unapplied if that is too much: the admission plane
+# then fails with "may not dry-run a pod in staging" instead of a false pass.
+#
+# It is NOT synced by Argo CD: review it, then apply by hand with
+#   kubectl --context fawkes-dev-aks apply -f docs/runbooks/golden-path-verifier/admission-probe-rbac.yaml
+# Revoke with `kubectl delete -f` on the same file.
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: golden-path-verifier-admission-probe
+  namespace: staging
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: golden-path-verifier-admission-probe
+  namespace: staging
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: golden-path-verifier-admission-probe
+subjects:
+  - kind: ServiceAccount
+    name: golden-path-verifier
+    namespace: fawkes

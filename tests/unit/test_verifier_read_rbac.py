@@ -31,6 +31,9 @@ ADDED = [
     ("triggers.tekton.dev", "eventlisteners"), ("apiextensions.k8s.io", "customresourcedefinitions"),
 ]  # fmt: skip
 
+# What scripts/validate-golden-path-admission.sh reads (#3058, AC-BETA-06).
+ADMISSION = [("kyverno.io", "clusterpolicies"), ("wgpolicyk8s.io", "policyreports")]
+
 
 def cluster_role() -> dict:
     (role,) = [d for d in DOCS if d["kind"] == "ClusterRole"]
@@ -56,8 +59,12 @@ def test_the_drift_and_smoke_reads_are_granted() -> None:
     assert set(ADDED) <= granted(cluster_role())
 
 
+def test_the_admission_plane_reads_are_granted() -> None:
+    assert set(ADMISSION) <= granted(cluster_role())
+
+
 def test_the_cluster_role_grants_nothing_beyond_those() -> None:
-    assert granted(cluster_role()) == set(LIVE) | set(ADDED)
+    assert granted(cluster_role()) == set(LIVE) | set(ADDED) | set(ADMISSION)
 
 
 def test_no_secret_is_readable_by_this_manifest() -> None:
