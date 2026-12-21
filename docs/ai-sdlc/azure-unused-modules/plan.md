@@ -30,3 +30,18 @@ uses, with their tests, on 2026-12-21.
   `tests/terratest`.
 - CI's Terraform Plan for `infra/azure` shows `No changes.` apart from the known CI-identity
   baseline, since `infra/azure` never used the removed modules.
+
+## Part 2: the adopter AKS example (2026-12-21)
+
+`examples/adopter/aks/main.tf.example` built its network and cluster from the removed `vnet`
+and `aks` modules (at v0.3.167, so copies still worked). It now builds them the way
+`infra/azure` does: `resource-group` and `network` from the Fawkes release (still
+`?ref=v0.3.167`, the first release adopters can build from) and the cluster from
+`Azure/avm-res-containerservice-managedcluster` 0.11.0, with the same cluster shape (system
+pool, autoscaling user pool, OIDC, workload identity, Azure RBAC). It needs Terraform 1.11 and
+azapi 2.14.0. The NAT gateway and public subnet of the old example are gone, matching what
+Fawkes runs. `docs/runbooks/adopter-install-aks.md` says 1.11 and describes the new plan.
+
+Verification: the example, with its Fawkes sources pointed at a v0.3.167 checkout and the module
+vendored locally, passes `terraform validate` and a mock-provider `terraform test` plan
+(Terraform 1.15.8). An adopter's first `terraform plan` is the real check.
