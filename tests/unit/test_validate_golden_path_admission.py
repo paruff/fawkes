@@ -38,9 +38,15 @@ exit 0
 REPORT_CLEAN: dict[str, list] = {"items": []}
 
 
-def report(result: str) -> dict:
+def report(result: str, kind: str = "Pod") -> dict:
+    """A PolicyReport as Kyverno writes it: one per scanned object, scoped to that object's kind."""
     return {
-        "items": [{"results": [{"policy": POLICY, "result": result, "resources": [{"name": "python-fawkes-path-1"}]}]}]
+        "items": [
+            {
+                "scope": {"kind": kind, "name": "python-fawkes-path-1"},
+                "results": [{"policy": POLICY, "result": result, "resources": [{"name": "python-fawkes-path-1"}]}],
+            }
+        ]
     }
 
 
@@ -99,6 +105,14 @@ def test_enforce_mode_must_deny_the_unsigned_image_and_name_the_policy(tmp_path:
 
 def test_a_failed_golden_path_image_in_the_policy_report_fails(tmp_path: Path) -> None:
     assert run(tmp_path, "Audit", WARN, rep=report("fail")).returncode == 1
+
+
+def test_a_failed_report_for_a_replicaset_is_not_a_running_image(tmp_path: Path) -> None:
+    # Argo Rollouts keeps scaled-down ReplicaSets as revision history; Kyverno keeps their reports.
+    # Only a Pod report speaks for an image that is running.
+    r = run(tmp_path, "Audit", WARN, rep=report("fail", kind="ReplicaSet"))
+    assert r.returncode == 0, r.stdout
+    assert "no failed results" in r.stdout
 
 
 def test_registry_errors_in_the_report_are_a_warning_in_audit_and_a_failure_in_enforce(tmp_path: Path) -> None:

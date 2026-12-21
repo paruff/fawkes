@@ -151,6 +151,9 @@ if [ "$mode" != "unknown" ]; then
 fi
 
 # 4. The policy report shows no violation from a real workload.
+#    Only Pod reports count. Kyverno also keeps a report for every ReplicaSet, and Argo Rollouts keeps
+#    scaled-down ones as revision history, so an old unsigned image would fail this check long after
+#    nothing runs it. A pod that runs an image always has its own report.
 fail_count=0
 error_count=0
 for ns in staging prod; do
@@ -162,8 +165,8 @@ for ns in staging prod; do
     fi
     rep='{"items":[]}'
   fi
-  f=$(jq --arg p "$POLICY" '[.items[].results[]? | select(.policy == $p and .result == "fail")] | length' <<< "$rep")
-  e=$(jq --arg p "$POLICY" '[.items[].results[]? | select(.policy == $p and .result == "error")] | length' <<< "$rep")
+  f=$(jq --arg p "$POLICY" '[.items[] | select(.scope.kind == "Pod") | .results[]? | select(.policy == $p and .result == "fail")] | length' <<< "$rep")
+  e=$(jq --arg p "$POLICY" '[.items[] | select(.scope.kind == "Pod") | .results[]? | select(.policy == $p and .result == "error")] | length' <<< "$rep")
   fail_count=$((fail_count + f))
   error_count=$((error_count + e))
 done
