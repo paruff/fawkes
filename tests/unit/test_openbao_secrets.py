@@ -24,6 +24,8 @@ BY_HAND = {
     ("argocd", "argocd-github-oauth"),
     ("monitoring", "grafana-github-oauth"),
     ("fawkes", "backstage-github-oauth"),
+    ("staging", "ghcr-pull"),
+    ("prod", "ghcr-pull"),
 }
 
 
@@ -80,3 +82,42 @@ def test_every_hand_provided_secret_is_documented() -> None:
     setup = (ROOT / "docs" / "MULTI_PROVIDER_SETUP.md").read_text()
     for namespace, name in BY_HAND:
         assert f"put-secret.sh {namespace} {name} " in setup, name
+
+
+# Staging and prod pull private golden-path images with a ghcr-pull Secret (#2601). Each environment
+# gets its own store and OpenBao role that reads only that environment's path, not all of secret/.
+ENVIRONMENTS = ("staging", "prod")
+
+
+def test_each_environment_has_a_store_limited_to_its_namespace() -> None:
+    stores = {d["metadata"]["name"]: d["spec"] for d in docs(APPS / "openbao-secrets" / "clustersecretstore.yaml")}
+    for env in ENVIRONMENTS:
+        spec = stores[f"openbao-{env}"]
+        assert spec["conditions"] == [{"namespaces": [env]}]
+        auth = spec["provider"]["vault"]["auth"]["kubernetes"]
+        assert auth["role"] == f"external-secrets-{env}"
+        assert auth["serviceAccountRef"] == {"name": "external-secrets", "namespace": "external-secrets"}
+
+
+def test_openbao_creates_a_role_per_environment_that_reads_only_its_path() -> None:
+    bao = (APPS / "openbao" / "openbao-application.yaml").read_text()
+    for env in ENVIRONMENTS:
+        assert f'path = "sys/policies/acl/external-secrets-{env}"' in bao
+        assert f'path \\"secret/data/{env}/*\\" {{ capabilities = [\\"read\\"] }}' in bao
+        role = bao[bao.index(f'path = "auth/kubernetes/role/external-secrets-{env}"') :]
+        role = role[: role.index("}")]
+        assert f'token_policies = ["external-secrets-{env}"]' in role
+        assert 'bound_service_account_names = ["external-secrets"]' in role
+
+
+def test_each_environment_gets_a_ghcr_pull_secret_for_private_images() -> None:
+    found = {
+        (d["metadata"]["namespace"], d["metadata"]["name"]): d["spec"]
+        for d in docs(APPS / "openbao-secrets" / "externalsecrets.yaml")
+    }
+    for env in ENVIRONMENTS:
+        spec = found[(env, "ghcr-pull")]
+        assert spec["target"]["template"]["type"] == "kubernetes.io/dockerconfigjson"
+        # Stopgap the owner chose (#2601 option B): the shared store until the running OpenBao has the
+        # per-environment roles; then this becomes openbao-<env> and the shared store drops the namespace.
+        assert spec["secretStoreRef"] == {"kind": "ClusterSecretStore", "name": "openbao"}
