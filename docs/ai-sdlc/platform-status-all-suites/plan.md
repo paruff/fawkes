@@ -118,3 +118,4 @@ environment and a "no data" row for a known suite with no report (`tests/unit/te
 ## Progress
 
 - Step 3: `scripts/write-suite-report.py` writes the report from a JUnit file (`tests/unit/test_write_suite_report.py`).
+- Step 4, golden path verification: `scripts/write-suite-report.py --plane-reports` sums the plane reports; the publish job writes and uploads the suite report as staging, and each leg names its kube context (`tests/unit/test_golden_path_verification_status_report.py`).
