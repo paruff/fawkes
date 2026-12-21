@@ -30,9 +30,9 @@ fawkes:
 > `workflow-security-audit`, `health-monitoring`
 > **Token cost:** High
 >
-> **No repo skill yet for:** test-execution, code-review, cross-validation,
-> live-system-verification. `health-monitoring` is the closest match for live
-> checks. `.agents/assertions/cross-validation-runner.sh`, referenced below, does
+> **Stage commands:** `/sdlc:verify`, `/sdlc:review`. No repo skill yet for
+> cross-validation or live-system-verification. `health-monitoring` is the closest
+> match for live checks. `.agents/assertions/cross-validation-runner.sh`, referenced below, does
 > not exist yet — do not claim a cross-validation pass until it does.
 
 ## Why this is an agent and the stages are not
