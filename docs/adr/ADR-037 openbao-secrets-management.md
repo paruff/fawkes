@@ -14,6 +14,29 @@ How it was built differs from the Decision below, which assumed a running Vault:
 - No agent injector or CSI driver: External Secrets is the only consumer.
 - Plan and verification: [`docs/ai-sdlc/openbao/plan.md`](../ai-sdlc/openbao/plan.md).
 
+### Changing roles and policies after first start (2026-12-21, #2529)
+
+OpenBao applies its `initialize` blocks once, on first start, and then revokes the root token,
+so no token can change `sys/` afterwards. Adding a role (such as the per-environment External
+Secrets roles from #2601) on a running cluster used to mean wiping OpenBao's volume and every
+stored secret with it. The owner chose, on 2026-12-21, a scoped admin role:
+
+- Self-init also creates a `roles-admin` policy and a Kubernetes auth role of the same name,
+  bound only to the service account `openbao/openbao-roles-admin`. The policy may create, read,
+  update and list `sys/policies/acl/*` and `auth/kubernetes/role/*`, and is denied its own
+  policy and role. It has no access to `secret/`, mounts or auth methods.
+- The desired policies and roles live in Git, in one file that both self-init and a script read;
+  a unit test keeps the two in step. The script, run by the owner, logs in as `roles-admin` with
+  a short-lived token (as `put-secret.sh` does for `secrets-writer`) and applies the file.
+- Not chosen: a root token on demand (`operator generate-root` needs recovery keys, which the
+  static seal does not create), and wiping to change a role (loses every stored secret each time).
+- Risk accepted: `roles-admin` can write a policy that reads `secret/`, so it is as strong as
+  the secrets themselves. Only someone who can create tokens for its service account in the
+  `openbao` namespace can use it, and that person can already exec into the OpenBao pod.
+- The running cluster gets `roles-admin` from self-init, so it needs one last fresh start
+  (re-store secrets with `store-secrets.sh` and the hand-put ones with `put-secret.sh`).
+  After that, roles change without a wipe.
+
 ## Context
 
 [ADR-015](ADR-015%20vault%20deployment.md) chose HashiCorp Vault for centralized secrets
