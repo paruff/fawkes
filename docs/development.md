@@ -98,7 +98,7 @@ pre-commit run shellcheck --all-files
 - **YAML**: yamllint - YAML syntax and style
 - **JSON**: check-json - JSON validation
 - **Markdown**: markdownlint - Documentation linting
-- **Terraform**: terraform fmt, TFLint, tfsec - IaC linting and security
+- **Terraform**: terraform fmt, TFLint - IaC linting; Trivy misconfig scan in CI for security
 
 ### IDE Integration
 

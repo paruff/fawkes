@@ -195,7 +195,7 @@ Combines security scanning with Terraform validation.
 1. **terraform fmt**: Formatting check
 2. **terraform validate**: Syntax validation
 3. **TFLint**: Linting and best practices
-4. **tfsec**: Security scanning
+4. **Trivy**: Security scanning (`trivy config`)
 
 **Local commands**:
 
@@ -208,7 +208,7 @@ trivy fs .
 terraform fmt -recursive
 terraform validate
 tflint --recursive
-tfsec .
+trivy config .
 ```
 
 ## E2E Tests Workflow
