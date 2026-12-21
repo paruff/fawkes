@@ -276,11 +276,11 @@ tflint --init
 tflint
 ```
 
-#### tfsec
+#### Trivy
 
 ```bash
 cd infra/terraform/modules/azure
-tfsec .
+trivy config .
 ```
 
 ## Variable Validation
@@ -467,7 +467,7 @@ When adding new features:
 3. Update examples
 4. Add Terratest validation
 5. Update this README
-6. Run `tflint` and `tfsec`
+6. Run `tflint` and `trivy config .`
 
 ## License
 

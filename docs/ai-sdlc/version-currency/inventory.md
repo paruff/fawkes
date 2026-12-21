@@ -86,7 +86,7 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 | cloudinit, null providers | `infra/aws` lock file (module dependencies) | cloudinit 2.4.1, null 3.3.2 (2026-09-10) | same | n/r | current (#2387) |
 | EKS and VPC modules | `infra/aws/main.tf` | 21.30.2 (2026-11-17), 6.8.0 (2026-11-17) | 21.30.2, 6.9.0 (2026-11-25) | n/r | current (#2387; 6.9.0 inside the 7-day wait) |
 | TFLint | workflows | v0.66.0 | v0.66.0 (2026-11-08) | n/r | current (#2385, 2026-12-21) |
-| tfsec | pre-commit workflow | v1.28.14 (2025-05-02) | v1.28.14 | superseded by Trivy | behind #2385 |
+| tfsec | none | removed (#3389) | n/a | superseded by Trivy | removed (#2385, 2026-12-21): Trivy misconfig scan in `security-and-terraform.yml` |
 | golangci-lint | pre-commit; `code-quality.yml` | v2.16.0 | v2.16.0 | n/r | current (#2385, 2026-12-21) |
 | conftest, yq, Helm CLI | workflows | 0.71.1, v4.55.1, v3.21.3 | v0.71.1, v4.55.1, v4.3.2 | n/r | conftest and yq current (#2385, 2026-12-21); Helm 4 is a major upgrade, still behind #2385 |
 | Argo CD CLI | `pre-commit.yml`; `infra/terraform/argocd/README.md` | v3.6.3 (2026-11-24) | v3.6.3 (2026-11-24) | n/r | current (#2371) |

@@ -252,7 +252,7 @@ builds trust faster than a generalist reviewer.
 - SAST review for Python (SQL injection, command injection, path traversal)
 - Secret scanning: detect accidentally committed credentials
 - Container security: run-as-non-root, read-only filesystem, no privileged
-- Terraform security: `tfsec`, public bucket detection, over-permissive IAM
+- Terraform security: Trivy misconfig scan (`trivy config`), public bucket detection, over-permissive IAM
 - Kubernetes RBAC: minimal-privilege principle, ClusterRole vs Role scope
 
 **File to create:** `.agents/agents/security-agent.agent.md`

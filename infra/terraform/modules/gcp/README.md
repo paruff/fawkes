@@ -231,7 +231,7 @@ All modules include comprehensive validation:
 - **terraform fmt**: Code formatting
 - **terraform validate**: Syntax and configuration validation
 - **tflint**: Linting for GCP best practices
-- **tfsec**: Security scanning
+- **Trivy** (`trivy config`): Security scanning
 - **Terratest**: Automated module testing
 
 Run validation locally:
