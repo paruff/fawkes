@@ -1,6 +1,6 @@
 ---
-title: Zero Trust Security Model - Vault, Kyverno, and Ingress Integration
-description: How Vault, Kyverno, and Istio/Ingress work together to implement defense in depth
+title: Zero Trust Security Model - OpenBao, Kyverno, and Ingress Integration
+description: How OpenBao, Kyverno, and Istio/Ingress work together to implement defense in depth
 ---
 
 # Zero Trust Security Model: Never Trust, Always Verify
@@ -20,7 +20,7 @@ The solution is **Zero Trust Architecture**: assume breach, verify everything, a
 
 Fawkes implements Zero Trust through the integration of three key components:
 
-- **HashiCorp Vault** - Secrets management and identity
+- **OpenBao and External Secrets Operator** - Secrets kept out of Git and handed to workloads
 - **Kyverno** - Policy-as-Code enforcement
 - **Istio/Ingress** - Network policy and mTLS
 
@@ -89,7 +89,7 @@ graph TB
     A[Incoming Request] -->|1. TLS Termination| B[Ingress/Istio]
     B -->|2. Identity Verification| C[mTLS Between Services]
     C -->|3. Policy Check| D[Kyverno Admission]
-    D -->|4. Secret Injection| E[Vault Agent]
+    D -->|4. Secret Sync| E[External Secrets]
     E -->|5. Application| F[Pod]
 
     style B fill:#2196F3
@@ -310,127 +310,61 @@ results:
 
 **Visibility**: Platform team sees violations, can track compliance over time.
 
-### Layer 3: Secrets Management with Vault
+### Layer 3: Secrets Management with OpenBao
 
-**Principle**: Secrets are ephemeral, dynamically generated, and audited
+**Principle**: Secrets live in one store, never in Git, and each consumer reads only what it is allowed to
 
-#### The Problem with Kubernetes Secrets
+#### The Problem with Kubernetes Secrets in Git
 
 Native Kubernetes Secrets are **not secret**:
 
-- Stored **base64-encoded** (not encrypted) in etcd
-- Visible to anyone with `get secrets` permission
-- Static (no automatic rotation)
-- No audit trail (who read the secret?)
+- Stored **base64-encoded** (not encrypted) in manifests
+- Committed to Git, they are readable by anyone with the repository
+- Static (no single place to change a value)
 
-#### Vault's Solution
+#### How Fawkes Does It
 
-**HashiCorp Vault** is a secrets management platform that provides:
-
-- **Encryption at rest** - Secrets encrypted in storage backend
-- **Dynamic secrets** - Generated on-demand, short-lived
-- **Audit logging** - Every secret access logged
-- **Access policies** - Fine-grained RBAC
-- **Automatic rotation** - Secrets rotated automatically
-
-#### Integration Pattern: Vault Agent Sidecar
-
-**Option 1: Vault Agent Injector (Recommended)**
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: api-pod
-  annotations:
-    vault.hashicorp.com/agent-inject: "true"
-    vault.hashicorp.com/role: "api-service"
-    vault.hashicorp.com/agent-inject-secret-database: "secret/data/database"
-    vault.hashicorp.com/agent-inject-template-database: |
-      {{- with secret "secret/data/database" -}}
-      DB_HOST={{ .Data.data.host }}
-      DB_USER={{ .Data.data.username }}
-      DB_PASS={{ .Data.data.password }}
-      {{- end }}
-spec:
-  serviceAccountName: api-service
-  containers:
-    - name: api
-      image: fawkes/api:v1.2.3
-      # Secrets injected at /vault/secrets/database
-```
-
-**What Happens:**
-
-1. **Vault Agent sidecar injected** - Runs alongside app container
-2. **Kubernetes auth** - Vault verifies pod's service account
-3. **Secret retrieval** - Agent fetches secrets from Vault
-4. **File injection** - Secrets written to shared volume at `/vault/secrets/`
-5. **Automatic renewal** - Agent refreshes secrets before expiration
-
-**Benefits:**
-
-- ✅ **No secrets in environment variables** - Hidden from `kubectl describe`
-- ✅ **No code changes** - App reads from file like config
-- ✅ **Automatic rotation** - Agent handles renewal
-- ✅ **Audit trail** - Vault logs every access
-
-**Option 2: External Secrets Operator**
-
-For teams preferring Kubernetes-native pattern:
+Fawkes runs [OpenBao](https://openbao.org/) ([ADR-037](../../adr/ADR-037%20openbao-secrets-management.md)) in the `openbao` namespace, with a KV v2 mount at `secret/`. [External Secrets Operator](https://external-secrets.io/) copies values from OpenBao into ordinary Kubernetes Secrets, and workloads read those Secrets as usual.
 
 ```yaml
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: database-secret
-  namespace: production
+  namespace: fawkes
 spec:
+  refreshInterval: 1h
   secretStoreRef:
-    name: vault-backend
-    kind: SecretStore
+    name: openbao
+    kind: ClusterSecretStore
   target:
     name: database-secret
   data:
     - secretKey: username
       remoteRef:
-        key: secret/data/database
+        key: fawkes/database
         property: username
     - secretKey: password
       remoteRef:
-        key: secret/data/database
+        key: fawkes/database
         property: password
 ```
 
-**Effect**: Kubernetes Secret created/updated automatically from Vault.
+**What Happens:**
 
-#### Dynamic Database Credentials
+1. **Kubernetes auth** - External Secrets Operator logs in to OpenBao with its own service account token, through the read-only `external-secrets` role
+2. **Store scoping** - The `openbao` ClusterSecretStore serves only the namespaces it lists, so an ExternalSecret elsewhere is refused
+3. **Secret sync** - The operator reads `secret/data/fawkes/database` and writes the Kubernetes Secret `database-secret`
+4. **Refresh** - It re-reads the value every `refreshInterval`; a changed value reaches pods on their next restart
 
-**The Ultimate Secret Management:**
+**Benefits:**
 
-```yaml
-# Vault configuration
-vault write database/config/postgres \
-plugin_name=postgresql-database-plugin \
-allowed_roles="api-role" \
-connection_url="postgresql://{{username}}:{{password}}@postgres:5432/production"
+- ✅ **No secrets in Git** - Manifests carry only the path, never the value
+- ✅ **No code changes** - Apps read an ordinary Kubernetes Secret
+- ✅ **One place to change a value** - Store it with `scripts/put-secret.sh`, and every consumer picks it up ([Rotate a Secret](../../how-to/security/rotate-vault-secrets.md))
+- ✅ **Read-only consumers** - Only the `secrets-writer` role can write
 
-vault write database/roles/api-role \
-db_name=postgres \
-creation_statements="CREATE ROLE \"{{name}}\" WITH LOGIN PASSWORD '{{password}}' VALID UNTIL '{{expiration}}'; GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO \"{{name}}\";" \
-default_ttl="1h" \
-max_ttl="24h"
-```
-
-**What This Enables:**
-
-- Vault **generates unique database credentials** per application
-- Credentials **expire after 1 hour** (auto-rotated by Vault Agent)
-- If pod compromised, credentials useless after 1 hour
-- **No shared passwords** - Each pod gets unique creds
-- **Audit trail** - Know which pod accessed database at what time
-
-**Time-Limited Blast Radius**: Compromised credentials valid for max 1 hour, not indefinitely.
+**What Fawkes does not run:** no agent injector or CSI driver, no dynamic database credentials and no OpenBao audit device. Synced values are still Kubernetes Secrets, so RBAC on `get secrets` remains the boundary inside the cluster.
 
 ## How the Layers Work Together
 
@@ -446,10 +380,6 @@ metadata:
   namespace: production
 spec:
   template:
-    metadata:
-      annotations:
-        vault.hashicorp.com/agent-inject: "true"
-        vault.hashicorp.com/role: "api"
     spec:
       serviceAccountName: api
       containers:
@@ -457,6 +387,9 @@ spec:
           image: fawkes/api:v2.0.0
           ports:
             - containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: api-secrets # synced from OpenBao by an ExternalSecret
 ```
 
 **Step 2: Kyverno validates**
@@ -468,11 +401,11 @@ spec:
 - ✅ **Service account exists** - `api` service account present
 - ⛔ **Violations rejected** - If any policy fails, deployment blocked
 
-**Step 3: Pod created with Vault injection**
+**Step 3: Secrets synced from OpenBao**
 
-- Vault Agent sidecar automatically injected
-- Agent authenticates to Vault using service account token
-- Secrets fetched from Vault and written to `/vault/secrets/`
+- The service's ExternalSecret asks the `openbao` ClusterSecretStore for its values
+- External Secrets Operator reads them from OpenBao with its read-only role
+- The pod starts with the Kubernetes Secret `api-secrets`
 
 **Step 4: Network policy enforced**
 
@@ -491,7 +424,7 @@ spec:
 1. ✅ **Ingress** - TLS encryption for external traffic
 2. ✅ **Istio** - mTLS for internal service-to-service
 3. ✅ **Kyverno** - Policy validation (non-root, resource limits, etc.)
-4. ✅ **Vault** - Dynamic secrets with audit trail
+4. ✅ **OpenBao** - Secrets kept out of Git, synced by a read-only role
 5. ✅ **Network Policy** - Least privilege network access
 
 ### Scenario: Compromised Pod (Defense in Depth)
@@ -512,16 +445,16 @@ curl http://postgres:5432
 env | grep PASSWORD
 ```
 
-**❌ Mitigated**: No secrets in environment variables. Secrets in `/vault/secrets/` (but still accessible if pod compromised).
+**⚠️ Possible**: A pod can read the Secrets it mounts, so an attacker with code execution sees them too. Keep each Secret to what one service needs.
 
-**Attack 3: Read secrets from Vault directly**
+**Attack 3: Read secrets from OpenBao directly**
 
 ```bash
-export VAULT_ADDR=http://vault:8200
-vault read secret/data/database
+export BAO_ADDR=http://openbao.openbao.svc:8200
+bao read secret/data/fawkes/database
 ```
 
-**❌ Blocked**: Vault requires service account token. Attacker's manual `vault` CLI doesn't have token (Vault Agent does, but Agent is separate container).
+**❌ Blocked**: OpenBao requires a token. Only the `external-secrets` and `openbao-secrets-writer` service accounts can log in, and the `api` service account is neither.
 
 **Attack 4: Pivot to other namespaces**
 
@@ -550,9 +483,9 @@ SELECT * FROM customers;
 
 **Mitigation**:
 
-- Least privilege DB credentials (Vault dynamic secrets give minimal permissions)
-- Audit logging (Vault logs all secret access; know which pod at what time)
-- Incident response (Revoke Vault credentials for compromised pod, rotate dynamic secrets)
+- Least privilege DB credentials (a database user per service with only the grants it needs)
+- Audit logging (database and Istio logs show which pod connected and when)
+- Incident response (store a new credential with `scripts/put-secret.sh`, restart the service, revoke the old one)
 
 **Blast Radius**: Limited to what the `api` service legitimately needs. Can't pivot to other services or namespaces.
 
@@ -563,18 +496,17 @@ SELECT * FROM customers;
 | Benefit                    | Explanation                                                     |
 | -------------------------- | --------------------------------------------------------------- |
 | **Minimized Blast Radius** | Compromised pod can't pivot to other services                   |
-| **Audit Trail**            | Vault logs every secret access; Istio logs every request        |
+| **Audit Trail**            | Kyverno reports every violation; Istio logs every request       |
 | **Defense in Depth**       | Multiple layers must fail for breach to succeed                 |
 | **Compliance**             | Encryption, RBAC, audit logs satisfy SOC2, PCI-DSS, HIPAA       |
-| **Time-Limited Exposure**  | Dynamic secrets expire; compromised creds short-lived           |
 | **Policy Enforcement**     | Security policies enforced automatically, not via docs/training |
 
 ### What Zero Trust Costs You
 
 | Challenge                | Mitigation                                                                                                                                                                                                |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Complexity**           | More components (Vault, Kyverno, Istio) to learn and maintain. **Mitigation**: Fawkes Dojo has [Zero Trust module](https://github.com/paruff/uFawkesDojo/blob/main/modules/black-belt/module-19-security-zerotrust.md)                         |
-| **Operational Overhead** | Vault HA, secret rotation, policy management. **Mitigation**: Automated via GitOps; platform team handles                                                                                                 |
+| **Complexity**           | More components (OpenBao, Kyverno, Istio) to learn and maintain. **Mitigation**: Fawkes Dojo has [Zero Trust module](https://github.com/paruff/uFawkesDojo/blob/main/modules/black-belt/module-19-security-zerotrust.md)                         |
+| **Operational Overhead** | OpenBao unseal key, secret rotation, policy management. **Mitigation**: Automated via GitOps; platform team handles                                                                                                 |
 | **Debugging Difficulty** | mTLS/network policies can block legitimate traffic during troubleshooting. **Mitigation**: [Troubleshooting guides](../../how-to/policy/troubleshoot-kyverno-violation.md) and `istioctl` debugging tools |
 | **Performance Impact**   | mTLS encryption adds latency (~1-5ms per hop). **Mitigation**: Acceptable for security gain; not noticeable in most apps                                                                                  |
 | **Policy Authoring**     | Writing Kyverno policies requires Kubernetes knowledge. **Mitigation**: Fawkes provides library of common policies                                                                                        |
@@ -614,7 +546,7 @@ Policies that improve security posture but allow migration time:
 - ⚠️ **Resource limits required** - Prevent resource exhaustion
 - ⚠️ **Liveness/readiness probes** - Improve reliability
 - ⚠️ **No latest tag** - Require specific version tags
-- ⚠️ **Secrets via Vault** - Not Kubernetes Secrets
+- ⚠️ **Secrets via OpenBao** - Not Kubernetes Secrets in Git
 
 **Rollout**:
 
@@ -636,10 +568,10 @@ Policies that encourage good practices but don't block:
 
 ## Related Reading
 
-- **ADR**: [ADR-015: Vault Deployment](../../adr/ADR-015%20vault%20deployment.md)
+- **ADR**: [ADR-037: OpenBao Secrets Management](../../adr/ADR-037%20openbao-secrets-management.md)
 - **ADR**: [ADR-017: Kyverno Policy Engine](../../adr/ADR-017%20kyverno-policy-engine.md)
 - **ADR**: [ADR-010: Ingress Controller](../../adr/ADR-010%3A%20Ingress%20Controller%20for%20Service%20Access.md)
-- **How-To**: [Rotate Vault Secrets](../../how-to/security/rotate-vault-secrets.md)
+- **How-To**: [Rotate a Secret in OpenBao](../../how-to/security/rotate-vault-secrets.md)
 - **How-To**: [Troubleshoot Kyverno Violations](../../how-to/policy/troubleshoot-kyverno-violation.md)
 - **Tutorial**: [Module 19: Zero Trust Security](https://github.com/paruff/uFawkesDojo/blob/main/modules/black-belt/module-19-security-zerotrust.md)
 
@@ -649,7 +581,7 @@ Zero Trust is not a product—it's an **architectural philosophy**. No single to
 
 Fawkes implements Zero Trust through:
 
-- **Vault** - Identity-based secrets with audit trail
+- **OpenBao** - Secrets kept out of Git, read through scoped roles
 - **Kyverno** - Policy enforcement at admission time
 - **Istio/Ingress** - Encrypted transport and identity verification
 

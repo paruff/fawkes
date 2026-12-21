@@ -13,7 +13,7 @@ description: Extend the Fawkes platform by creating a Backstage software templat
 By the end of this tutorial, you will have:
 
 1. ✅ Created a custom Backstage software template
-2. ✅ Encoded Fawkes best practices (Buildpacks, Vault, Tracing) in the template
+2. ✅ Encoded Fawkes best practices (Buildpacks, Tracing) in the template
 3. ✅ Published the template to your Backstage catalog
 4. ✅ Used the template to scaffold a new service
 5. ✅ Understood how templates enable platform self-service
@@ -87,7 +87,7 @@ Let's create a template for Node.js services that includes all Fawkes best pract
    metadata:
      name: fawkes-nodejs-service
      title: Fawkes Node.js Service
-     description: Create a production-ready Node.js service with Buildpacks, Vault, and Tracing
+     description: Create a production-ready Node.js service with Buildpacks and Tracing
      tags:
        - nodejs
        - fawkes
@@ -135,11 +135,6 @@ Let's create a template for Node.js services that includes all Fawkes best pract
              type: boolean
              default: true
              description: Instrument with OpenTelemetry
-           enable_vault:
-             title: Enable Vault Secrets
-             type: boolean
-             default: true
-             description: Use HashiCorp Vault for secrets
 
        - title: Repository
          required:
@@ -248,8 +243,7 @@ Now let's create the actual files that will be generated.
        "@opentelemetry/api": "^1.4.1",
        "@opentelemetry/sdk-node": "^0.41.0",
        "@opentelemetry/auto-instrumentations-node": "^0.39.1",
-       "@opentelemetry/exporter-trace-otlp-http": "^0.41.0"{% endif %}{% if values.enable_vault %},
-       "node-vault": "^0.10.2"{% endif %}
+       "@opentelemetry/exporter-trace-otlp-http": "^0.41.0"{% endif %}
      }
    }
    ```
@@ -261,29 +255,10 @@ Now let's create the actual files that will be generated.
    require('./tracing');
    {% endif %}
    const express = require('express');
-   {% if values.enable_vault %}const { initVaultClient, getSecret } = require('./vault-client');
-   {% endif %}
+
    const app = express();
    const PORT = process.env.PORT || ${{ values.port }};
 
-   {% if values.enable_vault %}// Store Vault client and secrets
-   let vaultClient;
-   let secrets = {};
-
-   // Initialize Vault and load secrets
-   const initializeSecrets = async () => {
-     try {
-       vaultClient = await initVaultClient();
-       console.log('Vault initialized');
-       // Add your secret paths here
-       // secrets.mySecret = await getSecret(vaultClient, '${{ values.component_id }}/config');
-       return true;
-     } catch (error) {
-       console.error('Failed to initialize secrets:', error);
-       return false;
-     }
-   };
-   {% endif %}
    app.get('/', (req, res) => {
      res.json({
        service: '${{ values.component_id }}',
@@ -298,16 +273,9 @@ Now let's create the actual files that will be generated.
    });
 
    // Start server
-   (async () => {
-     {% if values.enable_vault %}const secretsLoaded = await initializeSecrets();
-     if (!secretsLoaded) {
-       console.warn('Secrets not loaded, but starting anyway...');
-     }
-     {% endif %}
-     app.listen(PORT, '0.0.0.0', () => {
-       console.log(`${{ values.component_id }} listening on port ${PORT}`);
-     });
-   })();
+   app.listen(PORT, '0.0.0.0', () => {
+     console.log(`${{ values.component_id }} listening on port ${PORT}`);
+   });
    ```
 
 4. If tracing is enabled, create `skeleton/tracing.js`:
@@ -339,49 +307,7 @@ Now let's create the actual files that will be generated.
    {% endif %}
    ```
 
-5. If Vault is enabled, create `skeleton/vault-client.js`:
-
-   ```javascript
-   {% if values.enable_vault %}const vault = require('node-vault');
-   const fs = require('fs');
-
-   const getK8sToken = () => {
-     try {
-       return fs.readFileSync('/var/run/secrets/kubernetes.io/serviceaccount/token', 'utf8');
-     } catch (error) {
-       console.error('Failed to read Kubernetes token:', error);
-       return null;
-     }
-   };
-
-   const initVaultClient = async () => {
-     const vaultClient = vault({
-       apiVersion: 'v1',
-       endpoint: process.env.VAULT_ADDR || 'http://vault.fawkes-platform.svc.cluster.local:8200',
-     });
-
-     const k8sToken = getK8sToken();
-     if (!k8sToken) {
-       throw new Error('No Kubernetes token available');
-     }
-
-     const result = await vaultClient.kubernetesLogin({
-       role: '${{ values.component_id }}',
-       jwt: k8sToken,
-     });
-
-     vaultClient.token = result.auth.client_token;
-     return vaultClient;
-   };
-
-   const getSecret = async (vaultClient, path) => {
-     const secret = await vaultClient.read(`secret/data/${path}`);
-     return secret.data.data;
-   };
-
-   module.exports = { initVaultClient, getSecret };
-   {% endif %}
-   ```
+The template has no secrets option. To give a generated service a secret, store it in OpenBao and add an ExternalSecret, as in [Tutorial 3](3-consume-vault-secret.md).
 
 !!! success "Checkpoint"
 Skeleton application files are created with conditional features.
@@ -410,8 +336,7 @@ Skeleton application files are created with conditional features.
          annotations:
            buildpack.io/builder: "paketobuildpacks/builder:base"
        spec:
-         {% if values.enable_vault %}serviceAccountName: ${{ values.component_id }}
-         {% endif %}containers:
+         containers:
          - name: ${{ values.component_id }}
            image: REPLACE_WITH_YOUR_IMAGE
            ports:
@@ -420,9 +345,7 @@ Skeleton application files are created with conditional features.
            env:
            - name: PORT
              value: "${{ values.port }}"
-           {% if values.enable_vault %}- name: VAULT_ADDR
-             value: "http://vault.fawkes-platform.svc.cluster.local:8200"
-           {% endif %}{% if values.enable_tracing %}- name: OTEL_SERVICE_NAME
+           {% if values.enable_tracing %}- name: OTEL_SERVICE_NAME
              value: "${{ values.component_id }}"
            - name: OTEL_EXPORTER_OTLP_ENDPOINT
              value: "http://tempo.fawkes-platform.svc.cluster.local:4318/v1/traces"
@@ -483,7 +406,6 @@ This service is deployed using ArgoCD. Push to `main` branch to trigger deployme
 
 - ✅ Express.js REST API
   {% if values.enable_tracing %}- ✅ OpenTelemetry distributed tracing
-  {% endif %}{% if values.enable_vault %}- ✅ HashiCorp Vault secret management
   {% endif %}- ✅ Cloud Native Buildpacks
 - ✅ Kubernetes-ready with health checks
 - ✅ Security best practices (non-root, read-only filesystem)
@@ -542,7 +464,6 @@ Let's create a new service using your template.
    - Description: `A service created from the Golden Path template`
    - Owner: Select your team
    - Enable Tracing: ✅ Yes
-   - Enable Vault: ✅ Yes
    - Repository: Choose location
 
 4. Click **Create**.
@@ -565,7 +486,7 @@ You've used your Golden Path template to create a production-ready service in mi
 Congratulations! You've successfully:
 
 - ✅ Created a Backstage software template
-- ✅ Encoded Fawkes best practices (Buildpacks, Vault, Tracing)
+- ✅ Encoded Fawkes best practices (Buildpacks, Tracing)
 - ✅ Published the template to Backstage
 - ✅ Used the template to scaffold a new service
 - ✅ Enabled self-service platform adoption

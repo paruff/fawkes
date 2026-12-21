@@ -83,16 +83,15 @@ Application
 
 | Service                   | Version | Description                                           | ArgoCD Application                           | Status    |
 | ------------------------- | ------- | ----------------------------------------------------- | -------------------------------------------- | --------- |
-| Vault                     | 1.15+   | Secrets management and encryption.                    | N/A                                          | ✅ Active |
-| External Secrets Operator | 0.9+    | Sync secrets from Vault to Kubernetes Secrets.        | `external-secrets-operator-application.yaml` | ✅ Active |
-| Vault CSI Driver          | 1.3+    | Mount Vault secrets as volumes in Pods.               | `vault-csi-driver-application.yaml`          | ✅ Active |
+| OpenBao                   | 2.7+    | Secrets store (KV v2 mount `secret/`).                | `openbao-application.yaml`                   | ✅ Active |
+| External Secrets Operator | 2.15+   | Sync secrets from OpenBao to Kubernetes Secrets.      | `external-secrets-operator-application.yaml` | ✅ Active |
 | SonarQube                 | 26.9+   | Static application security testing (SAST).           | `sonarqube-application.yaml`                 | ✅ Active |
 | Trivy                     | 0.47+   | Container image and filesystem vulnerability scanner. | N/A (Tekton task)                          | ✅ Active |
 | Kyverno                   | 1.11+   | Kubernetes-native policy engine.                      | `kyverno-application.yaml`                   | ✅ Active |
 
 **Security Workflow:**
 
-1. **Secrets Management:** Vault stores credentials → External Secrets Operator syncs to K8s Secrets.
+1. **Secrets Management:** OpenBao stores credentials → External Secrets Operator syncs to K8s Secrets.
 2. **SAST:** SonarQube scans code during CI pipeline.
 3. **Container Scanning:** Trivy scans images during build and runtime.
 4. **Policy Enforcement:** Kyverno validates and mutates resources at admission time.
