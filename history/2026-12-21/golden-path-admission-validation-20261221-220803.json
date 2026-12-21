@@ -1,0 +1,28 @@
+{
+  "test": "golden-path-admission",
+  "policy_mode": "Audit",
+  "namespace": "staging",
+  "failed": 1,
+  "tests": [
+    {
+      "name": "Policy exists",
+      "status": "PASS",
+      "message": "verify-golden-path-images runs in Audit mode"
+    },
+    {
+      "name": "Unsigned image flagged",
+      "status": "PASS",
+      "message": "dry run in staging was admitted with a warning naming verify-golden-path-images (Audit)"
+    },
+    {
+      "name": "Registry readable",
+      "status": "PASS",
+      "message": "no registry access error in the probe"
+    },
+    {
+      "name": "Policy report: failures",
+      "status": "FAIL",
+      "message": "2 result(s) in staging/prod are images the policy says are not signed by the pipeline"
+    }
+  ]
+}
