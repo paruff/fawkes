@@ -27,7 +27,7 @@ This runbook provides operational procedures for the Epic 1 platform components,
 - **GitOps**: ArgoCD
 - **Developer Portal**: Backstage
 - **CI/CD**: Tekton
-- **Security**: SonarQube, Trivy, Vault, Kyverno
+- **Security**: SonarQube, Trivy, OpenBao, Kyverno
 - **Observability**: Prometheus, Grafana, OpenTelemetry, Loki
 - **Registry**: Harbor
 - **DORA Metrics**: DevLake
@@ -41,13 +41,13 @@ This runbook provides operational procedures for the Epic 1 platform components,
 
 ```bash
 # Check all platform namespaces
-kubectl get namespaces | grep -E 'argocd|backstage|tekton|sonarqube|prometheus|grafana|harbor|devlake|vault|kyverno'
+kubectl get namespaces | grep -E 'argocd|backstage|tekton|sonarqube|prometheus|grafana|harbor|devlake|openbao|kyverno'
 
 # Check pod status across all platform components
-kubectl get pods -A | grep -E 'argocd|backstage|tekton|sonarqube|prometheus|grafana|harbor|devlake|vault|kyverno'
+kubectl get pods -A | grep -E 'argocd|backstage|tekton|sonarqube|prometheus|grafana|harbor|devlake|openbao|kyverno'
 
 # Check all critical services
-kubectl get svc -A | grep -E 'argocd-server|backstage|sonarqube|prometheus|grafana|harbor|devlake|vault'
+kubectl get svc -A | grep -E 'argocd-server|backstage|sonarqube|prometheus|grafana|harbor|devlake|openbao'
 ```
 
 ### Kubernetes Cluster
@@ -133,21 +133,19 @@ kubectl port-forward svc/sonarqube-sonarqube -n sonarqube 9000:9000
 # Default credentials: admin/admin (change immediately)
 ```
 
-### Vault (Secrets Management)
+### OpenBao (Secrets Management)
 
 ```bash
-# Check Vault health
-kubectl get pods -n vault
-kubectl exec -n vault vault-0 -- vault status
+# Check OpenBao health (one replica, openbao-0)
+kubectl get pods -n openbao
+kubectl -n openbao exec openbao-0 -- sh -c 'BAO_ADDR=http://127.0.0.1:8200 bao status'
 
-# Check all Vault pods are unsealed
-for i in 0 1 2; do
-  echo "Checking vault-$i:"
-  kubectl exec -n vault vault-$i -- vault status | grep "Sealed"
-done
+# Check the stores and that every ExternalSecret synced
+kubectl get clustersecretstore
+kubectl get externalsecret -A
 
-# Check Vault operator logs
-kubectl logs -n vault -l app.kubernetes.io/name=vault --tail=50
+# Check OpenBao logs
+kubectl logs -n openbao openbao-0 --tail=50
 ```
 
 ### Kyverno (Policy Engine)
@@ -252,7 +250,7 @@ kubectl scale deployment backstage -n backstage --replicas=3
 # Scale Grafana
 kubectl scale deployment grafana -n grafana --replicas=2
 
-# Note: Some components like Prometheus, Vault are StatefulSets
+# Note: Some components like Prometheus, OpenBao are StatefulSets
 # and require special procedures for scaling
 ```
 
@@ -495,29 +493,30 @@ kubectl describe pod <pod-name> -n <namespace>
 kubectl delete pod -n prometheus prometheus-kube-prometheus-prometheus-0
 ```
 
-### Vault Sealed
+### OpenBao Sealed
 
-**Symptoms**: Vault pods show "Sealed" status
+**Symptoms**: `openbao-0` is not Ready, `bao status` shows `Sealed true`, and ExternalSecrets report `SecretSyncedError`
 
 **Diagnosis**:
 
 ```bash
-# Check Vault status
-kubectl exec -n vault vault-0 -- vault status
+# Check OpenBao status
+kubectl -n openbao exec openbao-0 -- sh -c 'BAO_ADDR=http://127.0.0.1:8200 bao status'
+
+# The static seal reads its key from this Secret on every start
+kubectl -n openbao get secret openbao-unseal-key
+kubectl -n openbao logs openbao-0 --tail=50
 ```
 
-**Solution**:
+**Solution**: OpenBao unseals itself at start with the key in Secret `openbao/openbao-unseal-key`; there are no unseal keys to type. If the pod stays sealed, that Secret is missing or is not the one OpenBao was first started with. Put the original Secret back from your backup and restart the pod:
 
 ```bash
-# Unseal Vault (requires unseal keys)
-kubectl exec -n vault vault-0 -- vault operator unseal <key-1>
-kubectl exec -n vault vault-0 -- vault operator unseal <key-2>
-kubectl exec -n vault vault-0 -- vault operator unseal <key-3>
-
-# Repeat for each Vault pod (vault-0, vault-1, vault-2)
+kubectl -n openbao delete pod openbao-0
 ```
 
-**Prevention**: Configure auto-unseal with cloud KMS for production
+Without the original key the stored data cannot be decrypted: delete the OpenBao data volume, let OpenBao start fresh, then store the secrets again (`scripts/store-secrets.sh` for generated ones, `scripts/put-secret.sh` for the ones put in by hand).
+
+**Prevention**: Back up `openbao-unseal-key` once per cluster, kept apart from the cluster. Moving AKS to the Azure Key Vault seal is a follow-up (ADR-037).
 
 ### Certificate Errors
 
@@ -564,20 +563,21 @@ kubectl rollout restart deployment cert-manager -n cert-manager
 | Review Prometheus alerts        | Daily     | Check Grafana for active alerts            |
 | Update component configurations | Weekly    | Apply configuration changes via GitOps     |
 | Review security scan results    | Weekly    | Check SonarQube and Trivy reports          |
-| Rotate Vault secrets            | Monthly   | Follow secret rotation procedures          |
+| Rotate OpenBao secrets          | Monthly   | Follow secret rotation procedures          |
 | Update platform components      | Monthly   | Apply security patches and updates         |
 | Review DORA metrics             | Weekly    | Check DevLake dashboards                   |
 | Backup critical data            | Daily     | Backup databases and persistent volumes    |
 
 ### Backup Procedures
 
-#### Backup Vault Data
+#### Backup OpenBao Data
 
-```bash
-# Backup Vault data
-kubectl exec -n vault vault-0 -- vault operator raft snapshot save /tmp/vault-backup.snap
-kubectl cp vault/vault-0:/tmp/vault-backup.snap ./vault-backup-$(date +%Y%m%d).snap
-```
+OpenBao here stores its data in PebbleDB on one volume, not Raft, so there is no snapshot command. Back up two things:
+
+- The `openbao-unseal-key` Secret in the `openbao` namespace, once per cluster. Without it the data cannot be read.
+- The OpenBao data volume (`kubectl -n openbao get pvc`), with your volume backup tool.
+
+Secrets can also be stored again from their sources: `scripts/store-secrets.sh` recreates the generated ones, and `scripts/put-secret.sh` the ones put in by hand.
 
 #### Backup Backstage Database
 
@@ -784,7 +784,7 @@ echo
 
 # Critical namespaces
 echo "--- Critical Namespaces ---"
-kubectl get namespaces | grep -E 'argocd|backstage|tekton|prometheus|grafana|vault'
+kubectl get namespaces | grep -E 'argocd|backstage|tekton|prometheus|grafana|openbao'
 echo
 
 # Pod health
@@ -810,12 +810,10 @@ kubectl get certificates -A -o json | \
   jq -r '.items[] | select(.status.notAfter) | "\(.metadata.namespace)/\(.metadata.name): \(.status.notAfter)"'
 echo
 
-# Vault seal status
-echo "--- Vault Seal Status ---"
-for i in 0 1 2; do
-  echo -n "vault-$i: "
-  kubectl exec -n vault vault-$i -- vault status | grep "Sealed" || echo "Check failed"
-done
+# OpenBao seal status
+echo "--- OpenBao Seal Status ---"
+echo -n "openbao-0: "
+kubectl -n openbao exec openbao-0 -- sh -c 'BAO_ADDR=http://127.0.0.1:8200 bao status' | grep "Sealed" || echo "Check failed"
 echo
 
 echo "=== Health Check Complete ==="
