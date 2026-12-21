@@ -52,8 +52,8 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           set +e
-          if echo "$PR_BODY" | grep -qiE '#[0-9]+'; then
-            if echo "$PR_BODY" | grep -qE 'actions/runs/[0-9]+'; then
+          if grep -qiE '#[0-9]+' <<<"$PR_BODY"; then
+            if grep -qE 'actions/runs/[0-9]+' <<<"$PR_BODY"; then
               echo "PR references an issue and links a workflow run - good."
             else
               echo "::warning::This PR references an issue but has no linked verification-run URL (e.g. a golden-path-verification run). Per docs/elite-engineering-bridge-plan.md Phase 1, phase-completion claims should link evidence, not just merge. This is advisory only and does not block merge."
