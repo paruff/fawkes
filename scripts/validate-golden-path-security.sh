@@ -109,7 +109,10 @@ check_live_image_signature() {
   # verify against that public key and skip the transparency log. Keyless is the fallback.
   local pubkey="${COSIGN_PUBLIC_KEY:-$(dirname "${BASH_SOURCE[0]}")/../platform/apps/tekton/cosign.pub}"
   if [ -f "$pubkey" ]; then
-    if cosign verify --key "$pubkey" --insecure-ignore-tlog=true "$live_image" &> /dev/null; then
+    # cosign 3 verifies one signature format per call: images signed before #3404 carry its new bundle,
+    # later ones the legacy .sig tag that Kyverno 1.19 reads. Either is a valid pipeline signature.
+    if cosign verify --key "$pubkey" --insecure-ignore-tlog=true --new-bundle-format=true "$live_image" &> /dev/null \
+      || cosign verify --key "$pubkey" --insecure-ignore-tlog=true --new-bundle-format=false "$live_image" &> /dev/null; then
       record_test "Live Image Signature" "PASS" "cosign verified the signature against the pipeline's public key ($live_image)"
     else
       record_test "Live Image Signature" "FAIL" "cosign could not verify a signature against $pubkey for the live image ($live_image)"
