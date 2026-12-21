@@ -52,7 +52,7 @@ The following how-to guides help you accomplish specific tasks with Fawkes.
 | [Configure GitHub OAuth for Backstage](security/github-oauth-setup.md)             | Set up GitHub authentication for Backstage portal | ✅ Available                   |
 | [GitHub OAuth Quick Start](security/github-oauth-quickstart.md)                    | 5-minute OAuth setup guide                        | ✅ Available                   |
 | [Troubleshoot Kyverno Policy Violations](policy/troubleshoot-kyverno-violation.md) | Resolve policy blocks and enforcement issues      | ✅ Available                   |
-| [Rotate Vault Secrets](security/rotate-vault-secrets.md)                           | Securely rotate secrets and update applications   | ✅ Available                   |
+| [Rotate a Secret in OpenBao](security/rotate-vault-secrets.md)                     | Replace a secret and roll the workloads using it  | ✅ Available                   |
 | Implement Security Scanning                                                        | Add SAST and container scanning                   | See [Security](../security.md) |
 | [Set Up RBAC](security/rbac-setup.md)                                              | Configure role-based access control               | ✅ Available                   |
 
