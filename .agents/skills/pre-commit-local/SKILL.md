@@ -28,7 +28,7 @@ escalation: If a layer still fails after auto-fix, stop and report the hook and 
 | -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Base     | `make lint-base`     | trailing-whitespace, end-of-file-fixer, check-yaml, check-json, check-added-large-files, check-merge-conflict, mixed-line-ending, detect-private-key, prettier, insert-license |
 | Language | `make lint-lang`     | black, ruff, flake8, shellcheck, shfmt, golangci-lint, markdownlint                                                                                                            |
-| Tool     | `make lint-tool`     | yamllint, terraform_fmt, terraform_validate, terraform_tflint, terraform_docs, terraform_tfsec                                                                                 |
+| Tool     | `make lint-tool`     | yamllint, terraform_fmt, terraform_validate, terraform_tflint, terraform_docs                                                                                                  |
 | Platform | `make lint-platform` | kubeval, kustomize-validate, backstage-catalog-validate, argocd-validate, helm-lint, check-k8s-secrets, mkdocs-validate, gitleaks, detect-secrets                              |
 
 ## Process

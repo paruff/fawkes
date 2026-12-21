@@ -51,7 +51,6 @@ Our pre-commit hooks validate the following areas:
 - ✅ `terraform validate` (syntax validation)
 - ✅ TFLint (static analysis)
 - ✅ Terraform docs generation
-- ✅ tfsec (security scanning)
 
 ### ☸️ Kubernetes Manifests
 
@@ -83,8 +82,6 @@ Our pre-commit hooks validate the following areas:
   - Complementary to Gitleaks
 - ✅ **Private key detection** (SSH keys, certificates)
   - Prevents accidental commit of private keys
-- ✅ **tfsec** (Terraform security scanning)
-  - Infrastructure security best practices
 
 **⚠️ Pipeline Integration**: Secrets scanning also runs in Jenkins CI/CD pipelines. If secrets are detected, the pipeline **fails immediately** to prevent deployment of vulnerable code.
 
@@ -162,9 +159,6 @@ brew install tflint  # macOS
 
 # terraform-docs
 brew install terraform-docs  # macOS
-
-# tfsec
-brew install tfsec  # macOS
 ```
 
 ### Kubernetes Tools
