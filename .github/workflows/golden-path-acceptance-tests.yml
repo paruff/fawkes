@@ -34,8 +34,13 @@ concurrency:
 
 jobs:
   verify-planes:
-    runs-on: ubuntu-latest
+    # The LAN runner, like aks-smoke-tests.yml: AKS only accepts API calls from authorized IPs,
+    # so GitHub's hosted runners time out ("Cannot access Kubernetes cluster", run 16, 2026-12-21).
+    runs-on: [self-hosted, fawkes-lan]
     timeout-minutes: 20
+    env:
+      # The runner has gh but no login; the pipeline and GitOps planes read the example repos with it.
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: job-start
         run: |
