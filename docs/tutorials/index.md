@@ -24,7 +24,7 @@ These tutorials help you get hands-on experience with the Fawkes platform. **Com
 | -------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------ | ------------ |
 | [1. Deploy Your First Service](1-deploy-first-service.md)            | 30 min   | Deploy an application to Fawkes platform, achieve Time to First Success (TTFS) | ✅ Available |
 | [2. Add Distributed Tracing](2-add-tracing-tempo.md)                 | 25 min   | Instrument with OpenTelemetry and view traces in Grafana Tempo                 | ✅ Available |
-| [3. Consume Vault Secrets](3-consume-vault-secret.md)                | 30 min   | Implement compliant secret management with HashiCorp Vault                     | ✅ Available |
+| [3. Consume a Secret from OpenBao](3-consume-vault-secret.md)        | 20 min   | Store a secret in OpenBao and use it through External Secrets                  | ✅ Available |
 | [4. Migrate to Buildpacks](4-buildpack-migration.md)                 | 25 min   | Replace Dockerfiles with Cloud Native Buildpacks for automated security        | ✅ Available |
 | [5. Create a Golden Path Template](5-create-golden-path-template.md) | 35 min   | Build a Backstage template to enable platform self-service                     | ✅ Available |
 | [6. Measure DORA Metrics](6-measure-dora-metrics.md)                 | 30 min   | Analyze your service performance with DORA metrics in DevLake                  | ✅ Available |
@@ -44,7 +44,7 @@ Begin with [Tutorial 1: Deploy Your First Service](1-deploy-first-service.md) to
 ```mermaid
 graph LR
     A[1. Deploy First Service] --> B[2. Add Tracing]
-    B --> C[3. Vault Secrets]
+    B --> C[3. OpenBao Secrets]
     C --> D[4. Buildpacks]
     D --> E[5. Golden Path]
     E --> F[6. DORA Metrics]
