@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Claude Code PreToolUse guard (Edit|Write) that keeps a subagent inside its write scope.
 
-An agent may write only where `fawkes.writes` in `.agents/agents/<agent>.md` allows. Claude
+An agent may write only where `fawkes.writes` in `.agents/agents/<agent>.md` allows, and never
+where its `fawkes.denies` (optional) matches: a deny wins over an allow. Claude
 Code has no frontmatter field for write paths, so each agent declares this script as its
 own hook (#3182, batch 4); OpenCode enforces the same list through its `edit` permissions.
 
@@ -25,7 +26,7 @@ class ScopeError(Exception):
     """The guard could not decide, so the write is denied."""
 
 
-def load_writes(root: Path, agent: str) -> list[str]:
+def load_contract(root: Path, agent: str) -> dict:
     path = root / ".agents" / "agents" / f"{agent}.md"
     if not path.is_file():
         raise ScopeError(f"no agent file for '{agent}' at {path}")
@@ -37,10 +38,26 @@ def load_writes(root: Path, agent: str) -> list[str]:
     except yaml.YAMLError as exc:
         raise ScopeError(f"{path} frontmatter is not valid YAML: {exc}") from exc
     contract = frontmatter.get("fawkes") if isinstance(frontmatter, dict) else None
-    writes = contract.get("writes") if isinstance(contract, dict) else None
+    if not isinstance(contract, dict):
+        raise ScopeError(f"{path} has no fawkes block")
+    return contract
+
+
+def load_writes(root: Path, agent: str) -> list[str]:
+    writes = load_contract(root, agent).get("writes")
     if not isinstance(writes, list):
-        raise ScopeError(f"{path} has no fawkes.writes list")
+        raise ScopeError(f"{agent}: no fawkes.writes list in .agents/agents/{agent}.md")
     return [str(w) for w in writes]
+
+
+def load_denies(root: Path, agent: str) -> list[str]:
+    """Paths inside `writes` the agent still may not touch; absent means none."""
+    denies = load_contract(root, agent).get("denies")
+    if denies is None:
+        return []
+    if not isinstance(denies, list):
+        raise ScopeError(f"{agent}: fawkes.denies must be a list in .agents/agents/{agent}.md")
+    return [str(d) for d in denies]
 
 
 def glob_regex(pattern: str) -> re.Pattern[str]:
@@ -75,6 +92,11 @@ def decide(root: Path, agent: str, file_path: str) -> str | None:
         relative = real.relative_to(root_real).as_posix()
     except ValueError:
         return f"{agent} may not write {file_path}: it is outside the repository"
+    if any(glob_regex(d).match(relative) for d in load_denies(root, agent)):
+        return (
+            f"{agent} may not write {relative}: its fawkes.denies covers it "
+            f"(.agents/agents/{agent}.md). It needs the owner's approval (AGENTS.md §6): stop and ask."
+        )
     if any(glob_regex(w).match(relative) for w in writes):
         return None
     allowed = ", ".join(writes) if writes else "nothing"

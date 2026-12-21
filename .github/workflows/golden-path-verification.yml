@@ -157,14 +157,15 @@ jobs:
         run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
   publish:
-    name: Publish PLATFORM_STATUS.md
+    name: Write the status report
     needs: verify
-    # Runs even when a leg failed, so the failing leg's reports still publish; it then fails the run itself.
+    # Runs even when a leg failed, so the failing leg's report still reaches publish-platform-status.yml;
+    # it then fails the run itself. That workflow is the one writer of the platform-status branch.
     if: always()
     runs-on: [self-hosted, fawkes-lan]
     timeout-minutes: 10
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: job-start
         run: |
@@ -199,43 +200,6 @@ jobs:
           path: reports/suite-*.json
           if-no-files-found: warn
           retention-days: 30
-
-      - name: Generate docs/PLATFORM_STATUS.md
-        run: bash scripts/generate-platform-status.sh
-
-      - name: Upload the status page as workflow artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: golden-path-platform-status-${{ github.run_id }}
-          path: docs/PLATFORM_STATUS.md
-          retention-days: 90
-
-      - name: Publish PLATFORM_STATUS.md to the platform-status branch
-        run: |
-          set -euo pipefail
-          # Copy the just-generated files out of the working tree before
-          # switching branches - an orphan checkout keeps untracked files
-          # on disk, but being explicit here avoids relying on that.
-          mkdir -p /tmp/publish/reports
-          cp docs/PLATFORM_STATUS.md /tmp/publish/PLATFORM_STATUS.md
-          # TechDocs site, so Backstage shows the page (component platform-status in catalog-info.yaml).
-          cp .techdocs/platform-status/mkdocs.yml /tmp/publish/mkdocs.yml
-          cp reports/golden-path-*-validation-*.json /tmp/publish/reports/ 2>/dev/null || true
-
-          git config user.email "github-actions@fawkes.local"
-          git config user.name "golden-path-verification"
-          git checkout --orphan platform-status-tmp
-          git rm -rf . > /dev/null 2>&1 || true
-
-          mkdir -p docs reports
-          cp /tmp/publish/PLATFORM_STATUS.md docs/PLATFORM_STATUS.md
-          cp /tmp/publish/mkdocs.yml mkdocs.yml
-          cp /tmp/publish/reports/*.json reports/ 2>/dev/null || true
-
-          git add docs/PLATFORM_STATUS.md mkdocs.yml reports/
-          git commit -m "chore: platform status $(date -u +%Y-%m-%dT%H:%M:%SZ) [skip ci]"
-          git branch -M platform-status-tmp platform-status
-          git push origin platform-status --force
 
       - name: Fail if any leg failed
         env:

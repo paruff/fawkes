@@ -125,23 +125,6 @@ def test_every_application_is_synced_and_healthy() -> None:
     assert failures == {}
 
 
-def test_most_components_declare_requests_and_limits() -> None:
-    """Pinned to the cluster as it is: the ApplicationSet controller runs without any (see the xfail below)."""
-    missing = []
-    for kind in ("deploy", "sts"):
-        for item in kubectl("-n", NS, "get", kind)["items"]:
-            for c in containers(item):
-                res = c.get("resources", {})
-                if not (res.get("requests") and res.get("limits")):
-                    missing.append(f"{item['metadata']['name']}/{c['name']}")
-    assert missing == ["argocd-applicationset-controller/applicationset-controller"]
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason="argocd-applicationset-controller has no resource requests or limits, unlike the other Argo CD components. "
-    "Set them in the Argo CD chart values, then drop this marker and the exact-list assertion above.",
-)
 def test_every_component_declares_requests_and_limits() -> None:
     for kind in ("deploy", "sts"):
         for item in kubectl("-n", NS, "get", kind)["items"]:
