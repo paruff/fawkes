@@ -53,3 +53,13 @@ def test_the_scan_reads_registry_credentials_like_the_sbom_step() -> None:
         assert {"name": "dockerconfig", "optional": True} in task["taskSpec"]["workspaces"], name
     scan = {s["name"]: s for s in tasks()["scan-image"]["taskSpec"]["steps"]}["trivy-scan"]
     assert {"name": "DOCKER_CONFIG", "value": "$(workspaces.dockerconfig.path)"} in scan["env"]
+
+
+def test_the_signature_is_written_where_kyverno_reads_it() -> None:
+    """Kyverno 1.19 keys attestors read the .sig tag, not cosign 3's bundle referrers (#3058).
+
+    With the default bundle format the admission policy reported "no signatures found" for
+    ghcr.io/paruff/python-fawkes-path:4b153b5, which the security plane's cosign verify accepts.
+    """
+    steps = {s["name"]: s for s in tasks()["sign-and-sbom"]["taskSpec"]["steps"]}
+    assert "--new-bundle-format=false" in steps["sign"]["args"]
