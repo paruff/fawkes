@@ -21,6 +21,9 @@ EXAMPLE = ROOT / "infra/terraform/modules/azure/examples/adopter"
 ROOTS = ["aks", "argocd"]
 SOURCE = re.compile(r'source\s*=\s*"([^"]+)"')
 PINNED = re.compile(r"^git::https://github\.com/paruff/fawkes\.git//infra/terraform/[\w/.-]+\?ref=(v\d+\.\d+\.\d+)$")
+# Provider addresses (namespace/name) and public registry modules (namespace/name/provider) are not
+# Fawkes modules; Terraform pins those with `version`, so the release-tag check skips them.
+REGISTRY = re.compile(r"^[\w-]+/[\w-]+(/[\w-]+)?$")
 
 
 def _text(name: str) -> str:
@@ -34,7 +37,7 @@ def test_root_exists(name: str) -> None:
 
 @pytest.mark.parametrize("name", ROOTS)
 def test_every_fawkes_module_is_pinned_to_a_release_tag(name: str) -> None:
-    sources = [s for s in SOURCE.findall(_text(name)) if "hashicorp/" not in s]
+    sources = [s for s in SOURCE.findall(_text(name)) if not REGISTRY.match(s)]
     assert sources, "the root must call at least one Fawkes module"
     for source in sources:
         assert PINNED.match(source), f"{name}: {source} is not git::...fawkes.git//infra/terraform/...?ref=vX.Y.Z"
