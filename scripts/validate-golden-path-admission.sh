@@ -87,13 +87,29 @@ spec:
 
 log_info "Admission check: policy $POLICY, namespace $NAMESPACE"
 
+RBAC_FILE="docs/runbooks/golden-path-verifier/read-rbac.yaml"
+ERR_FILE=$(mktemp)
+trap 'rm -f "$ERR_FILE"' EXIT
+
+# forbidden: true when the last kubectl call was refused by RBAC, so a missing
+# permission is never reported as a missing object.
+forbidden() { grep -qi "forbidden" "$ERR_FILE"; }
+
 # 1. The policy exists, and which mode it runs in.
-mode=$(kubectl get clusterpolicy "$POLICY" -o jsonpath='{.spec.validationFailureAction}' 2> /dev/null || true)
-if [ -z "$mode" ]; then
-  record "Policy exists" "FAIL" "ClusterPolicy $POLICY not found, so nothing checks image signatures"
+mode=""
+if mode=$(kubectl get clusterpolicy "$POLICY" -o jsonpath='{.spec.validationFailureAction}' 2> "$ERR_FILE"); then
+  if [ -z "$mode" ]; then
+    record "Policy exists" "FAIL" "ClusterPolicy $POLICY has no validationFailureAction, so its mode is unknown"
+    mode="unknown"
+  else
+    record "Policy exists" "PASS" "$POLICY runs in $mode mode"
+  fi
+elif forbidden; then
+  record "Policy exists" "FAIL" "this account may not read ClusterPolicies; apply $RBAC_FILE"
   mode="unknown"
 else
-  record "Policy exists" "PASS" "$POLICY runs in $mode mode"
+  record "Policy exists" "FAIL" "ClusterPolicy $POLICY not found, so nothing checks image signatures"
+  mode="unknown"
 fi
 
 # 2. An unsigned image in a golden-path namespace is flagged (Audit) or refused (Enforce).
@@ -102,30 +118,35 @@ if [ "$mode" != "unknown" ]; then
   probe_out=$(printf '%s\n' "$PROBE_POD" | kubectl create -n "$NAMESPACE" --dry-run=server -f - 2>&1)
   probe_rc=$?
   set -e
-  names_policy=false
-  grep -q "$POLICY" <<< "$probe_out" && names_policy=true
-  if [ "$mode" = "Enforce" ]; then
-    if [ "$probe_rc" -ne 0 ] && [ "$names_policy" = true ]; then
-      record "Unsigned image refused" "PASS" "dry run in $NAMESPACE was denied and the message names $POLICY"
-    else
-      record "Unsigned image refused" "FAIL" "dry run in $NAMESPACE was not denied by $POLICY (exit $probe_rc)"
-    fi
-  elif [ "$probe_rc" -eq 0 ] && [ "$names_policy" = true ]; then
-    record "Unsigned image flagged" "PASS" "dry run in $NAMESPACE was admitted with a warning naming $POLICY (Audit)"
+  if [ "$probe_rc" -ne 0 ] && grep -qi 'forbidden.*cannot create resource "pods"' <<< "$probe_out"; then
+    # A refused probe says nothing about the policy, so steps 2 and 3 are not run.
+    record "Unsigned image probe" "FAIL" "this account may not dry-run a pod in $NAMESPACE; apply docs/runbooks/golden-path-verifier/admission-probe-rbac.yaml"
   else
-    record "Unsigned image flagged" "FAIL" "dry run in $NAMESPACE gave no warning from $POLICY (exit $probe_rc)"
-  fi
-
-  # 3. Kyverno must be able to read the registry, or it cannot tell signed from unsigned.
-  if grep -q "requested access to the resource is denied" <<< "$probe_out"; then
-    msg="Kyverno cannot read ghcr.io (access denied): it needs an image pull secret from OpenBao before Enforce"
+    names_policy=false
+    grep -q "$POLICY" <<< "$probe_out" && names_policy=true
     if [ "$mode" = "Enforce" ]; then
-      record "Registry readable" "FAIL" "$msg"
+      if [ "$probe_rc" -ne 0 ] && [ "$names_policy" = true ]; then
+        record "Unsigned image refused" "PASS" "dry run in $NAMESPACE was denied and the message names $POLICY"
+      else
+        record "Unsigned image refused" "FAIL" "dry run in $NAMESPACE was not denied by $POLICY (exit $probe_rc)"
+      fi
+    elif [ "$probe_rc" -eq 0 ] && [ "$names_policy" = true ]; then
+      record "Unsigned image flagged" "PASS" "dry run in $NAMESPACE was admitted with a warning naming $POLICY (Audit)"
     else
-      record "Registry readable" "WARN" "$msg"
+      record "Unsigned image flagged" "FAIL" "dry run in $NAMESPACE gave no warning from $POLICY (exit $probe_rc)"
     fi
-  else
-    record "Registry readable" "PASS" "no registry access error in the probe"
+
+    # 3. Kyverno must be able to read the registry, or it cannot tell signed from unsigned.
+    if grep -q "requested access to the resource is denied" <<< "$probe_out"; then
+      msg="Kyverno cannot read ghcr.io (access denied): it needs an image pull secret from OpenBao before Enforce"
+      if [ "$mode" = "Enforce" ]; then
+        record "Registry readable" "FAIL" "$msg"
+      else
+        record "Registry readable" "WARN" "$msg"
+      fi
+    else
+      record "Registry readable" "PASS" "no registry access error in the probe"
+    fi
   fi
 fi
 
@@ -133,7 +154,14 @@ fi
 fail_count=0
 error_count=0
 for ns in staging prod; do
-  rep=$(kubectl get policyreport -n "$ns" -o json 2> /dev/null || echo '{"items":[]}')
+  # One JSON document per namespace: kubectl can print an empty list and still
+  # fail, and appending a fallback to that gave jq two documents (two counts).
+  if ! rep=$(kubectl get policyreport -n "$ns" -o json 2> "$ERR_FILE"); then
+    if forbidden; then
+      record "Policy report: $ns readable" "FAIL" "this account may not read PolicyReports in $ns; apply $RBAC_FILE"
+    fi
+    rep='{"items":[]}'
+  fi
   f=$(jq --arg p "$POLICY" '[.items[].results[]? | select(.policy == $p and .result == "fail")] | length' <<< "$rep")
   e=$(jq --arg p "$POLICY" '[.items[].results[]? | select(.policy == $p and .result == "error")] | length' <<< "$rep")
   fail_count=$((fail_count + f))
