@@ -118,3 +118,4 @@ environment and a "no data" row for a known suite with no report (`tests/unit/te
 ## Progress
 
 - Step 3: `scripts/write-suite-report.py` writes the report from a JUnit file (`tests/unit/test_write_suite_report.py`).
+- Step 4, LAN release gate: `release-gate-lan.yml` passes `--junitxml` through `PYTEST_ADDOPTS`, keeps the exit code, writes and uploads the report, and names its kube context (`tests/unit/test_release_gate_status_report.py`).

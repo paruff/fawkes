@@ -71,8 +71,42 @@ jobs:
       - name: Check the LAN cluster
         run: ./scripts/check-lan-cluster.sh
 
+      - name: Name the cluster this run tests
+        run: kubectl config current-context
+
       - name: Run the release gate
-        run: ./scripts/test-live-lan.sh
+        id: gate
+        env:
+          # pytest reads PYTEST_ADDOPTS, so the gate script stays as it is (#3417).
+          PYTEST_ADDOPTS: --junitxml=reports/release-gate-lan-junit.xml
+        run: |
+          echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+          set +e
+          ./scripts/test-live-lan.sh
+          rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          exit "$rc"
+
+      # The status page's suite report (#3417). Written even when the gate fails.
+      - name: Write the status report
+        if: always()
+        env:
+          PYTEST_EXIT: ${{ steps.gate.outputs.rc }}
+          STARTED: ${{ steps.gate.outputs.started }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 scripts/write-suite-report.py --suite release-gate-lan --environment k3s-lan \
+            --junit reports/release-gate-lan-junit.xml --run-url "$RUN_URL" --started-at "$STARTED" \
+            --pytest-exit "${PYTEST_EXIT:-5}" --out-dir reports
+
+      - name: Upload the status report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: suite-report-release-gate-lan-${{ github.run_id }}
+          path: reports/suite-*.json
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: job-finish
         if: always()
