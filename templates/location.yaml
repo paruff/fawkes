@@ -32,3 +32,5 @@ spec:
     - ./python-service/template.yaml
     - ./java-service/template.yaml
     - ./nodejs-service/template.yaml
+    # Not a template: the platform status page, kept in this location because Backstage reads no other Fawkes file.
+    - ../catalog/platform-status.yaml

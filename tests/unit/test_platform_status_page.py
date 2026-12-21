@@ -12,7 +12,9 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 MKDOCS = ROOT / ".techdocs/platform-status/mkdocs.yml"
 WORKFLOW = ROOT / ".github/workflows/golden-path-verification.yml"
-CATALOG = ROOT / "catalog-info.yaml"
+CATALOG = ROOT / "catalog/platform-status.yaml"
+LOCATION = ROOT / "templates/location.yaml"
+APPLICATION = ROOT / "platform/apps/backstage/backstage-application.yaml"
 
 
 def publish_script() -> str:
@@ -44,3 +46,12 @@ def test_backstage_builds_the_component_docs_from_the_platform_status_branch() -
     ref = component["metadata"]["annotations"]["backstage.io/techdocs-ref"]
     assert ref == "url:https://github.com/paruff/fawkes/tree/platform-status"
     assert component["spec"]["system"] == "fawkes-platform"
+
+
+def test_backstage_reads_the_component_through_a_location_it_already_loads() -> None:
+    """The running catalog config loads templates/location.yaml, not catalog-info.yaml, and allows Components."""
+    location = yaml.safe_load(LOCATION.read_text())
+    assert "../catalog/platform-status.yaml" in location["spec"]["targets"]
+    app = APPLICATION.read_text()
+    assert "https://github.com/paruff/fawkes/blob/main/templates/location.yaml" in app
+    assert "allow: [Component, API, Template, Location]" in app
