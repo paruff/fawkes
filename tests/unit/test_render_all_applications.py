@@ -56,6 +56,11 @@ else:
 FAKE_HELM = """#!/usr/bin/env bash
 set -euo pipefail
 printf '%s\\n' "$*" >> "$FAKE_HELM_LOG"
+if [[ "$1" == "pull" ]]; then
+  while [[ "$1" != "-d" ]]; do shift; done
+  echo chart > "$2/demo-1.0.0.tgz"
+  exit 0
+fi
 while [[ $# -gt 0 ]]; do
   if [[ "$1" == "-f" ]]; then
     cp "$2" "$FAKE_HELM_CAPTURE"
@@ -104,6 +109,7 @@ def _run(tmp_path: Path, helm_block: str) -> dict:
         "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
         "FAKE_HELM_LOG": str(log),
         "FAKE_HELM_CAPTURE": str(capture),
+        "FAWKES_CHART_CACHE": str(tmp_path / "chart-cache"),
     }
     result = subprocess.run(
         ["bash", str(script)],
