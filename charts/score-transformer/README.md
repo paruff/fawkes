@@ -168,7 +168,6 @@ configMapGenerator:
   - name: env-config
     literals:
       - ENVIRONMENT=dev
-      - VAULT_ADDR=https://vault.dev.fawkes.local
       - LOG_LEVEL=debug
 
 # Namespace
@@ -193,7 +192,6 @@ configMapGenerator:
   - name: env-config
     literals:
       - ENVIRONMENT=prod
-      - VAULT_ADDR=https://vault.prod.fawkes.local
       - LOG_LEVEL=info
 
 namespace: my-team-prod

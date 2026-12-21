@@ -97,40 +97,31 @@ Common secrets that are automatically detected:
 
 ### ✅ DO: Use Secret Management Tools
 
-**HashiCorp Vault** (recommended for Fawkes):
+**OpenBao with External Secrets Operator** (the Fawkes default, ADR-037):
 
-```yaml
-# Kubernetes pod with Vault integration
-apiVersion: v1
-kind: Pod
-metadata:
-  name: my-app
-  annotations:
-    vault.hashicorp.com/agent-inject: "true"
-    vault.hashicorp.com/role: "my-app"
-    vault.hashicorp.com/agent-inject-secret-config: "secret/data/my-app"
-spec:
-  serviceAccountName: my-app
-```
-
-**External Secrets Operator** (for cloud providers):
+Store the value with `scripts/put-secret.sh <namespace> <name> <key>=-`, which reads it from stdin, then ask External Secrets to copy it into a Kubernetes Secret:
 
 ```yaml
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: my-app-secrets
+  namespace: fawkes
 spec:
+  refreshInterval: 1h
   secretStoreRef:
-    name: aws-secrets-manager
-    kind: SecretStore
+    name: openbao
+    kind: ClusterSecretStore
   target:
     name: my-app-secrets
   data:
     - secretKey: api_key
       remoteRef:
-        key: /my-app/api-key
+        key: fawkes/my-app-secrets
+        property: api_key
 ```
+
+Your Deployment then reads `my-app-secrets` like any other Secret. See [Tutorial 3](../../tutorials/3-consume-vault-secret.md) for the whole flow.
 
 **Bitnami Sealed Secrets** (for GitOps secret management):
 
@@ -350,7 +341,7 @@ git filter-branch --force --index-filter \
 git push origin --force --all
 ```
 
-3. **Update secret stores** (Vault, AWS Secrets Manager)
+3. **Update secret stores** (OpenBao with `scripts/put-secret.sh`, or your cloud secret manager)
 4. **Notify security team** if it's a production secret
 
 ---
@@ -514,7 +505,7 @@ Review changes carefully before committing.
 ## Resources
 
 - [Gitleaks Documentation](https://github.com/gitleaks/gitleaks)
-- [HashiCorp Vault for Kubernetes](../../../platform/apps/vault/README.md)
+- [ADR-037: OpenBao for secrets management](../../adr/ADR-037%20openbao-secrets-management.md)
 - [External Secrets Operator](../../../platform/apps/external-secrets/README.md)
 - [Bitnami Sealed Secrets](https://github.com/bitnami-labs/sealed-secrets)
 - [Sealed Secrets Developer Guide](sealed-secrets-guide.md)
