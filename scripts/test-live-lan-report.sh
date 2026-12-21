@@ -25,7 +25,7 @@ set -e
 if [[ -n "${SUITE_REPORT_DIR:-}" ]]; then
   run_url=""
   [[ -n "${GITHUB_RUN_ID:-}" ]] && run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-  python3 "$(dirname "$0")/write-suite-report.py" --suite lan-smoke-report --environment k3s-lan \
+  python3 "$(dirname "$0")/write-suite-report.py" --suite lan-smoke-report --environment dev \
     --junit "$junit" --run-url "$run_url" --started-at "$started" --pytest-exit "$rc" --out-dir "$SUITE_REPORT_DIR"
 fi
 

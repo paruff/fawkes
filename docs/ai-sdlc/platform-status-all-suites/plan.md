@@ -122,3 +122,4 @@ environment and a "no data" row for a known suite with no report (`tests/unit/te
 - Step 4, LAN release gate: `release-gate-lan.yml` passes `--junitxml` through `PYTEST_ADDOPTS`, keeps the exit code, writes and uploads the report, and names its kube context (`tests/unit/test_release_gate_status_report.py`).
 - Step 4, LAN smoke report: `scripts/test-live-lan-report.sh` writes its report when `SUITE_REPORT_DIR` is set, and `lan-smoke-report.yml` uploads it and names its kube context (`tests/unit/test_lan_smoke_report_status.py`).
 - Step 4, AKS smoke: `aks-smoke-tests.yml` keeps its JUnit file and exit code, writes the report as staging and uploads it, and names its kube context (`tests/unit/test_aks_smoke_status_report.py`).
+- k3s-lan is the dev environment (owner, 21 Dec): the LAN release gate and LAN smoke report write `--environment dev`, so the page's rows read dev and staging. The kube context stays named k3s-lan.

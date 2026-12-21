@@ -62,7 +62,7 @@ def test_a_run_with_failures_writes_a_failure_report(tmp_path: Path) -> None:
     assert run.returncode == 0, run.stderr
     assert len(reports) == 1
     r = reports[0]
-    assert (r["suite"], r["environment"], r["conclusion"]) == ("lan-smoke-report", "k3s-lan", "failure")
+    assert (r["suite"], r["environment"], r["conclusion"]) == ("lan-smoke-report", "dev", "failure")
     assert r["summary"] == {"total": 4, "passed": 2, "failed": 1, "skipped": 1}
     assert r["run_url"] == "https://github.com/paruff/fawkes/actions/runs/42"
 

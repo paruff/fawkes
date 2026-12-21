@@ -95,7 +95,7 @@ jobs:
           STARTED: ${{ steps.gate.outputs.started }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          python3 scripts/write-suite-report.py --suite release-gate-lan --environment k3s-lan \
+          python3 scripts/write-suite-report.py --suite release-gate-lan --environment dev \
             --junit reports/release-gate-lan-junit.xml --run-url "$RUN_URL" --started-at "$STARTED" \
             --pytest-exit "${PYTEST_EXIT:-5}" --out-dir reports
 
