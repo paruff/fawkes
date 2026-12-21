@@ -44,8 +44,10 @@ commit and push ran their hooks with only that PATH.
 ## Follow-up: the pytest hook puts its venv first on PATH (2026-12-22)
 
 The hook ran pytest with the project venv (3.14) but left `PATH` alone, so the tests' own `python3` children
-(`scripts/test-live-lan-report.sh`, the hooks-doctor tests) were macOS system Python 3.9. Two tests failed on
-`from datetime import UTC` and eight on `No module named 'yaml'`, blocking `git push` although CI was green.
+(`scripts/test-live-lan-report.sh`) were macOS system Python 3.9. Two tests failed on
+`from datetime import UTC`, blocking `git push` although CI was green. (An earlier version of this note also blamed
+eight hooks-doctor failures on `No module named 'yaml'`; those came from a scratch `python3` without yaml that was put
+first on PATH while working around this, not from the hook.)
 The hook now prepends the chosen venv's `bin` to `PATH` before it runs pytest, so every child `python3` is
 the venv's. It still never skips the check.
 
