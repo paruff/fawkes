@@ -13,10 +13,17 @@ failed=0
 
 fake_venv() { # dir marker: a python that only reports which venv ran
   mkdir -p "$1/bin"
-  printf '#!/usr/bin/env bash\necho "USED:%s"\n' "$2" > "$1/bin/python"
+  # Also reports the first PATH entry: tests start plain `python3` children, which must be this venv's.
+  printf '#!/usr/bin/env bash\necho "USED:%s"\necho "PATH0:${PATH%%%%:*}"\n' "$2" > "$1/bin/python"
   chmod +x "$1/bin/python"
 }
 used() { (cd "$1" && bash "$hook" 2>&1 || true) | grep -o 'USED:[a-z-]*' | head -1; }
+venv_first() { # dir: does the hook put a .venv/bin first on PATH?
+  case "$( (cd "$1" && bash "$hook" 2>&1 || true) | sed -n 's/^PATH0://p' | head -1)" in
+    */.venv/bin) echo yes ;;
+    *) echo no ;;
+  esac
+}
 check() { # name, got, wanted
   if [ "$2" = "$3" ]; then echo "PASS  $1"; else
     echo "FAIL  $1 (got '${2:-none}', wanted '$3')"
@@ -30,6 +37,8 @@ git -C "$work/clone" commit -q --allow-empty -m init
 fake_venv "$work/clone/.venv" main-checkout
 git -C "$work/clone" worktree add -q "$work/wt" -b wt
 check "worktree of a clone uses the main checkout's .venv" "$(used "$work/wt")" "USED:main-checkout"
+
+check "the venv's bin is first on PATH, so child python3 is the venv's" "$(venv_first "$work/wt")" "yes"
 
 # A worktree's own .venv wins over the main checkout's.
 fake_venv "$work/wt/.venv" own
