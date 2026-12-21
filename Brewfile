@@ -13,7 +13,6 @@ brew "python@3.13"      # pinned versioned formula (matches CI 3.13)
 brew "terraform"        # floats to latest-stable (no versioned formula)
 brew "tflint"
 brew "terraform-docs"
-brew "tfsec"
 brew "helm@3"           # pinned versioned formula (v3 line, CI uses v3)
 brew "kubectl"
 brew "kustomize"
