@@ -109,12 +109,6 @@ repos:
         name: Terraform docs
         args:
           - --args=--config=.terraform-docs.yml
-      - id: terraform_tfsec
-        name: Terraform security scan (tfsec)
-        # --soft-fail is deliberate: tfsec findings are advisory here (reported, never blocking on
-        # commit). The blocking check is trivy config in CI (security-and-terraform.yml).
-        args:
-          - --args=--soft-fail
 
   # ============================================================================
   # Kubernetes Manifest Validation

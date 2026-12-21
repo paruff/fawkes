@@ -258,12 +258,6 @@ jobs:
         with:
           tflint_version: v0.64.0
 
-      - name: Install tfsec
-        run: |
-          sudo curl -sSL -o /usr/local/bin/tfsec \
-            https://github.com/aquasecurity/tfsec/releases/download/v1.28.14/tfsec-linux-amd64
-          sudo chmod +x /usr/local/bin/tfsec
-
       - name: Install pre-commit
         run: pip install pre-commit
 
@@ -286,7 +280,6 @@ jobs:
           pre-commit run yamllint --from-ref "$BASE" --to-ref HEAD
           pre-commit run terraform_fmt --from-ref "$BASE" --to-ref HEAD
           pre-commit run terraform_tflint --from-ref "$BASE" --to-ref HEAD
-          pre-commit run terraform_tfsec --from-ref "$BASE" --to-ref HEAD
 
       # The hook step above already failed the job; this says which stage.
       - name: Check status
