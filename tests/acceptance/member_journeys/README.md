@@ -48,3 +48,9 @@ Bound so far:
   (`argocd account can-i`), so a run changes nothing. Backstage and Grafana do not sign in through Dex yet, so
   their steps skip and `sign_in.feature` keeps `@wip`. It runs only when `FAWKES_ARGOCD_URL` and the
   `FAWKES_DEX_*_PASSWORD` variables are set.
+- `test_self_serve_delivery.py` uses the journey service, a service scaffolded once from the python-service
+  template and used only by this test, so nightly commits stay out of the golden paths and their DORA numbers.
+  Each run pushes one marker commit (`.journey/last-run.txt`) and waits for the plane checks
+  (`validate-golden-path-<plane>.sh --expect-sha`) to see that commit built, signed and running in staging.
+  Scaffolding and promotion to production skip, so the feature keeps `@wip`. Settings: `JOURNEY_SERVICE`,
+  `JOURNEY_GITHUB_TOKEN` (push to that repository only), `JOURNEY_TIMEOUT`.
