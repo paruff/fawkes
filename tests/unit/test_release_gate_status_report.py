@@ -35,7 +35,7 @@ def test_the_report_is_written_after_the_gate_even_when_it_fails() -> None:
     run = step["run"]
     assert "scripts/write-suite-report.py" in run
     assert "--suite release-gate-lan" in run
-    assert "--environment k3s-lan" in run
+    assert "--environment dev" in run  # k3s-lan is the dev environment (owner, 2026-12-21)
     assert f"--junit {JUNIT}" in run
     assert "--pytest-exit" in run
     assert step["env"]["PYTEST_EXIT"] == "${{ steps.gate.outputs.rc }}"
