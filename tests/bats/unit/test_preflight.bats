@@ -113,6 +113,28 @@ STUB
   [[ "$output" == *"WARN"*"alertmanager-slack-webhook"* ]]
 }
 
+@test "the GitHub OAuth secrets only warn on the LAN, which has no OAuth app" {
+  SECRETS="argocd/argocd-github-oauth False SecretSyncedError\nfawkes/backstage-github-oauth False SecretSyncedError\nmonitoring/grafana-github-oauth False SecretSyncedError" \
+    run "$SCRIPT" --cluster lan
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN"*"argocd/argocd-github-oauth"*"(optional)"* ]]
+  [[ "$output" == *"WARN"*"fawkes/backstage-github-oauth"*"(optional)"* ]]
+  [[ "$output" == *"WARN"*"monitoring/grafana-github-oauth"*"(optional)"* ]]
+  [[ "$output" != *"FAIL"* ]]
+}
+
+@test "the GitHub OAuth secrets still block on AKS, where people sign in with GitHub" {
+  SECRETS="argocd/argocd-github-oauth False SecretSyncedError" run "$SCRIPT" --cluster aks
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"FAIL"*"argocd/argocd-github-oauth"*"SecretSyncedError"* ]]
+}
+
+@test "on the LAN a secret outside the OAuth list still blocks" {
+  SECRETS="fawkes/sonarqube-scan-token False SecretSyncedError" run "$SCRIPT" --cluster lan
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"FAIL"*"fawkes/sonarqube-scan-token"* ]]
+}
+
 @test "a Dex test user key is missing: a test run is blocked, and the value is never read" {
   DEX_KEYS="developer-hash\ndeveloper-password" run "$SCRIPT" --for test --cluster lan
   [ "$status" -eq 1 ]

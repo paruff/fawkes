@@ -7,6 +7,7 @@
 # Usage: scripts/preflight.sh [--for test|deploy] [--cluster aks|lan|all] [--plan]
 #   AKS_CONTEXT (fawkes-dev-aks), LAN_CONTEXT (k3s-lan), PREFLIGHT_TIMEOUT (seconds, 10),
 #   PREFLIGHT_OPTIONAL_SECRETS ("namespace/name ..." that only warn when not synced),
+#   PREFLIGHT_LAN_OPTIONAL_SECRETS (the same, LAN only; default: the three GitHub OAuth secrets),
 #   REQUIRED_APPS_FILE (LAN Argo CD applications that must be healthy; scripts/lib/lan-required-apps.txt)
 # Exit: 0 ready (warnings allowed), 1 at least one blocking check failed, 64 usage error.
 set -euo pipefail
@@ -15,6 +16,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PURPOSE=test CLUSTER=all PLAN=false
 TIMEOUT="${PREFLIGHT_TIMEOUT:-10}"
 OPTIONAL_SECRETS=" ${PREFLIGHT_OPTIONAL_SECRETS-monitoring/alertmanager-slack-webhook} "
+# The LAN has no GitHub OAuth app: its Dex has only the test users, and Backstage and Grafana start
+# without their sign-in Secret. AKS signs people in with GitHub, so there they stay required.
+LAN_OPTIONAL_SECRETS=" ${PREFLIGHT_LAN_OPTIONAL_SECRETS-argocd/argocd-github-oauth fawkes/backstage-github-oauth monitoring/grafana-github-oauth} "
 
 usage() {
   sed -n 's/^# \{0,1\}//p' "$0" | sed -n '/^Usage/,/^Exit/p' >&2
@@ -170,7 +174,7 @@ check_cluster() { # <aks|lan> <context>
     total=$((total + 1))
     if [[ "$status" == True ]]; then
       synced=$((synced + 1))
-    elif [[ "$OPTIONAL_SECRETS" == *" $ref "* ]]; then
+    elif [[ "$OPTIONAL_SECRETS" == *" $ref "* || ("$name" == lan && "$LAN_OPTIONAL_SECRETS" == *" $ref "*) ]]; then
       warn "secret $ref" "${reason:-not synced} (optional)" "$(secret_fix "$ctx" "${ref%/*}" "${ref#*/}")"
     else
       fail "secret $ref" "${reason:-not synced}" "$(secret_fix "$ctx" "${ref%/*}" "${ref#*/}")"

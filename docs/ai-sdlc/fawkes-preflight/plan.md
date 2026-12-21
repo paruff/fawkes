@@ -17,6 +17,11 @@ Locally: the tools the purpose needs, and for a deploy on AKS the dev tfvars and
 
 It never writes: kubectl `get` only, Secrets read for key names only, Terraform never applied.
 
+The LAN has no GitHub OAuth app: its Dex carries only the three test users, and Backstage and Grafana
+run without their sign-in Secret. So on the LAN the `argocd-github-oauth`, `backstage-github-oauth`
+and `grafana-github-oauth` ExternalSecrets only warn when unsynced (`PREFLIGHT_LAN_OPTIONAL_SECRETS`);
+on AKS, where people sign in with GitHub, they still block.
+
 ## Verification Strategy
 
 - `bats tests/bats/unit/test_preflight.bats` (kubectl, curl, az and terraform stubbed): ready
@@ -24,5 +29,7 @@ It never writes: kubectl `get` only, Secrets read for key names only, Terraform 
   hand-put ones to the documented `put-secret.sh` line; optional secrets only warn; test and deploy
   block on different checks; every kubectl call is a read; no secret value is read; the plan never
   takes the lock or applies.
+  The three GitHub OAuth secrets only warn on the LAN, still block on AKS, and any other unsynced LAN
+  secret still blocks.
 - Run by hand on `k3s-lan` and `fawkes-dev-aks` (`make preflight`, `make preflight FOR=deploy
   CLUSTER=aks PLAN=1`): the failures it lists match what the LAN smoke report and Argo CD show.
