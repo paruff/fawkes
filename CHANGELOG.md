@@ -5,6 +5,68 @@ All notable changes to the Fawkes platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.169](https://github.com/paruff/fawkes/compare/v0.3.168...v0.3.169) (2026-12-21)
+
+
+### Added
+
+* **backstage:** show the nightly platform status as a TechDocs page ([#3410](https://github.com/paruff/fawkes/issues/3410)) ([75320c4](https://github.com/paruff/fawkes/commit/75320c462049a8b891a4661c12d6361c9cfbb7c3))
+* **backstage:** turn on GitHub sign-in for the people in catalog/org.yaml ([#3414](https://github.com/paruff/fawkes/issues/3414)) ([c09c903](https://github.com/paruff/fawkes/commit/c09c9030e42526873bfd025f279b966038a12d55))
+* **make:** hide epic checks from help, list them by capability ([#3421](https://github.com/paruff/fawkes/issues/3421)) ([3172d9a](https://github.com/paruff/fawkes/commit/3172d9a89e3bd2051bc57b44ef9bfbb277ba95d6))
+* **make:** journey-named targets, shown first in make help ([#3403](https://github.com/paruff/fawkes/issues/3403)) ([411f050](https://github.com/paruff/fawkes/commit/411f0503d84a23cba47c7913d2e4bd7e3a7f18bd))
+* **openbao:** a roles-admin to change roles after first start ([#3396](https://github.com/paruff/fawkes/issues/3396)) ([efe9f0c](https://github.com/paruff/fawkes/commit/efe9f0c51cdc854328ddc52f96939e555f124146)), closes [#2529](https://github.com/paruff/fawkes/issues/2529)
+* **scripts:** add preflight to check Fawkes is ready ([#3420](https://github.com/paruff/fawkes/issues/3420)) ([65dd228](https://github.com/paruff/fawkes/commit/65dd2280f08c43b4d0f87bfc66cf822d8a5732cd)), closes [#3415](https://github.com/paruff/fawkes/issues/3415)
+* **secrets:** a store and OpenBao role per golden-path environment ([#3371](https://github.com/paruff/fawkes/issues/3371)) ([4268c80](https://github.com/paruff/fawkes/commit/4268c801b3742620aa4c4132b3937b26b3a3d2ab))
+* **status:** keep 14 nights of suite reports for the page ([#3417](https://github.com/paruff/fawkes/issues/3417)) ([#3444](https://github.com/paruff/fawkes/issues/3444)) ([6a7fcc9](https://github.com/paruff/fawkes/commit/6a7fcc94767a114ba7c27ec125464b94783aa8bf))
+* **status:** list every nightly suite per environment ([#3417](https://github.com/paruff/fawkes/issues/3417)) ([#3426](https://github.com/paruff/fawkes/issues/3426)) ([e9e3fc0](https://github.com/paruff/fawkes/commit/e9e3fc0a8a85cd5e4ba23df08e92251fc01edfa0))
+* **status:** mark each suite's last 7 nights on the page ([#3417](https://github.com/paruff/fawkes/issues/3417)) ([#3446](https://github.com/paruff/fawkes/issues/3446)) ([70c6653](https://github.com/paruff/fawkes/commit/70c6653cc15f6d26f7cb04377ca02e2f7b575f34))
+* **status:** write a suite's JUnit result as a status report ([#3417](https://github.com/paruff/fawkes/issues/3417)) ([#3427](https://github.com/paruff/fawkes/issues/3427)) ([359eb20](https://github.com/paruff/fawkes/commit/359eb200343249080b2d4e34c0e3ed19126900b5))
+
+
+### Fixed
+
+* **agents:** deny builder writes to Argo CD Application manifests ([#3442](https://github.com/paruff/fawkes/issues/3442)) ([77a957c](https://github.com/paruff/fawkes/commit/77a957c24ab061b75dbb6f60d2be02eb307ddf65))
+* **argocd:** give the LAN Dex config an empty connectors list ([#3429](https://github.com/paruff/fawkes/issues/3429)) ([4fc48d0](https://github.com/paruff/fawkes/commit/4fc48d0c139da66fe47b3ec72d9ef9992c9d8fa9))
+* **argocd:** requests and limits for the ApplicationSet controller ([#3402](https://github.com/paruff/fawkes/issues/3402)) ([15e92c7](https://github.com/paruff/fawkes/commit/15e92c7ddf9051deee223458e16d6bd25cd76c63))
+* **azure:** keep AKS on the preview API azurerm used ([#3405](https://github.com/paruff/fawkes/issues/3405)) ([ce7f00f](https://github.com/paruff/fawkes/commit/ce7f00f80f8290786032b0b6529ff07234152e46))
+* **hooks:** pre-push pytest hook puts its venv first on PATH ([#3453](https://github.com/paruff/fawkes/issues/3453)) ([7b9bdbe](https://github.com/paruff/fawkes/commit/7b9bdbe183ae060b2d30baf91715839f51ff530d))
+* **make:** drop setup-vscode, whose script never existed ([#3400](https://github.com/paruff/fawkes/issues/3400)) ([82a7463](https://github.com/paruff/fawkes/commit/82a746381576741e5b8e0aea456de301ed62d760))
+* **scripts:** preflight checks every ClusterSecretStore ([#3432](https://github.com/paruff/fawkes/issues/3432)) ([02d9713](https://github.com/paruff/fawkes/commit/02d97130ff4399a462ba03e21a8b3af285a8fd51))
+* **scripts:** preflight only warns on the LAN GitHub OAuth secrets ([#3430](https://github.com/paruff/fawkes/issues/3430)) ([08cec91](https://github.com/paruff/fawkes/commit/08cec91db2cbbcc21c6b42c07760695c94b67dfc))
+* **scripts:** verification judges running images only ([#3058](https://github.com/paruff/fawkes/issues/3058)) ([#3451](https://github.com/paruff/fawkes/issues/3451)) ([eead644](https://github.com/paruff/fawkes/commit/eead6441b84a4b0293480c43f1c001a2591e9146))
+* **secrets:** stop applying the two stores AKS's OpenBao cannot serve ([#3431](https://github.com/paruff/fawkes/issues/3431)) ([0b4866e](https://github.com/paruff/fawkes/commit/0b4866ee4b7d17695a9f55ddae86f050d5e79f57))
+* **tekton:** sign golden-path images in the format Kyverno reads ([#3404](https://github.com/paruff/fawkes/issues/3404)) ([3d8d9b0](https://github.com/paruff/fawkes/commit/3d8d9b0b1a58153df4b11354bca531414db30dc5))
+* **tests:** name cluster-scoped secret stores in the AKS smoke test ([#3407](https://github.com/paruff/fawkes/issues/3407)) ([14c31c5](https://github.com/paruff/fawkes/commit/14c31c5039a4514910215f8aa9212368bdcd4c6b))
+* **tests:** only Fawkes module sources must pin a release tag ([#3412](https://github.com/paruff/fawkes/issues/3412)) ([d0b7567](https://github.com/paruff/fawkes/commit/d0b75674d302e331d34aa285f299219900fa2e94))
+
+
+### Docs
+
+* **agents:** fix stale references in agent and ADR skill text ([#3438](https://github.com/paruff/fawkes/issues/3438)) ([da37080](https://github.com/paruff/fawkes/commit/da37080de712bdd4facbc65c02eafb4a02e1649e))
+* **ai-sdlc:** note the stray cosign key for the OpenBao fresh start ([#3433](https://github.com/paruff/fawkes/issues/3433)) ([6d2caae](https://github.com/paruff/fawkes/commit/6d2caae443274384d4a597d26d04ccc025874fe7))
+* **ai-sdlc:** plan the OpenBao fresh start on k3s-lan and AKS ([#3434](https://github.com/paruff/fawkes/issues/3434)) ([b0ca064](https://github.com/paruff/fawkes/commit/b0ca0645f723a37f9f8dbd3a82c009050b7a8218))
+* **ai-sdlc:** proposed journey names for make targets ([#3401](https://github.com/paruff/fawkes/issues/3401)) ([fe49803](https://github.com/paruff/fawkes/commit/fe498031cb4892161cb8b39da2eabf281a96593c))
+* **azure:** build the adopter AKS example from the current modules ([#3408](https://github.com/paruff/fawkes/issues/3408)) ([4bbff5d](https://github.com/paruff/fawkes/commit/4bbff5d59f4658da93b1143c7bcc9e6e438f1890))
+* **dev:** name Trivy, not tfsec, as the Terraform security scan ([#3394](https://github.com/paruff/fawkes/issues/3394)) ([02ec641](https://github.com/paruff/fawkes/commit/02ec64101d1752b1d81fa881dff13e1c818e0d29))
+* **how-to:** rotate a secret in OpenBao, not Vault ([#3379](https://github.com/paruff/fawkes/issues/3379)) ([051262b](https://github.com/paruff/fawkes/commit/051262bcc889c29b353429c3d024add6c6816f6f)), closes [#2530](https://github.com/paruff/fawkes/issues/2530)
+* **infra:** name Trivy, not tfsec, in module READMEs and inventory ([#3395](https://github.com/paruff/fawkes/issues/3395)) ([a319284](https://github.com/paruff/fawkes/commit/a319284a6728c2aaa29d775b2db62eb10c6e5766))
+* **runbooks:** operate OpenBao, not Vault, in two runbooks ([#3388](https://github.com/paruff/fawkes/issues/3388)) ([74983a2](https://github.com/paruff/fawkes/commit/74983a236c2e0415b5ae487890f7c175a41a6016))
+* **security:** replace Vault with OpenBao in five READMEs and how-tos ([#3385](https://github.com/paruff/fawkes/issues/3385)) ([8142d89](https://github.com/paruff/fawkes/commit/8142d89cc6f1188fd5032716a06575c289179306))
+* **status:** plan every nightly suite on the status page ([#3417](https://github.com/paruff/fawkes/issues/3417)) ([#3422](https://github.com/paruff/fawkes/issues/3422)) ([b9cb073](https://github.com/paruff/fawkes/commit/b9cb073024899ae7fd7885c23fa9efb0049fd98d))
+
+
+### Chores
+
+* **azure:** remove the unused aks, vnet and kubernetes-cluster modules ([#3406](https://github.com/paruff/fawkes/issues/3406)) ([117b00f](https://github.com/paruff/fawkes/commit/117b00ff72c71d67aefc76581cb57c7f24f23009))
+* **ci:** move the Helm CLI to v4.3.3 in CI and the Brewfile ([#3392](https://github.com/paruff/fawkes/issues/3392)) ([0c08358](https://github.com/paruff/fawkes/commit/0c08358d9790ea91a8857476606d195214bbd3c5))
+* **ci:** pin Terraform 1.17.3 and guard TF_VERSION ([#3397](https://github.com/paruff/fawkes/issues/3397)) ([02fc73b](https://github.com/paruff/fawkes/commit/02fc73bec66c213703453c3fff2d86c9802c8544))
+* **ci:** stop running tfsec; Trivy is the IaC scan ([#3389](https://github.com/paruff/fawkes/issues/3389)) ([664e7d8](https://github.com/paruff/fawkes/commit/664e7d8ae98b51892ab38f29335dd29b4b2e5884))
+* **deps-dev:** bump the typescript-eslint group ([#3387](https://github.com/paruff/fawkes/issues/3387)) ([2aab559](https://github.com/paruff/fawkes/commit/2aab5597c0f251a362b2d8056350a96a2c7d612e))
+* **harness:** apply the 2026-12-21 retrospective fixes ([#3435](https://github.com/paruff/fawkes/issues/3435)) ([04a45e1](https://github.com/paruff/fawkes/commit/04a45e131f3b28df9c108b0819e846d1ac0967a1))
+* **scripts:** delete validate-issue-109.sh and its make target ([#3399](https://github.com/paruff/fawkes/issues/3399)) ([b7b5a3f](https://github.com/paruff/fawkes/commit/b7b5a3fabce2ca530288b8501fc008a82528bbcd))
+* **smart-alerting:** update image tag to 5170f6c ([#3364](https://github.com/paruff/fawkes/issues/3364)) ([12e8eac](https://github.com/paruff/fawkes/commit/12e8eac41b9807c5d00099a3ce9f6b0816851e88))
+* **tooling:** drop tfsec from Brewfile, tools check and docs ([#3391](https://github.com/paruff/fawkes/issues/3391)) ([6446595](https://github.com/paruff/fawkes/commit/6446595a38ba26826c3b107b4d52ad45318b9ae7))
+
 ## [0.3.168](https://github.com/paruff/fawkes/compare/v0.3.167...v0.3.168) (2026-12-20)
 
 
