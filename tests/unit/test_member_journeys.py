@@ -103,7 +103,7 @@ def test_every_step_of_a_bound_feature_has_a_definition(feature: Path) -> None:
     steps = JOURNEYS / f"test_{feature.stem}.py"
     if not steps.exists():
         pytest.skip("not bound yet")
-    patterns = _step_patterns(steps)
+    patterns = _step_patterns(steps) + _step_patterns(JOURNEYS / "conftest.py")
     missing = [t for _, t in STEP.findall(feature.read_text()) if not any(p.match(t.strip()) for p in patterns)]
     assert not missing, f"{feature.name}: no step definition for {missing}"
 
