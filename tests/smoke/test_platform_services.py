@@ -36,7 +36,12 @@ def ready_condition(item: dict) -> str:
 def not_ready(kind: str) -> list[str]:
     items = kubectl_json("get", kind, "-A")["items"]
     assert items, f"no {kind}: nothing is being checked"
-    return [f"{i['metadata']['namespace']}/{i['metadata']['name']}" for i in items if ready_condition(i) != "True"]
+    # Cluster-scoped kinds (ClusterSecretStore) have no namespace: name them alone.
+    return [
+        "/".join(filter(None, (i["metadata"].get("namespace"), i["metadata"]["name"])))
+        for i in items
+        if ready_condition(i) != "True"
+    ]
 
 
 def test_openbao_is_initialized_and_unsealed() -> None:
