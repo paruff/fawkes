@@ -40,3 +40,17 @@ printed. Production keeps GitHub only.
 Every feature is tagged `@wip`: the scenarios are the specification, and their steps are bound
 one journey at a time (`docs/ai-sdlc/member-journeys/plan.md`). A scenario loses `@wip` only
 when every step checks the real cluster.
+
+Bound so far:
+
+- `test_sign_in.py` signs in to Argo CD through Dex's local test login with plain HTTP requests
+  (`argocd_dex.py`, no browser) and asks Argo CD's own RBAC whether each user may sync staging and production
+  (`argocd account can-i`), so a run changes nothing. Backstage and Grafana do not sign in through Dex yet, so
+  their steps skip and `sign_in.feature` keeps `@wip`. It runs only when `FAWKES_ARGOCD_URL` and the
+  `FAWKES_DEX_*_PASSWORD` variables are set.
+- `test_self_serve_delivery.py` uses the journey service, a service scaffolded once from the python-service
+  template and used only by this test, so nightly commits stay out of the golden paths and their DORA numbers.
+  Each run pushes one marker commit (`.journey/last-run.txt`) and waits for the plane checks
+  (`validate-golden-path-<plane>.sh --expect-sha`) to see that commit built, signed and running in staging.
+  Scaffolding and promotion to production skip, so the feature keeps `@wip`. Settings: `JOURNEY_SERVICE`,
+  `JOURNEY_GITHUB_TOKEN` (push to that repository only), `JOURNEY_TIMEOUT`.
