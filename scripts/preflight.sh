@@ -167,6 +167,23 @@ check_cluster() { # <aks|lan> <context>
       "kubectl --context $ctx describe clustersecretstore openbao; kubectl --context $ctx -n openbao get pods (never delete openbao-unseal-key)"
   fi
 
+  # Every store, not only openbao: one that cannot log in keeps its Argo CD application Degraded (#3428).
+  local stores sname sstatus sreason stores_total=0 stores_ready=0
+  if stores=$(k get clustersecretstores.external-secrets.io -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.conditions[?(@.type=="Ready")].status}{" "}{.status.conditions[?(@.type=="Ready")].reason}{"\n"}{end}' 2> /dev/null); then
+    while read -r sname sstatus sreason; do
+      [[ -n "$sname" ]] || continue
+      stores_total=$((stores_total + 1))
+      if [[ "$sstatus" == True ]]; then
+        stores_ready=$((stores_ready + 1))
+      elif [[ "$sname" != openbao ]]; then # openbao is reported above, with its own fix
+        fail "store $sname" "${sreason:-not ready}" "kubectl --context $ctx describe clustersecretstore $sname"
+      fi
+    done <<< "$stores"
+    if ((stores_ready == stores_total)); then pass "secret stores" "all $stores_total ClusterSecretStores ready"; fi
+  else
+    fail "secret stores" "cannot list ClusterSecretStores" "kubectl --context $ctx get clustersecretstores"
+  fi
+
   local secrets ref status reason synced=0 total=0
   secrets=$(k get externalsecrets.external-secrets.io -A -o jsonpath='{range .items[*]}{.metadata.namespace}/{.metadata.name}{" "}{.status.conditions[?(@.type=="Ready")].status}{" "}{.status.conditions[?(@.type=="Ready")].reason}{"\n"}{end}' 2> /dev/null) || secrets=""
   while read -r ref status reason; do

@@ -24,6 +24,10 @@ case "$args" in
   *"get node "*) [[ "$args" == *" ${TAINTED:-none} "* ]] && echo "fawkes.io/intermittent" ;;
   *"get applications.argoproj.io"*) printf '%b\n' "${APPS:-argocd Synced Healthy}" ;;
   *"get clustersecretstore openbao"*) echo "${STORE:-True}" ;;
+  *"get clustersecretstores.external-secrets.io"*)
+    [[ -n "${STORES_ERROR:-}" ]] && { echo "Error from server (Forbidden): clustersecretstores is forbidden" >&2; exit 1; }
+    printf '%b\n' "${STORES:-openbao True Valid}"
+    ;;
   *"get externalsecrets.external-secrets.io"*) printf '%b\n' "${SECRETS:-monitoring/grafana-admin True SecretSynced}" ;;
   *"get deploy argocd-dex-server"*) echo "${DEX_READY:-1}" ;;
   *"get configmap argocd-cm"*) printf '%s\n' "${DEX_CONFIG-hash: \$argocd-dex-test-users:developer-hash}" ;;
@@ -133,6 +137,25 @@ STUB
   SECRETS="fawkes/sonarqube-scan-token False SecretSyncedError" run "$SCRIPT" --cluster lan
   [ "$status" -eq 1 ]
   [[ "$output" == *"FAIL"*"fawkes/sonarqube-scan-token"* ]]
+}
+
+@test "a ClusterSecretStore that is not ready blocks, and the fix names it" {
+  STORES="openbao True Valid\nopenbao-staging False InvalidProviderConfig" run "$SCRIPT" --cluster aks
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"FAIL"*"store openbao-staging"*"InvalidProviderConfig"* ]]
+  [[ "$output" == *"fix: kubectl --context fawkes-dev-aks describe clustersecretstore openbao-staging"* ]]
+}
+
+@test "every ClusterSecretStore ready: no store failure" {
+  STORES="openbao True Valid\nopenbao-staging True Valid" run "$SCRIPT" --cluster aks
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"PASS"*"secret stores"*"all 2 ClusterSecretStores ready"* ]]
+}
+
+@test "ClusterSecretStores that cannot be listed fail, not pass silently" {
+  STORES_ERROR=1 run "$SCRIPT" --cluster aks
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"FAIL"*"secret stores"*"cannot list"* ]]
 }
 
 @test "a Dex test user key is missing: a test run is blocked, and the value is never read" {

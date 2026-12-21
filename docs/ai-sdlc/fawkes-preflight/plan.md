@@ -22,6 +22,10 @@ run without their sign-in Secret. So on the LAN the `argocd-github-oauth`, `back
 and `grafana-github-oauth` ExternalSecrets only warn when unsynced (`PREFLIGHT_LAN_OPTIONAL_SECRETS`);
 on AKS, where people sign in with GitHub, they still block.
 
+Preflight also checks every `ClusterSecretStore`, not only `openbao`: a store that cannot log in (such as
+`openbao-staging` and `openbao-prod` on an OpenBao that has no such roles, #3428) fails by name with the command that
+shows why, because it holds its Argo CD application Degraded. A store list that cannot be read fails too.
+
 ## Verification Strategy
 
 - `bats tests/bats/unit/test_preflight.bats` (kubectl, curl, az and terraform stubbed): ready
@@ -29,6 +33,8 @@ on AKS, where people sign in with GitHub, they still block.
   hand-put ones to the documented `put-secret.sh` line; optional secrets only warn; test and deploy
   block on different checks; every kubectl call is a read; no secret value is read; the plan never
   takes the lock or applies.
+  A ClusterSecretStore that is not ready blocks and is named, all stores ready passes, and a store list that cannot
+  be read fails.
   The three GitHub OAuth secrets only warn on the LAN, still block on AKS, and any other unsynced LAN
   secret still blocks.
 - Run by hand on `k3s-lan` and `fawkes-dev-aks` (`make preflight`, `make preflight FOR=deploy
