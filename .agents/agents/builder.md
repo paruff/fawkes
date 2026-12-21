@@ -21,6 +21,11 @@ permissions:
   - {action: edit, resource: "templates/**", effect: allow}
   - {action: edit, resource: "infra/**", effect: allow}
   - {action: edit, resource: "docs/ai-sdlc/**", effect: allow}
+  - {action: edit, resource: "platform/bootstrap/**", effect: deny}
+  - {action: edit, resource: "platform/**-application.yaml", effect: deny}
+  - {action: edit, resource: "platform/**-applications.yaml", effect: deny}
+  - {action: edit, resource: "platform/**-applicationset.yaml", effect: deny}
+  - {action: edit, resource: "platform/networking/**/helm-release.yaml", effect: deny}
 hooks:
   PreToolUse:
     - matcher: "Edit|Write"
@@ -29,6 +34,7 @@ hooks:
           command: 'uv run --python 3.14 --no-project --with pyyaml python "${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/agent-write-scope.py" builder'
 fawkes:
   writes: ["services/**", "tests/**", "scripts/**", "design-system/**", "platform/**", "charts/**", "templates/**", "infra/**", "docs/ai-sdlc/**"]
+  denies: ["platform/bootstrap/**", "platform/**-application.yaml", "platform/**-applications.yaml", "platform/**-applicationset.yaml", "platform/networking/**/helm-release.yaml"]
   hands_off_to: verifier
   model_tier: implementation
 ---
@@ -83,6 +89,9 @@ open the PR — `@operator` does that after verification passes.
 - If the implementation must deviate from `plan.md`, update `plan.md` in the
   same diff and record why. Never let code and plan disagree.
 - Do not add a dependency without recording it in the plan.
-- `.github/workflows/`, `AGENTS.md` and the Argo CD `Application` manifests are outside
-  this agent's write scope (the frontmatter denies them). They need the owner's approval
-  (AGENTS.md §6): stop and ask.
+- `.github/workflows/`, `AGENTS.md` and the Argo CD `Application`, `ApplicationSet` and
+  `AppProject` manifests are outside this agent's write scope: the frontmatter allows only
+  `fawkes.writes` and denies `fawkes.denies` (the bootstrap folder, `*-application*.yaml` and
+  the networking `helm-release.yaml` files). They need the owner's approval (AGENTS.md §6):
+  stop and ask. A new Application with a name the patterns miss is not covered: name it
+  `*-application.yaml`.
