@@ -14,11 +14,20 @@ junit="$work/junit.xml"
 umask 077
 kubectl config view --minify --flatten --context "$ctx" > "$kc"
 
+started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 set +e
 REQUIRED_APPS_FILE="${REQUIRED_APPS_FILE:-scripts/lib/lan-required-apps.txt}" KUBECONFIG="$kc" \
   pytest tests/smoke -m smoke -v --junitxml="$junit"
 rc=$?
 set -e
+
+# The status page's report for this run (#3417), written before any exit so a run that tested nothing shows red.
+if [[ -n "${SUITE_REPORT_DIR:-}" ]]; then
+  run_url=""
+  [[ -n "${GITHUB_RUN_ID:-}" ]] && run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+  python3 "$(dirname "$0")/write-suite-report.py" --suite lan-smoke-report --environment k3s-lan \
+    --junit "$junit" --run-url "$run_url" --started-at "$started" --pytest-exit "$rc" --out-dir "$SUITE_REPORT_DIR"
+fi
 
 if ((rc > 1)); then
   echo "::error::pytest exited $rc: the smoke tests did not run, so there is nothing to report"
