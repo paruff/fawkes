@@ -45,10 +45,13 @@ def test_self_init_sets_up_kv_and_two_narrow_roles() -> None:
         "auth/kubernetes/role/secrets-writer",
     ):
         assert f'path = "{path}"' in cfg, path
-    # External Secrets may only read; nothing is granted on sys/ or other mounts.
+    # External Secrets may only read; nothing is granted on sys/ or other mounts, except that
+    # roles-admin may manage ACL policies (#2529, ADR-037).
     reader = re.search(r'"path \\"secret/data/\*\\" \{ capabilities = \[([^]]*)\]', cfg)
     assert reader and reader.group(1) == '\\"read\\"'
-    assert 'path \\"sys/' not in cfg
+    sys_paths = re.findall(r'path \\"(sys/[^\\]*)\\"', cfg)
+    assert all(p.startswith("sys/policies/acl/") for p in sys_paths), sys_paths
+    assert sys_paths.count("sys/policies/acl/*") == 1
 
 
 def test_bootstrap_generates_the_unseal_key_once() -> None:
