@@ -381,7 +381,7 @@ def hello_world():
 
 ### Terraform
 
-**Linters**: terraform fmt, terraform validate, TFLint, tfsec
+**Linters**: terraform fmt, terraform validate, TFLint; security by Trivy (`trivy config`) in CI
 
 **Standards**:
 - **Terraform version**: 1.6+ syntax
@@ -390,7 +390,7 @@ def hello_world():
 - **Outputs**: Important values exported
 - **Naming**: snake_case for all resources
 - **Comments**: Complex logic documented
-- **Security**: tfsec security checks passing
+- **Security**: Trivy misconfig checks passing
 
 **Configuration**: `.tflint.hcl`
 ```hcl
@@ -464,7 +464,6 @@ output "resource_group_id" {
     - id: terraform_validate
     - id: terraform_tflint
     - id: terraform_docs
-    - id: terraform_tfsec
 ```
 
 ## Security Standards
@@ -717,7 +716,7 @@ Code Commit → Pre-commit Hooks → PR → CI Linting → Security Scan → Bui
 
 ```bash
 # Terraform tools
-brew install terraform tflint terraform-docs tfsec
+brew install terraform tflint terraform-docs trivy
 
 # Kubernetes tools
 brew install kubectl kubeval kustomize helm

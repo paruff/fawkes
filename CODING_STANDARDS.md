@@ -85,7 +85,7 @@ go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
 npm install -g prettier eslint typescript
 
 # Kubernetes/Infrastructure tools
-brew install yamllint terraform tflint tfsec  # macOS
+brew install yamllint terraform tflint trivy  # macOS
 ```
 
 ### Initial Setup
@@ -971,7 +971,7 @@ Long line: This is a very long line that goes on and on and on and should probab
 
 ### Terraform
 
-**Tools**: terraform fmt (formatter), TFLint (linter), tfsec (security scanner)
+**Tools**: terraform fmt (formatter), TFLint (linter), Trivy (security scanner, `trivy config`)
 
 #### Standards
 
@@ -1136,7 +1136,7 @@ resource "azurerm_resource_group" "MyResourceGroup" {  # Use snake_case
 | Missing descriptions | Add description to all variables     |
 | No validation        | Add validation blocks to variables   |
 | No outputs           | Document important values as outputs |
-| Security issues      | Run tfsec to find vulnerabilities    |
+| Security issues      | Run `trivy config` to find them      |
 
 ---
 
@@ -1504,7 +1504,7 @@ The project uses GitHub Actions to enforce code quality in CI/CD:
 3. **Security Workflow** (`.github/workflows/security-and-terraform.yml`)
    - Secrets scanning (Gitleaks)
    - Container scanning (Trivy)
-   - Infrastructure scanning (tfsec)
+   - Infrastructure scanning (Trivy misconfig)
 
 ### Quality Gates
 
@@ -1562,7 +1562,7 @@ Pre-commit hooks automatically scan for:
 
 ### Infrastructure Security
 
-- Run `tfsec` on all Terraform code
+- Run `trivy config` on all Terraform code
 - Enable Azure Security Center
 - Use managed identities over service principals
 - Follow principle of least privilege
@@ -1722,9 +1722,9 @@ output "database_password" {
 }
 ```
 
-#### Q: Why does tfsec report issues on working code?
+#### Q: Why does Trivy report issues on working code?
 
-**A**: tfsec checks for security best practices. Fix HIGH/CRITICAL issues, consider others.
+**A**: Trivy checks for security best practices. Fix HIGH/CRITICAL issues, consider others.
 
 ### CI/CD
 
