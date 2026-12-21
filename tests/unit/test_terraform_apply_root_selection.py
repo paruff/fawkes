@@ -94,8 +94,11 @@ def _select(tmp_path: Path, changed: str, event: str = "pull_request") -> dict[s
         ("infra/terraform/modules/azure/examples/adopter/aks/main.tf.example", "", "false"),
         ("infra/terraform/modules/azure/examples/aks/main.tf", "", "false"),
         ("infra/terraform/modules/azure/aks/README.md", "", "false"),
+        # infra/azure-argocd installs Argo CD through ../terraform/argocd, so a change there must reach AKS too
+        # (#3402's values change never planned the AKS root, so AKS kept the old values; #2721).
+        ("infra/terraform/argocd/main.tf", "infra/terraform/argocd", "true"),
     ],
-    ids=["a-root", "a-real-module", "adopter-example", "module-example", "module-readme"],
+    ids=["a-root", "a-real-module", "adopter-example", "module-example", "module-readme", "argocd-module"],
 )
 def test_only_changes_that_feed_a_root_select_it(tmp_path: Path, changed: str, roots: str, aks_root: str) -> None:
     got = _select(tmp_path, changed)

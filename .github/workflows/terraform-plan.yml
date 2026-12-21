@@ -152,6 +152,8 @@ jobs:
             hit=$modules_changed
             for f in "${CHANGED[@]}"; do
               if [[ "$f" == "$r"/* ]]; then hit=true; fi
+              # infra/azure-argocd installs Argo CD through ../terraform/argocd, so a change there reaches AKS too (#2721).
+              if [[ "$r" == infra/azure-argocd && "$f" == infra/terraform/argocd/* && "$f" != *.md ]]; then hit=true; fi
             done
             if [[ "$hit" == true && "$r" == infra/azure-argocd ]]; then aks_root=true; continue; fi
             if [[ "$hit" == true ]]; then selected+=("$r"); fi
