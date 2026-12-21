@@ -704,6 +704,10 @@ spec:
               # Keeps image digests out of the public transparency log.
               - --use-signing-config=false
               - --tlog-upload=false
+              # Writes the signature as a .sig tag. Kyverno 1.19 (chart 3.9.x) keys attestors find no signature in
+              # cosign 3's default bundle format, so verify-golden-path-images flagged signed images (#3058).
+              # Remove once the Kyverno in use reads cosign bundles.
+              - --new-bundle-format=false
               - $(params.image)
           - name: attest
             image: ghcr.io/sigstore/cosign/cosign:v3.1.6
