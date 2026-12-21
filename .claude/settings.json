@@ -1,4 +1,37 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(kubectl get:*)",
+      "Bash(kubectl describe:*)",
+      "Bash(kubectl logs:*)",
+      "Bash(kubectl config get-contexts:*)",
+      "Bash(kubectl config current-context:*)",
+      "Bash(helm list:*)",
+      "Bash(helm history:*)",
+      "Bash(helm status:*)",
+      "Bash(helm get values:*)",
+      "Bash(helm template:*)",
+      "Bash(helm lint:*)",
+      "Bash(gh pr view:*)",
+      "Bash(gh pr list:*)",
+      "Bash(gh pr checks:*)",
+      "Bash(gh pr diff:*)",
+      "Bash(gh issue view:*)",
+      "Bash(gh issue list:*)",
+      "Bash(gh run view:*)",
+      "Bash(gh run list:*)",
+      "Bash(git status:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git show:*)",
+      "Bash(git branch --show-current:*)",
+      "Bash(git worktree list:*)",
+      "Bash(make preflight:*)",
+      "Bash(scripts/preflight.sh:*)",
+      "Bash(make doctor:*)",
+      "Bash(terraform validate:*)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {

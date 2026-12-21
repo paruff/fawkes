@@ -23,6 +23,10 @@ tool="${1:?usage: shift-left.sh <tool> [args...]}"
 shift
 root="$(git rev-parse --show-toplevel)" || die "not in a git repository"
 
+# The tools a checkout installs for itself live in .venv/bin and ~/.local/bin; a tool shell (an agent's,
+# CI's) often lacks both, which made the doctor report pre-commit and mkdocs as missing.
+export PATH="$root/.venv/bin:$HOME/.local/bin:$PATH"
+
 if [[ -x "$root/scripts/shift-left/$tool.sh" ]]; then
   exec "$root/scripts/shift-left/$tool.sh" "$@"
 fi

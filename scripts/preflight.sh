@@ -13,6 +13,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export PATH="$ROOT/.venv/bin:$PATH" # pytest lives in the checkout's venv
 PURPOSE=test CLUSTER=all PLAN=false
 TIMEOUT="${PREFLIGHT_TIMEOUT:-10}"
 OPTIONAL_SECRETS=" ${PREFLIGHT_OPTIONAL_SECRETS-monitoring/alertmanager-slack-webhook} "
