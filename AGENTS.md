@@ -123,6 +123,8 @@ Linters run via `pre-commit run --all-files` / `make lint`. Beyond them:
 - Python: pin exact versions (`==`) in requirements files (ADR-034).
 - Bash: `set -euo pipefail`; no hardcoded paths.
 - Never swallow an error in a check, validator or test without logging what broke.
+- Stage explicit paths. Never `git commit -a` or `git add -A`: the working tree often holds someone else's
+  uncommitted edits.
 - **Commits:** every commit (not just the PR title) must match `type(scope): description`,
   type in `feat fix docs style refactor test chore ci perf build revert`, description 1–72 chars.
   One bad commit fails `ci-commit-lint.yml`. Detail goes in the body.
