@@ -1,4 +1,7 @@
-"""The signature policy ships alone, in Audit, through its own Application (#3058, AC-BETA-06).
+"""The signature policy ships alone, in Enforce, through its own Application (#3058, AC-BETA-06).
+
+The folder and Application keep their `-audit` names: renaming them means editing Argo CD Application manifests,
+which needs the owner. The mode is what the policy says, not what the folder is called.
 
 platform/policies/ holds Enforce rules for the whole cluster; deploying it would switch those on as a side effect.
 """
@@ -24,12 +27,12 @@ def test_the_application_points_at_the_audit_folder_only() -> None:
     assert app["spec"]["destination"]["namespace"] == "kyverno"
 
 
-def test_the_audit_folder_holds_only_audit_policies() -> None:
+def test_the_signature_policy_folder_holds_only_the_enforce_signature_policy() -> None:
     kust = _docs(FOLDER / "kustomization.yaml")[0]
     assert kust["resources"] == ["verify-golden-path-images.yaml"]
     for policy in _docs(FOLDER / "verify-golden-path-images.yaml"):
-        assert policy["spec"]["validationFailureAction"] == "Audit"
-        assert all(v["failureAction"] == "Audit" for r in policy["spec"]["rules"] for v in r["verifyImages"])
+        assert policy["spec"]["validationFailureAction"] == "Enforce"
+        assert all(v["failureAction"] == "Enforce" for r in policy["spec"]["rules"] for v in r["verifyImages"])
 
 
 def test_the_signature_policy_is_not_also_in_the_enforce_folder() -> None:

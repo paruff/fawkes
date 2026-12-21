@@ -122,3 +122,21 @@ resolves to at admission. Whether to pin by digest, or to have Kyverno mutate ta
 
 `tests/unit/test_kyverno_audit_policies_app.py::test_tag_pinned_golden_path_images_are_not_failed_for_having_no_digest` (red first), the Kyverno CLI test, then on the cluster after Argo CD
 syncs: the policy report shows no `missing digest` result and `scripts/validate-golden-path-admission.sh` passes its report step.
+
+## Follow-up: switch to Enforce (2026-12-22, owner approval)
+
+The owner approved the switch on 2026-12-22. `platform/policies-audit/verify-golden-path-images.yaml` now sets
+`validationFailureAction` and `failureAction` to `Enforce`; nothing else changes. The folder and the Application keep
+their `-audit` names, because renaming them edits an Argo CD Application manifest, which needs a separate ask.
+Argo CD applies it after merge; nothing is applied by hand.
+
+**Merge conditions (not yet met when this was written):**
+1. The plan's own criterion: zero `fail` and zero `error` for Python, Java and JavaScript images in `staging` and `prod` for 24 hours,
+   across one nightly `golden-path-verification`. The three services were rebuilt on 2026-12-21 (about 23:00 UTC), so the earliest
+   honest read is the nightly of 2026-12-22 03:01 UTC and a report check after 23:00 UTC that day.
+2. `ghcr.io/paruff/beta-check-fawkes-path:10c2f32`, running in `staging` and `prod`, is signed only in cosign 3's new bundle format,
+   which Kyverno 1.19 cannot read. Under Enforce its next pod start is denied. Rebuild it, scale it away, or accept the denial.
+
+**Verification:** `pytest tests/unit/test_kyverno_audit_policies_app.py` (red first, now expects Enforce). After the sync:
+`kubectl get clusterpolicy verify-golden-path-images` shows Enforce, and `scripts/validate-golden-path-admission.sh` expects a denial that names the
+policy (the dry-run probe now needs `golden-path-verifier-admission-probe`, applied 2026-12-21). **Revert:** `git revert` this commit; Argo CD returns the policy to Audit.
