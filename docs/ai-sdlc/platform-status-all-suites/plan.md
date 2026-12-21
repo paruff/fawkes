@@ -118,3 +118,4 @@ environment and a "no data" row for a known suite with no report (`tests/unit/te
 ## Progress
 
 - Step 3: `scripts/write-suite-report.py` writes the report from a JUnit file (`tests/unit/test_write_suite_report.py`).
+- Step 4, AKS smoke: `aks-smoke-tests.yml` keeps its JUnit file and exit code, writes the report as staging and uploads it, and names its kube context (`tests/unit/test_aks_smoke_status_report.py`).
