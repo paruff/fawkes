@@ -64,6 +64,15 @@ def test_test_users_get_the_team_roles_by_email(values: Path) -> None:
     assert rbac["policy.default"] == ""
 
 
+@pytest.mark.parametrize("values", VALUES, ids=lambda p: p.parent.name)
+def test_dex_config_has_a_connectors_list(values: Path) -> None:
+    """Argo CD builds Dex's config from dex.config and fails with "malformed Dex configuration found"
+    (util/dex/config.go, v3.6.6) when `connectors` is not a list. argocd-server and argocd-dex-server
+    both crash on it, so a list is needed even when the only login is the local users (`connectors: []`).
+    """
+    assert isinstance(_dex(values).get("connectors"), list), "dex.config needs a `connectors` list"
+
+
 def test_aks_keeps_github_as_a_way_in() -> None:
     assert any(c["type"] == "github" for c in _dex(AKS)["connectors"])
 

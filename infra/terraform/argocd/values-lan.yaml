@@ -39,7 +39,10 @@ configs:
   cm:
     # Hashes come from the argocd-dex-test-users Secret (scripts/store-secrets.sh, OpenBao). Dex's local
     # users carry no groups, so RBAC below maps them by email.
+    # `connectors` must be a list or Argo CD fails with "malformed Dex configuration found" and
+    # argocd-server crash-loops; the LAN has no GitHub OAuth app, so the list is empty.
     dex.config: |
+      connectors: []
       enablePasswordDB: true
       staticPasswords:
         - email: fawkes-test-developer@fawkes.test
