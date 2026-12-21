@@ -28,8 +28,11 @@ GOLANGCI_LINT_IMAGE ?= golangci/golangci-lint:v2.12.2
 SHFMT_EXCLUDE_PATTERN := buildplatform.sh
 
 help: ## Show this help message
-	@echo "Fawkes Development Commands:"
-	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
+	@echo "Fawkes: start here (who runs it, and what you get):"
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' journeys.mk | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-26s\033[0m %s\n", $$1, $$2}'
+	@echo ""
+	@echo "All other commands:"
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' Makefile | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
 
 clean: terraform-clean ## Remove agent tooling caches, generated output, and build artifacts
 	rm -rf .opencode/node_modules/
@@ -533,3 +536,6 @@ hooks-env: ## Build the shared venv the hooks need (pytest, PyYAML, pinned mkdoc
 
 hooks-doctor: ## Hooks installed and pinned? Prints the stage and CI check of every hook (#2730)
 	@bash scripts/hooks-doctor.sh
+
+# Journey-named targets, included last so `make` alone still runs help.
+include journeys.mk
