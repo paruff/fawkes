@@ -1,0 +1,23 @@
+{
+  "test": "golden-path-admission",
+  "policy_mode": "Audit",
+  "namespace": "staging",
+  "failed": 2,
+  "tests": [
+    {
+      "name": "Policy exists",
+      "status": "PASS",
+      "message": "verify-golden-path-images runs in Audit mode"
+    },
+    {
+      "name": "Unsigned image probe",
+      "status": "FAIL",
+      "message": "this account may not dry-run a pod in staging; apply docs/runbooks/golden-path-verifier/admission-probe-rbac.yaml"
+    },
+    {
+      "name": "Policy report: failures",
+      "status": "FAIL",
+      "message": "2 result(s) in staging/prod are images the policy says are not signed by the pipeline"
+    }
+  ]
+}
