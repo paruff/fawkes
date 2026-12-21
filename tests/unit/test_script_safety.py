@@ -17,7 +17,6 @@ LEAF_VALIDATORS = [
     "validate-at-e3-008.sh",
     "validate-at-e3-010.sh",
     "validate-at-e3-012.sh",
-    "validate-issue-109.sh",
     "validate-security-plane.sh",
 ]
 
@@ -25,7 +24,6 @@ SUMMARY_MARKERS = {
     "validate-at-e3-008.sh": "Validation Summary",
     "validate-at-e3-010.sh": "Validation Summary",
     "validate-at-e3-012.sh": "Validation Summary",
-    "validate-issue-109.sh": "Validation Summary",
     "validate-security-plane.sh": "Validation Summary",
 }
 

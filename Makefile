@@ -421,9 +421,6 @@ vibe-start: ## Start vibe coding session
 	@echo "5. Iterate: Edit → Deploy → Test"
 	@echo "6. Sync: make sync ENVIRONMENT=dev"
 
-validate-issue-109: ## Validate Code Quality Standards implementation (Issue #109)
-	@./scripts/validate-issue-109.sh
-
 validate-issue-112: ## Validate Code Quality Standards Documentation (Issue #112)
 	@./scripts/validate-issue-112.sh
 
