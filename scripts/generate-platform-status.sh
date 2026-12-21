@@ -6,7 +6,8 @@
 #          not a hand-typed one. Part of the "make done mean verified"
 #          initiative (docs/elite-engineering-bridge-plan.md, Phase 1).
 #
-# Reads: reports/golden-path-<plane>-validation-*.json (most recent per plane)
+# Reads: reports/golden-path-<plane>-validation-*.json (most recent per plane) and
+#        reports/suite-<suite>-<environment>-*.json (most recent per suite and environment, #3417)
 # Writes: docs/PLATFORM_STATUS.md
 #
 # Each report is expected to have: .plane, .timestamp, .summary.total,
@@ -23,6 +24,8 @@ RUN_URL="${GITHUB_SERVER_URL:-}/${GITHUB_REPOSITORY:-}/actions/runs/${GITHUB_RUN
 GENERATED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 PLANES=(devex dora gitops observability pipeline progressive-delivery resources security)
+# The nightly suites the page always lists (#3417); a suite that reports nothing shows "no data".
+SUITES=(golden-path-verification aks-smoke release-gate-lan lan-smoke-report golden-path-acceptance member-journeys)
 
 {
   echo "# Platform Status"
@@ -88,6 +91,49 @@ PLANES=(devex dora gitops observability pipeline progressive-delivery resources 
       echo "| $label | $status | ${passed}/${total} | $timestamp |"
     done < <(printf '%s\n' ${services[@]+"${services[@]}"} | sort -u)
   done
+
+  echo
+  echo "## Nightly suites"
+  echo
+  echo "One row per suite and environment, from each suite's newest \`reports/suite-<suite>-<environment>-*.json\`"
+  echo "(#3417). A suite with no report shows no data, never green."
+  echo
+  echo "| Suite | Environment | Result | Passed | Failed | Skipped | Run | Finished |"
+  echo "|---|---|---|---|---|---|---|---|"
+  python3 - "$REPORTS_DIR" "${SUITES[@]}" << 'PY'
+import json, sys
+from pathlib import Path
+
+reports_dir, suites = Path(sys.argv[1]), sys.argv[2:]
+latest = {}
+for f in sorted(reports_dir.glob("suite-*.json")):
+    try:
+        r = json.loads(f.read_text())
+        key = (r["suite"], r["environment"])
+    except (ValueError, KeyError, TypeError):
+        continue
+    if key not in latest or str(r.get("finished_at", "")) > str(latest[key].get("finished_at", "")):
+        latest[key] = r
+
+for suite in suites + sorted({s for s, _ in latest if s not in suites}):
+    envs = sorted(e for s, e in latest if s == suite)
+    if not envs:
+        print(f"| {suite} | — | ⚪ no data | | | | | never |")
+        continue
+    for env in envs:
+        r = latest[(suite, env)]
+        s = r.get("summary", {})
+        passed, failed, skipped = (int(s.get(k, 0) or 0) for k in ("passed", "failed", "skipped"))
+        conclusion = r.get("conclusion", "")
+        if conclusion == "error" or passed + failed == 0:
+            result = "🔴 tested nothing"
+        elif failed or conclusion != "success":
+            result = "🔴 failed"
+        else:
+            result = "🟢 passed"
+        run = f"[run]({r['run_url']})" if r.get("run_url") else ""
+        print(f"| {suite} | {env} | {result} | {passed} | {failed} | {skipped} | {run} | {r.get('finished_at', 'unknown')} |")
+PY
 
   echo
   echo "## What this replaces"

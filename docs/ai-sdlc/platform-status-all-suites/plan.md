@@ -98,6 +98,12 @@ green. The weekly acceptance suite gets one mark per week, labelled with its dat
 
 Member journeys (#3416) write the same report shape from the start.
 
+Decided (owner, 2026-12-21): question 1 and question 2 as proposed. fawkes-dev-aks is staging; until a suite
+prints its kube context, the environment each suite reports is set in its workflow.
+
+Built: step 2, a Nightly suites table in `scripts/generate-platform-status.sh` with one row per suite and
+environment and a "no data" row for a known suite with no report (`tests/unit/test_platform_status_suites.py`).
+
 ## Verification Strategy
 
 - Unit tests run the generator against fixture reports in a temporary directory: every suite and environment
