@@ -96,3 +96,11 @@ fresh start, so `apply-openbao-roles.py` fails at login there. The two stores mo
 `platform/apps/openbao-secrets/environment-stores.yaml`, which the kustomization does not list, until that fresh start.
 Test: `test_the_app_applies_only_stores_the_running_openbao_can_serve`, red before (extra stores applied), green after;
 `test_every_external_secret_uses_a_store_the_app_applies` guards the stopgap. Not verified: the app going Healthy on AKS.
+
+Task 3, part 3, note for the fresh start (2026-12-21): AKS's `fawkes/cosign-signing-key` in OpenBao has a stray version 2, an
+unused cosign key pair created by mistake when a key meant for k3s-lan was written to AKS. Version 3 restores version 1's
+data (public-key fingerprint `0012f22c`), which AKS's Secret and pipeline use. Version 2 (`96a752e0`) is used nowhere; k3s-lan
+has its own key (`590cc942`). It could not be destroyed on the running OpenBao: `secrets-writer` has no `secret/destroy/*`
+capability and no root token or `roles-admin` exists (ADR-037). The fresh start that adds `roles-admin` and the per-environment
+roles wipes OpenBao, which removes it; no separate step is needed. After that start, re-store the cosign key with
+`put-secret.sh` against the intended cluster only (check the target first; a write once went to the wrong cluster).
