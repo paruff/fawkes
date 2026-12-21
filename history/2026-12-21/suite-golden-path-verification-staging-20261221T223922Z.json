@@ -1,0 +1,14 @@
+{
+  "suite": "golden-path-verification",
+  "environment": "staging",
+  "run_url": "https://github.com/paruff/fawkes/actions/runs/50916167369",
+  "started_at": "2026-12-21T22:39:22Z",
+  "finished_at": "2026-12-21T22:39:22Z",
+  "conclusion": "success",
+  "summary": {
+    "total": 126,
+    "passed": 126,
+    "failed": 0,
+    "skipped": 0
+  }
+}
