@@ -13,9 +13,12 @@ modules/
 │   ├── network/
 │   └── resource-group/
 ├── azure/             # Azure-specific implementations
-│   ├── kubernetes-cluster/
+│   ├── backup/
+│   ├── database/
+│   ├── dns/
 │   ├── network/
-│   └── resource-group/
+│   ├── resource-group/
+│   └── storage/
 ├── aws/               # AWS implementations (future)
 ├── gcp/               # GCP implementations (future)
 ├── civo/              # Civo implementations (future)
@@ -53,17 +56,9 @@ module "network" {
 
 #### 3. Kubernetes Cluster (AKS)
 
-```hcl
-module "aks" {
-  source              = "./modules/azure/kubernetes-cluster"
-  cluster_name        = "fawkes-aks"
-  location            = "eastus2"
-  resource_group_name = module.rg.name
-  subnet_id           = module.network.subnet_id
-  node_vm_size        = "Standard_B2ms"
-  node_count          = 3
-}
-```
+The cluster comes from Microsoft's Azure Verified Module,
+`Azure/avm-res-containerservice-managedcluster/azurerm` 0.11.0. See `infra/azure/main.tf` for
+how Fawkes calls it with these resource group and network modules.
 
 ## 📚 Module Catalog
 
@@ -79,7 +74,6 @@ Base modules define common patterns and variables across all cloud providers.
 
 Azure-specific implementations extending base modules.
 
-- **[azure/kubernetes-cluster](./azure/kubernetes-cluster)** - Azure AKS cluster
 - **[azure/network](./azure/network)** - Azure Virtual Network
 - **[azure/resource-group](./azure/resource-group)** - Azure Resource Group
 
@@ -89,7 +83,7 @@ Azure-specific implementations extending base modules.
 
 - ~~[azure-resource-group](./azure-resource-group)~~ → Use `azure/resource-group`
 - ~~[azure-network](./azure-network)~~ → Use `azure/network`
-- ~~[azure-aks-cluster](./azure-aks-cluster)~~ → Use `azure/kubernetes-cluster`
+- ~~[azure-aks-cluster](./azure-aks-cluster)~~ → Use the AKS Azure Verified Module, as `infra/azure/main.tf` does
 
 See [REFACTORING.md](./REFACTORING.md) for migration guide.
 

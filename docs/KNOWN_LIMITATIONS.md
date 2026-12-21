@@ -65,9 +65,18 @@ board data.
 
 ---
 
-## KL-04 — Azure Module Duplication (Pending Migration)
+## KL-04 — Azure Module Duplication (RESOLVED 2026-12-21)
 
-**Description:** Two Azure Terraform configurations exist:
+**Resolution:** `infra/azure/` now builds the live `fawkes-dev-aks` from the shared modules
+(`resource-group`, `network`, `backup`, `dns`) and from Microsoft's AKS Azure Verified Module
+(`Azure/avm-res-containerservice-managedcluster` 0.11.0), with `moved` blocks so nothing was
+replaced (#3317, #3318, #3349, #3405; applied by the owner and verified with `No changes.` on
+2026-12-21). The unused `aks`, `vnet` and `kubernetes-cluster` modules, their examples and
+`infra/terraform/examples/azure-complete-new` were removed. Still open, tracked elsewhere:
+`infra/azure` is applied by hand, not by CI (#2126), and the adopter AKS example still points
+at the removed modules on tag v0.3.167 (follow-up PR).
+
+**Description (original problem, kept for history):** Two Azure Terraform configurations exist:
 - **`infra/azure/` (ACTIVE)**: Monolithic configuration with `main.tf`, `variables.tf`, `outputs.tf`, and remote state in the `azurerm` backend (`infra/azure/backend.tf`). Currently used for the live `fawkes-dev-aks` cluster.
 - **`infra/terraform/modules/azure/` (TARGET)**: Modular, consolidated structure with separate modules (`aks/`, `database/`, `network/`, `resource-group/`, `storage/`, `vnet/`, `kubernetes-cluster/`). Not yet wired for production use.
 

@@ -1,5 +1,9 @@
 # Terraform Modules Refactoring Guide
 
+> **Superseded (2026-12-21):** `azure/kubernetes-cluster`, `azure/aks` and `azure/vnet` were removed
+> (KL-04, #2689). The live cluster uses the AKS Azure Verified Module from `infra/azure/main.tf`.
+> The steps below are kept as history.
+
 This document provides a migration guide for the Terraform module refactoring completed as part of Task 4.1.1.
 
 ## Overview
