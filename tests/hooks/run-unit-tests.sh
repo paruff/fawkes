@@ -13,6 +13,11 @@ for venv in .venv "$common/../.venv" "$common/.venv"; do
     break
   fi
 done
+# Tests start plain `python3` children (scripts/*.sh, the hooks-doctor tests). Without this they get the
+# system Python, which on macOS is 3.9 and has no yaml, so tests that pass in CI failed here.
+case "$PY" in
+  */*) PATH="$(cd "$(dirname "$PY")" && pwd):$PATH" && export PATH ;;
+esac
 "$PY" -m pytest --version > /dev/null 2>&1 || {
   echo "pytest missing: pip install -r requirements-dev.txt in the project venv" >&2
   exit 1

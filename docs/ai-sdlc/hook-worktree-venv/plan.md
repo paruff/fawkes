@@ -40,3 +40,14 @@ installs nothing a hook did not already need and skips no hook.
 Verification: `pytest tests/unit/test_hooks_env.py` (6 tests, red first); a real `make hooks-env` run, then
 `python -c "import yaml, pytest, material"` and `mkdocs --version` from the new PATH; and this change's own
 commit and push ran their hooks with only that PATH.
+
+## Follow-up: the pytest hook puts its venv first on PATH (2026-12-22)
+
+The hook ran pytest with the project venv (3.14) but left `PATH` alone, so the tests' own `python3` children
+(`scripts/test-live-lan-report.sh`, the hooks-doctor tests) were macOS system Python 3.9. Two tests failed on
+`from datetime import UTC` and eight on `No module named 'yaml'`, blocking `git push` although CI was green.
+The hook now prepends the chosen venv's `bin` to `PATH` before it runs pytest, so every child `python3` is
+the venv's. It still never skips the check.
+
+Verification: `scripts/test-hook-venv.sh` has a new case, "the venv's bin is first on PATH" (red on `main`:
+`got 'no'`, green after). Real run: the push of this change, with no PATH tricks, ran the unit suite green.
