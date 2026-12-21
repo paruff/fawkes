@@ -1,4 +1,4 @@
-@AC-BETA-02 @v0.4 @wip
+@AC-BETA-02 @v0.4
 Feature: Each golden path works end to end (AC-BETA-02)
   As a developer choosing a language
   I want each golden path's reference service running in staging and production
