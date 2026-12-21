@@ -93,6 +93,10 @@ def text_pins(path: str, text: str) -> list[Pin]:
                 (f"ci:{tool}", v, path)
                 for v in re.findall(rf"^\s*{tool}:\s*[\"']?(v?\d[\w.]*|latest)[\"']?\s*(?:#.*)?$", text, re.MULTILINE)
             ]
+        # terraform-plan and terraform-apply pass Terraform's version as the TF_VERSION env value.
+        pins += [
+            ("ci:terraform_version", v, path) for v in re.findall(r'^\s*TF_VERSION:\s*"(\d[\w.]*)"', text, re.MULTILINE)
+        ]
     if path.endswith(".sh"):
         commands = re.sub(r"\\\n\s*", " ", text)
         # `repo/chart` installs only; local chart paths start with `$`, `.` or `/`.
@@ -286,6 +290,16 @@ def test_guard_compares_dockerfiles_with_manifest_images() -> None:
         "image:maven-eclipse-temurin-21": ["3.9.16", "3.9.9"],
         "image:ghcr.io/paruff/nps": ["latest"],
     }
+
+
+def test_guard_compares_tf_version_env_with_setup_terraform() -> None:
+    # terraform-plan and terraform-apply set TF_VERSION; a plan file only applies with the same version.
+    files = {
+        ".github/workflows/terraform-plan.yml": 'env:\n  TF_VERSION: "1.17.3"\n',
+        ".github/workflows/terraform-apply.yml": 'env:\n  TF_VERSION: "1.15.8"\n',
+        ".github/workflows/terraform-checks.yml": "        with:\n          terraform_version: 1.17.3\n",
+    }
+    assert violations(collect_pins(files)) == {"ci:terraform_version": ["1.15.8", "1.17.3"]}
 
 
 def test_guard_compares_pre_commit_hooks_with_ci_tools() -> None:

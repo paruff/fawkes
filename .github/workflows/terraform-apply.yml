@@ -42,7 +42,7 @@ permissions:
   actions: read
 
 env:
-  TF_VERSION: "1.15.8"
+  TF_VERSION: "1.17.3"
 
 jobs:
   terraform-plan:

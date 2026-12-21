@@ -77,7 +77,7 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 
 | Component | Set in | Pinned (date) | Latest stable (date) | Support / EOL | State |
 |---|---|---|---|---|---|
-| Terraform CLI | workflows | 1.15.8 (2026-07-08) | 1.17.2 (2026-11-11) | n/r | behind #2385 |
+| Terraform CLI | workflows | 1.17.3 (2026-12-02) | 1.17.3 (2026-12-02) | n/r | current (#2385) |
 | aws provider | `required_providers` and lock files | 6.73.0 (2026-11-11) | 6.74.0 (2026-11-23) | n/r | current (#2387; 6.74.0 inside the 7-day wait). Never applied (no AWS account) |
 | azurerm provider | `required_providers` and lock files | 5.14.0 (2026-11-13) | 5.15.0 (2026-11-24) | n/r | current (#2387; 5.15.0 inside the 7-day wait) |
 | google, google-beta providers | `required_providers` and lock files | 8.12.0 (2026-11-17) | 8.12.0 | n/r | current (#2387); `validate` only, never applied (no GCP project) |
