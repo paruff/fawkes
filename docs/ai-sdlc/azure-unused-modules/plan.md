@@ -45,4 +45,3 @@ Fawkes runs. `docs/runbooks/adopter-install-aks.md` says 1.11 and describes the 
 Verification: the example, with its Fawkes sources pointed at a v0.3.167 checkout and the module
 vendored locally, passes `terraform validate` and a mock-provider `terraform test` plan
 (Terraform 1.15.8). An adopter's first `terraform plan` is the real check.
-
