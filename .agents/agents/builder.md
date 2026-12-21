@@ -42,8 +42,9 @@ fawkes:
 >
 > **New service:** copy `templates/python-service/skeleton/` (the golden path), never a hand-rolled layout.
 >
-> **No repo skill yet for:** build (generic), refactoring. Load the language or
-> manifest skill that matches the files being changed.
+> **Stage command:** `/sdlc:build` builds the next plan batch, test first. No repo
+> skill yet for refactoring. Load the language or manifest skill that matches the
+> files being changed.
 
 ## Why this is an agent and the stages are not
 
