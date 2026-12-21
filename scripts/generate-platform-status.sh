@@ -96,43 +96,66 @@ SUITES=(golden-path-verification aks-smoke release-gate-lan lan-smoke-report gol
   echo "## Nightly suites"
   echo
   echo "One row per suite and environment, from each suite's newest \`reports/suite-<suite>-<environment>-*.json\`"
-  echo "(#3417). A suite with no report shows no data, never green."
+  echo "(#3417). A suite with no report shows no data, never green. The last column marks the last 7 nights,"
+  echo "oldest first (🟢 passed, 🔴 failed or tested nothing, ⚪ no run); the weekly acceptance suite gets one mark."
   echo
-  echo "| Suite | Environment | Result | Passed | Failed | Skipped | Run | Finished |"
-  echo "|---|---|---|---|---|---|---|---|"
-  python3 - "$REPORTS_DIR" "${SUITES[@]}" << 'PY'
-import json, sys
+  echo "| Suite | Environment | Result | Passed | Failed | Skipped | Run | Finished | Last 7 nights |"
+  echo "|---|---|---|---|---|---|---|---|---|"
+  STATUS_TODAY="${STATUS_TODAY:-$(date -u +%Y-%m-%d)}" python3 - "$REPORTS_DIR" "${SUITES[@]}" << 'PY'
+import datetime as dt, json, os, sys
 from pathlib import Path
 
+WEEKLY = {"golden-path-acceptance"}
 reports_dir, suites = Path(sys.argv[1]), sys.argv[2:]
-latest = {}
+today = dt.date.fromisoformat(os.environ["STATUS_TODAY"])
+nights = [(today - dt.timedelta(days=d)).isoformat() for d in range(6, -1, -1)]
+runs = {}
 for f in sorted(reports_dir.glob("suite-*.json")):
     try:
         r = json.loads(f.read_text())
         key = (r["suite"], r["environment"])
     except (ValueError, KeyError, TypeError):
         continue
-    if key not in latest or str(r.get("finished_at", "")) > str(latest[key].get("finished_at", "")):
-        latest[key] = r
+    runs.setdefault(key, []).append(r)
+for rs in runs.values():
+    rs.sort(key=lambda r: str(r.get("finished_at", "")))
 
-for suite in suites + sorted({s for s, _ in latest if s not in suites}):
-    envs = sorted(e for s, e in latest if s == suite)
+
+def result(r):
+    s = r.get("summary", {})
+    passed, failed = (int(s.get(k, 0) or 0) for k in ("passed", "failed"))
+    if r.get("conclusion", "") == "error" or passed + failed == 0:
+        return "🔴 tested nothing"
+    if failed or r.get("conclusion", "") != "success":
+        return "🔴 failed"
+    return "🟢 passed"
+
+
+def marks(suite, rs):
+    newest = {}
+    for r in rs:
+        newest[str(r.get("finished_at", ""))[:10]] = r
+    if suite in WEEKLY:
+        recent = [n for n in nights if n in newest]
+        if not recent:
+            return "⚪ none this week"
+        return f"{result(newest[recent[-1]])[0]} week of {recent[-1]}"
+    return "".join(result(newest[n])[0] if n in newest else "⚪" for n in nights)
+
+
+for suite in suites + sorted({s for s, _ in runs if s not in suites}):
+    envs = sorted(e for s, e in runs if s == suite)
     if not envs:
-        print(f"| {suite} | — | ⚪ no data | | | | | never |")
+        print(f"| {suite} | — | ⚪ no data | | | | | never | |")
         continue
     for env in envs:
-        r = latest[(suite, env)]
+        rs = runs[(suite, env)]
+        r = rs[-1]
         s = r.get("summary", {})
         passed, failed, skipped = (int(s.get(k, 0) or 0) for k in ("passed", "failed", "skipped"))
-        conclusion = r.get("conclusion", "")
-        if conclusion == "error" or passed + failed == 0:
-            result = "🔴 tested nothing"
-        elif failed or conclusion != "success":
-            result = "🔴 failed"
-        else:
-            result = "🟢 passed"
         run = f"[run]({r['run_url']})" if r.get("run_url") else ""
-        print(f"| {suite} | {env} | {result} | {passed} | {failed} | {skipped} | {run} | {r.get('finished_at', 'unknown')} |")
+        finished = r.get("finished_at", "unknown")
+        print(f"| {suite} | {env} | {result(r)} | {passed} | {failed} | {skipped} | {run} | {finished} | {marks(suite, rs)} |")
 PY
 
   echo
