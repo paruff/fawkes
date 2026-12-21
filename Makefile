@@ -374,10 +374,6 @@ validate-discovery-metrics: ## Run validation for Discovery Metrics Dashboard (I
 clean-local: ## Clean up local K8s deployments
 	@kubectl delete namespace $(NAMESPACE) --ignore-not-found=true
 
-setup-vscode: ## Configure VS Code for vibe coding
-	@./scripts/helpers/setup-vscode-extensions.sh
-	@echo "✅ VS Code configured for Fawkes vibe coding"
-
 # Docker Desktop K8s helpers
 k8s-status: ## Check local K8s cluster status
 	@kubectl cluster-info
