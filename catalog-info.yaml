@@ -266,3 +266,27 @@ spec:
   targets:
     - https://github.com/paruff/fawkes/blob/main/templates/location.yaml
     - https://github.com/paruff/fawkes/blob/main/services/location.yaml
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: platform-status
+  title: Platform Status
+  description: |
+    Nightly results of the golden path verification on the dev cluster, one row per plane and golden path.
+    Open its Docs tab for the table; it is rebuilt from the platform-status branch after every run.
+  tags:
+    - platform-status
+    - verification
+  links:
+    - url: https://github.com/paruff/fawkes/actions/workflows/golden-path-verification.yml
+      title: Golden Path Verification runs
+      icon: github
+  annotations:
+    github.com/project-slug: paruff/fawkes
+    backstage.io/techdocs-ref: url:https://github.com/paruff/fawkes/tree/platform-status
+spec:
+  type: documentation
+  lifecycle: production
+  owner: platform-team
+  system: fawkes-platform
