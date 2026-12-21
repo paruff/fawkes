@@ -143,6 +143,8 @@ Linters run via `pre-commit run --all-files` / `make lint`. Beyond them:
 
 ## 9. Workflow: Board, Gates, Review
 
+- Code PRs after a plan PR edit that feature's existing `plan.md` batch row (the artifact-chain
+  gate needs a plan with a Verification Strategy in the diff); they don't add a second plan.
 - UI changes: read `DESIGN.md` first. Reviewing a PR: apply `REVIEW.md`.
 - Status lives only on [Project #7](https://github.com/users/paruff/projects/7): no status labels,
   no ✅ in plans. Routing labels say who does the work, not its state. Work traces to
