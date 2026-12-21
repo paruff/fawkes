@@ -85,6 +85,29 @@ def test_unbound_features_are_marked_wip(feature: Path) -> None:
         assert "@wip" in _tags(feature), f"{feature.name} has no step definitions, so it must be tagged @wip"
 
 
+STEP = re.compile(r"^\s*(Given|When|Then|And|But) (.+)$", re.MULTILINE)
+DECORATOR = re.compile(r"""@(?:given|when|then)\((?:parsers\.parse\()?(["'])(.+?)\1""")
+
+
+def _step_patterns(steps_file: Path) -> list[re.Pattern[str]]:
+    """Each step decorator's text as a regex; {name} fields match any text, as parsers.parse does."""
+    patterns = []
+    for _, text in DECORATOR.findall(steps_file.read_text()):
+        parts = re.split(r"\{[^}]+\}", text)
+        patterns.append(re.compile("^" + ".+".join(re.escape(p) for p in parts) + "$"))
+    return patterns
+
+
+@pytest.mark.parametrize("feature", FEATURES, ids=lambda p: p.name)
+def test_every_step_of_a_bound_feature_has_a_definition(feature: Path) -> None:
+    steps = JOURNEYS / f"test_{feature.stem}.py"
+    if not steps.exists():
+        pytest.skip("not bound yet")
+    patterns = _step_patterns(steps)
+    missing = [t for _, t in STEP.findall(feature.read_text()) if not any(p.match(t.strip()) for p in patterns)]
+    assert not missing, f"{feature.name}: no step definition for {missing}"
+
+
 def test_scenario_count_is_recorded() -> None:
     """Changes here are deliberate: update the count with the scenarios (43 through 1.0 on 2026-12-20)."""
     assert sum(_runnable_scenarios(f) for f in FEATURES) == 43
