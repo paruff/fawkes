@@ -12,6 +12,11 @@ adds the local users (`infra/azure-argocd/values-aks.yaml`); the LAN k3s turns D
 local users (`infra/terraform/argocd/values-lan.yaml`), since it has no GitHub OAuth app. Grafana and
 Backstage still sign in with GitHub only; moving their dev sign-in to Dex is a later slice.
 
+Argo CD builds Dex's config from `dex.config` and refuses it with "malformed Dex configuration
+found" when `connectors` is not a list (`util/dex/config.go`, v3.6.6); `argocd-server` and
+`argocd-dex-server` then crash-loop. The LAN has no connector, so its `dex.config` carries
+`connectors: []`. Without it, applying `values-lan.yaml` to k3s-lan broke Argo CD on 2026-12-21.
+
 `scripts/ignite.sh` installs Argo CD on every cluster (owner, 2026-12-20), but always with the base
 values only. Its Argo CD step now adds each cluster's own values file by kube context (`k3s-lan` ->
 `values-lan.yaml`, or `ARGOCD_EXTRA_VALUES`), stops if a named file is missing, and waits for Dex
@@ -22,6 +27,8 @@ where a cluster turns it on.
 - `pytest tests/unit/test_dex_test_login.py`: both clusters list the three users with hashes taken
   from the Secret, no bcrypt hash is committed, RBAC maps developer and approver by email and gives
   the outsider nothing, AKS keeps GitHub, the LAN turns Dex on, and the Secret is generated and synced.
+  `test_dex_config_has_a_connectors_list` fails for the LAN values without `connectors` and passes
+  with `connectors: []`; `helm template` of chart 10.20.9 with both values files renders it as a list.
 - `bats tests/bats/unit/test_ignite_argocd_values.bats`: k3s-lan gets the LAN values, other
   contexts only the base, the override and the missing-file stop work.
 - After the owner applies Argo CD on each cluster and runs `scripts/store-secrets.sh`: the LAN smoke
