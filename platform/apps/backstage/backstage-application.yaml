@@ -76,6 +76,12 @@ spec:
                   target: https://github.com/paruff/java-fawkes-path/blob/main/catalog-info.yaml
                 - type: url
                   target: https://github.com/paruff/nodejs-fawkes-path/blob/main/catalog-info.yaml
+                # Who may sign in (#2190): users and their groups. Only this file may add User and Group, so a
+                # service repo's catalog-info.yaml cannot make someone a member.
+                - type: url
+                  target: https://github.com/paruff/fawkes/blob/main/catalog/org.yaml
+                  rules:
+                    - allow: [User, Group]
             # What publish:github creates repos with (#2354); the token is supplied by hand.
             integrations:
               github:
@@ -91,7 +97,26 @@ spec:
                   webhookUrl: ${TEKTON_WEBHOOK_URL}
                 secrets:
                   webhookSecret: ${GITHUB_WEBHOOK_SECRET}
+            # Reached by port-forward until the ingress lands (#2629), which moves both addresses to its host.
+            app:
+              baseUrl: http://localhost:7007
+            # GitHub sign-in (#2190). The OAuth app (backstage-github-oauth) must list
+            # http://localhost:7007/api/auth/github/handler/frame as a callback. The resolver admits only GitHub users
+            # with a User entity of the same name in catalog/org.yaml; anyone else is refused.
+            auth:
+              environment: production
+              providers:
+                github:
+                  production:
+                    clientId: ${AUTH_GITHUB_CLIENT_ID}
+                    clientSecret: ${AUTH_GITHUB_CLIENT_SECRET}
+                    signIn:
+                      resolvers:
+                        - resolver: usernameMatchingUserEntityName
             backend:
+              baseUrl: http://localhost:7007
+              cors:
+                origin: http://localhost:7007
               # Persist the catalog in the shared CloudNativePG cluster (db-backstage-credentials) instead of
               # the image's in-memory SQLite, which empties on every restart.
               database:
