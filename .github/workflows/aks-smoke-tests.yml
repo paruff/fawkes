@@ -106,12 +106,42 @@ jobs:
       - name: Install pytest
         run: python -m pip install --quiet pytest==9.2.0
 
+      - name: Name the cluster this run tests
+        run: kubectl config current-context
+
       - name: Run the platform smoke tests
+        id: smoke
         run: |
-          python -m pytest -m smoke \
+          echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+          set +e
+          python -m pytest -m smoke --junitxml=reports/aks-smoke-junit.xml \
             tests/smoke/test_argocd.py \
             tests/smoke/test_platform_services.py \
             tests/smoke/test_platform_workloads.py
+          rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          exit "$rc"
+
+      # The status page's suite report (#3417): fawkes-dev-aks is staging. Written even when the run fails.
+      - name: Write the status report
+        if: always()
+        env:
+          PYTEST_EXIT: ${{ steps.smoke.outputs.rc }}
+          STARTED: ${{ steps.smoke.outputs.started }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python scripts/write-suite-report.py --suite aks-smoke --environment staging \
+            --junit reports/aks-smoke-junit.xml --run-url "$RUN_URL" --started-at "$STARTED" \
+            --pytest-exit "${PYTEST_EXIT:-5}" --out-dir reports
+
+      - name: Upload the status report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: suite-report-aks-smoke-${{ github.run_id }}
+          path: reports/suite-*.json
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: job-finish
         if: always()
