@@ -162,6 +162,25 @@ spec:
                     token_ttl = "1h"
                   }
                 }
+                # scripts/apply-openbao-roles.py logs in as this account to change policies and roles
+                # after first start (#2529, ADR-037). It may not touch secret/, mounts, auth methods or itself.
+                request "roles-admin-policy" {
+                  operation = "update"
+                  path = "sys/policies/acl/roles-admin"
+                  data = {
+                    policy = "path \"sys/policies/acl/*\" { capabilities = [\"create\", \"read\", \"update\", \"list\"] }\npath \"auth/kubernetes/role/*\" { capabilities = [\"create\", \"read\", \"update\", \"list\"] }\npath \"sys/policies/acl/roles-admin\" { capabilities = [\"deny\"] }\npath \"auth/kubernetes/role/roles-admin\" { capabilities = [\"deny\"] }"
+                  }
+                }
+                request "roles-admin-role" {
+                  operation = "update"
+                  path = "auth/kubernetes/role/roles-admin"
+                  data = {
+                    bound_service_account_names = ["openbao-roles-admin"]
+                    bound_service_account_namespaces = ["openbao"]
+                    token_policies = ["roles-admin"]
+                    token_ttl = "10m"
+                  }
+                }
                 # scripts/store-secrets.sh logs in as this account to store
                 # generated secrets; its token lasts 10 minutes.
                 request "writer-role" {
@@ -200,6 +219,15 @@ spec:
 
 
         extraObjects:
+          - apiVersion: v1
+            kind: ServiceAccount
+            metadata:
+              name: openbao-roles-admin
+              namespace: openbao
+              labels:
+                app: openbao
+                component: secrets-management
+                managed-by: fawkes
           - apiVersion: v1
             kind: ServiceAccount
             metadata:
