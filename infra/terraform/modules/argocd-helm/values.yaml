@@ -87,6 +87,16 @@ redis:
       cpu: 200m
       memory: 128Mi
 
+# ApplicationSet controller (#2721). Observed on the dev cluster, 2026-12-21: 1m CPU, 62Mi memory.
+applicationSet:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 96Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
 # Dex (SSO) - disabled for MVP
 dex:
   enabled: false
