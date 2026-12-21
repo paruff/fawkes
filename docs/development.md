@@ -104,11 +104,7 @@ pre-commit run shellcheck --all-files
 
 Configure your IDE for automatic linting:
 
-**VS Code**: Install recommended extensions
-
-```bash
-make setup-vscode
-```
+**VS Code**: open the repository and accept the recommended extensions (listed in `.vscode/extensions.json`).
 
 **Other IDEs**: See [Code Quality Standards](how-to/development/code-quality-standards.md#ide-integration)
 
