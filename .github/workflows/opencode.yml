@@ -78,7 +78,7 @@ jobs:
         run: |
           set -euo pipefail
           STRONG_MODEL=false
-          if echo "$COMMENT_BODY" | grep -qiF '[security]' || echo "$COMMENT_BODY" | grep -qiF '[feature]'; then
+          if grep -qiF '[security]' <<<"$COMMENT_BODY" || grep -qiF '[feature]' <<<"$COMMENT_BODY"; then
             STRONG_MODEL=true
           fi
 
@@ -90,7 +90,7 @@ jobs:
           # covers PR labels too, so this works for both trigger events.
           if [ -n "${ISSUE_NUMBER:-}" ]; then
             LABELS=$(gh api "repos/${{ github.repository }}/issues/${ISSUE_NUMBER}" --jq '[.labels[].name] | join(",")' 2>/dev/null || echo "")
-            if echo "$LABELS" | grep -qE '(^|,)(type-security|comp-security)(,|$)'; then
+            if grep -qE '(^|,)(type-security|comp-security)(,|$)' <<<"$LABELS"; then
               STRONG_MODEL=true
               echo "Issue/PR #${ISSUE_NUMBER} carries a security label ($LABELS) -- forcing the stronger model."
             fi
@@ -151,7 +151,7 @@ jobs:
             exit 0
           fi
           subject="$(git log -1 --format=%s)"
-          if echo "$subject" | grep -qE '^(feat|fix|docs|style|refactor|test|chore|ci|perf|build|revert)(\(.+\))?: .{1,72}$'; then
+          if grep -qE '^(feat|fix|docs|style|refactor|test|chore|ci|perf|build|revert)(\(.+\))?: .{1,72}$' <<<"$subject"; then
             echo "Commit message already compliant: $subject"
             exit 0
           fi
