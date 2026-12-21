@@ -47,7 +47,6 @@ Let's review what your Dockerfile is doing and how Buildpacks will replace it.
 
    COPY server.js ./
    COPY tracing.js ./
-   COPY vault-client.js ./
 
    RUN addgroup -g 1000 appuser && \
        adduser -D -u 1000 -G appuser appuser && \
@@ -138,7 +137,6 @@ Buildpacks work best when your application follows conventions. Let's ensure you
      },
      "dependencies": {
        "express": "^4.18.2",
-       "node-vault": "^0.10.2",
        "@opentelemetry/api": "^1.4.1",
        "@opentelemetry/sdk-node": "^0.41.0",
        "@opentelemetry/auto-instrumentations-node": "^0.39.1",
@@ -267,7 +265,7 @@ Before deploying, let's verify the image works correctly.
    docker run -d --name hello-fawkes-test \
      -p 8080:8080 \
      -e PORT=8080 \
-     -e VAULT_ADDR=http://vault.fawkes-platform.svc.cluster.local:8200 \
+     -e DB_PASSWORD=local-test-only \
      YOUR-USERNAME/hello-fawkes:v4.0.0-buildpack
    ```
 
@@ -284,8 +282,7 @@ Before deploying, let's verify the image works correctly.
      "message": "Hello from Fawkes!",
      "timestamp": "2025-12-06T12:00:00.000Z",
      "version": "3.0.0",
-     "tracing": "enabled",
-     "secrets": "managed by Vault"
+     "tracing": "enabled"
    }
    ```
 
