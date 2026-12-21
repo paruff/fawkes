@@ -108,43 +108,20 @@ kubectl create secret generic backstage-oauth-credentials \
   --dry-run=client -o yaml | kubectl apply -f -
 ```
 
-### Method 3: Using External Secrets Operator with Vault (Production)
+### Method 3: Using OpenBao with External Secrets Operator (Production)
 
-For production environments, use External Secrets Operator with Vault:
+For production environments, store the credentials in OpenBao. The ExternalSecret `backstage-github-oauth` in `platform/apps/openbao-secrets/externalsecrets.yaml` already copies them into the Kubernetes Secret that Backstage reads (keys `clientID` and `clientSecret`).
 
-1. Store secrets in Vault:
+1. Store the credentials in OpenBao, typing the client secret on stdin so it stays out of your shell history:
 
 ```bash
-vault kv put secret/backstage/oauth \
-  github-client-id="YOUR_CLIENT_ID_HERE" \
-  github-client-secret="YOUR_CLIENT_SECRET_HERE"
+./scripts/put-secret.sh fawkes backstage-github-oauth clientID=YOUR_CLIENT_ID_HERE clientSecret=-
 ```
 
-2. Create ExternalSecret resource:
+2. Force a sync instead of waiting for the hourly refresh:
 
-```yaml
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
-metadata:
-  name: backstage-oauth-credentials
-  namespace: fawkes
-spec:
-  refreshInterval: 1h
-  secretStoreRef:
-    name: vault-backend
-    kind: SecretStore
-  target:
-    name: backstage-oauth-credentials
-    creationPolicy: Owner
-  data:
-    - secretKey: github-client-id  # pragma: allowlist secret
-      remoteRef:
-        key: secret/backstage/oauth
-        property: github-client-id
-    - secretKey: github-client-secret  # pragma: allowlist secret
-      remoteRef:
-        key: secret/backstage/oauth
-        property: github-client-secret
+```bash
+kubectl -n fawkes annotate externalsecret backstage-github-oauth force-sync="$(date +%s)" --overwrite
 ```
 
 ## Step 3: Restart Backstage
@@ -318,11 +295,11 @@ Periodically review which users have authorized the application:
 1. Users can revoke access at: https://github.com/settings/applications
 2. Admins can view all authorized users in the OAuth app settings
 
-### 4. Use Vault for Production Secrets
+### 4. Use OpenBao for Production Secrets
 
 Never commit OAuth client secrets to Git. Use one of:
 
-- External Secrets Operator with Vault (recommended)
+- OpenBao with External Secrets Operator (recommended)
 - Sealed Secrets
 - Cloud provider secret managers (AWS Secrets Manager, Azure Key Vault, GCP Secret Manager)
 

@@ -174,21 +174,26 @@ events:
 | Medium (builds) | 1           | 4         | 2Gi            | 8Gi          |
 | Heavy (AI/ML)   | 2           | 8         | 8Gi            | 16Gi         |
 
-## Vault Integration
+## Secrets in a Workspace
 
-To inject secrets into your workspace, add pod-overrides:
+Fawkes keeps secrets in OpenBao and hands them to workloads as Kubernetes Secrets through External Secrets (ADR-037); there is no agent injector. No OpenBao store serves workspace namespaces, so give a workspace only development values, as a Kubernetes Secret in its namespace that DevWorkspace mounts for you:
 
 ```yaml
-attributes:
-  pod-overrides:
-    metadata:
-      annotations:
-        vault.hashicorp.com/agent-inject: "true"
-        vault.hashicorp.com/role: "che-workspace"
-        vault.hashicorp.com/agent-inject-secret-db: "secret/data/dev/database"
+apiVersion: v1
+kind: Secret
+metadata:
+  name: dev-database
+  labels:
+    controller.devfile.io/mount-to-devworkspace: "true"
+    controller.devfile.io/watch-secret: "true"
+  annotations:
+    controller.devfile.io/mount-as: env
+type: Opaque
+stringData:
+  DB_PASSWORD: "<development value>"
 ```
 
-Secrets are available at `/vault/secrets/` in the container.
+Each key becomes an environment variable in the workspace containers. Never put a production secret in a workspace.
 
 ## GPU Support
 
