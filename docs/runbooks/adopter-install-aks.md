@@ -10,7 +10,7 @@ A release is the git tag `vX.Y.Z` (ADR-044). Everything below uses one tag. The 
 ## Before you start
 
 - An Azure subscription where you can create resource groups and an AKS cluster (Contributor or Owner).
-- `az` (signed in with `az login`), `terraform` 1.6 or later, `kubectl`, `kubelogin`, `git`.
+- `az` (signed in with `az login`), `terraform` 1.11 or later, `kubectl`, `kubelogin`, `git`.
 - A storage account and container for Terraform state. Create them yourself; the roots never create their own state store.
 - The public IP address you will run Terraform from, as a `/32`. The API server rejects `0.0.0.0/0`.
 - The tag to install. Pick the newest on the releases page of github.com/paruff/fawkes and use it everywhere below in place of `v0.3.167`.
@@ -24,7 +24,7 @@ cp fawkes-src/infra/terraform/modules/azure/examples/adopter/aks/main.tf.example
 cp fawkes-src/infra/terraform/modules/azure/examples/adopter/argocd/main.tf.example  my-infra/argocd/main.tf
 ```
 
-If you chose a newer tag, edit both `?ref=` strings in each file to that tag. They must match. Commit `my-infra` to your own repository; keep tfvars, state and kubeconfig out of it.
+If you chose a newer tag, edit every `?ref=` string in each file to that tag. They must match. Commit `my-infra` to your own repository; keep tfvars, state and kubeconfig out of it.
 
 **Check:** `grep -rn 'ref=' my-infra` prints the same tag on every line.
 
@@ -44,7 +44,7 @@ terraform plan -out=aks.tfplan \
   -var 'api_server_authorized_ips=["<your ip>/32"]'
 ```
 
-Read the plan. It should create one resource group, one virtual network with a NAT gateway, and one AKS cluster, and destroy nothing. Then apply the saved plan:
+Read the plan. It should create one resource group, one virtual network with its AKS subnet, and one AKS cluster with a system pool and a user pool, and destroy nothing. Then apply the saved plan:
 
 ```bash
 terraform apply aks.tfplan

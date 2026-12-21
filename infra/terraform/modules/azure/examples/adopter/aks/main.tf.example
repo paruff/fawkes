@@ -18,9 +18,11 @@
 # OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
 # OR OTHER DEALINGS IN THE SOFTWARE.
 
-# Adopter root 1 of 2: the network and the AKS cluster, built from a tagged Fawkes release
-# (ADR-044, #2353). Copy this directory into your own infra repo. To upgrade, change the one
-# version in the two `?ref=` strings below and read the `terraform plan` before it applies.
+# Adopter root 1 of 2: the network and the AKS cluster, built the way Fawkes builds its own
+# cluster (infra/azure): the resource group and network from a tagged Fawkes release
+# (ADR-044, #2353), and the cluster from Microsoft's Azure Verified Module. Copy this directory
+# into your own infra repo. To upgrade, change the Fawkes version in the two `?ref=` strings and
+# read the `terraform plan` before it applies.
 #
 # v0.3.167 is the first release these roots can build from. v0.3.166 was tagged on an older commit
 # (87beff9b, 2026-12-09) and v0.3.165 pins an older azurerm and lacks inputs used here.
@@ -30,12 +32,16 @@
 #     -backend-config="container_name=..." -backend-config="key=aks.tfstate" -backend-config="use_azuread_auth=true"
 
 terraform {
-  required_version = ">= 1.6.0"
+  required_version = ">= 1.11.0" # the AKS Azure Verified Module needs 1.11
 
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
       version = "5.15.0" # ADR-040: the same exact version the release's modules pin; bump it with ?ref=
+    }
+    azapi = {
+      source  = "Azure/azapi"
+      version = "2.14.0" # the AKS module manages the cluster with azapi
     }
   }
 
@@ -44,6 +50,10 @@ terraform {
 
 provider "azurerm" {
   features {}
+  subscription_id = var.subscription_id
+}
+
+provider "azapi" {
   subscription_id = var.subscription_id
 }
 
@@ -63,8 +73,14 @@ variable "name" {
 }
 
 variable "api_server_authorized_ips" {
-  description = "CIDRs allowed to reach the AKS API server, for example your office or CI runner address as a /32. 0.0.0.0/0 is rejected by the module."
+  description = "IPv4 CIDRs allowed to reach the AKS API server, for example your office or CI runner address as a /32."
   type        = list(string)
+}
+
+variable "kubernetes_version" {
+  description = "Kubernetes version for the control plane and node pools. Fawkes runs 1.37.1."
+  type        = string
+  default     = "1.37.1"
 }
 
 variable "tags" {
@@ -73,56 +89,102 @@ variable "tags" {
   default     = {}
 }
 
-resource "azurerm_resource_group" "platform" {
+module "resource_group" {
+  source = "git::https://github.com/paruff/fawkes.git//infra/terraform/modules/azure/resource-group?ref=v0.3.167"
+
   name     = "${var.name}-rg"
   location = var.location
   tags     = var.tags
 }
 
-module "vnet" {
-  source = "git::https://github.com/paruff/fawkes.git//infra/terraform/modules/azure/vnet?ref=v0.3.167"
+module "network" {
+  source = "git::https://github.com/paruff/fawkes.git//infra/terraform/modules/azure/network?ref=v0.3.167"
 
-  vnet_name           = "${var.name}-vnet"
-  location            = azurerm_resource_group.platform.location
-  resource_group_name = azurerm_resource_group.platform.name
-  address_space       = ["10.0.0.0/16"]
-
-  public_subnets = [
-    {
-      name             = "public-subnet"
-      address_prefixes = ["10.0.1.0/24"]
-    }
-  ]
-
-  private_subnets = [
-    {
-      name             = "aks-subnet"
-      address_prefixes = ["10.0.10.0/23"]
-    }
-  ]
-
-  enable_nat_gateway = true
-  tags               = var.tags
+  vnet_name               = "${var.name}-vnet"
+  location                = module.resource_group.location
+  resource_group_name     = module.resource_group.name
+  address_space           = ["10.0.0.0/16"]
+  subnet_name             = "${var.name}-aks-subnet"
+  subnet_address_prefixes = ["10.0.4.0/22"]
+  tags                    = var.tags
 }
 
+# The same cluster shape as Fawkes's own (infra/azure/main.tf): system-assigned identity, OIDC and
+# workload identity, Azure RBAC, Azure CNI with the Azure network policy, a system pool and an
+# autoscaling user pool.
 module "aks" {
-  source = "git::https://github.com/paruff/fawkes.git//infra/terraform/modules/azure/aks?ref=v0.3.167"
+  source  = "Azure/avm-res-containerservice-managedcluster/azurerm"
+  version = "0.11.0"
 
-  cluster_name        = "${var.name}-aks"
-  location            = azurerm_resource_group.platform.location
-  resource_group_name = azurerm_resource_group.platform.name
-  subnet_id           = module.vnet.private_subnet_ids["aks-subnet"]
+  name               = "${var.name}-aks"
+  location           = module.resource_group.location
+  parent_id          = module.resource_group.id
+  dns_prefix         = var.name
+  kubernetes_version = var.kubernetes_version
+  enable_telemetry   = false
 
-  api_server_authorized_ip_ranges = var.api_server_authorized_ips
-  tags                            = var.tags
+  managed_identities  = { system_assigned = true }
+  oidc_issuer_profile = { enabled = true }
+  security_profile    = { workload_identity = { enabled = true } }
+  enable_rbac         = true
+  aad_profile = {
+    managed                = true
+    enable_azure_rbac      = true
+    admin_group_object_ids = []
+  }
+
+  network_profile = {
+    network_plugin    = "azure"
+    network_policy    = "azure"
+    dns_service_ip    = "10.1.0.10"
+    service_cidr      = "10.1.0.0/16"
+    load_balancer_sku = "standard"
+  }
+
+  api_server_access_profile = {
+    authorized_ip_ranges   = var.api_server_authorized_ips
+    enable_private_cluster = false
+  }
+
+  workload_auto_scaler_profile = { vertical_pod_autoscaler = { enabled = true } }
+  node_provisioning_profile    = { mode = "Manual" }
+
+  default_agent_pool = {
+    name            = "system"
+    mode            = "System"
+    type            = "VirtualMachineScaleSets"
+    vm_size         = "Standard_D4ads_v6"
+    count_of        = 1
+    vnet_subnet_id  = module.network.subnet_id
+    os_disk_size_gb = 128
+    max_pods        = 50
+  }
+
+  agent_pools = {
+    user = {
+      name                = "user"
+      mode                = "User"
+      type                = "VirtualMachineScaleSets"
+      vm_size             = "Standard_D4ads_v6"
+      enable_auto_scaling = true
+      min_count           = 3
+      max_count           = 6
+      vnet_subnet_id      = module.network.subnet_id
+      os_disk_size_gb     = 128
+      max_pods            = 50
+      scale_set_priority  = "Regular"
+    }
+  }
+
+  tags = var.tags
 }
 
 output "resource_group_name" {
   description = "Resource group that holds the cluster, for az aks get-credentials."
-  value       = azurerm_resource_group.platform.name
+  value       = module.resource_group.name
 }
 
 output "cluster_name" {
   description = "AKS cluster name, for az aks get-credentials."
-  value       = module.aks.cluster_name
+  value       = module.aks.name
 }
