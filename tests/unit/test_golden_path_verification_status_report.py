@@ -35,7 +35,7 @@ def test_the_publisher_writes_one_suite_report_from_every_legs_plane_reports() -
     assert "--suite golden-path-verification" in run
     assert "--environment staging" in run
     assert "--plane-reports reports" in run
-    assert _index(steps, "Download every leg's reports") < write < _index(steps, "Generate docs/PLATFORM_STATUS.md")
+    assert _index(steps, "Download every leg's reports") < write < _index(steps, "Fail if any leg failed")
 
 
 def test_the_report_is_uploaded_even_when_a_leg_failed() -> None:
