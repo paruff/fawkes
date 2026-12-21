@@ -94,3 +94,46 @@ def test_an_unknown_environment_is_refused(tmp_path: Path) -> None:
     )  # fmt: skip
     assert run.returncode != 0
     assert "environment" in run.stderr
+
+
+def _plane(tmp: Path, name: str, passed: int, failed: int) -> None:
+    (tmp / name).write_text(json.dumps({"summary": {"total": passed + failed, "passed": passed, "failed": failed}}))
+
+
+def _from_planes(tmp: Path, *extra: str) -> tuple[subprocess.CompletedProcess[str], dict | None]:
+    out = tmp / "out"
+    args = [
+        sys.executable, str(SCRIPT),
+        "--suite", "golden-path-verification", "--environment", "staging",
+        "--plane-reports", str(tmp / "planes"),
+        "--finished-at", "2026-12-22T03:20:00Z", "--out-dir", str(out), *extra,
+    ]  # fmt: skip
+    run = subprocess.run(args, capture_output=True, text=True, check=False)
+    files = sorted(out.glob("suite-golden-path-verification-staging-*.json")) if out.is_dir() else []
+    return run, (json.loads(files[0].read_text()) if files else None)
+
+
+def test_plane_reports_are_summed_into_one_suite_report(tmp_path: Path) -> None:
+    planes = tmp_path / "planes"
+    planes.mkdir()
+    _plane(planes, "golden-path-gitops-python-fawkes-path-validation-1.json", 5, 0)
+    _plane(planes, "golden-path-security-python-fawkes-path-validation-1.json", 3, 2)
+    (planes / "unrelated.json").write_text("{}")
+    run, report = _from_planes(tmp_path)
+    assert run.returncode == 0, run.stderr
+    assert report is not None
+    assert report["conclusion"] == "failure"
+    assert report["summary"] == {"total": 10, "passed": 8, "failed": 2, "skipped": 0}
+
+
+def test_no_plane_reports_is_an_error_report(tmp_path: Path) -> None:
+    (tmp_path / "planes").mkdir()
+    _, report = _from_planes(tmp_path)
+    assert report is not None
+    assert report["conclusion"] == "error"
+
+
+def test_junit_and_plane_reports_are_not_both_allowed(tmp_path: Path) -> None:
+    (tmp_path / "planes").mkdir()
+    run, _ = _from_planes(tmp_path, "--junit", str(tmp_path / "r.xml"))
+    assert run.returncode != 0

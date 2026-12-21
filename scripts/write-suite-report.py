@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Write one nightly suite's result as the status page's report (#3417).
 
-Reads the suite's JUnit file and writes reports/suite-<suite>-<environment>-<finished>.json in the shape
-scripts/generate-platform-status.sh reads (docs/ai-sdlc/platform-status-all-suites/plan.md). A run that tested
-nothing (no JUnit file, no test cases, or pytest exit 2 to 5) is written as an error, so it shows red, not green.
+Reads the suite's JUnit file, or the golden path plane reports it wrote, and writes
+reports/suite-<suite>-<environment>-<finished>.json in the shape scripts/generate-platform-status.sh reads
+(docs/ai-sdlc/platform-status-all-suites/plan.md). A run that tested nothing (no results, or pytest exit 2 to 5)
+is written as an error, so it shows red, not green.
 """
 
 from __future__ import annotations
@@ -35,11 +36,26 @@ def counts(junit: Path) -> tuple[int, int, int]:
     return passed, failed, skipped
 
 
+def plane_counts(folder: Path) -> tuple[int, int, int]:
+    """Passed and failed checks summed over the golden path plane reports in folder (they have no skips)."""
+    passed = failed = 0
+    for f in sorted(folder.glob("golden-path-*-validation-*.json")):
+        try:
+            summary = json.loads(f.read_text()).get("summary", {})
+        except (OSError, ValueError):
+            continue
+        passed += int(summary.get("passed", 0) or 0)
+        failed += int(summary.get("failed", 0) or 0)
+    return passed, failed, 0
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--suite", required=True)
     p.add_argument("--environment", required=True)
-    p.add_argument("--junit", required=True, type=Path)
+    source = p.add_mutually_exclusive_group(required=True)
+    source.add_argument("--junit", type=Path, help="the suite's JUnit file")
+    source.add_argument("--plane-reports", type=Path, help="a folder of golden-path-*-validation-*.json reports")
     p.add_argument("--run-url", default="")
     p.add_argument("--started-at", default="")
     p.add_argument("--finished-at", default="")
@@ -51,7 +67,7 @@ def main() -> int:
         return 2
 
     finished = a.finished_at or datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-    passed, failed, skipped = counts(a.junit)
+    passed, failed, skipped = counts(a.junit) if a.junit else plane_counts(a.plane_reports)
     if passed + failed == 0 or (a.pytest_exit is not None and 2 <= a.pytest_exit <= 5):
         conclusion = "error"
     elif failed:

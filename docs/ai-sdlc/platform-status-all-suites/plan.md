@@ -118,6 +118,7 @@ environment and a "no data" row for a known suite with no report (`tests/unit/te
 ## Progress
 
 - Step 3: `scripts/write-suite-report.py` writes the report from a JUnit file (`tests/unit/test_write_suite_report.py`).
+- Step 4, golden path verification: `scripts/write-suite-report.py --plane-reports` sums the plane reports; the publish job writes and uploads the suite report as staging, and each leg names its kube context (`tests/unit/test_golden_path_verification_status_report.py`).
 - Step 4, LAN release gate: `release-gate-lan.yml` passes `--junitxml` through `PYTEST_ADDOPTS`, keeps the exit code, writes and uploads the report, and names its kube context (`tests/unit/test_release_gate_status_report.py`).
 - Step 4, LAN smoke report: `scripts/test-live-lan-report.sh` writes its report when `SUITE_REPORT_DIR` is set, and `lan-smoke-report.yml` uploads it and names its kube context (`tests/unit/test_lan_smoke_report_status.py`).
 - Step 4, AKS smoke: `aks-smoke-tests.yml` keeps its JUnit file and exit code, writes the report as staging and uploads it, and names its kube context (`tests/unit/test_aks_smoke_status_report.py`).

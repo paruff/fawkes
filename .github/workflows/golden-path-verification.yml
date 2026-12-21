@@ -80,6 +80,9 @@ jobs:
           mkdir -p "$HOME/.kube"
           echo "$KUBECONFIG_B64" | base64 -d > "$HOME/.kube/config"
 
+      - name: Name the cluster this run tests
+        run: kubectl config current-context
+
       - name: Run each verification plane (independently - one failure must not hide the others)
         env:
           # The runner has gh but no login; devex, gitops and pipeline read the example repos with it.
@@ -178,6 +181,24 @@ jobs:
           pattern: golden-path-reports-*-${{ github.run_id }}
           merge-multiple: true
           path: reports
+
+      # The status page's suite report (#3417), summed over every leg's plane reports. fawkes-dev-aks is staging.
+      - name: Write the status report
+        if: always()
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 scripts/write-suite-report.py --suite golden-path-verification --environment staging \
+            --plane-reports reports --run-url "$RUN_URL" --out-dir reports
+
+      - name: Upload the status report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: suite-report-golden-path-verification-${{ github.run_id }}
+          path: reports/suite-*.json
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Generate docs/PLATFORM_STATUS.md
         run: bash scripts/generate-platform-status.sh
