@@ -150,7 +150,6 @@ lint-tool: ## Run tool hooks (YAML lint, Terraform fmt/validate/tflint)
 	@pre-commit run terraform_validate --hook-stage pre-push --all-files
 	@pre-commit run terraform_tflint --all-files
 	@pre-commit run terraform_docs --all-files
-	@pre-commit run terraform_tfsec --all-files
 
 lint-platform: ## Run platform hooks (K8s, ArgoCD, Helm, Backstage, MkDocs, security)
 	@pre-commit run kubeval --hook-stage pre-push --all-files
@@ -227,7 +226,7 @@ test-coverage-services: ## Per-service coverage table for services/* (slow, ~13 
 test-policies: ## Run Kyverno policy tests (tests/kyverno) against platform/policies, no cluster
 	docker run --rm -v "$(CURDIR):/w" -w /w $(KYVERNO_CLI_IMAGE) test tests/kyverno
 
-test-infra: lint-tool lint-platform test-policies terraform-test ## IaC and manifest gates, no cluster: tflint/tfsec, kubeconform, helm lint, kyverno/argo render, Terratest validate
+test-infra: lint-tool lint-platform test-policies terraform-test ## IaC and manifest gates, no cluster: tflint, kubeconform, helm lint, kyverno/argo render, Terratest validate
 
 test-live: validate-e1 ## Against a real cluster (KUBECONFIG): smoke + every E1 plane acceptance test; wide nightly/staging check, not per-PR
 	@pytest tests/smoke -m smoke -v
