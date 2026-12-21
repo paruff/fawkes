@@ -90,7 +90,7 @@ ENVIRONMENTS = ("staging", "prod")
 
 
 def test_each_environment_has_a_store_limited_to_its_namespace() -> None:
-    stores = {d["metadata"]["name"]: d["spec"] for d in docs(APPS / "openbao-secrets" / "clustersecretstore.yaml")}
+    stores = {d["metadata"]["name"]: d["spec"] for d in docs(APPS / "openbao-secrets" / "environment-stores.yaml")}
     for env in ENVIRONMENTS:
         spec = stores[f"openbao-{env}"]
         assert spec["conditions"] == [{"namespaces": [env]}]
@@ -121,3 +121,21 @@ def test_each_environment_gets_a_ghcr_pull_secret_for_private_images() -> None:
         # Stopgap the owner chose (#2601 option B): the shared store until the running OpenBao has the
         # per-environment roles; then this becomes openbao-<env> and the shared store drops the namespace.
         assert spec["secretStoreRef"] == {"kind": "ClusterSecretStore", "name": "openbao"}
+
+
+def test_the_app_applies_only_stores_the_running_openbao_can_serve() -> None:
+    """openbao-staging and openbao-prod log in as roles that exist only on an OpenBao started after #3371
+    (roles-admin, #2529, is needed to add them to a running one). Applied before then, they stay Degraded
+    ("unable to create client") and hold the whole openbao-secrets app Degraded, so they live in
+    environment-stores.yaml, outside the kustomization, until the roles exist."""
+    base = APPS / "openbao-secrets"
+    kustomization = yaml.safe_load((base / "kustomization.yaml").read_text())
+    assert kustomization["resources"] == ["clustersecretstore.yaml", "externalsecrets.yaml"]
+    assert {d["metadata"]["name"] for d in docs(base / "clustersecretstore.yaml")} == {"openbao"}
+
+
+def test_every_external_secret_uses_a_store_the_app_applies() -> None:
+    base = APPS / "openbao-secrets"
+    applied = {d["metadata"]["name"] for d in docs(base / "clustersecretstore.yaml")}
+    for d in docs(base / "externalsecrets.yaml"):
+        assert d["spec"]["secretStoreRef"]["name"] in applied, d["metadata"]["name"]

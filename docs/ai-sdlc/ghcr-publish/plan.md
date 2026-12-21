@@ -88,3 +88,11 @@ the `put-secret.sh` commands for a read-only token. Test: `test_each_environment
 - **Automated checks.** pre-commit (including the K8s secret scan), unit tests, artifact-chain, pr-size, commit-lint. A worker could commit a token to make the test pass; the secret-scan hooks and the reviewer stop it.
 - **Merge gate.** Human reviewer (@paruff); security review because it touches credentials; no self-merge; never auto-merge.
 - **Out-of-scope guard.** No secret values in Git; no `.github/workflows/` (option 1 would need owner approval for that); no Argo CD `Application` edits; no agent settings.
+
+Task 3, part 3 (2026-12-21): on AKS, whose OpenBao started on 2026-12-01, `openbao-staging` and `openbao-prod` stay
+`InvalidProviderConfig` ("unable to create client") and hold the whole `openbao-secrets` app Degraded (#3428), though no
+ExternalSecret uses them. Adding the roles to a running OpenBao needs `roles-admin` (#2529), which exists only after a
+fresh start, so `apply-openbao-roles.py` fails at login there. The two stores move to
+`platform/apps/openbao-secrets/environment-stores.yaml`, which the kustomization does not list, until that fresh start.
+Test: `test_the_app_applies_only_stores_the_running_openbao_can_serve`, red before (extra stores applied), green after;
+`test_every_external_secret_uses_a_store_the_app_applies` guards the stopgap. Not verified: the app going Healthy on AKS.
