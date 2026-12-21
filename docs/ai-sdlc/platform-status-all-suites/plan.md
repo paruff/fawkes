@@ -118,3 +118,4 @@ environment and a "no data" row for a known suite with no report (`tests/unit/te
 ## Progress
 
 - Step 3: `scripts/write-suite-report.py` writes the report from a JUnit file (`tests/unit/test_write_suite_report.py`).
+- Step 4, LAN smoke report: `scripts/test-live-lan-report.sh` writes its report when `SUITE_REPORT_DIR` is set, and `lan-smoke-report.yml` uploads it and names its kube context (`tests/unit/test_lan_smoke_report_status.py`).
