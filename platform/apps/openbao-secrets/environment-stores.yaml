@@ -1,0 +1,75 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# Per-environment stores for the golden paths (#2601, #3371). NOT in kustomization.yaml, so Argo CD
+# does not apply them: they log in as the roles external-secrets-staging and -prod, which OpenBao
+# creates only when it first starts (platform/apps/openbao/openbao-application.yaml). On an OpenBao
+# that started earlier they stay Degraded ("unable to create client") and hold the whole
+# openbao-secrets app Degraded; adding the roles to a running OpenBao needs roles-admin (#2529),
+# which also exists only after a fresh start. The staging and prod ghcr-pull ExternalSecrets use the
+# shared openbao store meanwhile. After the fresh start: add this file to kustomization.yaml, point
+# those ExternalSecrets at these stores, and drop staging and prod from the shared store.
+# Golden-path environment staging (#2601): its own role reads only secret/staging/ in OpenBao, so
+# manifests from scaffolded app repos deployed here can't read platform secrets. The role is
+# created by OpenBao's self-init (platform/apps/openbao/openbao-application.yaml), which runs on
+# a fresh OpenBao only; until then this store reports not ready.
+apiVersion: external-secrets.io/v1
+kind: ClusterSecretStore
+metadata:
+  name: openbao-staging
+spec:
+  conditions:
+    - namespaces: [staging]
+  provider:
+    vault:
+      server: http://openbao.openbao.svc:8200
+      path: secret
+      version: v2
+      auth:
+        kubernetes:
+          mountPath: kubernetes
+          role: external-secrets-staging
+          serviceAccountRef:
+            name: external-secrets
+            namespace: external-secrets
+---
+# Golden-path environment prod (#2601): its own role reads only secret/prod/ in OpenBao, so
+# manifests from scaffolded app repos deployed here can't read platform secrets. The role is
+# created by OpenBao's self-init (platform/apps/openbao/openbao-application.yaml), which runs on
+# a fresh OpenBao only; until then this store reports not ready.
+apiVersion: external-secrets.io/v1
+kind: ClusterSecretStore
+metadata:
+  name: openbao-prod
+spec:
+  conditions:
+    - namespaces: [prod]
+  provider:
+    vault:
+      server: http://openbao.openbao.svc:8200
+      path: secret
+      version: v2
+      auth:
+        kubernetes:
+          mountPath: kubernetes
+          role: external-secrets-prod
+          serviceAccountRef:
+            name: external-secrets
+            namespace: external-secrets

@@ -155,7 +155,7 @@ kubectl -n staging describe externalsecret hello-fawkes-db
 kubectl get clustersecretstore openbao-staging
 ```
 
-OpenBao creates the `external-secrets-staging` and `external-secrets-prod` roles when it first starts. On a cluster whose OpenBao started before those roles existed, the store reports not ready until a platform admin adds them.
+OpenBao creates the `external-secrets-staging` and `external-secrets-prod` roles when it first starts. On a cluster whose OpenBao started before those roles existed, `openbao-staging` and `openbao-prod` are not applied (see `platform/apps/openbao-secrets/environment-stores.yaml`) and `ghcr-pull` uses the shared `openbao` store until OpenBao is started fresh.
 
 ### `put-secret.sh` fails
 
