@@ -174,7 +174,7 @@ az aks show --name fawkes-aks --resource-group fawkes-rg
 | Version Control | Git                          | Configuration management  |
 | CI/CD           | Azure DevOps, GitHub Actions | Automation                |
 | Testing         | Terratest, Inspec            | Validation                |
-| Security        | Checkov, tfsec               | Security scanning         |
+| Security        | Checkov, Trivy               | Security scanning         |
 
 ## References
 
