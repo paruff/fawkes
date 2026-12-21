@@ -71,12 +71,11 @@ def test_publish_waits_for_every_leg_and_fails_if_one_failed() -> None:
     step = steps["Fail if any leg failed"]
     assert step["env"]["VERIFY_RESULT"] == "${{ needs.verify.result }}"
     assert 'test "$VERIFY_RESULT" = success' in step["run"]
-    assert names.index("Fail if any leg failed") > names.index(
-        "Publish PLATFORM_STATUS.md to the platform-status branch"
-    )
+    assert names.index("Fail if any leg failed") > names.index("Upload the status report")
 
 
-def test_only_publish_can_write_to_the_repo() -> None:
+def test_no_job_can_write_to_the_repo() -> None:
+    """publish-platform-status.yml is the one writer of the platform-status branch (#3417)."""
     doc = _doc()
-    assert doc["jobs"]["publish"]["permissions"]["contents"] == "write"
+    assert doc["jobs"]["publish"]["permissions"]["contents"] == "read"
     assert doc["jobs"]["verify"].get("permissions", {}).get("contents", "read") == "read"

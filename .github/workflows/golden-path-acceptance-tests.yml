@@ -72,6 +72,12 @@ jobs:
           echo "${{ secrets.GOLDEN_PATH_KUBECONFIG }}" | base64 -d > "$HOME/.kube/config"
           echo "KUBECONFIG=$HOME/.kube/config" >> "$GITHUB_ENV"
 
+      - name: Name the cluster this run tests
+        if: ${{ env.HAS_KUBECONFIG == 'true' }}
+        env:
+          HAS_KUBECONFIG: ${{ secrets.GOLDEN_PATH_KUBECONFIG != '' }}
+        run: kubectl config current-context
+
       - name: Prepare reports directory
         if: ${{ env.HAS_KUBECONFIG == 'true' }}
         env:
@@ -101,6 +107,24 @@ jobs:
         env:
           HAS_KUBECONFIG: ${{ secrets.GOLDEN_PATH_KUBECONFIG != '' }}
         run: ./scripts/validate-golden-path-dora.sh || echo "PLANE_FAILED=${PLANE_FAILED:-},dora" >> "$GITHUB_ENV"
+
+      # The status page's suite report (#3417), summed over the plane reports. fawkes-dev-aks is staging.
+      - name: Write the status report
+        if: always()
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 scripts/write-suite-report.py --suite golden-path-acceptance --environment staging \
+            --plane-reports reports --run-url "$RUN_URL" --out-dir reports
+
+      - name: Upload the status report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
+        with:
+          name: suite-report-golden-path-acceptance-${{ github.run_id }}
+          path: reports/suite-*.json
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Upload plane reports
         if: always()

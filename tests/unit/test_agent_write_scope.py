@@ -143,3 +143,81 @@ def test_the_hook_without_an_agent_name_fails_closed(repo: Path) -> None:
 )
 def test_the_repos_own_agents_have_the_scope_they_declare(agent: str, path: str, allowed: bool) -> None:
     assert (scope.decide(ROOT, agent, path) is None) is allowed
+
+
+DENYING = """---
+name: builder
+description: "x"
+fawkes:
+  writes: ["platform/**", "services/**"]
+  denies: ["platform/bootstrap/**", "platform/**-application.yaml", "platform/**-applicationset.yaml"]
+---
+Body.
+"""
+
+
+@pytest.fixture
+def denying_repo(tmp_path: Path) -> Path:
+    agents = tmp_path / ".agents" / "agents"
+    agents.mkdir(parents=True)
+    (agents / "builder.md").write_text(DENYING)
+    return tmp_path
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "platform/bootstrap/project-default.yaml",
+        "platform/apps/loki/loki-application.yaml",
+        "platform/apps/postgresql-application.yaml",
+        "platform/apps/python-fawkes-path/python-fawkes-path-prod-applicationset.yaml",
+        "platform/apps/../bootstrap/x.yaml",
+    ],
+)
+def test_a_denied_path_inside_writes_is_denied(denying_repo: Path, path: str) -> None:
+    reason = scope.decide(denying_repo, "builder", path)
+    assert reason and "denies" in reason and "owner" in reason
+
+
+@pytest.mark.parametrize(
+    "path", ["platform/apps/loki/values.yaml", "platform/apps/loki/templates/app.yaml", "services/a.py"]
+)
+def test_a_path_inside_writes_and_outside_denies_is_allowed(denying_repo: Path, path: str) -> None:
+    assert scope.decide(denying_repo, "builder", path) is None
+
+
+def test_a_symlink_cannot_route_a_write_around_denies(denying_repo: Path) -> None:
+    (denying_repo / "platform" / "bootstrap").mkdir(parents=True)
+    (denying_repo / "services").mkdir()
+    (denying_repo / "services" / "link").symlink_to(denying_repo / "platform" / "bootstrap")
+    assert scope.decide(denying_repo, "builder", "services/link/x.yaml")  # resolves into platform/bootstrap
+
+
+def test_an_agent_without_denies_is_unchanged(repo: Path) -> None:
+    assert scope.load_denies(repo, "builder") == []
+
+
+def test_denies_that_is_not_a_list_fails_closed(tmp_path: Path) -> None:
+    agents = tmp_path / ".agents" / "agents"
+    agents.mkdir(parents=True)
+    (agents / "builder.md").write_text(
+        DENYING.replace(
+            'denies: ["platform/bootstrap/**", "platform/**-application.yaml", "platform/**-applicationset.yaml"]',
+            'denies: "platform/**"',
+        )
+    )
+    with pytest.raises(scope.ScopeError, match="denies"):
+        scope.load_denies(tmp_path, "builder")
+
+
+def test_the_repos_builder_cannot_write_argocd_application_manifests() -> None:
+    for path in [
+        "platform/bootstrap/platform-applications.yaml",
+        "platform/apps/tekton/tekton-application.yaml",
+        "platform/apps/kyverno/kyverno-policies-audit-application.yaml",
+        "platform/apps/python-fawkes-path/python-fawkes-path-beta-applicationset.yaml",
+        "platform/networking/external-dns/helm-release.yaml",
+        "extensions/ai/rag-service-application.yaml",
+    ]:
+        assert scope.decide(ROOT, "builder", path), path
+    assert scope.decide(ROOT, "builder", "platform/apps/tekton/values.yaml") is None

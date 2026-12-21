@@ -1,0 +1,109 @@
+name: Publish Platform Status
+
+# The one writer of the platform-status branch (#3417, step 5; docs/ai-sdlc/platform-status-all-suites/plan.md).
+# Each nightly suite uploads a suite-report-* artifact; when one finishes on main, this run files its report
+# under history/<night>/ (14 nights kept), regenerates docs/PLATFORM_STATUS.md from every kept report, and
+# commits to platform-status, where Backstage's TechDocs reads it. Ordinary commits, so the history stays.
+
+on:
+  workflow_run:
+    workflows:
+      - Golden Path Verification
+      - AKS Smoke Tests
+      - Release Gate (LAN k3s)
+      - LAN Smoke Report
+      - Golden Path Acceptance Tests
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platform-status-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish PLATFORM_STATUS.md
+    # A scheduled or dispatched suite run on main; never a pull request's run.
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.event != 'pull_request'
+    runs-on: [self-hosted, fawkes-lan]
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Check out the status branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: platform-status
+          path: status
+
+      - name: Download the suite report of the run that finished
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: suite-report-*
+          merge-multiple: true
+          path: incoming
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      # Plane detail comes from the nightly verification only, so the weekly acceptance run doesn't mix in.
+      - name: Download the plane reports of a verification run
+        if: github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Golden Path Verification'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: golden-path-reports-*
+          merge-multiple: true
+          path: incoming
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Update the history and stage every kept report
+        run: python3 scripts/update-status-history.py --incoming incoming --history status/history --stage reports
+
+      - name: Generate docs/PLATFORM_STATUS.md
+        run: bash scripts/generate-platform-status.sh
+
+      - name: Upload the status page as workflow artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: platform-status-${{ github.run_id }}
+          path: docs/PLATFORM_STATUS.md
+          retention-days: 90
+
+      - name: Publish to the platform-status branch
+        working-directory: status
+        run: |
+          set -euo pipefail
+          mkdir -p docs
+          cp ../docs/PLATFORM_STATUS.md docs/PLATFORM_STATUS.md
+          # TechDocs site, so Backstage shows the page (component platform-status in catalog/platform-status.yaml).
+          cp ../.techdocs/platform-status/mkdocs.yml mkdocs.yml
+          # history/ replaces the single night of reports/ the old orphan publish kept.
+          git rm -r -q --ignore-unmatch reports
+          git add docs/PLATFORM_STATUS.md mkdocs.yml history
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git config user.email "github-actions@fawkes.local"
+          git config user.name "publish-platform-status"
+          git commit -q -m "chore: platform status $(date -u +%Y-%m-%dT%H:%M:%SZ) [skip ci]"
+          git push origin HEAD:platform-status
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"

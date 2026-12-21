@@ -24,3 +24,9 @@ the change is rolled out, as the issue says; removing them is a follow-up.
   chart repository is blocked from this environment; CI's argocd render and `terraform plan` cover it. `terraform plan`
   should show only the ApplicationSet controller Deployment changing.
 - After rollout: `pytest tests/smoke/test_argocd.py -m smoke`, then remove the `xfail` and the exact-list assertion.
+
+## Progress
+
+- 21 Dec 2026: the follow-up. The 19:50 UTC smoke run on main showed the limits live on k3s-lan (the strict `xfail`
+  passed unexpectedly) and not yet on fawkes-dev-aks. The `xfail` and the exact-list test are removed; AKS goes green
+  once `infra/azure-argocd` is applied there.
