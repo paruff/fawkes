@@ -197,6 +197,8 @@ jobs:
           # on disk, but being explicit here avoids relying on that.
           mkdir -p /tmp/publish/reports
           cp docs/PLATFORM_STATUS.md /tmp/publish/PLATFORM_STATUS.md
+          # TechDocs site, so Backstage shows the page (component platform-status in catalog-info.yaml).
+          cp .techdocs/platform-status/mkdocs.yml /tmp/publish/mkdocs.yml
           cp reports/golden-path-*-validation-*.json /tmp/publish/reports/ 2>/dev/null || true
 
           git config user.email "github-actions@fawkes.local"
@@ -206,9 +208,10 @@ jobs:
 
           mkdir -p docs reports
           cp /tmp/publish/PLATFORM_STATUS.md docs/PLATFORM_STATUS.md
+          cp /tmp/publish/mkdocs.yml mkdocs.yml
           cp /tmp/publish/reports/*.json reports/ 2>/dev/null || true
 
-          git add docs/PLATFORM_STATUS.md reports/
+          git add docs/PLATFORM_STATUS.md mkdocs.yml reports/
           git commit -m "chore: platform status $(date -u +%Y-%m-%dT%H:%M:%SZ) [skip ci]"
           git branch -M platform-status-tmp platform-status
           git push origin platform-status --force
