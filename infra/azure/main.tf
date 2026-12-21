@@ -241,6 +241,14 @@ module "aks" {
   node_resource_group = local.node_resource_group
   enable_telemetry    = false
 
+  # Keep the API version azurerm used for this cluster. The module ignores the pool list in
+  # its body, so a PUT resends the pools as Azure returned them, with preview-only fields
+  # (upgradeStrategy, localDNSProfile). The module's default 2026-07-01 rejects those
+  # ("unknown field upgradeStrategy", first live apply on 2026-12-21).
+  resource_types = {
+    containerservice_managed_clusters = "Microsoft.ContainerService/managedClusters@2026-09-02-preview"
+  }
+
   managed_identities  = { system_assigned = true }
   oidc_issuer_profile = { enabled = var.oidc_issuer_enabled }
   security_profile    = { workload_identity = { enabled = var.workload_identity_enabled } }

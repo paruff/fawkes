@@ -38,6 +38,18 @@ user pool, whose parent ID then becomes unknown). azapi 2.14.0 replaces a resour
 and absent from the module's body. The spike didn't hit it; the reason isn't confirmed. The fix
 sets `node_resource_group` to the live name (`local.node_resource_group`), and a test pins it.
 
+## What the first live apply showed (2026-12-21)
+
+The owner's plan matched CI's (8 add, 3 change, 0 destroy). The apply moved the state and
+updated the backup action group, then the cluster PUT failed with 400 `UnmarshalError`:
+"unknown field upgradeStrategy" at API 2026-07-01. The module ignores
+`body.properties.agentPoolProfiles`, so the PUT resends the pools as Azure returned them, and
+the live pools carry preview-only fields (`upgradeStrategy`, `localDNSProfile`) that the
+throwaway cluster's pools did not. Nothing on the cluster changed; all four nodes stayed Ready.
+The fix keeps the cluster on the API version azurerm used,
+`managedClusters@2026-09-02-preview`, through the module's `resource_types` input. Moving to a
+GA version is a later, separate change.
+
 ## Behaviour that differs from azurerm
 
 - The module ignores the cluster's pool list and changes the system pool through an update
@@ -60,5 +72,7 @@ sets `node_resource_group` to the live name (`local.node_resource_group`), and a
   for the cluster and the user pool, in-place updates only, the module's bookkeeping adds,
   and otherwise the known baseline from the CI identity. Any `must be replaced` or
   `will be destroyed` on the cluster or a pool stops the PR.
+- After the API-version fix: the owner's plan shows the cluster's `type` unchanged
+  (2026-09-02-preview) and the cluster and user pool updated in place; the apply succeeds.
 - The owner's local plan shows the same before he applies by hand; after the apply, a second
   plan shows `No changes.` and `kubectl get nodes` lists the same nodes.
