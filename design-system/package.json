@@ -48,7 +48,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.19",
-    "@babel/preset-env": "^7.23.0",
+    "@babel/preset-env": "^7.29.17",
     "@babel/preset-react": "^7.22.0",
     "@babel/preset-typescript": "^7.23.0",
     "@lhci/cli": "^0.17.0",
