@@ -40,9 +40,9 @@ kubernetes==37.0.3
 gitpython==3.2.1
 weaviate-client==4.25.1
 boto3==1.44.23
-redis==8.2.0
+redis==8.2.1
 croniter==7.0.0
-PyYAML==6.0.4
+PyYAML==6.0.5
 
 # Optional but recommended
 pytest-watch==4.2.0  # Auto-run tests on change
