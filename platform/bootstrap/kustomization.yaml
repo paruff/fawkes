@@ -23,7 +23,6 @@ kind: Kustomization
 namespace: argocd
 resources:
   - project-default.yaml
-  - project-golden-paths.yaml
   - project-golden-paths-staging.yaml
   - project-golden-paths-prod.yaml
   - networking-application.yaml

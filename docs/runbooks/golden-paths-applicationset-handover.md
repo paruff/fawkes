@@ -31,7 +31,7 @@ Deleting an Application the old set generated deletes its workloads (`prune: tru
 2. Apply the project, then the new set, then the trimmed old set:
 
    ```bash
-   kubectl apply -f platform/bootstrap/project-golden-paths.yaml
+   kubectl apply -f platform/bootstrap/project-golden-paths-staging.yaml -f platform/bootstrap/project-golden-paths-prod.yaml
    kubectl apply -f platform/bootstrap/golden-paths-applicationset.yaml
    kubectl apply -f platform/bootstrap/path-based-applications.yaml
    ```
