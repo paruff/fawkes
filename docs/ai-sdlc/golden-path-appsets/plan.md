@@ -37,7 +37,7 @@ Difference from the issue text: the tiers are `staging` and `prod` (owner decisi
 |---|---|---|---|---|
 | 1 | Post the table above on #2120 with links to the PRs and files, and the two differences | S | Claude Haiku (Duet) | — |
 | 2 | Owner confirms the differences are acceptable and closes #2120, or names what is missing | S | owner | 1 |
-| 3 | The old `golden-paths` AppProject (`project-golden-paths.yaml`): confirm nothing uses it and open a removal issue | S | Claude Sonnet (Duet) | 1 |
+| 3 | The old `golden-paths` AppProject (`project-golden-paths.yaml`): confirm nothing uses it and open a removal issue (removal: #3258) | S | Claude Sonnet (Duet) | 1 |
 
 ## Acceptance criteria
 
