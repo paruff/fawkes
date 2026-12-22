@@ -1,0 +1,234 @@
+# Builds a cluster from a tagged Fawkes release, verifies it, and destroys it (#2353, AC-BETA-03, C8).
+#
+# Follows docs/runbooks/adopter-install-aks.md with the adopter example roots, using only the
+# released artefacts at the tag. It runs only on demand, from main (the federated credential
+# `ref:refs/heads/main` already exists), and only ever creates or deletes things inside the resource
+# group fawkes-verify-rg, which the owner created and gave the pipeline identity Contributor on.
+# That group is imported into state and removed from state before the destroy, so the group
+# itself, and the role assignment on it, survive every run.
+name: Verify Release Cluster
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag to build the cluster from, for example v0.3.167. Must be a vX.Y.Z tag that exists."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+# One verification cluster at a time: there is one resource group, one state key and one set of names.
+concurrency:
+  group: verify-release-cluster
+  cancel-in-progress: false
+
+env:
+  TF_VERSION: "1.17.3"
+  VERIFY_RG: fawkes-verify-rg
+  VERIFY_NAME: fawkes-verify
+  VERIFY_LOCATION: spaincentral
+  APPS_TIMEOUT_MINUTES: "40"
+
+jobs:
+  verify:
+    name: Build, verify and destroy
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "release:${{ inputs.release_tag }}"
+
+      - name: Check the tag
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::release_tag must look like v0.3.167, got '$RELEASE_TAG'"
+            exit 1
+          fi
+
+      - name: Checkout the release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.release_tag }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Configure Azure credentials (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Prepare the adopter roots from the release
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          EX=infra/terraform/modules/azure/examples/adopter
+          mkdir -p "$RUNNER_TEMP/verify/aks" "$RUNNER_TEMP/verify/argocd"
+          cp "$EX/aks/main.tf.example" "$RUNNER_TEMP/verify/aks/main.tf"
+          cp "$EX/argocd/main.tf.example" "$RUNNER_TEMP/verify/argocd/main.tf"
+          # Every ?ref= points at the tag under test, so the build uses only that release.
+          sed -i -E "s/\?ref=v[0-9]+\.[0-9]+\.[0-9]+/?ref=${RELEASE_TAG}/g" "$RUNNER_TEMP"/verify/*/main.tf
+          grep -rhn 'ref=' "$RUNNER_TEMP"/verify
+
+      - name: Build the cluster
+        id: build
+        env:
+          TF_VAR_subscription_id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          ARM_USE_OIDC: "true"
+          ARM_USE_AZUREAD: "true"
+          TF_STATE_RESOURCE_GROUP: ${{ vars.TF_STATE_RESOURCE_GROUP }}
+          TF_STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
+          TF_STATE_CONTAINER: ${{ vars.TF_STATE_CONTAINER }}
+        run: |
+          set -euo pipefail
+          RUNNER_IP="$(curl -fsS https://api.ipify.org)"
+          cd "$RUNNER_TEMP/verify/aks"
+          terraform init \
+            -backend-config="resource_group_name=${TF_STATE_RESOURCE_GROUP}" \
+            -backend-config="storage_account_name=${TF_STATE_STORAGE_ACCOUNT}" \
+            -backend-config="container_name=${TF_STATE_CONTAINER}" \
+            -backend-config="key=verify-release-aks.tfstate" \
+            -backend-config="use_azuread_auth=true"
+          # The group exists already and the identity cannot create groups: adopt it instead.
+          if ! grep -qx 'module.resource_group.azurerm_resource_group.main' <(terraform state list); then
+            SUB="${TF_VAR_subscription_id}"
+            terraform import -var location="$VERIFY_LOCATION" -var name="$VERIFY_NAME" \
+              -var "api_server_authorized_ips=[\"${RUNNER_IP}/32\"]" \
+              module.resource_group.azurerm_resource_group.main \
+              "/subscriptions/${SUB}/resourceGroups/${VERIFY_RG}"
+          fi
+          terraform plan -out=aks.tfplan \
+            -var location="$VERIFY_LOCATION" -var name="$VERIFY_NAME" \
+            -var "api_server_authorized_ips=[\"${RUNNER_IP}/32\"]"
+          terraform apply aks.tfplan
+          echo "built=true" >> "$GITHUB_OUTPUT"
+
+      - name: Install Argo CD from the release
+        env:
+          ARM_USE_OIDC: "true"
+          ARM_USE_AZUREAD: "true"
+          TF_STATE_RESOURCE_GROUP: ${{ vars.TF_STATE_RESOURCE_GROUP }}
+          TF_STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
+          TF_STATE_CONTAINER: ${{ vars.TF_STATE_CONTAINER }}
+        run: |
+          set -euo pipefail
+          # The cluster keeps local accounts, so Contributor can fetch admin credentials without a role assignment.
+          az aks get-credentials --admin -g "$VERIFY_RG" -n "${VERIFY_NAME}-aks" \
+            --file "$RUNNER_TEMP/kubeconfig" --overwrite-existing
+          echo "KUBECONFIG=$RUNNER_TEMP/kubeconfig" >> "$GITHUB_ENV"
+          export KUBECONFIG="$RUNNER_TEMP/kubeconfig"
+          kubectl wait --for=condition=Ready nodes --all --timeout=10m
+          cd "$RUNNER_TEMP/verify/argocd"
+          terraform init \
+            -backend-config="resource_group_name=${TF_STATE_RESOURCE_GROUP}" \
+            -backend-config="storage_account_name=${TF_STATE_STORAGE_ACCOUNT}" \
+            -backend-config="container_name=${TF_STATE_CONTAINER}" \
+            -backend-config="key=verify-release-argocd.tfstate" \
+            -backend-config="use_azuread_auth=true"
+          terraform plan -out=argocd.tfplan -var kubeconfig_path="$KUBECONFIG"
+          terraform apply argocd.tfplan
+
+      - name: Point Argo CD at the release
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          # An ephemeral cluster this run created and will destroy, not a shared environment.
+          BOOT="$RUNNER_TEMP/bootstrap"
+          mkdir -p "$BOOT"
+          cp -R platform/bootstrap/. "$BOOT/"
+          sed -i -E "s/fawkesRevision: .*/fawkesRevision: ${RELEASE_TAG}/" \
+            "$BOOT/platform-applicationset.yaml" "$BOOT/path-based-applications.yaml"
+          kubectl apply -k "$BOOT"
+
+      - name: Verify every application is Synced and Healthy
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          deadline=$(( $(date +%s) + APPS_TIMEOUT_MINUTES * 60 ))
+          while true; do
+            kubectl -n argocd get applications \
+              -o custom-columns=NAME:.metadata.name,SYNC:.status.sync.status,HEALTH:.status.health.status,REV:.spec.source.targetRevision || true
+            total="$(kubectl -n argocd get applications --no-headers 2>/dev/null | wc -l | tr -d ' ')"
+            bad="$(kubectl -n argocd get applications -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.sync.status}{" "}{.status.health.status}{"\n"}{end}' | grep -vc ' Synced Healthy$' || true)"
+            if [ "$total" -gt 0 ] && [ "$bad" -eq 0 ]; then
+              echo "verified: ${total} applications Synced and Healthy at ${RELEASE_TAG}"
+              exit 0
+            fi
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "::error::${bad} of ${total} applications are not Synced and Healthy after ${APPS_TIMEOUT_MINUTES} minutes"
+              exit 1
+            fi
+            sleep 60
+          done
+
+      - name: Destroy Argo CD
+        if: always()
+        env:
+          ARM_USE_OIDC: "true"
+          ARM_USE_AZUREAD: "true"
+          TF_STATE_RESOURCE_GROUP: ${{ vars.TF_STATE_RESOURCE_GROUP }}
+          TF_STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
+          TF_STATE_CONTAINER: ${{ vars.TF_STATE_CONTAINER }}
+        run: |
+          set -euo pipefail
+          # The cluster goes next, and with it everything Argo CD installed; drop only the state entry.
+          cd "$RUNNER_TEMP/verify/argocd"
+          if terraform init -input=false \
+            -backend-config="resource_group_name=${TF_STATE_RESOURCE_GROUP}" \
+            -backend-config="storage_account_name=${TF_STATE_STORAGE_ACCOUNT}" \
+            -backend-config="container_name=${TF_STATE_CONTAINER}" \
+            -backend-config="key=verify-release-argocd.tfstate" \
+            -backend-config="use_azuread_auth=true"; then
+            for addr in $(terraform state list 2>/dev/null); do terraform state rm "$addr"; done
+          fi
+
+      - name: Destroy the cluster
+        if: always()
+        env:
+          TF_VAR_subscription_id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          ARM_USE_OIDC: "true"
+          ARM_USE_AZUREAD: "true"
+          TF_STATE_RESOURCE_GROUP: ${{ vars.TF_STATE_RESOURCE_GROUP }}
+          TF_STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
+          TF_STATE_CONTAINER: ${{ vars.TF_STATE_CONTAINER }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/verify/aks"
+          terraform init -input=false \
+            -backend-config="resource_group_name=${TF_STATE_RESOURCE_GROUP}" \
+            -backend-config="storage_account_name=${TF_STATE_STORAGE_ACCOUNT}" \
+            -backend-config="container_name=${TF_STATE_CONTAINER}" \
+            -backend-config="key=verify-release-aks.tfstate" \
+            -backend-config="use_azuread_auth=true"
+          # Keep the owner's resource group: it was imported, so it must leave state before the destroy.
+          terraform state rm module.resource_group.azurerm_resource_group.main || true
+          terraform destroy -auto-approve \
+            -var location="$VERIFY_LOCATION" -var name="$VERIFY_NAME" \
+            -var 'api_server_authorized_ips=["203.0.113.1/32"]'
+
+      - name: job-finish
+        if: always()
+        run: |
+          echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "status:${{ job.status }}"
