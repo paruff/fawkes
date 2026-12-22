@@ -1,4 +1,4 @@
-"""Backstage is running, healthy and unexposed, and the deployed Deployment is what the values describe (read-only).
+"""Backstage is running, healthy and exposed only through its intended Ingress, and the deployed Deployment is what the values describe (read-only).
 
 Replaces the runtime scenarios of tests/bdd/features/backstage-deployment.feature and backstage-techdocs.feature. The
 configuration is checked statically in tests/unit/test_backstage_values.py. Run with `make test-live`.
@@ -55,11 +55,16 @@ def test_probes_target_the_health_endpoints_backstage_serves() -> None:
     assert container["readinessProbe"]["httpGet"]["path"] == "/.backstage/health/v1/readiness"
 
 
-def test_no_ingress_exposes_backstage() -> None:
-    exposed = [
-        i["metadata"]["name"] for i in kubectl("get", "ingress", "-A")["items"] if "backstage" in json.dumps(i["spec"])
+def test_only_the_intended_ingress_exposes_backstage() -> None:
+    """#3462 brought the Ingress back (owner, #2629). It is the only one, on the host and TLS secret the values set."""
+    ingress = intended_values()["ingress"]
+    exposed = [i for i in kubectl("get", "ingress", "-A")["items"] if "backstage" in json.dumps(i["spec"])]
+    assert [(i["metadata"]["namespace"], i["spec"]["ingressClassName"]) for i in exposed] == [
+        (NS, ingress["className"])
     ]
-    assert exposed == []
+    (spec,) = [i["spec"] for i in exposed]
+    assert [r["host"] for r in spec["rules"]] == [ingress["host"]]
+    assert spec["tls"] == [{"hosts": [ingress["host"]], "secretName": ingress["tls"]["secretName"]}]
 
 
 def test_database_connection_is_injected_into_the_pod() -> None:
