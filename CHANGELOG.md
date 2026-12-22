@@ -5,6 +5,43 @@ All notable changes to the Fawkes platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.172](https://github.com/uFawkes/fawkes/compare/v0.3.171...v0.3.172) (2026-12-22)
+
+
+### Added
+
+* **ci:** print why each app is unhealthy when the verify check fails ([#2353](https://github.com/uFawkes/fawkes/issues/2353)) ([#3500](https://github.com/uFawkes/fawkes/issues/3500)) ([fc9198d](https://github.com/uFawkes/fawkes/commit/fc9198d0cc2e2dc2e7a54171e03c943bc3b76f88))
+* **ci:** size the verification user pool from an input ([#2353](https://github.com/uFawkes/fawkes/issues/2353)) ([#3483](https://github.com/uFawkes/fawkes/issues/3483)) ([5ee1edf](https://github.com/uFawkes/fawkes/commit/5ee1edfced958de705f6360ac4777c2f69953ee0))
+* **ci:** take the verification group name and region as inputs ([#2353](https://github.com/uFawkes/fawkes/issues/2353)) ([#3492](https://github.com/uFawkes/fawkes/issues/3492)) ([5c39b94](https://github.com/uFawkes/fawkes/commit/5c39b94110abb25019b56d4aa4cf984b2fb76440))
+
+
+### Fixed
+
+* **argocd:** give the LAN Argo CD its LAN ingress address, not loopback ([#3476](https://github.com/uFawkes/fawkes/issues/3476)) ([6f48745](https://github.com/uFawkes/fawkes/commit/6f4874504bd33a6a24e6ca220da94a9646f167fe))
+* **argocd:** let golden-path projects source the uFawkes repos ([#3504](https://github.com/uFawkes/fawkes/issues/3504)) ([996b51a](https://github.com/uFawkes/fawkes/commit/996b51ac2cbf5661d1aecd3ae6c1407c9c0455dc))
+* **ci:** add a destroy-only mode and OIDC for the verify destroy ([#2353](https://github.com/uFawkes/fawkes/issues/2353)) ([#3497](https://github.com/uFawkes/fawkes/issues/3497)) ([84f939c](https://github.com/uFawkes/fawkes/commit/84f939cfa33f842a66923616933b5751f4fc6aa7))
+* **ci:** call the shared workflows at uFawkes/uFawkesPipe ([#3484](https://github.com/uFawkes/fawkes/issues/3484)) ([8ac4aaa](https://github.com/uFawkes/fawkes/commit/8ac4aaa8aae1d6d3e9128c44af785e5d4806bec3))
+* **ci:** destroy the verify cluster without draining its node pools ([#2353](https://github.com/uFawkes/fawkes/issues/2353)) ([#3499](https://github.com/uFawkes/fawkes/issues/3499)) ([86a525b](https://github.com/uFawkes/fawkes/commit/86a525bf8a37a96400089c309c7d39c3c2b6c412))
+* **ci:** log in to Azure again before the destroy steps ([#2353](https://github.com/uFawkes/fawkes/issues/2353)) ([#3488](https://github.com/uFawkes/fawkes/issues/3488)) ([c52285e](https://github.com/uFawkes/fawkes/commit/c52285e2a7a03038baa4d90ffa5ea498bd90c9a3))
+* **platform:** name the golden-path repos under uFawkes after the move ([#3490](https://github.com/uFawkes/fawkes/issues/3490)) ([7b651ed](https://github.com/uFawkes/fawkes/commit/7b651ed345eeb3edf211aa9afb7dca13457d2e62))
+* **rbac:** let the verifier read what the AKS smoke report checks ([#3498](https://github.com/uFawkes/fawkes/issues/3498)) ([b192598](https://github.com/uFawkes/fawkes/commit/b1925983717da95aaac034e2ddfe91d0b328f71a))
+
+
+### Docs
+
+* **dora:** spike CDEvents into the DORA rules ([#3179](https://github.com/uFawkes/fawkes/issues/3179)) ([#3481](https://github.com/uFawkes/fawkes/issues/3481)) ([583c0b2](https://github.com/uFawkes/fawkes/commit/583c0b2e2392feda0d481a085585447ecf3e7132))
+* **hud:** 0.7 intent, spec and Backstage plugin check ([#3177](https://github.com/uFawkes/fawkes/issues/3177)) ([#3480](https://github.com/uFawkes/fawkes/issues/3480)) ([32ade57](https://github.com/uFawkes/fawkes/commit/32ade57239e58d32fb9706ad030dc7a39e250a02))
+* **plan:** keep the D4as_v6 move in West Europe, in place ([#3495](https://github.com/uFawkes/fawkes/issues/3495)) ([#3505](https://github.com/uFawkes/fawkes/issues/3505)) ([e3cb627](https://github.com/uFawkes/fawkes/commit/e3cb627bd374b4970cf0a2de9821bc6e068311bf))
+* **plan:** plan the dev cluster move to D4as_v6, Spain first ([#3495](https://github.com/uFawkes/fawkes/issues/3495)) ([#3496](https://github.com/uFawkes/fawkes/issues/3496)) ([dfb68dc](https://github.com/uFawkes/fawkes/commit/dfb68dc982869a5fc603e9089b45514e3d432c0a))
+* **recovery:** plan the backup restore and alert delivery checks ([#3486](https://github.com/uFawkes/fawkes/issues/3486)) ([#3494](https://github.com/uFawkes/fawkes/issues/3494)) ([acac0a4](https://github.com/uFawkes/fawkes/commit/acac0a4d6ffbf194e2b3ef82fa17c8dabf132fdf))
+* **runbook:** create the OpenBao key and store secrets in the install ([#2353](https://github.com/uFawkes/fawkes/issues/2353)) ([#3509](https://github.com/uFawkes/fawkes/issues/3509)) ([4d78d43](https://github.com/uFawkes/fawkes/commit/4d78d430594b97b6f402e16195a6a3b46d2c0716))
+
+
+### Chores
+
+* **deps:** bump the github-actions-patch group with 2 updates ([#3474](https://github.com/uFawkes/fawkes/issues/3474)) ([951e95f](https://github.com/uFawkes/fawkes/commit/951e95f17f03f9776b6b21f520a6821dabe55f34))
+* **smart-alerting:** update image tag to 12e8eac ([#3390](https://github.com/uFawkes/fawkes/issues/3390)) ([9845d53](https://github.com/uFawkes/fawkes/commit/9845d53d28afa692fd1909cff966ae66cca1fbb2))
+
 ## [0.3.171](https://github.com/paruff/fawkes/compare/v0.3.170...v0.3.171) (2026-12-22)
 
 
