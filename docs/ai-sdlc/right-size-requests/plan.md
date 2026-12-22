@@ -18,3 +18,7 @@ to redo over 7 days before any request changes.
   never below the observed max, totals count every pod, a 503 is retried, a timed-out throttle read shows `n/a`.
 - Each request-change PR: no rise in CPU throttling or OOM kills for a week, and a green `golden-path-verification`
   run linked on #3508.
+
+## Applied
+
+- `db-shared-dev` CPU request 250m to 100m (observed max 28m); memory is a separate review.

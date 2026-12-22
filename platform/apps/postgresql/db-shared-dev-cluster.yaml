@@ -125,9 +125,10 @@ spec:
     # named "default") - live-verified this gap during Phase 1 of #1751.
 
   resources:
-    # Used about 10m CPU (2026-12-19); the 2-CPU limit stays.
+    # p95 18m, max 28m CPU over 3 days (2026-12-22, docs/ai-sdlc/right-size-requests/evidence.md);
+    # the 2-CPU limit stays.
     requests:
-      cpu: 250m
+      cpu: 100m
       memory: 1Gi
     limits:
       cpu: 2
