@@ -50,3 +50,7 @@ Duet part: docs build, the template unit test and the Jest test, all dry runs. C
 - **Automated checks.** pre-commit, `ci-commit-lint.yml`, pr-size, artifact-chain (code PRs edit this plan's task row), Backstage plugin tests. A worker could lower the five-category threshold in the test; the reviewer checks the number against AC-CP-01.
 - **Merge gate.** Human reviewer (@paruff); no self-merge; never auto-merge.
 - **Out-of-scope guard.** No `platform/` or Argo CD `Application` edits (those belong to the Cluster sub-issue, with owner approval), no catalog descriptor changes without asking, no `.github/`, no agent settings.
+
+## Progress
+
+- 22 Dec 2026: tasks 1 and 2 done in [`intent.md`](intent.md) and [`spec.md`](spec.md). The plugin table shows almost every plugin needs credentials, so the spec proposes links only for 0.7 (D1). Three questions for the owner are in the spec.
