@@ -236,6 +236,7 @@ jobs:
 
       - name: Verify every application is Synced and Healthy
         if: inputs.mode != 'destroy-only'
+        id: verify
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
@@ -255,6 +256,63 @@ jobs:
               exit 1
             fi
             sleep 60
+          done
+
+      # Read-only, bounded, and before the destroy: the cluster is the only place the reason lives (run 8 ended with
+      # 16 applications not healthy and no reason in the log). Pod logs of an ephemeral cluster are printed;
+      # GitHub masks the registered secrets.
+      - name: Explain the unhealthy applications
+        if: failure() && steps.verify.outcome == 'failure'
+        timeout-minutes: 10
+        run: |
+          set -uo pipefail
+          # One failing command must not hide the rest; say which one failed.
+          show() { echo "+ $*"; "$@" 2>&1 || echo "::warning::diagnostic command failed: $*"; }
+          export KUBECONFIG
+          echo "::group::Applications that are not Synced and Healthy"
+          kubectl -n argocd get applications -o json 2>&1 | python3 -c '
+          import json, sys
+          for a in json.load(sys.stdin)["items"]:
+              st = a.get("status", {})
+              sync, health = st.get("sync", {}).get("status"), st.get("health", {}).get("status")
+              if sync == "Synced" and health == "Healthy":
+                  continue
+              print("== %s sync=%s health=%s" % (a["metadata"]["name"], sync, health))
+              print("   health message:", st.get("health", {}).get("message", "-"))
+              print("   operationState:", st.get("operationState", {}).get("phase", "-"), "|", st.get("operationState", {}).get("message", "-"))
+              for c in st.get("conditions", []):
+                  print("   condition", c.get("type"), "|", c.get("message", "")[:400])
+              for r in st.get("resources", []):
+                  rh = r.get("health", {}).get("status")
+                  if rh not in (None, "Healthy") or r.get("status") not in ("Synced", None):
+                      print("   resource %s/%s/%s sync=%s health=%s %s" % (r.get("kind"), r.get("namespace", "-"), r.get("name"), r.get("status"), rh, r.get("health", {}).get("message", "")[:200]))
+          ' || echo "::warning::could not read the applications"
+          echo "::endgroup::"
+          echo "::group::Nodes and capacity"
+          show kubectl get nodes -o wide
+          show kubectl top nodes
+          show kubectl describe nodes --show-events=false
+          echo "::endgroup::"
+          echo "::group::Pods that are not ready"
+          NOT_READY="$(kubectl get pods -A --no-headers 2>/dev/null | awk '{split($3,a,"/"); if ($4 != "Completed" && (a[1] != a[2] || $4 != "Running")) print $1 "/" $2}')"
+          echo "$NOT_READY"
+          echo "::endgroup::"
+          echo "::group::Warning events, newest last"
+          kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp 2>&1 | tail -80 || echo "::warning::could not read events"
+          echo "::endgroup::"
+          echo "::group::Volumes and secrets"
+          kubectl get pvc -A --no-headers 2>&1 | grep -v ' Bound ' || echo "all PVCs Bound"
+          show kubectl get externalsecret -A
+          show kubectl get clustersecretstore
+          echo "::endgroup::"
+          # The first 12 pods that are not ready: events and the last lines of logs, the usual reason.
+          for pod in $(echo "$NOT_READY" | head -12); do
+            ns="${pod%%/*}"; name="${pod##*/}"
+            echo "::group::${pod}"
+            kubectl -n "$ns" describe pod "$name" 2>&1 | tail -40 || echo "::warning::could not describe ${pod}"
+            show kubectl -n "$ns" logs "$name" --all-containers --tail=30 --previous
+            show kubectl -n "$ns" logs "$name" --all-containers --tail=30
+            echo "::endgroup::"
           done
 
       # The login assertion is good for 5 minutes and the access token for an hour; a run that reaches the
