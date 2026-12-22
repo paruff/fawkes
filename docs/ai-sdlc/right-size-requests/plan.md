@@ -22,3 +22,4 @@ to redo over 7 days before any request changes.
 ## Applied
 
 - `db-shared-dev` CPU request 250m to 100m (observed max 28m); memory is a separate review.
+- Backstage (2 pods) and Grafana CPU requests 150m to 50m (observed max 25m and 15m); memory is a separate review.

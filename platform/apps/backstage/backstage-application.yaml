@@ -250,10 +250,10 @@ spec:
 
           replicas: 2
           resources:
-            # Used under 4m CPU per pod (2026-12-19); 500m each tripped KubeCPUOvercommit.
-            # The 2-CPU limit stays for start-up bursts.
+            # p95 13m, max 25m CPU over 3 days (2026-12-22, docs/ai-sdlc/right-size-requests/evidence.md);
+            # 500m each tripped KubeCPUOvercommit. The 2-CPU limit stays for start-up bursts.
             requests:
-              cpu: 150m
+              cpu: 50m
               memory: 512Mi
             limits:
               cpu: 2
