@@ -824,7 +824,7 @@ spec:
                 --base main \
                 --title "chore: promote image to $(params.new-tag)" \
                 --body "Automated promotion from the Tekton golden-path pipeline."
-              gh pr merge "$BRANCH" --repo "$(params.gitops-repo)" --squash --admin
+              gh pr merge "$BRANCH" --repo "$(params.gitops-repo)" --squash
 
               # Record a GitHub Deployment against the APPLICATION repo (not
               # the GitOps repo) now that the promotion actually landed. This
@@ -843,3 +843,84 @@ spec:
               echo "$STATUS_PAYLOAD" \
                 | gh api "repos/$(params.app-repo)/deployments/${DEPLOY_ID}/statuses" --method POST --input - > /dev/null \
                 || echo "WARNING: created Deployment ${DEPLOY_ID} but failed to mark it successful"
+          # Production is never promoted by this pipeline. After the staging bump
+          # landed, this step only OPENS a PR that pins overlays/prod to the tag staging
+          # runs. CODEOWNERS (@uFawkes/approvers on /overlays/prod/) plus a ruleset make
+          # an approver's review the only way it merges (#3053). No --admin, no --auto.
+          - name: open-production-pr
+            image: docker.io/alpine/git:v2.56.1
+            env:
+              - name: GH_TOKEN
+                valueFrom:
+                  secretKeyRef:
+                    name: tekton-gitops-github-token
+                    key: token
+            script: |
+              #!/bin/sh
+              set -eu
+              apk add --no-cache github-cli >/dev/null
+
+              # Same replay guard as the staging step: never propose an older tag.
+              TIP=$(git ls-remote "$(params.repo-url)" refs/heads/main)
+              [ -n "$TIP" ] || { echo "cannot read the tip of main" >&2; exit 1; }
+              case "$TIP" in
+                "$(params.new-tag)"*) ;;
+                *) echo "$(params.new-tag) is not the tip of main - no production PR"; exit 0 ;;
+              esac
+
+              WORK=/tmp/gitops-prod
+              rm -rf "$WORK"
+              git clone --depth 1 \
+                "https://x-access-token:${GH_TOKEN}@github.com/$(params.gitops-repo).git" \
+                "$WORK"
+              cd "$WORK"
+              git config user.email "tekton@fawkes.local"
+              git config user.name "fawkes-tekton"
+
+              # Only propose what staging now runs.
+              MANIFEST=deployment.yaml
+              [ -f base/deployment.yaml ] && MANIFEST=base/deployment.yaml
+              if ! grep -q "image: $(params.image-name):$(params.new-tag)" "$MANIFEST"; then
+                echo "staging is not at $(params.new-tag) - no production PR"
+                exit 0
+              fi
+
+              PROD=overlays/prod/kustomization.yaml
+              if [ ! -f "$PROD" ]; then
+                echo "$(params.gitops-repo) has no $PROD - no production PR"
+                exit 0
+              fi
+
+              BRANCH="promote-prod/$(params.new-tag)"
+              OPEN=$(gh pr list --repo "$(params.gitops-repo)" --head "$BRANCH" --state open \
+                --json number --jq '.[].number')
+              if [ -n "$OPEN" ]; then
+                echo "production PR #$OPEN already open for $(params.new-tag)"
+                exit 0
+              fi
+              git checkout -b "$BRANCH"
+
+              # Production pins its own image, so a staging bump (base/) never reaches it.
+              if grep -q "name: $(params.image-name)\$" "$PROD"; then
+                sed -i "\\|name: $(params.image-name)\$|,/newTag:/ s|newTag:.*|newTag: \"$(params.new-tag)\"|" "$PROD"
+              elif grep -q '^images:' "$PROD"; then
+                echo "$PROD has images: but none for $(params.image-name) - edit it by hand" >&2
+                exit 1
+              else
+                printf 'images:\n  - name: %s\n    newTag: "%s"\n' \
+                  "$(params.image-name)" "$(params.new-tag)" >> "$PROD"
+              fi
+
+              if git diff --quiet; then
+                echo "$PROD already pins $(params.new-tag) - no production PR"
+                exit 0
+              fi
+
+              git commit -am "chore: promote $(params.new-tag) to production"
+              git push origin "$BRANCH"
+              gh pr create \
+                --repo "$(params.gitops-repo)" \
+                --head "$BRANCH" \
+                --base main \
+                --title "chore: promote $(params.new-tag) to production" \
+                --body "Image \`$(params.image-name):$(params.new-tag)\` runs in staging. Merging this PR deploys it to production. Needs an approver (CODEOWNERS on overlays/prod/). Opened by the Tekton golden-path pipeline; it never merges this PR."

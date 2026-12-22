@@ -28,7 +28,7 @@ Still open, read from `main` and GitHub: the promote step in `platform/apps/tekt
 
 | # | Task | Effort | Executor | Depends on |
 |---|---|---|---|---|
-| 1 | Promote step: staging bump merges as today but without `--admin`; the prod bump opens a PR and stops. Failing unit test over the rendered task first | M | Claude Code Sonnet (Cluster, staging) | — |
+| 1 | Promote step: staging bump merges as today but without `--admin`; the prod bump opens a PR and stops. Failing unit test over the rendered task first (built: `tests/unit/test_promote_opens_production_pr.py`) | M | Claude Code Sonnet (Cluster, staging) | — |
 | 2 | Owner adds CODEOWNERS (`@uFawkes/approvers` on `overlays/prod/`) and a ruleset with no bypass actors on each `-gitops` repo; the agent drafts the files and the exact settings | S | owner | — |
 | 3 | DORA: production deployment events labelled by environment; promtool cases first | M | Claude Code Sonnet | — |
 | 4 | Golden-path templates scaffold both environments and the CODEOWNERS file | M | Claude Code Sonnet | 1, 2 |

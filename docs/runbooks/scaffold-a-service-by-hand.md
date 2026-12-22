@@ -43,7 +43,7 @@ before #2599, add the file by hand (copy the python one; `name`,
 ## 4. Let the pipeline reach the repos
 
 - Add `<name>-fawkes-path-gitops` to the repository access of the fine-grained token stored in
-  `tekton-gitops-github-token` (Contents and Pull requests write; the promote step merges with `--admin`).
+  `tekton-gitops-github-token` (Contents and Pull requests write; the promote step merges the staging bump normally, without `--admin`, and only opens the production PR).
 - Set the ghcr package `<name>-fawkes-path` public (Package settings → Danger zone). There is no API for this,
   and the `org.opencontainers.image.source` label does not do it for personal-token pushes.
 
