@@ -3,7 +3,7 @@
 # Follows docs/runbooks/adopter-install-aks.md with the adopter example roots, using only the
 # released artefacts at the tag. It runs only on demand, from main (the federated credential
 # `ref:refs/heads/main` already exists), and only ever creates or deletes things inside the resource
-# group fawkes-verify-rg, which the owner created and gave the pipeline identity Contributor on.
+# group fawkes-verify*-rg, which the owner created and gave the pipeline identity Contributor on.
 # That group is imported into state and removed from state before the destroy, so the group
 # itself, and the role assignment on it, survive every run.
 name: Verify Release Cluster
@@ -14,6 +14,16 @@ on:
       release_tag:
         description: "Release tag to build the cluster from, for example v0.3.167. Must be a vX.Y.Z tag that exists."
         required: true
+        type: string
+      name:
+        description: "Name prefix of the verification group, network and cluster. The group is <name>-rg and must already exist, with the pipeline identity as Contributor. Must start with fawkes-verify."
+        required: false
+        default: "fawkes-verify"
+        type: string
+      location:
+        description: "Azure region of that group, and so of the cluster. The group's own region: a different one makes Terraform plan to replace the group."
+        required: false
+        default: "spaincentral"
         type: string
       user_pool_nodes:
         description: "Nodes in the user pool (1-9). The example asks for 3 nodes of 4 vCPUs; spaincentral allows 10 vCPUs in all, so 1 is the default and a fuller platform needs a quota increase."
@@ -32,9 +42,6 @@ concurrency:
 
 env:
   TF_VERSION: "1.17.3"
-  VERIFY_RG: fawkes-verify-rg
-  VERIFY_NAME: fawkes-verify
-  VERIFY_LOCATION: spaincentral
   APPS_TIMEOUT_MINUTES: "40"
 
 jobs:
@@ -56,15 +63,39 @@ jobs:
           echo "sha:${COMMIT_SHA}"
           echo "release:${RELEASE_TAG}"
 
-      - name: Check the tag
+      - name: Check the inputs
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
+          NAME_INPUT: ${{ inputs.name }}
+          LOCATION_INPUT: ${{ inputs.location }}
         run: |
           set -euo pipefail
           if ! [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::release_tag must look like v0.3.167, got '$RELEASE_TAG'"
             exit 1
           fi
+          # Everything this run creates or deletes is confined to a group named fawkes-verify*.
+          if ! [[ "$NAME_INPUT" =~ ^fawkes-verify[a-z0-9-]{0,20}$ ]]; then
+            echo "::error::name must start with fawkes-verify (lowercase letters, digits, hyphens), got '$NAME_INPUT'"
+            exit 1
+          fi
+          if ! [[ "$LOCATION_INPUT" =~ ^[a-z]{4,25}$ ]]; then
+            echo "::error::location must be an Azure region name such as westeurope, got '$LOCATION_INPUT'"
+            exit 1
+          fi
+          {
+            echo "VERIFY_NAME=${NAME_INPUT}"
+            echo "VERIFY_RG=${NAME_INPUT}-rg"
+            echo "VERIFY_LOCATION=${LOCATION_INPUT}"
+          } >> "$GITHUB_ENV"
+          # The default name keeps the state keys earlier runs used; any other name gets its own.
+          suffix=""
+          if [ "$NAME_INPUT" != "fawkes-verify" ]; then suffix="-${NAME_INPUT}"; fi
+          {
+            echo "STATE_AKS_KEY=verify-release-aks${suffix}.tfstate"
+            echo "STATE_ARGOCD_KEY=verify-release-argocd${suffix}.tfstate"
+          } >> "$GITHUB_ENV"
+          echo "group ${NAME_INPUT}-rg in ${LOCATION_INPUT}"
 
       - name: Checkout the release
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -138,7 +169,7 @@ jobs:
             -backend-config="resource_group_name=${TF_STATE_RESOURCE_GROUP}" \
             -backend-config="storage_account_name=${TF_STATE_STORAGE_ACCOUNT}" \
             -backend-config="container_name=${TF_STATE_CONTAINER}" \
-            -backend-config="key=verify-release-aks.tfstate" \
+            -backend-config="key=${STATE_AKS_KEY}" \
             -backend-config="use_azuread_auth=true"
           # The group exists already and the identity cannot create groups: adopt it instead.
           if ! grep -qx 'module.resource_group.azurerm_resource_group.main' <(terraform state list); then
@@ -174,7 +205,7 @@ jobs:
             -backend-config="resource_group_name=${TF_STATE_RESOURCE_GROUP}" \
             -backend-config="storage_account_name=${TF_STATE_STORAGE_ACCOUNT}" \
             -backend-config="container_name=${TF_STATE_CONTAINER}" \
-            -backend-config="key=verify-release-argocd.tfstate" \
+            -backend-config="key=${STATE_ARGOCD_KEY}" \
             -backend-config="use_azuread_auth=true"
           terraform plan -out=argocd.tfplan -var kubeconfig_path="$KUBECONFIG"
           terraform apply argocd.tfplan
@@ -240,7 +271,7 @@ jobs:
             -backend-config="resource_group_name=${TF_STATE_RESOURCE_GROUP}" \
             -backend-config="storage_account_name=${TF_STATE_STORAGE_ACCOUNT}" \
             -backend-config="container_name=${TF_STATE_CONTAINER}" \
-            -backend-config="key=verify-release-argocd.tfstate" \
+            -backend-config="key=${STATE_ARGOCD_KEY}" \
             -backend-config="use_azuread_auth=true"; then
             for addr in $(terraform state list 2>/dev/null); do terraform state rm "$addr"; done
           fi
@@ -261,7 +292,7 @@ jobs:
             -backend-config="resource_group_name=${TF_STATE_RESOURCE_GROUP}" \
             -backend-config="storage_account_name=${TF_STATE_STORAGE_ACCOUNT}" \
             -backend-config="container_name=${TF_STATE_CONTAINER}" \
-            -backend-config="key=verify-release-aks.tfstate" \
+            -backend-config="key=${STATE_AKS_KEY}" \
             -backend-config="use_azuread_auth=true"
           # Keep the owner's resource group: it was imported, so it must leave state before the destroy.
           terraform state rm module.resource_group.azurerm_resource_group.main || true

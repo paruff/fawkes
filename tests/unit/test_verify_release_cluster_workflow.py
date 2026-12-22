@@ -5,7 +5,6 @@ from pathlib import Path
 import yaml
 
 WORKFLOW = Path(__file__).resolve().parents[2] / ".github/workflows/verify-release-cluster.yml"
-RESOURCE_GROUP = "fawkes-verify-rg"
 
 
 def load() -> dict:
@@ -37,12 +36,13 @@ def test_builds_from_the_release_tag_not_main() -> None:
 
 
 def test_every_resource_group_is_the_verification_group() -> None:
-    assert RESOURCE_GROUP in text()
+    assert "VERIFY_RG" in text()
+    assert "^fawkes-verify" in text(), "the name must be confined to fawkes-verify*"
     for line in text().splitlines():
         if "backend-config" in line or "TF_STATE_" in line or "module.resource_group" in line:
             continue  # the state store is the owner's, not the verification group
         if "resource-group" in line or "resource_group" in line or " -g " in line:
-            assert RESOURCE_GROUP in line or "VERIFY_RG" in line, line
+            assert "VERIFY_RG" in line, line
 
 
 def test_destroy_runs_even_when_verification_fails() -> None:
@@ -100,3 +100,20 @@ def test_azure_login_is_refreshed_before_the_destroy_steps() -> None:
     step = steps()[refresh]
     assert step["uses"].startswith("azure/login@")
     assert "steps.login.outcome == 'success'" in step["if"]
+
+
+def test_name_and_region_are_inputs_with_the_current_values_as_defaults() -> None:
+    """spaincentral's vCPU quota is 10 and Azure will not raise it through the API; westeurope has room (#2353)."""
+    inputs = triggers()["workflow_dispatch"]["inputs"]
+    assert inputs["name"]["default"] == "fawkes-verify"
+    assert inputs["location"]["default"] == "spaincentral"
+    assert "VERIFY_LOCATION" not in load()["env"], "the region comes from the input now"
+
+
+def test_each_name_has_its_own_state_and_the_default_keeps_the_old_keys() -> None:
+    body = text()
+    assert "STATE_AKS_KEY" in body and "STATE_ARGOCD_KEY" in body
+    assert "key=verify-release-aks.tfstate" not in body
+    # The default name gets an empty suffix, so it keeps verify-release-aks.tfstate and the state earlier runs left.
+    assert 'if [ "$NAME_INPUT" != "fawkes-verify" ]' in body
+    assert "verify-release-aks${suffix}.tfstate" in body
