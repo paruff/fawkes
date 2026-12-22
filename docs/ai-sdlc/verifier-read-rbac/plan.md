@@ -27,3 +27,26 @@ This PR changes no cluster. The owner applies it (diff first). Revoke by applyin
   (matches live), Role and RoleBinding created.
 - After the owner applies it: `Detect Bootstrap Drift` runs past the first AppProject, and the "Check permissions" step of the
   AKS smoke workflow (#3143) passes. Both can be checked with `kubectl auth can-i ... --as=system:serviceaccount:fawkes:golden-path-verifier`.
+
+## Batch 2: the reads the AKS smoke report files need (#3485)
+
+Owner-approved on 2026-12-22 ("Open the PR"). #3493 runs the 9 ungated AKS smoke files as a report; on AKS 13 of its 18
+failures were the verifier being refused a read (branch run 51085276125).
+
+- The ClusterRole adds `get` and `list` on: nodes, daemonsets, poddisruptionbudgets, horizontalpodautoscalers,
+  clusterissuers, servicemonitors, prometheusrules, pipelines (tekton.dev), storageclasses, volumesnapshotclasses.
+- ConfigMaps become readable in `ingress-nginx` and `monitoring` too, each through its own Role, still never cluster-wide.
+- A Role in `fawkes` gives `get` on `pods/log` only, for the Tekton test that reads the interceptor's logs.
+- Still no secrets and no write verbs. Out of scope: `pods/exec` for the Postgres TLS check (the verifier stays
+  read-only, so that check needs another method) and the per-cluster xfail in `test_prometheus_stack.py`.
+
+This PR changes no cluster. The owner applies it (diff first). Revoke by applying the previous version of the file.
+
+### Verification Strategy
+
+- `tests/unit/test_verifier_read_rbac.py` written red first (4 tests failed: the new reads, the exact grant set,
+  ConfigMap namespaces, pod logs only in `fawkes`), now green, with new checks that every Role has its binding and no
+  Role grants more than ConfigMaps or pod logs.
+- After the owner applies it: the next AKS smoke run's report step (`aks-smoke-report-<run>`) shows none of the
+  "forbidden" failures, which can also be checked with
+  `kubectl auth can-i list nodes --as=system:serviceaccount:fawkes:golden-path-verifier`.
