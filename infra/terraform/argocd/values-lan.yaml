@@ -22,8 +22,21 @@
 # extra_values_files). Turns Dex on with the dev-only test login (exception to ADR-043, owner
 # 2026-12-20) so the member journey tests (tests/acceptance/member_journeys) sign in the way a person
 # does, with no GitHub account. The LAN has no GitHub OAuth app, so these local users are its only
-# Dex login; the admin login from values.yaml stays on for recovery. configs.cm.url must already be
-# the LAN Argo CD address: Dex takes its issuer from it.
+# Dex login; the admin login from values.yaml stays on for recovery.
+#
+# Address: Dex takes its issuer from configs.cm.url, so it must be the LAN Argo CD address, not the
+# loopback name in values.yaml (argocd.127.0.0.1.nip.io sent the runner to itself, #3415). nip.io
+# resolves the name to the LAN ingress-nginx LoadBalancer IP (192.168.1.15, owner 2026-12-22). http,
+# because the LAN ingress serves Argo CD without TLS (values.yaml: server.ingress.https false).
+# If that IP changes: kubectl --context k3s-lan -n ingress-nginx get svc ingress-nginx-controller
+global:
+  domain: argocd.192.168.1.15.nip.io
+
+server:
+  ingress:
+    hosts:
+      - argocd.192.168.1.15.nip.io
+
 dex:
   enabled: true
   # Same sizing as AKS: below 256Mi Dex thrashes and never listens (#3052).
@@ -37,6 +50,7 @@ dex:
 
 configs:
   cm:
+    url: http://argocd.192.168.1.15.nip.io
     # Hashes come from the argocd-dex-test-users Secret (scripts/store-secrets.sh, OpenBao). Dex's local
     # users carry no groups, so RBAC below maps them by email.
     # `connectors` must be a list or Argo CD fails with "malformed Dex configuration found" and

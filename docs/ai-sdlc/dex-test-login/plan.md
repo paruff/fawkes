@@ -34,3 +34,19 @@ where a cluster turns it on.
 - After the owner applies Argo CD on each cluster and runs `scripts/store-secrets.sh`: the LAN smoke
   report shows `argocd-dex-server` ready and Dex answering with its issuer, and signing in as each
   test user shows the expected applications and sync rights.
+
+## Follow-up: the LAN Argo CD address (2026-12-22)
+
+The nightly LAN release gate failed `test_dex_answers_with_its_issuer_over_the_public_host` with
+"connection refused": `values-lan.yaml` never set `configs.cm.url`, so Argo CD and Dex used the base
+`global.domain` `argocd.127.0.0.1.nip.io`, which sends the runner to itself. The LAN values now set
+`global.domain`, `server.ingress.hosts` and `configs.cm.url` to `argocd.192.168.1.15.nip.io`, the LAN
+ingress-nginx LoadBalancer IP the owner read on 2026-12-22, over http (the LAN ingress has no TLS).
+
+Verification:
+- `pytest tests/unit/test_dex_test_login.py::test_lan_address_is_the_lan_ingress_not_loopback`:
+  red on the old values (no `url`), green now.
+- After the owner reruns ignite on k3s-lan: `curl -s http://argocd.192.168.1.15.nip.io/api/dex/.well-known/openid-configuration | jq -r .issuer`
+  prints `http://argocd.192.168.1.15.nip.io/api/dex`, and the next LAN release gate passes the Dex check.
+- Risk: a router or DNS filter with rebind protection may refuse a public name that resolves to a
+  private IP. If the name does not resolve on the LAN, a hosts entry or a LAN DNS record is the fallback.
