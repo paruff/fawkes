@@ -67,3 +67,4 @@ So the restore check has nothing to restore yet. Taking backups comes first.
 
 - 22 Dec 2026: the owner picked option 1 for D1 to D4. CloudNativePG here is 1.30, whose built-in object-store backup is deprecated and removed in 1.32, so task 2 uses the Barman Cloud Plugin. Where each cluster's backup store lives is open (question 5 in Slack): the `backup-staging` account only accepts the AKS subnet.
 - 22 Dec 2026: task 5, `scripts/check-alert-delivery.py` with `tests/unit/test_check_alert_delivery.py` against a fake Alertmanager. Not yet run against a real Alertmanager; that comes with task 6.
+- 22 Dec 2026: task 4 (Postgres part), `scripts/check-postgres-restore.py` with `tests/unit/test_check_postgres_restore.py` against a fake kubectl. It writes a canary row, takes an on-demand plugin Backup, restores into `restore-check` and reads the row back. It can run only once task 2 is in. The OpenBao part follows task 3.
