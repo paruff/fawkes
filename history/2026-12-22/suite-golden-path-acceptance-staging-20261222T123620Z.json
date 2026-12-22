@@ -1,0 +1,14 @@
+{
+  "suite": "golden-path-acceptance",
+  "environment": "staging",
+  "run_url": "https://github.com/uFawkes/fawkes/actions/runs/51058301197",
+  "started_at": "2026-12-22T12:36:20Z",
+  "finished_at": "2026-12-22T12:36:20Z",
+  "conclusion": "success",
+  "summary": {
+    "total": 27,
+    "passed": 27,
+    "failed": 0,
+    "skipped": 0
+  }
+}
