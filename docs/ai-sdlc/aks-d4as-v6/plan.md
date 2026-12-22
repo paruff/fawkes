@@ -1,83 +1,92 @@
-# Plan: move the dev cluster to D4as_v6
+# Plan: move the dev cluster's nodes to D4as_v6, in place
 
 Traces to the Beta cluster work (uFawkes/fawkes#2353) and issue
-uFawkes/fawkes#3495. AKS cannot change the VM size of an existing pool, so the
-pools are replaced. **The destination is Spain Central** (owner decision,
-2026-12-22: measured from Lisbon, quicker and a bit cheaper; the date is open).
-Option A builds that. Option B replaces the pools in West Europe in place and is
-worth doing only if Spain is months away, because doing both swaps the pools twice.
+uFawkes/fawkes#3495. The cluster stays where it is: `fawkes-dev-aks`, resource
+group `fawkes-dev-rg`, `westeurope`. AKS cannot change the VM size of an
+existing pool, so the pools are **replaced one set at a time**: new
+`Standard_D4as_v6` pools come up beside the old ones, the old ones are removed,
+and nothing else about the cluster changes (API address, ingress IP, DNS, VNet,
+state, managed disks).
+
+Owner decision, 2026-12-22: stay in the current region and replace the node type
+in place. A move to Spain Central was considered and is not part of this plan.
 
 ## Facts this plan rests on
 
 Measured on `fawkes-dev-aks` on 2026-12-22, read-only:
 
-- Four nodes (`Standard_D4ads_v6`, 4 vCPU, 16 GiB), 50 pods each, 22 to 37 running.
-- CPU requested 2.0 to 2.9 of 3.86 vCPU per node; memory requested about 5 of
-  14.5 GiB. CPU is the tighter limit. Node count and class stay as they are.
+- Two pools, both `Standard_D4ads_v6`, 50 pods per node, Kubernetes 1.37.1:
+  `system` (1 node, autoscaling off) and `user` (3 nodes, autoscaling on).
+- **No availability zones**: both pools have `availabilityZones: null`, the nodes
+  carry zone `0`, and nothing is pinned to a zone. The new pools match that.
+- CPU requested 2.0 to 2.9 of 3.86 vCPU per node but only 5 to 16% used; memory
+  requested about 35%, used 45 to 58%. The size class and node count stay as
+  they are.
 - OpenBao's data is PVC `data-openbao-0` (2Gi, StorageClass `default`, an Azure
-  managed disk). Nothing in `platform/` needs a node-local disk.
-- 11 PodDisruptionBudgets; 42 single-replica Deployments and StatefulSets.
-- `standardDav6Family` quota is 32 vCPUs in spaincentral and westeurope, 0 used.
+  managed disk, unzoned). Nothing in `platform/` needs a node-local disk, so a
+  size without one is fine, and disks reattach to nodes in the same region.
+- 11 PodDisruptionBudgets; each allows at least one disruption right now. Eight
+  single-replica stateful workloads have no PDB and will restart once each:
+  openbao, prometheus, alertmanager, loki, tempo, grafana, weaviate and the Argo
+  CD application controller (reconciling pauses while it moves).
+- `standardDav6Family` quota is 32 vCPUs in westeurope, 0 used; the overlap needs
+  16. Regional vCPUs are 54, 16 used by the old pools, 32 during the overlap.
 
 Pay-as-you-go list prices (Azure retail API, Linux, USD per hour; not a quote):
-D4ads_v6 0.276 in westeurope (today), D4as_v6 0.220 in westeurope and 0.213 in
-spaincentral. Four nodes at 730 hours: about $805, $643 and $620 a month.
+D4ads_v6 0.276 today, D4as_v6 0.220 in westeurope. Four nodes at 730 hours: about
+$805 against $643 a month, about $162 saved. D4as_v6 is the cheapest current
+4 vCPU / 16 GiB size with no local disk that this subscription can use; F4as_v6
+costs more and B4as_v2 saves about 8% but is burstable.
 
-Ping from the owner's Mac to westeurope is about 47 to 50 ms (TCP connect). The
-owner measured Spain Central from Lisbon and reports it is quicker; the figure
-is not recorded here.
+## Steps
 
-## Option A (target): new cluster in Spain Central
-
-Saves about $185 a month. A new cluster beside `fawkes-dev-aks` (new resource
-group, cluster name and state key), then a cutover and a destroy after a bake.
+Each code PR is one step, under 400 lines, and edits this file's batch row.
 
 | # | Step | Gate |
 |---|------|------|
-| 0 | Run 8 of `verify-release-cluster.yml` is green (#2353): releases build in Spain. | Run linked on #2353 |
-| 1 | Spain values: a tfvars for `spaincentral`, both pools `Standard_D4as_v6`, new resource group, cluster name and state key. The old state is untouched. Failing `terraform test` first. | `terraform plan` is create-only; second human reviewer |
-| 2 | Pipeline identity gets Contributor on the new resource group. | Human approval (RBAC) |
-| 3 | CI-gated apply builds the cluster; Argo CD reconciles the same Git. | Every app Synced and Healthy |
-| 4 | Move OpenBao and the cosign key: managed disks do not cross regions, so snapshot and restore, or re-seed with `scripts/store-secrets.sh` and `scripts/put-secret.sh`. Restore is tested in Spain first. **Never delete `openbao/openbao-unseal-key` or OpenBao's volume.** | Restore test recorded on #3495 |
-| 5 | Cutover: DNS, ingress address, Backstage and any hardcoded westeurope hostnames. | `golden-path-verification` green on Spain, run linked |
-| 6 | Bake for a week, then destroy `fawkes-dev-aks` through a reviewed Terraform change. | Human approval (destroy) |
+| 1 | Prove the rotation on a throwaway copy, as in `infra/terraform/spikes/aks-avm`: can the AVM module add pools beside the old ones, and can the default (system) pool be replaced? Record what the cluster resource does when the default pool's size or name changes. | Result recorded on #3495 |
+| 2 | Add `D4as_v6` pools beside the old ones (a user pool of 3 and a system pool), with the old pools' labels, taints and `max_pods`. The old pools are untouched. Failing `terraform test` first. | `terraform plan` shows only adds; second human reviewer |
+| 3 | CI-gated apply. All applications stay Synced and Healthy with both sets of pools present. | Argo CD health, linked |
+| 4 | Remove the old `D4ads_v6` pools in a separate PR. AKS cordons and drains a deleted pool and respects PDBs. Run between `golden-path-verification` runs. | Human approval; every app Healthy afterwards |
+| 5 | Verify: OpenBao unsealed and every ExternalSecret `SecretSynced`; `golden-path-verification` green. | Run linked on #3495 |
 
-Both clusters bill during the bake (about $1,425 a month); keep it short.
+Do not change the VM size in place in tfvars: the plan replaces the pool in one
+step, destroy first, and takes the platform down.
 
-## Option B (interim, only if Spain is months away): D4as_v6 in West Europe
+**User impact.** Besides the eight stateful workloads above, 34 other
+single-replica workloads each go down for the minute or so they take to
+reschedule; disks reattach, usually in one to two minutes. URLs do not change.
+Limit it: drain stateless pods first, run between gate runs, and let AKS drain
+one old node at a time.
 
-Saves about $162 a month with no data move: the resource group, VNet, API
-address, ingress IP, DNS, state and disks do not change. Add `D4as_v6` pools
-beside the old ones (user pool 3, plus a replacement system pool), apply, check
-every app is Healthy, then remove the old pools in a separate PR; AKS drains a
-deleted pool and respects PDBs (check on a throwaway copy as in
-`infra/terraform/spikes/aks-avm`, including whether the pools use zones). Do not
-change the VM size in place in tfvars: the plan destroys the pool first and takes
-the platform down. User impact: the 42 single-replica workloads each go down for
-the minute or so they take to reschedule; only 11 PDBs protect them.
-
-Out of scope for both: arm64 (7 of 96 running images are amd64-only; separate
-project), changing node count, memory-optimised sizes.
+Out of scope: arm64, changing the node count, memory-optimised sizes, reserved
+instances or a Spot pool (the owner decides those separately), and any region
+move.
 
 ## Risks
 
-- **OpenBao data.** Its stored values live nowhere else; step 4 gates the cutover.
-- **Authorized IP ranges and endpoints change** with the new API server.
-- Option B only: AKS needs one system pool at all times, so rotating it must be
-  proven on a throwaway copy first.
+- **System pool rotation.** AKS needs one system pool at all times. Step 1
+  exists to prove this before anything real is touched.
+- **A PDB blocks the drain.** In run 51108982722 kyverno's PDB refused an
+  eviction and stopped a pool delete for 30 minutes. Today every PDB allows a
+  disruption, but step 4 checks this first and drains one node at a time.
+- **OpenBao restarts.** Auto-unseal after a restart is not yet tested; step 5
+  checks it. Its volume and `openbao/openbao-unseal-key` are never deleted.
+- **Both sets of pools bill** between steps 3 and 4 (about $1,300 a month
+  prorated). Keep it to days.
 - Dev is also the Alpha/Beta proof environment; schedule between gate runs.
 
 ## Verification Strategy
 
-- `terraform test` in `infra/azure`: the Spain values select `spaincentral` and
-  `Standard_D4as_v6` for the system and user pools, with the old labels and
-  `max_pods`; the subnet still holds every node.
-- `terraform plan` against empty state for the new key: only creates, no destroy,
-  and no change to `azure/terraform.tfstate`.
-- After step 3: every node `Ready` with 50 allocatable pods; all Argo CD apps
-  Synced and Healthy.
+- `terraform test` in `infra/azure`: the new pools use `Standard_D4as_v6`, match
+  the old pools' labels, taints, zones (none) and `max_pods`; the subnet still
+  holds every node.
+- `terraform plan` for step 2 shows only adds; for step 4 only the old pools are
+  destroyed and no other resource changes.
+- After step 3 and again after step 4: every node `Ready` with 50 allocatable
+  pods; all Argo CD applications Synced and Healthy.
 - OpenBao: `openbao status` shows initialised and unsealed, and every
   ExternalSecret reports `SecretSynced`.
-- `golden-path-verification` green against Spain after step 5, run linked on #3495.
+- `golden-path-verification` green after step 4, run linked on #3495.
 - Cost: `az vm list-usage` shows `standardDav6Family` at 16 of 32 once the old
-  cluster is gone; the next month's bill is compared with the figures above.
+  pools are gone; the next month's bill is compared with the figures above.
