@@ -104,7 +104,8 @@ jobs:
           python-version: "3.13"
 
       - name: Install pytest
-        run: python -m pip install --quiet pytest==9.2.0
+        # PyYAML: most smoke files read the Application manifests (same pin as requirements).
+        run: python -m pip install --quiet pytest==9.2.0 PyYAML==6.0.5
 
       - name: Name the cluster this run tests
         run: kubectl config current-context

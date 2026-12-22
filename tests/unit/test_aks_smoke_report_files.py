@@ -54,3 +54,8 @@ def test_the_report_results_are_uploaded() -> None:
     upload = next(s for s in _steps() if str(s.get("with", {}).get("name", "")).startswith("aks-smoke-report-"))
     assert upload["if"] == "always()"
     assert upload["with"]["path"] == "reports/aks-smoke-report-junit.xml"
+
+
+def test_the_runner_installs_what_the_smoke_files_import() -> None:
+    """Five of the reported files import yaml; without it they error before running (first branch run, #3485)."""
+    assert "PyYAML==" in _step("Install pytest")["run"]
