@@ -1353,20 +1353,21 @@ data:
           },
           "id": 30,
           "options": {
-            "alertinstanceLabelKey": "alertname",
-            "groupByMode": "default",
-            "showInstanceCount": true,
+            "alertInstanceLabelFilter": "source=\"dora-mttr\"",
+            "datasource": "Prometheus",
+            "groupMode": "default",
+            "showInstances": true,
             "sortOrder": 1,
             "stateFilter": {
-              "active": true,
-              "inhibited": false,
+              "error": false,
+              "firing": true,
+              "noData": false,
+              "normal": false,
               "pending": true,
-              "silenced": false,
-              "suppressed": false,
-              "unprocessed": true
+              "recovering": true
             }
           },
-          "pluginVersion": "12.3.7",
+          "pluginVersion": "13.4.0",
           "targets": [
             {
               "datasource": {

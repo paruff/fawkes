@@ -372,3 +372,28 @@ def test_dora_dashboard_has_no_duplicate_panels_or_wrong_frequency_unit() -> Non
         ids = [p["id"] for p in _panels(dash["panels"])]
         assert len(ids) == len(set(ids)), f"{name}: duplicate panel ids in {sorted(ids)}"
         assert "Deployments / 30d" not in json.dumps(dash), f"{name}: the rule is per day"
+
+
+# Grafana 13.4.0 alert list panel (public/app/plugins/panel/alertlist/types.ts):
+# the Alertmanager-list keys (active, inhibited, suppressed, unprocessed) are gone (#3168).
+GRAFANA_13_ALERTLIST_STATES = {"firing", "pending", "recovering", "noData", "normal", "error"}
+
+
+def test_alert_list_panels_use_grafana_13_state_keys_and_alerts_that_exist() -> None:
+    live = [r for r in _rules(ROOT, False) if "alert" in r]
+    assert live, "no live alert rules found"
+    matchers = {f'{k}="{v}"' for r in live for k, v in r.get("labels", {}).items()}
+    found = 0
+    for name, dash in _dashboards(ROOT):
+        for panel in _panels(dash["panels"]):
+            if panel.get("type") != "alertlist":
+                continue
+            found += 1
+            opts = panel["options"]
+            where = f"{name}: {panel['title']}"
+            assert set(opts["stateFilter"]) <= GRAFANA_13_ALERTLIST_STATES, where
+            assert opts["stateFilter"].get("firing") is True, f"{where}: must show firing alerts"
+            assert opts["groupMode"] in {"default", "custom"}, where
+            assert "groupByMode" not in opts, f"{where}: Grafana 12 option"
+            assert opts["alertInstanceLabelFilter"] in matchers, f"{where}: filter matches no live alert label"
+    assert found, "no alertlist panel found"
