@@ -175,8 +175,8 @@ def render(rows: dict[tuple[str, str, str], dict[str, float]], days: int) -> str
     lines += ["| " + " | ".join(r[3]) + " |" for r in table]
     tracked = [s for s in rows.values() if s.get("cpu_req")]
     req = sum(s["cpu_req_sum"] for s in tracked)
-    p95s = sum(s["cpu_p95"] * s["pods"] for s in tracked)  # worst pod x pods: an upper bound
-    sug = sum(suggest_cpu(s["cpu_p95"], s["cpu_max"]) * s["pods"] for s in tracked)
+    p95s = sum(s.get("cpu_p95", 0.0) * s["pods"] for s in tracked)  # worst pod x pods: an upper bound
+    sug = sum(suggest_cpu(s.get("cpu_p95", 0.0), s.get("cpu_max", 0.0)) * s["pods"] for s in tracked)
     lines += [
         "",
         f"Total CPU requested: {mcpu(req)}; p95 sum: {mcpu(p95s)}; suggested sum: {mcpu(sug)}.",

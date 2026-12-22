@@ -9,7 +9,8 @@ The node count is #3495.
 ## Measuring
 
 `python3 scripts/resource-evidence.py --url http://localhost:9090 --days 7 > evidence.md`, through a port-forward to
-`prometheus-prometheus`. The queries are heavy for its 2Gi limit: run one copy while Grafana is idle.
+`prometheus-prometheus`. The queries are heavy for its 2Gi limit: run one copy while Grafana is idle. 7 days did not complete on 2026-12-22; `evidence.md` is a 3-day first pass
+to redo over 7 days before any request changes.
 
 ## Verification Strategy
 
