@@ -72,6 +72,21 @@ jobs:
           echo "${{ secrets.GOLDEN_PATH_KUBECONFIG }}" | base64 -d > "$HOME/.kube/config"
           echo "KUBECONFIG=$HOME/.kube/config" >> "$GITHUB_ENV"
 
+      # Is Fawkes ready? (scripts/preflight.sh, #3420) Read-only. The job summary lists each prerequisite that is
+      # not ready, with its fix; a warning flags it, and the run goes on so the tests below still report.
+      - name: Preflight (is Fawkes ready?)
+        if: ${{ env.HAS_KUBECONFIG == 'true' }}
+        env:
+          HAS_KUBECONFIG: ${{ secrets.GOLDEN_PATH_KUBECONFIG != '' }}
+        run: |
+          rc=0
+          # The current context, read from get-contexts: "Name the cluster" is the one step that prints it.
+          ctx=$(kubectl config get-contexts --no-headers | awk '$1 == "*" {print $2}')
+          AKS_CONTEXT="$ctx" ./scripts/preflight.sh --for test --cluster aks > "$RUNNER_TEMP/preflight.txt" 2>&1 || rc=$?
+          cat "$RUNNER_TEMP/preflight.txt"
+          { echo "### Preflight (scripts/preflight.sh)"; echo '```'; cat "$RUNNER_TEMP/preflight.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" -ne 0 ]; then echo "::warning::Fawkes is not ready for this run: see Preflight in the job summary"; fi
+
       - name: Name the cluster this run tests
         if: ${{ env.HAS_KUBECONFIG == 'true' }}
         env:

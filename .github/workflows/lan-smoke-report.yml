@@ -49,6 +49,16 @@ jobs:
           echo "$KUBECONFIG_B64" | base64 -d > "$RUNNER_TEMP/lan.kubeconfig"
           echo "KUBECONFIG=$RUNNER_TEMP/lan.kubeconfig" >> "$GITHUB_ENV"
 
+      # Is Fawkes ready? (scripts/preflight.sh, #3420) Read-only. The job summary lists each prerequisite that is
+      # not ready, with its fix; a warning flags it, and the run goes on so the tests below still report.
+      - name: Preflight (is Fawkes ready?)
+        run: |
+          rc=0
+          ./scripts/preflight.sh --for test --cluster lan > "$RUNNER_TEMP/preflight.txt" 2>&1 || rc=$?
+          cat "$RUNNER_TEMP/preflight.txt"
+          { echo "### Preflight (scripts/preflight.sh)"; echo '```'; cat "$RUNNER_TEMP/preflight.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" -ne 0 ]; then echo "::warning::Fawkes is not ready for this run: see Preflight in the job summary"; fi
+
       - name: Name the cluster this run tests
         run: kubectl config current-context
 
