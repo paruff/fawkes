@@ -168,3 +168,30 @@ def test_the_cluster_destroy_does_not_drain_node_pools_one_by_one() -> None:
     assert "module.aks.module.nodepools" in run
     assert run.index("module.aks.module.nodepools") < run.index("terraform destroy")
     assert "state rm" in run[: run.index("terraform destroy")]
+
+
+def test_a_failed_health_check_prints_why_each_app_is_unhealthy_before_the_destroy() -> None:
+    names = [str(s.get("name", "")) for s in steps()]
+    diag = step("Explain the unhealthy applications")
+    assert names.index("Verify every application is Synced and Healthy") < names.index(diag["name"])
+    assert names.index(diag["name"]) < names.index("Refresh Azure credentials"), "the cluster is destroyed after"
+    # Only after the check itself fails; never in destroy-only mode, which has no cluster to read.
+    assert diag["if"].startswith("failure()") and "steps.verify.outcome == 'failure'" in diag["if"]
+    assert step("Verify every application")["id"] == "verify"
+    assert diag["timeout-minutes"] <= 10, "diagnostics must not eat the destroy's time"
+
+
+def test_the_diagnostics_cover_apps_pods_events_and_storage() -> None:
+    run = step("Explain the unhealthy applications")["run"]
+    for needle in (
+        "get applications",
+        "operationState",
+        "get events",
+        "describe pod",
+        "logs",
+        "get pvc",
+        "externalsecret",
+    ):
+        assert needle in run, f"missing {needle}"
+    assert "${{" not in run, "values reach run: through env:, not interpolation"
+    assert "KUBECONFIG" in text()
