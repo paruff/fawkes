@@ -80,7 +80,9 @@ jobs:
           HAS_KUBECONFIG: ${{ secrets.GOLDEN_PATH_KUBECONFIG != '' }}
         run: |
           rc=0
-          AKS_CONTEXT="$(kubectl config current-context)" ./scripts/preflight.sh --for test --cluster aks > "$RUNNER_TEMP/preflight.txt" 2>&1 || rc=$?
+          # The current context, read from get-contexts: "Name the cluster" is the one step that prints it.
+          ctx=$(kubectl config get-contexts --no-headers | awk '$1 == "*" {print $2}')
+          AKS_CONTEXT="$ctx" ./scripts/preflight.sh --for test --cluster aks > "$RUNNER_TEMP/preflight.txt" 2>&1 || rc=$?
           cat "$RUNNER_TEMP/preflight.txt"
           { echo "### Preflight (scripts/preflight.sh)"; echo '```'; cat "$RUNNER_TEMP/preflight.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           if [ "$rc" -ne 0 ]; then echo "::warning::Fawkes is not ready for this run: see Preflight in the job summary"; fi
