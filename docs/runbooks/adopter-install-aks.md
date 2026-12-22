@@ -80,6 +80,18 @@ terraform apply argocd.tfplan
 
 **Check:** `kubectl -n argocd get pods` shows every pod `Running` and ready.
 
+## 4b. Create OpenBao's unseal key
+
+The platform keeps its secrets in OpenBao, and OpenBao cannot start without a random key in the Secret `openbao/openbao-unseal-key`. Create it **before** the applications sync, or OpenBao never starts, nothing that reads a secret becomes healthy, and step 6 fails (run 51131814108 on #2353). The scripts use whatever cluster `kubectl` points at, so set it explicitly and check first:
+
+```bash
+export KUBECONFIG="$PWD/kubeconfig"   # the file from step 3
+kubectl config current-context        # must be your new cluster
+./fawkes-src/scripts/bootstrap-secrets.sh
+```
+
+**Check:** the script prints `created openbao/openbao-unseal-key`. Run again, it prints `keep` and changes nothing. **Back this Secret up once, apart from the cluster, and never delete it or OpenBao's volume**: without it the stored secrets cannot be read.
+
 ## 5. Point Argo CD at the release
 
 The bootstrap manifests in `platform/bootstrap/` read the platform from `fawkesRevision`, which defaults to `HEAD`. Set it to your tag in your copy of the two ApplicationSets (`platform-applicationset.yaml`, `path-based-applications.yaml`):
@@ -92,13 +104,25 @@ Apply them through your GitOps repository, not by hand, so the change is reviewe
 
 **Check:** `kubectl -n argocd get applications -o custom-columns=NAME:.metadata.name,REV:.spec.source.targetRevision` shows `v0.3.167` for every application that comes from github.com/paruff/fawkes.
 
+## 5b. Store the platform's secrets
+
+Once Argo CD has started OpenBao (`kubectl -n openbao get pods` shows `openbao-0` ready), store the generated secrets. External Secrets copies each one into the Kubernetes Secret of the same name:
+
+```bash
+./fawkes-src/scripts/store-secrets.sh
+```
+
+A few values no script can generate: GitHub OAuth and tokens, a Slack webhook. Put each in by hand, for example `./fawkes-src/scripts/put-secret.sh fawkes dora-metrics-github-token token=-` (it reads the value from stdin; see `docs/how-to/security/secrets-management.md`). Until you do, the applications that read them stay `Degraded`; that is expected, not a failed install.
+
+**Check:** `kubectl get externalsecret -A` shows `SecretSynced` for the secrets you stored.
+
 ## 6. Verify
 
 ```bash
 kubectl -n argocd get applications
 ```
 
-**Check:** every application reaches `Synced` and `Healthy`. Some take 10 to 20 minutes. Record any that do not.
+**Check:** every application reaches `Synced` and `Healthy`. Some take 10 to 20 minutes. Applications that wait for a secret you have not put in yet (step 5b) stay `Degraded`; record which. Record any other that does not.
 
 ## Tear down
 
