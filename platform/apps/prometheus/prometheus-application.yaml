@@ -534,9 +534,10 @@ spec:
 
           # Bumped from the original 256Mi/512Mi: this is the one consolidated
           # Grafana, serving Loki, Tempo and Prometheus panels.
+          # CPU p95 9m, max 15m over 3 days (2026-12-22, docs/ai-sdlc/right-size-requests/evidence.md).
           resources:
             requests:
-              cpu: 150m
+              cpu: 50m
               memory: 384Mi
             limits:
               cpu: 500m

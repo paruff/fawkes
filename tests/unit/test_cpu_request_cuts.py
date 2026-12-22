@@ -45,6 +45,10 @@ def tempo() -> dict:
     return helm_values("platform/apps/tempo/tempo-application.yaml")["tempo"]["resources"]
 
 
+def grafana() -> dict:
+    return helm_values("platform/apps/prometheus/prometheus-application.yaml")["grafana"]["resources"]
+
+
 def shared_db() -> dict:
     cluster = yaml.safe_load((ROOT / "platform/apps/postgresql/db-shared-dev-cluster.yaml").read_text())
     return cluster["spec"]["resources"]
@@ -53,15 +57,25 @@ def shared_db() -> dict:
 @pytest.mark.parametrize(
     ("resources", "ceiling"),
     [
-        (backstage, 150),
+        (backstage, 50),
         (weaviate, 100),
         (transformers, 150),
         (shared_db, 100),
         (smart_alerting, 100),
         (loki, 100),
         (tempo, 100),
+        (grafana, 50),
     ],
-    ids=["backstage", "weaviate", "text2vec-transformers", "db-shared-dev", "smart-alerting", "loki", "tempo"],
+    ids=[
+        "backstage",
+        "weaviate",
+        "text2vec-transformers",
+        "db-shared-dev",
+        "smart-alerting",
+        "loki",
+        "tempo",
+        "grafana",
+    ],
 )
 def test_cpu_request_fits_measured_use(resources, ceiling: int) -> None:
     """Each used under 10m CPU when measured; the limit, not the request, covers bursts."""
