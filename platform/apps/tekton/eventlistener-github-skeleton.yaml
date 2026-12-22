@@ -20,7 +20,7 @@
 
 # ============================================================================
 # FILE: platform/apps/tekton/eventlistener-github-skeleton.yaml
-# PURPOSE: A signed GitHub push to main of paruff/python-fawkes-path starts
+# PURPOSE: A signed GitHub push to main of uFawkes/python-fawkes-path starts
 #          python-fawkes-path-pipeline (#1660, #1804).
 # ⚠️ SECURITY-SENSITIVE: this exposes a new webhook Ingress endpoint. The
 #    EventListener's "github" interceptor validates the X-Hub-Signature-256
@@ -161,23 +161,23 @@ spec:
         has(object.spec.params) && object.spec.params.all(p, (p.name == "revision" &&
         type(p.value) == string && p.value.matches("^[0-9a-f]{40}$")) ||
         [{"name": "language", "value": "java"},
-        {"name": "repo-url", "value": "https://github.com/paruff/java-fawkes-path.git"},
+        {"name": "repo-url", "value": "https://github.com/uFawkes/java-fawkes-path.git"},
         {"name": "image-name", "value": "ghcr.io/paruff/java-fawkes-path"},
-        {"name": "gitops-repo", "value": "paruff/java-fawkes-path-gitops"},
-        {"name": "app-repo", "value": "paruff/java-fawkes-path"}]
+        {"name": "gitops-repo", "value": "uFawkes/java-fawkes-path-gitops"},
+        {"name": "app-repo", "value": "uFawkes/java-fawkes-path"}]
         .exists(a, a.name == p.name && a.value == p.value) ||
         [{"name": "language", "value": "nodejs"},
-        {"name": "repo-url", "value": "https://github.com/paruff/nodejs-fawkes-path.git"},
+        {"name": "repo-url", "value": "https://github.com/uFawkes/nodejs-fawkes-path.git"},
         {"name": "image-name", "value": "ghcr.io/paruff/nodejs-fawkes-path"},
-        {"name": "gitops-repo", "value": "paruff/nodejs-fawkes-path-gitops"},
-        {"name": "app-repo", "value": "paruff/nodejs-fawkes-path"}]
+        {"name": "gitops-repo", "value": "uFawkes/nodejs-fawkes-path-gitops"},
+        {"name": "app-repo", "value": "uFawkes/nodejs-fawkes-path"}]
         .exists(a, a.name == p.name && a.value == p.value) ||
         (p.name in ["repo-url", "image-name", "gitops-repo", "app-repo"] &&
         object.spec.params.exists(q, q.name == "app-repo" &&
-        q.value.matches("^paruff/[a-z0-9]+(-[a-z0-9]+)*-fawkes-path$") &&
+        q.value.matches("^uFawkes/[a-z0-9]+(-[a-z0-9]+)*-fawkes-path$") &&
         (p.name == "app-repo" ||
         (p.name == "repo-url" && p.value == "https://github.com/" + q.value + ".git") ||
-        (p.name == "image-name" && p.value == "ghcr.io/" + q.value) ||
+        (p.name == "image-name" && p.value == "ghcr.io/paruff/" + q.value.substring(8)) ||
         (p.name == "gitops-repo" && p.value == q.value + "-gitops")))))
     - message: workspaces are a fresh volume and ghcr-push-creds only
       expression: >-
@@ -294,13 +294,13 @@ spec:
           - name: language
             value: java
           - name: repo-url
-            value: https://github.com/paruff/java-fawkes-path.git
+            value: https://github.com/uFawkes/java-fawkes-path.git
           - name: image-name
             value: ghcr.io/paruff/java-fawkes-path
           - name: gitops-repo
-            value: paruff/java-fawkes-path-gitops
+            value: uFawkes/java-fawkes-path-gitops
           - name: app-repo
-            value: paruff/java-fawkes-path
+            value: uFawkes/java-fawkes-path
         pipelineRef:
           name: python-fawkes-path-pipeline
         taskRunTemplate:
@@ -355,13 +355,13 @@ spec:
           - name: language
             value: nodejs
           - name: repo-url
-            value: https://github.com/paruff/nodejs-fawkes-path.git
+            value: https://github.com/uFawkes/nodejs-fawkes-path.git
           - name: image-name
             value: ghcr.io/paruff/nodejs-fawkes-path
           - name: gitops-repo
-            value: paruff/nodejs-fawkes-path-gitops
+            value: uFawkes/nodejs-fawkes-path-gitops
           - name: app-repo
-            value: paruff/nodejs-fawkes-path
+            value: uFawkes/nodejs-fawkes-path
         pipelineRef:
           name: python-fawkes-path-pipeline
         taskRunTemplate:
@@ -424,7 +424,7 @@ spec:
             name: "cel"
           params:
             - name: filter
-              value: "body.ref == 'refs/heads/main' && body.repository.full_name == 'paruff/python-fawkes-path'"
+              value: "body.ref == 'refs/heads/main' && body.repository.full_name == 'uFawkes/python-fawkes-path'"
       bindings:
         - ref: github-push-binding
       template:
@@ -446,7 +446,7 @@ spec:
             name: "cel"
           params:
             - name: filter
-              value: "body.ref == 'refs/heads/main' && body.repository.full_name == 'paruff/java-fawkes-path'"
+              value: "body.ref == 'refs/heads/main' && body.repository.full_name == 'uFawkes/java-fawkes-path'"
       bindings:
         - ref: github-push-binding
       template:
@@ -468,7 +468,7 @@ spec:
             name: "cel"
           params:
             - name: filter
-              value: "body.ref == 'refs/heads/main' && body.repository.full_name == 'paruff/nodejs-fawkes-path'"
+              value: "body.ref == 'refs/heads/main' && body.repository.full_name == 'uFawkes/nodejs-fawkes-path'"
       bindings:
         - ref: github-push-binding
       template:
@@ -495,12 +495,14 @@ spec:
             - name: filter
               value: >-
                 body.ref == 'refs/heads/main' &&
-                body.repository.full_name.matches('^paruff/[a-z0-9]+(-[a-z0-9]+)*-fawkes-path$') &&
-                !(body.repository.full_name in ['paruff/python-fawkes-path', 'paruff/java-fawkes-path', 'paruff/nodejs-fawkes-path'])
+                body.repository.full_name.matches('^uFawkes/[a-z0-9]+(-[a-z0-9]+)*-fawkes-path$') &&
+                !(body.repository.full_name in ['uFawkes/python-fawkes-path', 'uFawkes/java-fawkes-path', 'uFawkes/nodejs-fawkes-path'])
             - name: overlays
               value:
+                # Images stay under ghcr.io/paruff (lowercase, with its push token and the Kyverno image pattern);
+                # the repositories moved to uFawkes, which a registry path can't hold (no uppercase letters).
                 - key: image_name
-                  expression: "'ghcr.io/' + body.repository.full_name"
+                  expression: "'ghcr.io/paruff/' + body.repository.name"
                 - key: gitops_repo
                   expression: "body.repository.full_name + '-gitops'"
       bindings:

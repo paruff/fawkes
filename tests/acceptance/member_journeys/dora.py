@@ -76,7 +76,7 @@ def sample_data_panels(dashboard: dict) -> list[str]:
 def dora_plane(service: str) -> subprocess.CompletedProcess[str]:
     """The DORA plane for service: Prometheus has a value from Fawkes's own recording rules."""
     script = ROOT / "scripts" / "validate-golden-path-dora.sh"
-    env = {**os.environ, "APP_REPO": f"paruff/{service}"}
+    env = {**os.environ, "APP_REPO": f"uFawkes/{service}"}
     return subprocess.run(
         ["bash", str(script), "--service", service], capture_output=True, text=True, cwd=ROOT, env=env, check=False
     )

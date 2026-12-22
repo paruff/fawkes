@@ -40,7 +40,7 @@ def test_config_pr_comes_after_the_gitops_repo_exists():
 def test_config_pr_adds_one_golden_path_directory_to_the_platform_repo():
     pr = _step("golden-path-pr")
     assert pr["action"] == "publish:github:pull-request"
-    assert pr["input"]["repoUrl"] == "github.com?owner=paruff&repo=fawkes"
+    assert pr["input"]["repoUrl"] == "github.com?owner=uFawkes&repo=fawkes"
     assert pr["input"]["sourcePath"] == "./golden-path"
     assert pr["input"]["targetPath"] == f"platform/apps/golden-paths/{REPO}"
     assert pr["input"]["branchName"] == f"golden-path/{REPO}"
@@ -54,11 +54,11 @@ def test_config_pr_is_left_for_a_person_to_merge():
 
 def test_rendered_config_has_the_shape_the_applicationset_reads():
     rendered = yaml.safe_load(
-        PLACEHOLDER.sub(lambda m: {"name": "demo-fawkes-path", "owner": "paruff"}[m.group(1)], CONFIG.read_text())
+        PLACEHOLDER.sub(lambda m: {"name": "demo-fawkes-path", "owner": "uFawkes"}[m.group(1)], CONFIG.read_text())
     )
     assert rendered == {
         "name": "demo-fawkes-path",
-        "repoURL": "https://github.com/paruff/demo-fawkes-path-gitops.git",
+        "repoURL": "https://github.com/uFawkes/demo-fawkes-path-gitops.git",
         "targetRevision": "main",
     }
     assert set(rendered) == set(yaml.safe_load(REFERENCE.read_text()))

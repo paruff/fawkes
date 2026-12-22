@@ -18,7 +18,7 @@
 # OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
 # OR OTHER DEALINGS IN THE SOFTWARE.
 
-# The canary's error-rate check and its smoke test, as in paruff/python-fawkes-path-gitops.
+# The canary's error-rate check and its smoke test, as in uFawkes/python-fawkes-path-gitops.
 apiVersion: argoproj.io/v1alpha1
 kind: AnalysisTemplate
 metadata:

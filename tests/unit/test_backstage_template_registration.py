@@ -9,7 +9,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-LOCATION = "https://github.com/paruff/fawkes/blob/main/templates/location.yaml"
+LOCATION = "https://github.com/uFawkes/fawkes/blob/main/templates/location.yaml"
 
 
 def _catalog() -> dict:

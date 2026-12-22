@@ -112,7 +112,7 @@ spec:
     - name: gitops-repo
       type: string
       description: owner/repo of the GitOps config repo to source the base manifests from
-      default: paruff/python-fawkes-path-gitops
+      default: uFawkes/python-fawkes-path-gitops
     - name: image-name
       type: string
       description: Image repository (without tag) to deploy

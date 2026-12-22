@@ -69,17 +69,17 @@ spec:
               locations:
                 # The golden-path templates (#2354); the location file lists each language's template.
                 - type: url
-                  target: https://github.com/paruff/fawkes/blob/main/templates/location.yaml
+                  target: https://github.com/uFawkes/fawkes/blob/main/templates/location.yaml
                 - type: url
-                  target: https://github.com/paruff/python-fawkes-path/blob/main/catalog-info.yaml
+                  target: https://github.com/uFawkes/python-fawkes-path/blob/main/catalog-info.yaml
                 - type: url
-                  target: https://github.com/paruff/java-fawkes-path/blob/main/catalog-info.yaml
+                  target: https://github.com/uFawkes/java-fawkes-path/blob/main/catalog-info.yaml
                 - type: url
-                  target: https://github.com/paruff/nodejs-fawkes-path/blob/main/catalog-info.yaml
+                  target: https://github.com/uFawkes/nodejs-fawkes-path/blob/main/catalog-info.yaml
                 # Who may sign in (#2190): users and their groups. Only this file may add User and Group, so a
                 # service repo's catalog-info.yaml cannot make someone a member.
                 - type: url
-                  target: https://github.com/paruff/fawkes/blob/main/catalog/org.yaml
+                  target: https://github.com/uFawkes/fawkes/blob/main/catalog/org.yaml
                   rules:
                     - allow: [User, Group]
             # What publish:github creates repos with (#2354); the token is supplied by hand.

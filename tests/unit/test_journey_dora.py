@@ -70,7 +70,7 @@ def test_dora_plane_runs_the_plane_for_the_service(tmp_path: Path, monkeypatch: 
     script.write_text('echo "$APP_REPO $*"; exit 1\n')
     monkeypatch.setattr(dora, "ROOT", tmp_path)
     result = dora.dora_plane("nodejs-fawkes-path")
-    assert result.stdout.strip() == "paruff/nodejs-fawkes-path --service nodejs-fawkes-path"
+    assert result.stdout.strip() == "uFawkes/nodejs-fawkes-path --service nodejs-fawkes-path"
     assert result.returncode == 1
 
 

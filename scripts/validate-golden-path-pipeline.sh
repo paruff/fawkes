@@ -7,7 +7,7 @@
 #          an image - not just that the Pipeline definition exists.
 #
 #          python-fawkes-path was extracted to its own repo pair in #1813/#1804:
-#          app source lives in paruff/python-fawkes-path, but CI now runs as an
+#          app source lives in uFawkes/python-fawkes-path, but CI now runs as an
 #          in-cluster Tekton pipeline (platform/apps/tekton/golden-path-pipeline.yaml),
 #          not a GitHub Actions workflow. This script was previously written
 #          against the deleted python-fawkes-path-ci.yml GitHub Actions workflow

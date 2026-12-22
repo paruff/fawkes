@@ -94,7 +94,7 @@ def test_backstage_builds_the_component_docs_from_the_platform_status_branch() -
     entities = [e for e in yaml.safe_load_all(CATALOG.read_text()) if e]
     (component,) = [e for e in entities if e["kind"] == "Component" and e["metadata"]["name"] == "platform-status"]
     ref = component["metadata"]["annotations"]["backstage.io/techdocs-ref"]
-    assert ref == "url:https://github.com/paruff/fawkes/tree/platform-status"
+    assert ref == "url:https://github.com/uFawkes/fawkes/tree/platform-status"
     assert component["spec"]["system"] == "fawkes-platform"
 
 
@@ -103,5 +103,5 @@ def test_backstage_reads_the_component_through_a_location_it_already_loads() -> 
     location = yaml.safe_load(LOCATION.read_text())
     assert "../catalog/platform-status.yaml" in location["spec"]["targets"]
     app = APPLICATION.read_text()
-    assert "https://github.com/paruff/fawkes/blob/main/templates/location.yaml" in app
+    assert "https://github.com/uFawkes/fawkes/blob/main/templates/location.yaml" in app
     assert "allow: [Component, API, Template, Location]" in app
