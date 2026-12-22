@@ -5,7 +5,7 @@
 | Issue | #3486, part of #3415 |
 | Track | `duet` for the plan, tests and workflows. Applying anything to a cluster is the owner's. |
 | Planned by | Claude Code, Opus 5.5 |
-| Sign-off | @paruff: pending (decisions D1 to D4 below) |
+| Sign-off | @paruff: D1 to D4 option 1, in Slack on 22 Dec 2026 |
 
 ## Objective
 
@@ -62,3 +62,8 @@ So the restore check has nothing to restore yet. Taking backups comes first.
 - One restore run that reads a row written before the backup (the issue's first check).
 - One test alert that shows in `#platform-alerts` and resolves (the second check).
 - Both on a schedule and on the status page (the third check).
+
+## Progress
+
+- 22 Dec 2026: the owner picked option 1 for D1 to D4. CloudNativePG here is 1.30, whose built-in object-store backup is deprecated and removed in 1.32, so task 2 uses the Barman Cloud Plugin. Where each cluster's backup store lives is open (question 5 in Slack): the `backup-staging` account only accepts the AKS subnet.
+- 22 Dec 2026: task 5, `scripts/check-alert-delivery.py` with `tests/unit/test_check_alert_delivery.py` against a fake Alertmanager. Not yet run against a real Alertmanager; that comes with task 6.
