@@ -50,7 +50,10 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
-      OWNER: ${{ github.repository_owner }}
+      # The person whose approval a high-tier PR needs. Not github.repository_owner: since the repo moved to
+      # the uFawkes org that is the org, which can't review, so every high-tier PR stayed blocked (#3476).
+      # Set the repository variable REVIEW_OWNER to change it.
+      OWNER: ${{ vars.REVIEW_OWNER || 'paruff' }}
       PR: ${{ github.event.pull_request.number }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       AUTHOR: ${{ github.event.pull_request.user.login }}

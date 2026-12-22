@@ -58,11 +58,20 @@ def test_every_action_is_pinned_to_a_sha() -> None:
             assert len(uses.split("@")[1].split()[0]) == 40, uses
 
 
-def test_uses_the_tier_script_and_the_repository_owner() -> None:
+def test_uses_the_tier_script_and_no_secrets() -> None:
     body = text()
     assert "scripts/review-tier.py" in body
-    assert "github.repository_owner" in body
     assert "secrets." not in body
+
+
+def test_the_reviewer_is_a_person_not_the_organization() -> None:
+    """Since the repo moved to the uFawkes org, github.repository_owner is the org, which can't review.
+
+    A high-tier PR then waits forever for an approval nobody can give (PR #3476).
+    """
+    owner = job()["env"]["OWNER"]
+    assert "repository_owner" not in owner
+    assert "paruff" in owner
 
 
 def test_applies_a_risk_label_for_each_tier() -> None:

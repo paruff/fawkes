@@ -7,6 +7,7 @@ hash or password is in git. Argo CD maps each user by email to the same roles th
 
 import re
 from pathlib import Path
+from urllib.parse import urlparse
 
 import pytest
 import yaml
@@ -93,3 +94,18 @@ def test_external_secret_brings_the_hashes_to_argo_cd() -> None:
     assert es["metadata"]["namespace"] == "argocd"
     assert es["spec"]["target"]["template"]["metadata"]["labels"]["app.kubernetes.io/part-of"] == "argocd"
     assert es["spec"]["dataFrom"] == [{"extract": {"key": "argocd/argocd-dex-test-users"}}]
+
+
+def test_lan_address_is_the_lan_ingress_not_loopback() -> None:
+    """Dex takes its issuer from configs.cm.url, and sign-in goes through it (#3415).
+
+    A loopback name such as argocd.127.0.0.1.nip.io sends the LAN runner and every browser to
+    itself, so the release gate's Dex check is refused. The LAN ingress serves Argo CD without TLS
+    (values.yaml: server.ingress.https false), so the address is http.
+    """
+    values = yaml.safe_load(LAN.read_text())
+    url = urlparse(values["configs"]["cm"]["url"])
+    assert url.scheme == "http"
+    assert url.hostname and "127.0.0.1" not in url.hostname and url.hostname != "localhost"
+    assert values["global"]["domain"] == url.hostname
+    assert values["server"]["ingress"]["hosts"] == [url.hostname]
