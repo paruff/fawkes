@@ -1,0 +1,28 @@
+{
+  "test": "golden-path-admission",
+  "policy_mode": "Enforce",
+  "namespace": "staging",
+  "failed": 0,
+  "tests": [
+    {
+      "name": "Policy exists",
+      "status": "PASS",
+      "message": "verify-golden-path-images runs in Enforce mode"
+    },
+    {
+      "name": "Unsigned image refused",
+      "status": "PASS",
+      "message": "dry run in staging was denied and the message names verify-golden-path-images"
+    },
+    {
+      "name": "Registry readable",
+      "status": "PASS",
+      "message": "no registry access error in the probe"
+    },
+    {
+      "name": "Policy report: failures",
+      "status": "PASS",
+      "message": "no failed results in staging or prod"
+    }
+  ]
+}
