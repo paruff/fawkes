@@ -15,7 +15,7 @@ begins with its own spec once Beta closes.
 | --- | --- | --- | --- | --- | --- |
 | 0 | Board reset: this plan merged, issue verdicts recorded, path-to-Beta re-scoped | #2298 | — | Claude Code, Opus | P0 |
 | 1 | Alpha ships: #1797, one clean `python-fawkes-path` run (#1858) | #1804 | AC-BETA-06 | Claude Code, Sonnet | P0 |
-| 2 | Every DORA panel shows a series Fawkes produces | #2314 | AC-BETA-05 | Claude Code, Sonnet; sub-issues to opencode | P1 |
+| 2 | Every DORA panel shows a series Fawkes produces | #2314, #3168 | AC-BETA-05 | Claude Code, Sonnet; sub-issues to opencode | P1 |
 | 3 | Python, Java and JavaScript pass `golden-path-verification` on AKS | #2352 (Python, Java), #2992 (JavaScript) | AC-BETA-02 | Claude Code, Sonnet | P0 |
 | 4 | A cluster built from tagged releases through CI-gated apply | #2353 | AC-BETA-03 | Claude Code, Opus then Sonnet | P1 |
 | 5 | Backstage live with the golden-path templates | #2354 | AC-BETA-01 (portal) | Claude Code, Sonnet | P1 |
