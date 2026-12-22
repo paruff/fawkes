@@ -102,3 +102,18 @@ def test_terraform_validates_against_this_trees_modules(name: str, tmp_path: Pat
 def test_terraform_validates_against_the_tagged_modules(name: str, tmp_path: Path) -> None:
     """Run after each release: the pinned tag must accept what the roots pass it."""
     _validate(name, tmp_path, local_modules=False)
+
+
+def _azurerm_pin(text: str) -> str | None:
+    found = re.search(r'source\s*=\s*"hashicorp/azurerm"\s*\n\s*version\s*=\s*"(\d+\.\d+\.\d+)"', text)
+    return found.group(1) if found else None
+
+
+def test_azurerm_pin_matches_the_modules_it_calls() -> None:
+    """Two exact azurerm pins that differ leave `terraform init` with no version to pick (run 51045799197, v0.3.170)."""
+    modules = ROOT / "infra/terraform/modules/azure"
+    pinned = {m.parent.name: _azurerm_pin(m.read_text()) for m in modules.glob("*/main.tf")}
+    pinned = {name: pin for name, pin in pinned.items() if pin}
+    assert pinned, "no module pins azurerm"
+    assert len(set(pinned.values())) == 1, f"modules disagree: {pinned}"
+    assert _azurerm_pin(_text("aks")) == next(iter(pinned.values()))

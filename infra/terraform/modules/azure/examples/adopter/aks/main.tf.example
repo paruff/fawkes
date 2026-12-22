@@ -37,7 +37,7 @@ terraform {
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "5.15.0" # ADR-040: the same exact version the release's modules pin; bump it with ?ref=
+      version = "5.16.0" # ADR-040: the same exact version the release's modules pin; bump it with ?ref=
     }
     azapi = {
       source  = "Azure/azapi"

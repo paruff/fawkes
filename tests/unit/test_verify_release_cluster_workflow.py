@@ -68,3 +68,10 @@ def test_the_owners_resource_group_is_never_destroyed() -> None:
     body = text()
     assert body.index("state rm module.resource_group") < body.index("terraform destroy")
     assert "az group delete" not in body
+
+
+def test_the_azurerm_pin_follows_the_tags_modules() -> None:
+    """The copied example may lag the release it is copied from (v0.3.170); the run builds what the tag's modules need."""
+    body = text()
+    assert "modules/azure/network/main.tf" in body
+    assert "hashicorp/azurerm" in body
