@@ -5,7 +5,7 @@
 | Issue | #3486, part of #3415 |
 | Track | `duet` for the plan, tests and workflows. Applying anything to a cluster is the owner's. |
 | Planned by | Claude Code, Opus 5.5 |
-| Sign-off | @paruff: pending (decisions D1 to D4 below) |
+| Sign-off | @paruff: D1 to D4 option 1, in Slack on 22 Dec 2026 |
 
 ## Objective
 
@@ -62,3 +62,7 @@ So the restore check has nothing to restore yet. Taking backups comes first.
 - One restore run that reads a row written before the backup (the issue's first check).
 - One test alert that shows in `#platform-alerts` and resolves (the second check).
 - Both on a schedule and on the status page (the third check).
+
+## Progress
+
+- 22 Dec 2026: task 4 (Postgres part), `scripts/check-postgres-restore.py` with `tests/unit/test_check_postgres_restore.py` against a fake kubectl. It writes a canary row, takes an on-demand plugin Backup, restores into `restore-check` and reads the row back. It can run only once task 2 is in. The OpenBao part follows task 3.
