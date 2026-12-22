@@ -90,6 +90,17 @@ jobs:
           cp "$EX/argocd/main.tf.example" "$RUNNER_TEMP/verify/argocd/main.tf"
           # Every ?ref= points at the tag under test, so the build uses only that release.
           sed -i -E "s/\?ref=v[0-9]+\.[0-9]+\.[0-9]+/?ref=${RELEASE_TAG}/g" "$RUNNER_TEMP"/verify/*/main.tf
+          # The copied example can lag the release (v0.3.170: example 5.15.0, modules 5.16.0, no version fits both),
+          # so build with the azurerm version the tag's own modules pin.
+          AZURERM="$(perl -0ne 'print $1 if /source\s*=\s*"hashicorp\/azurerm"\s*version\s*=\s*"(\d+\.\d+\.\d+)"/' \
+            infra/terraform/modules/azure/network/main.tf)"
+          if ! [[ "$AZURERM" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::could not read the hashicorp/azurerm pin from modules/azure/network/main.tf at ${RELEASE_TAG}"
+            exit 1
+          fi
+          export AZURERM
+          perl -0pi -e 's/(source\s*=\s*"hashicorp\/azurerm"\s*version\s*=\s*")[0-9.]+"/$1$ENV{AZURERM}"/' "$RUNNER_TEMP/verify/aks/main.tf"
+          echo "azurerm ${AZURERM}"
           grep -rhn 'ref=' "$RUNNER_TEMP"/verify
 
       - name: Build the cluster

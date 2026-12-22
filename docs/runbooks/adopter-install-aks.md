@@ -24,7 +24,7 @@ cp fawkes-src/infra/terraform/modules/azure/examples/adopter/aks/main.tf.example
 cp fawkes-src/infra/terraform/modules/azure/examples/adopter/argocd/main.tf.example  my-infra/argocd/main.tf
 ```
 
-If you chose a newer tag, edit every `?ref=` string in each file to that tag. They must match. Commit `my-infra` to your own repository; keep tfvars, state and kubeconfig out of it.
+If you chose a newer tag, edit every `?ref=` string in each file to that tag. They must match. Also set the `azurerm` `version` in `aks/main.tf` to the one the tag's modules pin (`grep -A1 hashicorp/azurerm fawkes-src/infra/terraform/modules/azure/network/main.tf`), or `terraform init` finds no version that fits both. Commit `my-infra` to your own repository; keep tfvars, state and kubeconfig out of it.
 
 **Check:** `grep -rn 'ref=' my-infra` prints the same tag on every line.
 
