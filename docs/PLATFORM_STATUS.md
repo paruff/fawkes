@@ -4,7 +4,7 @@
 > from the latest `scripts/validate-golden-path-*.sh` reports. Regenerated nightly and
 > on-demand by `.github/workflows/golden-path-verification.yml`.
 >
-> Last run: 2026-12-22T04:36:15Z — [workflow run](https://github.com/paruff/fawkes/actions/runs/50973418066)
+> Last run: 2026-12-22T05:09:38Z — [workflow run](https://github.com/paruff/fawkes/actions/runs/50978335971)
 
 | Plane | Status | Passed / Total | Last Checked |
 |---|---|---|---|
@@ -39,7 +39,7 @@ oldest first (🟢 passed, 🔴 failed or tested nothing, ⚪ no run); the weekl
 |---|---|---|---|---|---|---|---|---|
 | golden-path-verification | staging | 🟢 passed | 126 | 0 | 0 | [run](https://github.com/paruff/fawkes/actions/runs/50959215758) | 2026-12-22T03:03:41Z | ⚪⚪⚪⚪⚪🟢🟢 |
 | aks-smoke | staging | 🔴 failed | 37 | 3 | 0 | [run](https://github.com/paruff/fawkes/actions/runs/50973319283) | 2026-12-22T04:35:53Z | ⚪⚪⚪⚪⚪🔴🔴 |
-| release-gate-lan | — | ⚪ no data | | | | | never | |
+| release-gate-lan | dev | 🔴 failed | 42 | 1 | 6 | [run](https://github.com/paruff/fawkes/actions/runs/50978254620) | 2026-12-22T05:09:15Z | ⚪⚪⚪⚪⚪⚪🔴 |
 | lan-smoke-report | — | ⚪ no data | | | | | never | |
 | golden-path-acceptance | — | ⚪ no data | | | | | never | |
 | member-journeys | — | ⚪ no data | | | | | never | |
