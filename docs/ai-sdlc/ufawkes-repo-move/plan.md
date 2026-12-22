@@ -27,3 +27,10 @@ Edits Argo CD manifests (`AGENTS.md` §6): the owner asked for this PR on 2026-1
 - After merge and Argo CD sync: a push to `uFawkes/python-fawkes-path` starts a PipelineRun
   (`kubectl -n fawkes get pipelineruns --sort-by=.metadata.creationTimestamp | tail -1`), and the next nightly
   golden path verification stays green.
+
+## Progress
+
+- 22 Dec 2026: the AppProjects `golden-paths-staging` and `golden-paths-prod` still listed `paruff/*-fawkes-path-gitops.git`
+  as their only source, so after the move Argo CD refused the new `uFawkes` repoURLs and all 8 golden-path Applications on
+  AKS showed sync and health Unknown (gated AKS smoke, run 51085276125). They now list `uFawkes`.
+  `test_each_projects_sources_permit_every_golden_path_repo` fails on main and passes with the change.

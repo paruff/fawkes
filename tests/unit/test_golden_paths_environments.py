@@ -5,6 +5,7 @@ overlays/prod in the shared `prod` namespace, and each environment has its own A
 developers sync staging only and approvers sync production.
 """
 
+import fnmatch
 from pathlib import Path
 
 import yaml
@@ -80,7 +81,19 @@ def test_each_environment_has_its_own_project_limited_to_its_namespace() -> None
         assert project["kind"] == "AppProject"
         assert project["metadata"]["name"] == f"golden-paths-{env}"
         assert [d["namespace"] for d in project["spec"]["destinations"]] == [namespace]
-        assert project["spec"]["sourceRepos"] == ["https://github.com/paruff/*-fawkes-path-gitops.git"]
+        assert project["spec"]["sourceRepos"] == ["https://github.com/uFawkes/*-fawkes-path-gitops.git"]
+
+
+def test_each_projects_sources_permit_every_golden_path_repo() -> None:
+    """An Application whose repoURL its project doesn't list shows sync and health as Unknown. The repos moved to
+    uFawkes on 2026-12-22 (#3490) while the projects still listed paruff, and all 8 Applications went Unknown."""
+    configs = sorted((ROOT / "platform" / "apps" / "golden-paths").glob("*/config.yaml"))
+    assert configs
+    for env in ("staging", "prod"):
+        patterns = _project(env)["spec"]["sourceRepos"]
+        for config in configs:
+            repo = yaml.safe_load(config.read_text())["repoURL"]
+            assert any(fnmatch.fnmatchcase(repo, p) for p in patterns), f"{env}: {repo} not in {patterns}"
 
 
 def test_each_project_may_create_only_a_namespace_at_cluster_scope() -> None:

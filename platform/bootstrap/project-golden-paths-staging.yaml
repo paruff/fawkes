@@ -46,7 +46,7 @@ metadata:
 spec:
   description: Golden-path reference services, staging environment (#3053)
   sourceRepos:
-    - https://github.com/paruff/*-fawkes-path-gitops.git
+    - https://github.com/uFawkes/*-fawkes-path-gitops.git
   destinations:
     - namespace: staging
       server: https://kubernetes.default.svc
