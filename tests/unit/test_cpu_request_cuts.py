@@ -56,7 +56,7 @@ def shared_db() -> dict:
         (backstage, 150),
         (weaviate, 100),
         (transformers, 150),
-        (shared_db, 250),
+        (shared_db, 100),
         (smart_alerting, 100),
         (loki, 100),
         (tempo, 100),
