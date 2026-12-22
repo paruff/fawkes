@@ -196,6 +196,17 @@ variable "legacy_user_pool_enabled" {
   }
 }
 
+variable "legacy_system_pool_enabled" {
+  description = "Keep the original system pool as the cluster's default pool. Set false once sysv6 should be the default pool instead; sysv6 then leaves agent_pools. Before applying, remove sysv6's two state entries (see docs/ai-sdlc/aks-d4as-v6/plan.md), or Terraform deletes the pool."
+  type        = bool
+  default     = true
+
+  validation {
+    condition     = var.legacy_system_pool_enabled || var.next_node_pools_enabled
+    error_message = "legacy_system_pool_enabled can be false only when next_node_pools_enabled is true: the cluster needs a system pool."
+  }
+}
+
 variable "node_max_pods" {
   description = "Most pods per node. Azure CNI reserves one subnet address for each, plus one per node."
   type        = number

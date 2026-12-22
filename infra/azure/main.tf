@@ -154,7 +154,8 @@ locals {
   # if this differs from the live value, so it is set explicitly.
   node_resource_group = "MC_${var.resource_group_name}_${var.cluster_name}_${var.location}"
 
-  default_agent_pool = {
+  # The original system pool. Dropped in step 4b of #3495, when sysv6 becomes the default pool.
+  legacy_default_agent_pool = {
     name                 = "system"
     mode                 = "System"
     type                 = "VirtualMachineScaleSets"
@@ -170,6 +171,27 @@ locals {
     }
     tags = merge(var.tags, { nodepool = "system" })
   }
+
+  # D4as_v6 system pool (#3495). An extra pool beside the old one, then the default pool once
+  # legacy_system_pool_enabled is false.
+  sysv6_pool = {
+    name                 = "sysv6"
+    mode                 = "System"
+    type                 = "VirtualMachineScaleSets"
+    orchestrator_version = var.kubernetes_version
+    vm_size              = var.next_node_pool_vm_size
+    count_of             = var.system_node_pool_count
+    vnet_subnet_id       = module.network.subnet_id
+    os_disk_size_gb      = 128
+    max_pods             = var.node_max_pods
+    node_labels = {
+      "nodepool-type" = "system"
+      "environment"   = var.environment
+    }
+    tags = merge(var.tags, { nodepool = "sysv6" })
+  }
+
+  default_agent_pool = var.legacy_system_pool_enabled ? local.legacy_default_agent_pool : local.sysv6_pool
 
   agent_pools = merge(
     { for name, pool in {
@@ -230,22 +252,7 @@ locals {
     # workloads land on either set. A pool's VM size cannot change in place, so these come up
     # first and the old pools are removed in a separate change. Names are at most 12 characters.
     { for name, pool in {
-      sysv6 = {
-        name                 = "sysv6"
-        mode                 = "System"
-        type                 = "VirtualMachineScaleSets"
-        orchestrator_version = var.kubernetes_version
-        vm_size              = var.next_node_pool_vm_size
-        count_of             = var.system_node_pool_count
-        vnet_subnet_id       = module.network.subnet_id
-        os_disk_size_gb      = 128
-        max_pods             = var.node_max_pods
-        node_labels = {
-          "nodepool-type" = "system"
-          "environment"   = var.environment
-        }
-        tags = merge(var.tags, { nodepool = "sysv6" })
-      }
+      sysv6 = local.sysv6_pool
       userv6 = {
         name                 = "userv6"
         mode                 = "User"
@@ -265,7 +272,7 @@ locals {
         }
         tags = merge(var.tags, { nodepool = "userv6" })
       }
-    } : name => pool if var.next_node_pools_enabled }
+    } : name => pool if var.next_node_pools_enabled && (name != "sysv6" || var.legacy_system_pool_enabled) }
   )
 }
 

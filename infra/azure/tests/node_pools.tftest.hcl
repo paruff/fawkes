@@ -26,6 +26,8 @@ variables {
   # fawkes-dev.auto.tfvars drops the old user pool (#3495); most runs below check the pools as built
   # by default, so they ask for it. Runs that test the drop set it to false.
   legacy_user_pool_enabled = true
+  # Likewise the old system pool, dropped in step 4b.
+  legacy_system_pool_enabled = true
 }
 
 run "default_sizes_and_no_spot_pool" {
@@ -227,4 +229,53 @@ run "dropping_the_legacy_user_pool_without_its_replacement_is_refused" {
   }
 
   expect_failures = [var.legacy_user_pool_enabled]
+}
+
+# Step 4b of #3495: sysv6 becomes the cluster's default (system) pool and the old D4ads_v6 system
+# pool leaves the config. sysv6 must not stay in agent_pools as well, or Terraform plans two pools
+# with one name.
+run "default_pool_is_the_old_system_pool_when_enabled" {
+  command = plan
+
+  assert {
+    condition     = local.default_agent_pool.name == "system" && local.default_agent_pool.vm_size == "Standard_D4ads_v6"
+    error_message = "the old system pool is the default until it is dropped"
+  }
+}
+
+run "sysv6_becomes_the_default_pool" {
+  command = plan
+
+  variables {
+    next_node_pools_enabled    = true
+    legacy_system_pool_enabled = false
+  }
+
+  assert {
+    condition = (local.default_agent_pool.name == "sysv6" &&
+      local.default_agent_pool.vm_size == "Standard_D4as_v6" &&
+    local.default_agent_pool.mode == "System")
+    error_message = "sysv6 is the default System pool"
+  }
+  assert {
+    condition     = !contains(keys(local.agent_pools), "sysv6") && contains(keys(local.agent_pools), "userv6")
+    error_message = "sysv6 must not also be an extra pool; userv6 stays"
+  }
+  assert {
+    condition = (local.default_agent_pool.count_of == var.system_node_pool_count &&
+      local.default_agent_pool.max_pods == var.node_max_pods &&
+    local.default_agent_pool.node_labels["nodepool-type"] == "system")
+    error_message = "same node count, max_pods and label as the old system pool"
+  }
+}
+
+run "dropping_the_legacy_system_pool_without_its_replacement_is_refused" {
+  command = plan
+
+  variables {
+    next_node_pools_enabled    = false
+    legacy_system_pool_enabled = false
+  }
+
+  expect_failures = [var.legacy_system_pool_enabled]
 }
