@@ -172,6 +172,19 @@ variable "user_node_pool_spot_max_price" {
   default     = -1
 }
 
+# Replacing the node pools in place (#3495, docs/ai-sdlc/aks-d4as-v6/plan.md)
+variable "next_node_pools_enabled" {
+  description = "Add the next-generation pools (sysv6, userv6) beside the existing ones. AKS cannot resize a pool, so a size change adds new pools first and removes the old ones in a later change."
+  type        = bool
+  default     = false
+}
+
+variable "next_node_pool_vm_size" {
+  description = "VM size for the next-generation pools. Standard_D4as_v6 has no local disk, which nothing in the platform uses."
+  type        = string
+  default     = "Standard_D4as_v6"
+}
+
 variable "node_max_pods" {
   description = "Most pods per node. Azure CNI reserves one subnet address for each, plus one per node."
   type        = number

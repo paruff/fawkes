@@ -225,7 +225,47 @@ locals {
         node_taints = ["kubernetes.azure.com/scalesetpriority=spot:NoSchedule"]
         tags        = merge(var.tags, { nodepool = "spot" })
       }
-    } : {}
+    } : {},
+    # Pools that replace the ones above (#3495). Same labels, max_pods and (no) zones, so
+    # workloads land on either set. A pool's VM size cannot change in place, so these come up
+    # first and the old pools are removed in a separate change. Names are at most 12 characters.
+    { for name, pool in {
+      sysv6 = {
+        name                 = "sysv6"
+        mode                 = "System"
+        type                 = "VirtualMachineScaleSets"
+        orchestrator_version = var.kubernetes_version
+        vm_size              = var.next_node_pool_vm_size
+        count_of             = var.system_node_pool_count
+        vnet_subnet_id       = module.network.subnet_id
+        os_disk_size_gb      = 128
+        max_pods             = var.node_max_pods
+        node_labels = {
+          "nodepool-type" = "system"
+          "environment"   = var.environment
+        }
+        tags = merge(var.tags, { nodepool = "sysv6" })
+      }
+      userv6 = {
+        name                 = "userv6"
+        mode                 = "User"
+        type                 = "VirtualMachineScaleSets"
+        orchestrator_version = var.kubernetes_version
+        vm_size              = var.next_node_pool_vm_size
+        vnet_subnet_id       = module.network.subnet_id
+        enable_auto_scaling  = var.user_node_pool_enable_autoscaling
+        min_count            = var.user_node_pool_enable_autoscaling ? var.user_node_pool_min_count : null
+        max_count            = var.user_node_pool_enable_autoscaling ? var.user_node_pool_max_count : null
+        count_of             = var.user_node_pool_enable_autoscaling ? null : var.user_node_pool_node_count
+        os_disk_size_gb      = 128
+        max_pods             = var.node_max_pods
+        node_labels = {
+          "nodepool-type" = "user"
+          "environment"   = var.environment
+        }
+        tags = merge(var.tags, { nodepool = "userv6" })
+      }
+    } : name => pool if var.next_node_pools_enabled }
   )
 }
 

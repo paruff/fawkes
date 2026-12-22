@@ -24,3 +24,6 @@ tags = {
   CostCenter  = "Platform"
   Schedule    = "BusinessHours"
 }
+
+# Step 2 of #3495: D4as_v6 pools beside the D4ads_v6 ones. The old pools are removed in a later PR.
+next_node_pools_enabled = true

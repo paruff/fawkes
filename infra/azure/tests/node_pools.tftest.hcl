@@ -118,3 +118,69 @@ run "plans_against_the_live_dev_cluster" {
     error_message = "the node resource group must match the live one, or the module replaces the cluster"
   }
 }
+
+# Replacing the pools in place (#3495): AKS cannot resize a pool, so D4as_v6 pools are added
+# beside the old ones, then the old ones are removed in a later PR.
+run "next_pools_are_off_by_default" {
+  command = plan
+
+  variables {
+    next_node_pools_enabled = false
+  }
+
+  assert {
+    condition     = !contains(keys(local.agent_pools), "userv6") && !contains(keys(local.agent_pools), "sysv6")
+    error_message = "other clusters must not grow pools unless they opt in"
+  }
+}
+
+run "next_pools_sit_beside_the_old_ones" {
+  command = plan
+
+  variables {
+    next_node_pools_enabled = true
+  }
+
+  assert {
+    condition = (local.agent_pools.userv6.vm_size == "Standard_D4as_v6" &&
+    local.agent_pools.sysv6.vm_size == "Standard_D4as_v6")
+    error_message = "the new pools use D4as_v6, which has no local disk"
+  }
+  assert {
+    condition = (local.agent_pools.userv6.mode == "User" && local.agent_pools.sysv6.mode == "System" &&
+    local.agent_pools.sysv6.count_of == var.system_node_pool_count)
+    error_message = "one system pool and one user pool, as before"
+  }
+  assert {
+    condition = (local.agent_pools.userv6.enable_auto_scaling &&
+      local.agent_pools.userv6.min_count == var.user_node_pool_min_count &&
+    local.agent_pools.userv6.max_count == var.user_node_pool_max_count)
+    error_message = "the new user pool scales like the old one"
+  }
+  assert {
+    condition = (local.agent_pools.userv6.node_labels["nodepool-type"] == "user" &&
+      local.agent_pools.sysv6.node_labels["nodepool-type"] == "system" &&
+      local.agent_pools.userv6.node_labels["environment"] == var.environment &&
+    local.agent_pools.sysv6.node_labels["environment"] == var.environment)
+    error_message = "workloads select nodes by the old pools' labels"
+  }
+  assert {
+    condition = (local.agent_pools.userv6.max_pods == var.node_max_pods &&
+    local.agent_pools.sysv6.max_pods == var.node_max_pods)
+    error_message = "max_pods must match the old pools"
+  }
+  assert {
+    condition     = !contains(keys(local.agent_pools.userv6), "zones") && !contains(keys(local.agent_pools.sysv6), "zones")
+    error_message = "the old pools have no availability zones, so the new ones have none"
+  }
+  assert {
+    condition     = local.agent_pools.user.vm_size == "Standard_D4ads_v6" && local.default_agent_pool.vm_size == "Standard_D4ads_v6"
+    error_message = "the old pools stay untouched until the removal PR"
+  }
+  # Both sets of pools hold nodes during the overlap, plus surge nodes while upgrading.
+  assert {
+    condition = (pow(2, 32 - tonumber(split("/", var.aks_subnet_address_prefix)[1])) - 5 >=
+    (var.system_node_pool_count * 2 + var.user_node_pool_max_count * 2 + 3 + 2) * (var.node_max_pods + 1))
+    error_message = "the subnet cannot address both sets of nodes at full scale, with surge nodes"
+  }
+}
