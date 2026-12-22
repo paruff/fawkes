@@ -50,3 +50,24 @@ curl -s -o /dev/null -w '%{http_code}\n' https://backstage.platform.ufawkes.dev/
 
 - After merge and sync, `kubectl -n fawkes get ingress backstage` reports not found and the `curl`
   no longer returns 200. Paste both on #2375.
+
+## Re-landed 2026-12-22 (draft, owner decides when to merge)
+
+The owner approved the sign-in Ingress again on 2026-12-22 and set the GitHub OAuth app's callback to
+`https://backstage.platform.ufawkes.dev/api/auth/github/handler/frame`. The image is still 1.55.2
+(#2375), so merging publishes a Backstage that matches published advisories. Argo CD applies the
+Ingress as soon as this merges.
+
+### Verification Strategy (the re-land)
+
+```bash
+uv run pytest tests/unit/test_backstage_values.py tests/unit/test_backstage_sign_in.py -q
+kubectl --context fawkes-dev-aks -n fawkes get ingress backstage          # after merge and sync
+curl -sI http://backstage.platform.ufawkes.dev/ | head -3                 # redirects to https
+curl -s -o /dev/null -w '%{http_code}\n' https://backstage.platform.ufawkes.dev/api/catalog/entities  # 401
+```
+
+- Red first: the two HTTPS tests failed against `ingress.enabled: false`, then passed.
+- `test_the_sign_in_callback_address_is_the_port_forward_until_the_ingress_lands` is renamed and now
+  expects the Ingress host. No test was deleted or skipped.
+- After sync, an allowed developer signs in and a GitHub user outside `catalog/org.yaml` is refused.

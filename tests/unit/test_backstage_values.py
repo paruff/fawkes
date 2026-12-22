@@ -128,9 +128,26 @@ def test_image_tag_is_pinned() -> None:
     assert values()["backstage"]["image"]["tag"] not in {"", "latest"}
 
 
-def test_there_is_deliberately_no_public_ingress() -> None:
-    """The image matches published advisories (#2375); it is reached by port-forward. The old feature expected TLS ingress."""
-    assert values()["ingress"]["enabled"] is False
+HOST = "backstage.platform.ufawkes.dev"
+
+
+def test_ingress_serves_backstage_over_https_with_a_trusted_certificate() -> None:
+    """Platform UIs are reachable only over HTTPS with GitHub sign-in (#2437, #2629)."""
+    ingress = values()["ingress"]
+    assert ingress["enabled"] is True
+    assert ingress["host"] == HOST
+    assert ingress["annotations"]["cert-manager.io/cluster-issuer"] == "letsencrypt-prod"
+    assert ingress["annotations"]["nginx.ingress.kubernetes.io/ssl-redirect"] == "true"
+    assert ingress["tls"]["enabled"] is True
+    assert ingress["tls"]["secretName"] == "backstage-tls"
+
+
+def test_backstage_knows_its_own_https_address() -> None:
+    """GitHub sign-in redirects to baseUrl, so it must match the OAuth app's callback host."""
+    config = values()["backstage"]["appConfig"]
+    assert config["app"]["baseUrl"] == f"https://{HOST}"
+    assert config["backend"]["baseUrl"] == f"https://{HOST}"
+    assert config["backend"]["cors"]["origin"] == f"https://{HOST}"
 
 
 def test_metrics_service_monitor_is_off() -> None:
