@@ -48,7 +48,9 @@ def test_every_resource_group_is_the_verification_group() -> None:
 def test_destroy_runs_even_when_verification_fails() -> None:
     destroy = [s for s in steps() if "destroy" in str(s.get("name", "")).lower()]
     assert destroy, "no destroy step"
-    assert all(s.get("if") == "always()" for s in destroy)
+    assert all(str(s.get("if", "")).startswith("always()") for s in destroy)
+    # Nothing to destroy when the login failed, so the destroy steps do not add their own errors.
+    assert all("steps.login.outcome == 'success'" in s["if"] for s in destroy)
 
 
 def test_job_is_bounded_and_logs_dora_timestamps() -> None:
