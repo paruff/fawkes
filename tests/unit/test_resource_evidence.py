@@ -39,7 +39,8 @@ DATA: dict[str, list[dict]] = {
     "cpu_max": samples(0.050, 0.300, 0.250, gone_pod=1.5),
     "mem_p95": samples(200 * MI, 100 * MI, 110 * MI),
     "mem_max": samples(250 * MI, 120 * MI, 130 * MI),
-    "cpu_req": samples(0.5, 0.150, 0.150),
+    "cpu_req": samples(0.5, 0.150, 0.150)
+    + [{"metric": {"namespace": "fawkes", "pod": "new-0", "container": "new"}, "value": [0, "0.1"]}],
     "mem_req": samples(512 * MI, 128 * MI, 128 * MI),
     "throttle": samples(0.0, 0.25, 0.0),
 }
@@ -136,16 +137,16 @@ def test_suggested_memory_is_1_2_times_p95_working_set(prom_url: str) -> None:
 def test_rows_are_sorted_by_cpu_gap_and_throttling_is_reported(prom_url: str) -> None:
     result = run(prom_url)
     names = [line.split("|")[2].strip() for line in result.stdout.splitlines() if line.startswith("| fawkes")]
-    assert names == ["weaviate", "web"]
+    assert names == ["weaviate", "new", "web"]
     assert row(result.stdout, "web")[11] == "25%"
     assert row(result.stdout, "weaviate")[11] == "0%"
 
 
 def test_totals_line_sums_requests_and_p95(prom_url: str) -> None:
     result = run(prom_url)
-    assert "Total CPU requested: 800m" in result.stdout  # 500m + 2 x 150m: every pod counts
+    assert "Total CPU requested: 900m" in result.stdout  # 500m + 2 x 150m + 100m: every pod counts
     assert "p95 sum: 242m" in result.stdout
-    assert "suggested sum: 650m" in result.stdout  # 50m + 2 x 300m
+    assert "suggested sum: 660m" in result.stdout  # 50m + 10m + 2 x 300m
 
 
 def test_containers_without_a_current_request_are_counted_not_tabled(prom_url: str) -> None:
@@ -174,3 +175,9 @@ def test_throttle_queries_that_time_out_are_logged_and_shown_as_unknown_not_zero
     assert "throttle" in result.stderr
     assert row(result.stdout, "web")[11] == "n/a"
     assert row(result.stdout, "web")[3] == "150m"  # everything else is still read
+
+
+def test_a_container_with_a_request_but_no_usage_yet_is_a_row_not_a_crash(prom_url: str) -> None:
+    result = run(prom_url)
+    assert result.returncode == 0, result.stderr
+    assert row(result.stdout, "new")[4] == "0m"  # p95
