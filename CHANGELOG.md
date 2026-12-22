@@ -5,6 +5,24 @@ All notable changes to the Fawkes platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.171](https://github.com/paruff/fawkes/compare/v0.3.170...v0.3.171) (2026-12-22)
+
+
+### Added
+
+* **backstage:** re-land the HTTPS sign-in Ingress ([#2629](https://github.com/paruff/fawkes/issues/2629)) ([#3462](https://github.com/paruff/fawkes/issues/3462)) ([febafee](https://github.com/paruff/fawkes/commit/febafeea2d3473425c75bc11856655fbe0b8865a))
+
+
+### Fixed
+
+* **grafana:** DORA alert list uses Grafana 13 panel options ([#3168](https://github.com/paruff/fawkes/issues/3168)) ([#3458](https://github.com/paruff/fawkes/issues/3458)) ([d70f390](https://github.com/paruff/fawkes/commit/d70f39013a6a10ac89ab6559df7bc5a84786a8ea))
+* **tekton:** promotion opens a production PR, never merges one ([#3053](https://github.com/paruff/fawkes/issues/3053)) ([#3461](https://github.com/paruff/fawkes/issues/3461)) ([5f4b5c8](https://github.com/paruff/fawkes/commit/5f4b5c8082a4142ef65eb3a3fe850d1acf285ab6))
+
+
+### Chores
+
+* **bootstrap:** remove the unused golden-paths AppProject ([#3258](https://github.com/paruff/fawkes/issues/3258)) ([#3459](https://github.com/paruff/fawkes/issues/3459)) ([b8c1cbb](https://github.com/paruff/fawkes/commit/b8c1cbbc59585879633fad43fe4b270557934507))
+
 ## [0.3.170](https://github.com/paruff/fawkes/compare/v0.3.169...v0.3.170) (2026-12-21)
 
 
