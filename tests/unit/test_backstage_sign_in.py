@@ -40,7 +40,8 @@ def test_every_user_belongs_only_to_groups_that_exist() -> None:
         assert set(user["spec"]["memberOf"]) <= groups, user["metadata"]["name"]
 
 
-def test_the_sign_in_callback_address_is_the_port_forward_until_the_ingress_lands() -> None:
-    """GitHub redirects to app.baseUrl; with no ingress (#2629) that is the port-forward."""
+def test_the_sign_in_callback_address_is_the_ingress_host() -> None:
+    """GitHub redirects to app.baseUrl, which must match the OAuth app's callback host (#2629)."""
     config = app_config()
-    assert config["app"]["baseUrl"] == config["backend"]["baseUrl"] == "http://localhost:7007"
+    host = "https://backstage.platform.ufawkes.dev"
+    assert config["app"]["baseUrl"] == config["backend"]["baseUrl"] == host

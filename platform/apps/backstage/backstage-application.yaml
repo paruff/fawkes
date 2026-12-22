@@ -97,11 +97,11 @@ spec:
                   webhookUrl: ${TEKTON_WEBHOOK_URL}
                 secrets:
                   webhookSecret: ${GITHUB_WEBHOOK_SECRET}
-            # Reached by port-forward until the ingress lands (#2629), which moves both addresses to its host.
+            # GitHub sign-in redirects here, so it must match the OAuth app's callback host (#2629).
             app:
-              baseUrl: http://localhost:7007
+              baseUrl: https://backstage.platform.ufawkes.dev
             # GitHub sign-in (#2190). The OAuth app (backstage-github-oauth) must list
-            # http://localhost:7007/api/auth/github/handler/frame as a callback. The resolver admits only GitHub users
+            # https://backstage.platform.ufawkes.dev/api/auth/github/handler/frame as its callback. The resolver admits only GitHub users
             # with a User entity of the same name in catalog/org.yaml; anyone else is refused.
             auth:
               environment: production
@@ -114,9 +114,9 @@ spec:
                       resolvers:
                         - resolver: usernameMatchingUserEntityName
             backend:
-              baseUrl: http://localhost:7007
+              baseUrl: https://backstage.platform.ufawkes.dev
               cors:
-                origin: http://localhost:7007
+                origin: https://backstage.platform.ufawkes.dev
               # Persist the catalog in the shared CloudNativePG cluster (db-backstage-credentials) instead of
               # the image's in-memory SQLite, which empties on every restart.
               database:
@@ -330,10 +330,19 @@ spec:
           ports:
             backend: 7007
 
-        # No public ingress: the 1.55.2 image matches published advisories (#2375).
-        # Reach it with: kubectl -n fawkes port-forward svc/backstage 7007:7007
+        # HTTPS only, GitHub sign-in the only way in (#2437, #2629). cert-manager issues the certificate.
+        # Owner pulled this on 2026-12-16 until the image no longer matches published advisories (#2375);
+        # re-landed on the owner's approval of 2026-12-22.
         ingress:
-          enabled: false
+          enabled: true
+          className: nginx
+          host: backstage.platform.ufawkes.dev
+          annotations:
+            cert-manager.io/cluster-issuer: letsencrypt-prod
+            nginx.ingress.kubernetes.io/ssl-redirect: "true"
+          tls:
+            enabled: true
+            secretName: backstage-tls
 
         # Service account
         serviceAccount:
