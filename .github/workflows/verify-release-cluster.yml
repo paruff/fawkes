@@ -336,6 +336,11 @@ jobs:
             -backend-config="use_azuread_auth=true"
           # Keep the owner's resource group: it was imported, so it must leave state before the destroy.
           terraform state rm module.resource_group.azurerm_resource_group.main || true
+          # Deleting a node pool drains it and honours PodDisruptionBudgets (run 51108982722 stuck 30 minutes
+          # on kyverno's). The pools go when the cluster does, so drop them from state and delete only that.
+          for addr in $(terraform state list | grep -F 'module.aks.module.nodepools' || true); do
+            terraform state rm "$addr"
+          done
           terraform destroy -auto-approve \
             -var location="$VERIFY_LOCATION" -var name="$VERIFY_NAME" \
             -var 'api_server_authorized_ips=["203.0.113.1/32"]'
