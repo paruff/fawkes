@@ -6,8 +6,8 @@
 | Primary milestone | 0.5 Self-serve delivery |
 | Track | `cluster`, access `staging` (= `fawkes-dev-aks`) |
 | Planned by | Claude Code, Sonnet 5.5, with read access to `fawkes-dev-aks` and Backstage v1.55.2 source |
-| ready-for-build | **no**: waits on owner approval of [`spec.md`](spec.md) and answers to its Q1 to Q4 |
-| Sign-off | @paruff: pending |
+| ready-for-build | **yes** for tasks 1 and 3; task 4 edits a workflow and task 5 an Application, so each asks first |
+| Sign-off | @paruff: spec approved 2026-12-22 (chat); this plan awaits merge of its PR |
 
 ## Objective
 
@@ -20,8 +20,8 @@ Each is one PR, under 400 lines and at most 5 files. Test first for every task (
 
 | # | Task | Effort | Executor | Depends on |
 |---|---|---|---|---|
-| 0 | Owner approves the spec and answers Q1 to Q4 | S | owner | — |
-| 1 | ADR: Dex (Argo CD's) is Backstage's identity provider; why not GitHub direct or a second Dex | S | Claude Code Opus | 0 |
+| 0 | Owner approves the spec; Q1, Q2 and Q4 answered in `spec.md`, Q3 settled by a live login in task 3 | S | owner | — |
+| 1 | **Open: where does task 3 live?** A Backstage app is hundreds of files plus a lockfile, over the 400-line and 5-file PR gates. Either a new private repo `paruff/fawkes-backstage` (the owner allowed one in #2629; it does not exist yet) or a `large-pr-approved` PR here. ADR: Dex (Argo CD's) is Backstage's identity provider; why not GitHub direct or a second Dex | S | Claude Code Opus | 0 |
 | 2 | Dex static client for Backstage in `infra/azure-argocd/values-aks.yaml`; the client secret stored with `scripts/put-secret.sh` in OpenBao and read through an ExternalSecret. Failing render test first. `infra/` needs a second human reviewer | M | Claude Code Sonnet (security) | 1 |
 | 3 | The Backstage app in `platform/apps/backstage/image/`: a frontend module replacing the sign-in page with an OIDC provider, the backend OIDC auth module, the existing plugins, Python and MkDocs (`backstage-techdocs-image` plan). Pinned upstream release. Unit test: the rendered sign-in page lists the Dex provider and not `guest` | L | Claude Code Sonnet | 1 |
 | 4 | Build workflow on a `backstage-image-v*` tag: build, `trivy` (HIGH and CRITICAL, `--ignore-unfixed`), cosign sign with the pipeline's key format (`--new-bundle-format=false`), push by digest. **Edits `.github/workflows/`: ask first** | M | Claude Code Sonnet | 3 |
