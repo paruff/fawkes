@@ -29,8 +29,9 @@
 # is the first version in Git and keeps every rule they had. Apply adds the rules marked "added".
 # Revoke the additions by re-applying the previous version of this file.
 #
-# Read-only by construction: get and list only, no secrets (the one Secret it may read, the Backstage plane token,
-# is in portforward-rbac.yaml), and ConfigMaps only in the argocd namespace.
+# Read-only by construction: get and list only (get on pod logs), no secrets (the one Secret it may read, the
+# Backstage plane token, is in portforward-rbac.yaml), ConfigMaps only in argocd, ingress-nginx and monitoring, and pod
+# logs only in fawkes. The reads for the AKS smoke report files were owner-approved 2026-12-22 (#3485).
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -94,6 +95,34 @@ rules:
   - apiGroups: ["wgpolicyk8s.io"]
     resources: ["policyreports"]
     verbs: ["get", "list"]
+  # --- added: what the AKS smoke report files read (#3485) ---
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list"]
+  - apiGroups: ["apps"]
+    resources: ["daemonsets"]
+    verbs: ["get", "list"]
+  - apiGroups: ["policy"]
+    resources: ["poddisruptionbudgets"]
+    verbs: ["get", "list"]
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "list"]
+  - apiGroups: ["cert-manager.io"]
+    resources: ["clusterissuers"]
+    verbs: ["get", "list"]
+  - apiGroups: ["monitoring.coreos.com"]
+    resources: ["servicemonitors", "prometheusrules"]
+    verbs: ["get", "list"]
+  - apiGroups: ["tekton.dev"]
+    resources: ["pipelines"]
+    verbs: ["get", "list"]
+  - apiGroups: ["storage.k8s.io"]
+    resources: ["storageclasses"]
+    verbs: ["get", "list"]
+  - apiGroups: ["snapshot.storage.k8s.io"]
+    resources: ["volumesnapshotclasses"]
+    verbs: ["get", "list"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -128,6 +157,81 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: golden-path-verifier-argocd-config
+subjects:
+  - kind: ServiceAccount
+    name: golden-path-verifier
+    namespace: fawkes
+---
+# added (#3485): the ingress smoke test reads the ingress-nginx controller ConfigMap.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: golden-path-verifier-ingress-config
+  namespace: ingress-nginx
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: golden-path-verifier-ingress-config
+  namespace: ingress-nginx
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: golden-path-verifier-ingress-config
+subjects:
+  - kind: ServiceAccount
+    name: golden-path-verifier
+    namespace: fawkes
+---
+# added (#3485): the collector's relay config and Grafana's datasource ConfigMaps, read by the OTel and logging smoke tests.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: golden-path-verifier-monitoring-config
+  namespace: monitoring
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: golden-path-verifier-monitoring-config
+  namespace: monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: golden-path-verifier-monitoring-config
+subjects:
+  - kind: ServiceAccount
+    name: golden-path-verifier
+    namespace: fawkes
+---
+# added (#3485): the Tekton smoke test reads the interceptor's logs to see a forged push rejected. Logs only, in fawkes only.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: golden-path-verifier-fawkes-logs
+  namespace: fawkes
+rules:
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: golden-path-verifier-fawkes-logs
+  namespace: fawkes
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: golden-path-verifier-fawkes-logs
 subjects:
   - kind: ServiceAccount
     name: golden-path-verifier
