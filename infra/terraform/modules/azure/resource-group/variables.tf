@@ -48,7 +48,8 @@ variable "location" {
       "northeurope", "westeurope", "uksouth", "ukwest",
       "francecentral", "germanywestcentral", "norwayeast", "swedencentral", "switzerlandnorth",
       "eastasia", "southeastasia", "australiaeast", "australiasoutheast",
-      "centralindia", "southindia", "japaneast", "japanwest", "koreacentral", "koreasouth"
+      "centralindia", "southindia", "japaneast", "japanwest", "koreacentral", "koreasouth",
+      "spaincentral"
     ], var.location)
     error_message = "Location must be a valid Azure region."
   }
