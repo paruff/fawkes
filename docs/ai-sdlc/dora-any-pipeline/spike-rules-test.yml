@@ -1,0 +1,46 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+rule_files:
+  - spike-rules.yml
+evaluation_interval: 30s
+tests:
+  # One successful production deploy every 2 hours for 2 days, from a GitHub Actions workflow.
+  - interval: 30m
+    input_series:
+      - series: 'cdevents_service_deployed_total{service="demo",environment="production",outcome="success"}'
+        values: '0x3 1x3 2x3 3x3 4x3 5x3 6x3 7x3 8x3 9x3 10x3 11x3 12x3 13x3 14x3 15x3 16x3 17x3 18x3 19x3 20x3 21x3 22x3 23x3 24'
+      - series: 'cdevents_service_deployed_total{service="demo",environment="production",outcome="failure"}'
+        values: '0x48 5'
+      - series: 'cdevents_service_deployed_total{service="demo",environment="staging",outcome="success"}'
+        values: '0+1x96'
+    promql_expr_test:
+      # Before any deploy the series is flat: frequency 0.
+      - expr: dora:cdevents_deployment_frequency:rate30d
+        eval_time: 1h
+        exp_samples:
+          - labels: 'dora:cdevents_deployment_frequency:rate30d'
+            value: 0
+      # After 24 production deploys: 24 / 30 days = 0.8 per day. Failed and staging deploys don't count.
+      - expr: dora:cdevents_deployment_frequency:rate30d
+        eval_time: 48h
+        exp_samples:
+          - labels: 'dora:cdevents_deployment_frequency:rate30d'
+            value: 0.8
