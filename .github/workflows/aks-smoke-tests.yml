@@ -104,7 +104,8 @@ jobs:
           python-version: "3.13"
 
       - name: Install pytest
-        run: python -m pip install --quiet pytest==9.2.0
+        # PyYAML: most smoke files read the Application manifests (same pin as requirements).
+        run: python -m pip install --quiet pytest==9.2.0 PyYAML==6.0.5
 
       - name: Name the cluster this run tests
         run: kubectl config current-context
@@ -140,6 +141,34 @@ jobs:
         with:
           name: suite-report-aks-smoke-${{ github.run_id }}
           path: reports/suite-*.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      # The smoke files the gate doesn't run yet (#3485), reported per file and never failing the job, so each
+      # joins the gate above once it holds. A permission it lacks shows here as a failure, not in "Check permissions".
+      - name: Report the smoke files not yet gated
+        if: always()
+        continue-on-error: true
+        run: |
+          set +e
+          python -m pytest -m smoke -rfE --junitxml=reports/aks-smoke-report-junit.xml \
+            tests/smoke/test_aks.py \
+            tests/smoke/test_azure_storage.py \
+            tests/smoke/test_backstage.py \
+            tests/smoke/test_ingress.py \
+            tests/smoke/test_logging.py \
+            tests/smoke/test_otel_collector.py \
+            tests/smoke/test_postgres.py \
+            tests/smoke/test_prometheus_stack.py \
+            tests/smoke/test_tekton.py
+          echo "pytest exited $?: reported only, the job's result comes from the gated run above"
+
+      - name: Upload the report results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: aks-smoke-report-${{ github.run_id }}
+          path: reports/aks-smoke-report-junit.xml
           if-no-files-found: warn
           retention-days: 30
 
