@@ -56,12 +56,20 @@ def test_probes_target_the_health_endpoints_backstage_serves() -> None:
 
 
 def test_only_the_intended_ingress_exposes_backstage() -> None:
-    """#3462 brought the Ingress back (owner, #2629). It is the only one, on the host and TLS secret the values set."""
+    """#3462 brought the Ingress back (owner, #2629). It is the only one, on the host and TLS secret the values set.
+
+    cert-manager's HTTP-01 solver adds its own Ingress for the host while a challenge is open; that one is
+    cert-manager's, and whether the certificate is issued is test_every_certificate_is_ready's job.
+    """
     ingress = intended_values()["ingress"]
-    exposed = [i for i in kubectl("get", "ingress", "-A")["items"] if "backstage" in json.dumps(i["spec"])]
-    assert [(i["metadata"]["namespace"], i["spec"]["ingressClassName"]) for i in exposed] == [
-        (NS, ingress["className"])
+    exposed = [
+        i
+        for i in kubectl("get", "ingress", "-A")["items"]
+        if "backstage" in json.dumps(i["spec"])
+        and i["metadata"].get("labels", {}).get("acme.cert-manager.io/http01-solver") != "true"
     ]
+    found = [(i["metadata"]["namespace"], i["metadata"]["name"], i["spec"]["ingressClassName"]) for i in exposed]
+    assert [(ns, cls) for ns, _, cls in found] == [(NS, ingress["className"])], found
     (spec,) = [i["spec"] for i in exposed]
     assert [r["host"] for r in spec["rules"]] == [ingress["host"]]
     assert spec["tls"] == [{"hosts": [ingress["host"]], "secretName": ingress["tls"]["secretName"]}]
