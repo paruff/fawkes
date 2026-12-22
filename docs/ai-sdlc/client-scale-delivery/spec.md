@@ -68,8 +68,19 @@ A merged PR on its own is not evidence (`AGENTS.md` §9).
   test from PR #2318 has an empty known-gaps list: every panel queries a series
   the manifests produce. (#2310, #2314)
 - **AC-BETA-06 No known P0 security issues.** #1797 is closed. #2004 is closed
-  as accepted risk KL-20. No `CHANGE_ME_*` placeholder credentials exist, and
-  secrets reach workloads through Sealed Secrets or External Secrets.
+  as accepted risk KL-20. No `CHANGE_ME_*` placeholder credentials exist in a
+  manifest a cluster deploys (`platform/apps-deferred/` is not deployed), and
+  secrets reach workloads through External Secrets (OpenBao, ADR-037). Three
+  more conditions, set by the 0.4 epic (#3228):
+  - **No fixable high or critical finding.** On a named date, a Trivy scan
+    (HIGH and CRITICAL, linux/amd64) of every image deployed on the cluster
+    shows no finding that has a fixed version available. The date is recorded
+    in the evidence; findings published after it do not reopen the criterion,
+    and a finding with no fix needs an owner acceptance like the one for
+    `alpine/git` in the evidence tracker.
+  - **Unsigned images are rejected.** The cluster refuses an image that has no
+    valid signature (#3058).
+  - **Builds do not use kaniko** (#3220).
 - **AC-BETA-07 Claims match reality.** README, `MILESTONES.md`, `VISION.md`
   and `docs/DEPLOYMENT_STRATEGY.md` describe Beta as built: AKS first, EKS
   next, which golden paths gate Beta, and the adopter persona alongside the
