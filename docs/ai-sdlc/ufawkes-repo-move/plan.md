@@ -34,3 +34,11 @@ Edits Argo CD manifests (`AGENTS.md` §6): the owner asked for this PR on 2026-1
   as their only source, so after the move Argo CD refused the new `uFawkes` repoURLs and all 8 golden-path Applications on
   AKS showed sync and health Unknown (gated AKS smoke, run 51085276125). They now list `uFawkes`.
   `test_each_projects_sources_permit_every_golden_path_repo` fails on main and passes with the change.
+- 22 Dec 2026: the "Verify signature" step in `reusable-image-signing.yml` still matched a certificate identity starting
+  `https://github.com/paruff/fawkes/`, and `validate-golden-path-security.sh` and `validate-golden-path-dora.sh` defaulted
+  to `paruff/...`. The signing workflow now matches `ufawkes/fawkes` case-insensitively (the owner's case in the
+  certificate is unconfirmed: no run has reached signing since the move) and both scripts default to `uFawkes/...`.
+  `test_every_golden_path_repository_is_named_under_ufawkes` now covers the workflow and the `:-paruff/...` shell
+  defaults; it failed on those three lines and passes now. Not done until a service run on main shows "Verify signature"
+  green: the first post-move run (51119035762) failed earlier, at "Build and push" (`permission_denied: The requested
+  installation does not exist` pushing to `ghcr.io/paruff/...`), so the packages need to grant `uFawkes/fawkes` access.

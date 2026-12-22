@@ -30,7 +30,7 @@ EXPECT_SHA=""
 NAMESPACE="${NAMESPACE:-fawkes}"
 # The golden-path workload (python-fawkes-path) runs in staging and prod (#3053); platform services stay in NAMESPACE.
 WORKLOAD_NAMESPACE="${WORKLOAD_NAMESPACE:-staging}"
-REPO="${REPO:-paruff/fawkes}"
+REPO="${REPO:-uFawkes/fawkes}"
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/golden-path-service.sh"
 WORKFLOW="${GOLDEN_PATH_SERVICE}-ci.yml"
 REPORT_FILE="reports/golden-path-security-${GOLDEN_PATH_SERVICE}-validation-$(date +%Y%m%d-%H%M%S).json"
