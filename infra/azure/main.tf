@@ -172,7 +172,7 @@ locals {
   }
 
   agent_pools = merge(
-    {
+    { for name, pool in {
       user = {
         name                 = "user"
         mode                 = "User"
@@ -197,7 +197,7 @@ locals {
         }
         tags = merge(var.tags, { nodepool = "user" })
       }
-    },
+    } : name => pool if var.legacy_user_pool_enabled },
     # Optional Spot pool beside the Regular user pool, for work that can be evicted.
     # Only pods that tolerate the Spot taint are scheduled here.
     var.spot_node_pool_max_count > 0 ? {

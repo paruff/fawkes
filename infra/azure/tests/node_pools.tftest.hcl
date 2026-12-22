@@ -23,6 +23,9 @@ mock_provider "http" {
 
 variables {
   backup_alert_email = "alerts@fawkes.dev"
+  # fawkes-dev.auto.tfvars drops the old user pool (#3495); most runs below check the pools as built
+  # by default, so they ask for it. Runs that test the drop set it to false.
+  legacy_user_pool_enabled = true
 }
 
 run "default_sizes_and_no_spot_pool" {
@@ -183,4 +186,45 @@ run "next_pools_sit_beside_the_old_ones" {
     (var.system_node_pool_count * 2 + var.user_node_pool_max_count * 2 + 3 + 2) * (var.node_max_pods + 1))
     error_message = "the subnet cannot address both sets of nodes at full scale, with surge nodes"
   }
+}
+
+# Step 4a of #3495: once userv6 carries the workloads, the old user pool is dropped. The old
+# system pool stays: it is the cluster's default pool and needs its own step.
+run "legacy_user_pool_is_built_when_enabled" {
+  command = plan
+
+  assert {
+    condition     = contains(keys(local.agent_pools), "user")
+    error_message = "the user pool is built unless a cluster opts out"
+  }
+}
+
+run "legacy_user_pool_can_be_dropped_leaving_userv6_and_the_default_pool" {
+  command = plan
+
+  variables {
+    next_node_pools_enabled  = true
+    legacy_user_pool_enabled = false
+  }
+
+  assert {
+    condition     = !contains(keys(local.agent_pools), "user")
+    error_message = "the old D4ads_v6 user pool is removed"
+  }
+  assert {
+    condition = (contains(keys(local.agent_pools), "userv6") && contains(keys(local.agent_pools), "sysv6") &&
+    local.default_agent_pool.name == "system")
+    error_message = "the new pools and the default system pool stay"
+  }
+}
+
+run "dropping_the_legacy_user_pool_without_its_replacement_is_refused" {
+  command = plan
+
+  variables {
+    next_node_pools_enabled  = false
+    legacy_user_pool_enabled = false
+  }
+
+  expect_failures = [var.legacy_user_pool_enabled]
 }

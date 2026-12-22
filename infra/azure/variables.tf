@@ -185,6 +185,17 @@ variable "next_node_pool_vm_size" {
   default     = "Standard_D4as_v6"
 }
 
+variable "legacy_user_pool_enabled" {
+  description = "Keep the original user pool. Set false once the next-generation user pool (userv6) carries the workloads; AKS drains the old pool and respects PodDisruptionBudgets. The default system pool is not affected."
+  type        = bool
+  default     = true
+
+  validation {
+    condition     = var.legacy_user_pool_enabled || var.next_node_pools_enabled
+    error_message = "legacy_user_pool_enabled can be false only when next_node_pools_enabled is true: the cluster needs a user pool."
+  }
+}
+
 variable "node_max_pods" {
   description = "Most pods per node. Azure CNI reserves one subnet address for each, plus one per node."
   type        = number
