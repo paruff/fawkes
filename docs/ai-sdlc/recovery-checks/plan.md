@@ -1,0 +1,64 @@
+# Plan: prove backups restore and alerts reach Slack, on a schedule (#3486)
+
+| | |
+|---|---|
+| Issue | #3486, part of #3415 |
+| Track | `duet` for the plan, tests and workflows. Applying anything to a cluster is the owner's. |
+| Planned by | Claude Code, Opus 5.5 |
+| Sign-off | @paruff: pending (decisions D1 to D4 below) |
+
+## Objective
+
+A scheduled run shows that the platform can recover, not only that it runs:
+
+1. **Backups restore.** The latest backup of the shared Postgres cluster and of OpenBao restores into a throwaway place, and data written before the backup is readable after it.
+2. **Alerts arrive.** A test alert leaves Alertmanager, reaches the Slack alert channel and resolves.
+
+Both write a suite report, so they show on the status page (#3417).
+
+## Where things stand (main, 22 Dec 2026)
+
+- **Postgres.** The shared cluster (`platform/apps/postgresql/db-shared-dev-cluster.yaml`) has **no `backup:` section**. CloudNativePG takes no backups today, on either cluster. Object-store backups appear only as examples in `platform/apps/postgresql/README.md` and in a deferred app.
+- **OpenBao.** No snapshot job exists. The operations runbook (`docs/runbooks/epic-1-platform-operations.md`) says to back up its data volume "with your volume backup tool".
+- **AKS disks.** `infra/azure` has an Azure Backup vault and a disk backup policy (`module.backup`), and the AKS storage classes tag disks `backup: "true"`. Whether the Postgres and OpenBao disks are actually in that policy is not checked here.
+- **k3s-lan.** Nothing backs up Postgres or OpenBao.
+- **Alerts.** Alertmanager has two Slack receivers, `#platform-alerts` and `#platform-oncall` (`platform/apps/prometheus/prometheus-application.yaml`), reading the webhook from Secret `alertmanager-slack-webhook`. That Secret's ExternalSecret is not synced on k3s-lan (#3447), so alerts can't reach Slack from there today.
+- **Existing alert script.** `tests/alerting/` has one script, `trigger-test-alerts.sh`, which posts to the Smart Alerting service, not Alertmanager. Nothing checks Alertmanager to Slack.
+
+So the restore check has nothing to restore yet. Taking backups comes first.
+
+## Decisions for the owner
+
+- **D1. How Postgres is backed up.**
+  - Option 1: CloudNativePG's object-store backups (Barman) to a blob container, Azure on AKS and an S3-compatible bucket on k3s-lan. The restore check creates a new `Cluster` from the latest backup in a throwaway namespace.
+  - Option 2: volume snapshots, using the Azure Backup vault on AKS. There's nothing equivalent on k3s-lan.
+  - Recommendation: option 1. It's the operator's own path, works on both clusters, and the restore is one manifest.
+- **D2. How OpenBao is backed up.**
+  - Option 1: a scheduled `bao operator raft snapshot save` to the same store as D1. It needs a token with snapshot rights from OpenBao itself.
+  - Option 2: volume snapshots of its data disk.
+  - Recommendation: option 1. A raft snapshot restores into a throwaway OpenBao and can be read back, while a disk snapshot can't be checked without a second unseal key.
+- **D3. Which cluster runs the restore first.** The issue suggests k3s-lan. Recommendation: k3s-lan, into namespace `restore-check`, deleted at the end of each run.
+- **D4. The alert check.**
+  - Is a labelled test message in `#platform-alerts` acceptable? Recommendation: yes. The alert carries `test="true"`, and the same run resolves it.
+  - How the run confirms delivery:
+    - Option 1: read Alertmanager's `alertmanager_notifications_total` and `alertmanager_notifications_failed_total` for the Slack integration. That proves Slack accepted the message, with no Slack token.
+    - Option 2: read the channel with a Slack bot token.
+  - Recommendation: option 1. Then run on AKS first, because the webhook Secret isn't synced on k3s-lan.
+
+## Tasks (each PR under 5 files)
+
+| # | Task | Depends on |
+|---|---|---|
+| 1 | This plan | |
+| 2 | Postgres backups per D1: `backup:` and a `ScheduledBackup` on the shared cluster, with the store credentials through External Secrets. Test first: a unit test over the manifest. | D1, owner applies the store |
+| 3 | OpenBao snapshots per D2: a CronJob plus its policy, with a unit test | D2 |
+| 4 | Restore check: a script that restores into `restore-check`, reads a canary row and a canary secret written before the backup, then deletes everything. Unit tests run it against fakes. | 2, 3 |
+| 5 | Alert check: a script that posts a labelled test alert to Alertmanager's API, waits for the Slack notification counter to move with no failure, then resolves the alert. Unit tests run it against a fake Alertmanager. | D4 |
+| 6 | Scheduled workflow(s) running 4 and 5 and writing suite reports (`recovery-restore`, `recovery-alerts`). This is a workflow change and needs owner approval. | 4, 5 |
+
+## Verification Strategy
+
+- Unit tests for each manifest and script, red before and green after.
+- One restore run that reads a row written before the backup (the issue's first check).
+- One test alert that shows in `#platform-alerts` and resolves (the second check).
+- Both on a schedule and on the status page (the third check).
