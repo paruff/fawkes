@@ -47,7 +47,7 @@ Each code PR is one step, under 400 lines, and edits this file's batch row.
 | 1 | Prove the rotation on a throwaway copy, as in `infra/terraform/spikes/aks-avm`: can the AVM module add pools beside the old ones, and can the default (system) pool be replaced? Record what the cluster resource does when the default pool's size or name changes. | Result recorded on #3495 |
 | 2 | Add `D4as_v6` pools beside the old ones (a user pool of 3 and a system pool), with the old pools' labels, taints and `max_pods`. The old pools are untouched. Failing `terraform test` first. Pools `sysv6` and `userv6`, behind `next_node_pools_enabled` (off by default, on in `fawkes-dev.auto.tfvars`). | `terraform plan` shows only adds; second human reviewer |
 | 3 | CI-gated apply. All applications stay Synced and Healthy with both sets of pools present. | Argo CD health, linked |
-| 4 | Remove the old `D4ads_v6` pools in a separate PR. AKS cordons and drains a deleted pool and respects PDBs. Run between `golden-path-verification` runs. | Human approval; every app Healthy afterwards |
+| 4 | Remove the old `D4ads_v6` pools in separate PRs: **4a** the `user` pool (`legacy_user_pool_enabled = false`), **4b** the default `system` pool, which Terraform cannot delete (the module only updates it), so it needs a spike or a one-off `az aks nodepool delete` first. AKS cordons and drains a deleted pool and respects PDBs. Run between `golden-path-verification` runs. | Human approval; every app Healthy afterwards |
 | 5 | Verify: OpenBao unsealed and every ExternalSecret `SecretSynced`; `golden-path-verification` green. | Run linked on #3495 |
 
 Do not change the VM size in place in tfvars: the plan replaces the pool in one
