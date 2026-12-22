@@ -89,3 +89,14 @@ def test_the_user_pool_size_is_an_input_defaulting_to_one_node() -> None:
 
 def test_the_user_pool_size_must_be_a_small_number() -> None:
     assert "^[1-9]$" in text()
+
+
+def test_azure_login_is_refreshed_before_the_destroy_steps() -> None:
+    """Run 51058867665: the login assertion lasts 5 minutes and the access token an hour, so a destroy
+    that starts 53 minutes in died on `AADSTS700024` after deleting the cluster."""
+    names = [str(s.get("name", "")) for s in steps()]
+    refresh = names.index("Refresh Azure credentials")
+    assert refresh < names.index("Destroy Argo CD") < names.index("Destroy the cluster")
+    step = steps()[refresh]
+    assert step["uses"].startswith("azure/login@")
+    assert "steps.login.outcome == 'success'" in step["if"]

@@ -214,6 +214,16 @@ jobs:
             sleep 60
           done
 
+      # The login assertion is good for 5 minutes and the access token for an hour; a run that reaches the
+      # destroy after the wait would otherwise fail to refresh it (AADSTS700024) part-way through deleting.
+      - name: Refresh Azure credentials
+        if: always() && steps.login.outcome == 'success'
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
       - name: Destroy Argo CD
         if: always() && steps.login.outcome == 'success'
         env:
