@@ -43,10 +43,13 @@ jobs:
         shell: bash
     steps:
       - name: job-start
+        env:
+          COMMIT_SHA: ${{ github.sha }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          echo "sha:${{ github.sha }}"
-          echo "release:${{ inputs.release_tag }}"
+          echo "sha:${COMMIT_SHA}"
+          echo "release:${RELEASE_TAG}"
 
       - name: Check the tag
         env:
@@ -228,7 +231,10 @@ jobs:
 
       - name: job-finish
         if: always()
+        env:
+          COMMIT_SHA: ${{ github.sha }}
+          JOB_STATUS: ${{ job.status }}
         run: |
           echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          echo "sha:${{ github.sha }}"
-          echo "status:${{ job.status }}"
+          echo "sha:${COMMIT_SHA}"
+          echo "status:${JOB_STATUS}"
