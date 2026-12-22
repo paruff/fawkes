@@ -159,3 +159,12 @@ def test_the_destroy_steps_use_oidc_without_the_az_cli() -> None:
         for key in ("ARM_CLIENT_ID", "ARM_TENANT_ID", "ARM_SUBSCRIPTION_ID"):
             assert key in env, f"{part} lacks {key}"
             assert "secrets." in env[key]
+
+
+def test_the_cluster_destroy_does_not_drain_node_pools_one_by_one() -> None:
+    # Deleting a pool drains it and honours PodDisruptionBudgets: run 51108982722 stuck 30 minutes on
+    # kyverno's and failed. The pools go with the cluster, so they leave state before the destroy.
+    run = step("Destroy the cluster")["run"]
+    assert "module.aks.module.nodepools" in run
+    assert run.index("module.aks.module.nodepools") < run.index("terraform destroy")
+    assert "state rm" in run[: run.index("terraform destroy")]
