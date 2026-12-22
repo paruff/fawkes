@@ -4,7 +4,7 @@
 > from the latest `scripts/validate-golden-path-*.sh` reports. Regenerated nightly and
 > on-demand by `.github/workflows/golden-path-verification.yml`.
 >
-> Last run: 2026-12-22T18:13:04Z — [workflow run](https://github.com/uFawkes/fawkes/actions/runs/51132906814)
+> Last run: 2026-12-22T19:45:18Z — [workflow run](https://github.com/uFawkes/fawkes/actions/runs/51152740168)
 
 | Plane | Status | Passed / Total | Last Checked |
 |---|---|---|---|
