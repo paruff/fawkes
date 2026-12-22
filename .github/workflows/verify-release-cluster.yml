@@ -25,6 +25,14 @@ on:
         required: false
         default: "spaincentral"
         type: string
+      mode:
+        description: "verify builds, checks and destroys a cluster. destroy-only skips the build and destroys what an earlier run left behind (clearing its stale state lease first), using the same release_tag, name and location."
+        required: false
+        default: "verify"
+        type: choice
+        options:
+          - verify
+          - destroy-only
       user_pool_nodes:
         description: "Nodes in the user pool (1-9). The example asks for 3 nodes of 4 vCPUs; spaincentral allows 10 vCPUs in all, so 1 is the default and a fuller platform needs a quota increase."
         required: false
@@ -153,6 +161,7 @@ jobs:
           grep -rhn 'ref=' "$RUNNER_TEMP"/verify
 
       - name: Build the cluster
+        if: inputs.mode != 'destroy-only'
         id: build
         env:
           TF_VAR_subscription_id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
@@ -186,6 +195,7 @@ jobs:
           echo "built=true" >> "$GITHUB_OUTPUT"
 
       - name: Install Argo CD from the release
+        if: inputs.mode != 'destroy-only'
         env:
           ARM_USE_OIDC: "true"
           ARM_USE_AZUREAD: "true"
@@ -211,6 +221,7 @@ jobs:
           terraform apply argocd.tfplan
 
       - name: Point Argo CD at the release
+        if: inputs.mode != 'destroy-only'
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
@@ -224,6 +235,7 @@ jobs:
           kubectl apply -k "$BOOT"
 
       - name: Verify every application is Synced and Healthy
+        if: inputs.mode != 'destroy-only'
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
@@ -255,9 +267,31 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
+      # A run that died mid-destroy leaves a lease on its state blobs. Only this mode breaks one: the
+      # concurrency group means no other verification run can be holding the lock.
+      - name: Clear a stale state lease
+        if: inputs.mode == 'destroy-only' && steps.login.outcome == 'success'
+        env:
+          TF_STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
+          TF_STATE_CONTAINER: ${{ vars.TF_STATE_CONTAINER }}
+        run: |
+          set -euo pipefail
+          for key in "$STATE_AKS_KEY" "$STATE_ARGOCD_KEY"; do
+            state="$(az storage blob show --account-name "$TF_STATE_STORAGE_ACCOUNT" --container-name "$TF_STATE_CONTAINER" \
+              --name "$key" --auth-mode login --query properties.lease.state -o tsv 2>/dev/null || echo missing)"
+            echo "${key}: ${state}"
+            if [ "$state" = "leased" ]; then
+              az storage blob lease break --account-name "$TF_STATE_STORAGE_ACCOUNT" --container-name "$TF_STATE_CONTAINER" \
+                --blob-name "$key" --lease-break-period 0 --auth-mode login
+            fi
+          done
+
       - name: Destroy Argo CD
         if: always() && steps.login.outcome == 'success'
         env:
+          ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
           ARM_USE_OIDC: "true"
           ARM_USE_AZUREAD: "true"
           TF_STATE_RESOURCE_GROUP: ${{ vars.TF_STATE_RESOURCE_GROUP }}
@@ -279,6 +313,12 @@ jobs:
       - name: Destroy the cluster
         if: always() && steps.login.outcome == 'success'
         env:
+          # With these the providers and the state backend get their own OIDC tokens. Without them they
+          # fall back to the az CLI, whose 5-minute login assertion expires during a long destroy
+          # (run 51082349382: AADSTS700024 31 minutes after the refresh login).
+          ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
           TF_VAR_subscription_id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
           ARM_USE_OIDC: "true"
           ARM_USE_AZUREAD: "true"

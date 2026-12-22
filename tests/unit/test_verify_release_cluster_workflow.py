@@ -117,3 +117,45 @@ def test_each_name_has_its_own_state_and_the_default_keeps_the_old_keys() -> Non
     # The default name gets an empty suffix, so it keeps verify-release-aks.tfstate and the state earlier runs left.
     assert 'if [ "$NAME_INPUT" != "fawkes-verify" ]' in body
     assert "verify-release-aks${suffix}.tfstate" in body
+
+
+def step(name_part: str) -> dict:
+    (found,) = [s for s in steps() if name_part in str(s.get("name", ""))]
+    return found
+
+
+def test_destroy_only_is_a_mode_defaulting_to_verify() -> None:
+    mode = triggers()["workflow_dispatch"]["inputs"]["mode"]
+    assert mode["type"] == "choice"
+    assert mode["options"] == ["verify", "destroy-only"]
+    assert mode["default"] == "verify"
+
+
+def test_destroy_only_skips_everything_that_builds_or_verifies() -> None:
+    for part in ("Build the cluster", "Install Argo CD", "Point Argo CD", "Verify every application"):
+        assert "inputs.mode != 'destroy-only'" in str(step(part).get("if", "")), part
+
+
+def test_destroy_only_still_destroys() -> None:
+    for part in ("Destroy Argo CD", "Destroy the cluster"):
+        assert "inputs.mode" not in str(step(part)["if"]), f"{part} must run in both modes"
+
+
+def test_a_stale_state_lease_is_cleared_only_in_destroy_only_mode_before_the_destroy() -> None:
+    names = [str(s.get("name", "")) for s in steps()]
+    clear = step("Clear a stale state lease")
+    assert clear["if"].startswith("inputs.mode == 'destroy-only'"), "a normal run must never break a lease"
+    assert names.index(clear["name"]) < names.index("Destroy Argo CD")
+    run = clear["run"]
+    assert "lease break" in run and "STATE_AKS_KEY" in run and "STATE_ARGOCD_KEY" in run
+    assert "fawkes-verify" not in run.replace("VERIFY", ""), "keys come from the checked inputs"
+
+
+def test_the_destroy_steps_use_oidc_without_the_az_cli() -> None:
+    # Without a client, tenant and subscription id the providers fall back to the az CLI,
+    # whose 5-minute login assertion expires during a long destroy (run 51082349382, AADSTS700024).
+    for part in ("Destroy Argo CD", "Destroy the cluster"):
+        env = step(part)["env"]
+        for key in ("ARM_CLIENT_ID", "ARM_TENANT_ID", "ARM_SUBSCRIPTION_ID"):
+            assert key in env, f"{part} lacks {key}"
+            assert "secrets." in env[key]
