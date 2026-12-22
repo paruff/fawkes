@@ -5,6 +5,13 @@ All notable changes to the Fawkes platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.170](https://github.com/paruff/fawkes/compare/v0.3.169...v0.3.170) (2026-12-21)
+
+
+### Chores
+
+* **agents:** stage explicit paths; allow gh event listen ([#3456](https://github.com/paruff/fawkes/issues/3456)) ([520ff51](https://github.com/paruff/fawkes/commit/520ff515254dad0f09e4f17fe3a1811c7fcd02d0))
+
 ## [0.3.169](https://github.com/paruff/fawkes/compare/v0.3.168...v0.3.169) (2026-12-21)
 
 
