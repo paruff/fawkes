@@ -16,7 +16,7 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = REPO_ROOT / ".github" / "workflows"
 POLICIES = REPO_ROOT / ".security-plane" / "policies"
-PIPE_SCAN = "paruff/ufawkespipe/.github/workflows/reusable-security-scanning.yml@"
+PIPE_SCAN = "ufawkes/ufawkespipe/.github/workflows/reusable-security-scanning.yml@"
 
 
 def _text(relative: str) -> str:

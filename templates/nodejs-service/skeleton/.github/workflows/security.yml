@@ -38,7 +38,7 @@ jobs:
   # A secret fails the run. Add an allowlist to .gitleaks.toml for false positives.
   secrets:
     name: Secrets
-    uses: paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@a16b0d5d1c92caec89decc179d5d1b6aa640539b # v3.1.1
+    uses: uFawkes/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@a16b0d5d1c92caec89decc179d5d1b6aa640539b # v3.1.1
     with:
       scan-type: secrets
       upload-sarif: false # findings are in the log; a private repo may lack code scanning
@@ -49,7 +49,7 @@ jobs:
   vulnerabilities:
     name: Vulnerabilities
     if: "!github.event.repository.private"
-    uses: paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@a16b0d5d1c92caec89decc179d5d1b6aa640539b # v3.1.1
+    uses: uFawkes/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@a16b0d5d1c92caec89decc179d5d1b6aa640539b # v3.1.1
     with:
       scan-type: vulnerabilities
       severity-threshold: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL" # an exact list
@@ -58,7 +58,7 @@ jobs:
   vulnerabilities-private:
     name: Vulnerabilities (private repo)
     if: "github.event.repository.private"
-    uses: paruff/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@a16b0d5d1c92caec89decc179d5d1b6aa640539b # v3.1.1
+    uses: uFawkes/uFawkesPipe/.github/workflows/reusable-security-scanning.yml@a16b0d5d1c92caec89decc179d5d1b6aa640539b # v3.1.1
     with:
       scan-type: vulnerabilities
       severity-threshold: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL" # an exact list

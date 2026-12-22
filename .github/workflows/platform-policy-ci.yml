@@ -27,7 +27,7 @@ permissions:
 jobs:
   policy-check:
     name: Enforce platform/ policies
-    uses: paruff/uFawkesPipe/.github/workflows/reusable-manifests.yml@a16b0d5d1c92caec89decc179d5d1b6aa640539b # v3.1.1
+    uses: uFawkes/uFawkesPipe/.github/workflows/reusable-manifests.yml@a16b0d5d1c92caec89decc179d5d1b6aa640539b # v3.1.1
     with:
       policy-paths: platform
       policy-directory: .security-plane/policies/kubernetes
