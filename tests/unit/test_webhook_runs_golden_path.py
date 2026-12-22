@@ -48,8 +48,8 @@ def test_only_signed_pushes_to_main_of_one_repo_are_accepted() -> None:
         if match:
             repos.append(match[1])
         else:  # the scaffolded-service rule: one owner, one name suffix (#2354)
-            assert "^paruff/" in interceptors["cel"]["filter"] and "-fawkes-path$" in interceptors["cel"]["filter"]
-    assert repos == ["paruff/python-fawkes-path", "paruff/java-fawkes-path", "paruff/nodejs-fawkes-path"]
+            assert "^uFawkes/" in interceptors["cel"]["filter"] and "-fawkes-path$" in interceptors["cel"]["filter"]
+    assert repos == ["uFawkes/python-fawkes-path", "uFawkes/java-fawkes-path", "uFawkes/nodejs-fawkes-path"]
 
 
 def test_build_targets_one_platform() -> None:

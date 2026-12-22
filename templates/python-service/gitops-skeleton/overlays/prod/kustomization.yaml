@@ -18,7 +18,7 @@
 # OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
 # OR OTHER DEALINGS IN THE SOFTWARE.
 
-# Deployed to namespace prod by the golden-paths ApplicationSet (platform/bootstrap in paruff/fawkes).
+# Deployed to namespace prod by the golden-paths ApplicationSet (platform/bootstrap in uFawkes/fawkes).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 

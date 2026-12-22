@@ -29,7 +29,7 @@ NC='\033[0m'
 NAMESPACE="${WORKLOAD_NAMESPACE:-staging}"
 ARGOCD_NAMESPACE="${ARGOCD_NAMESPACE:-argocd}"
 # python-fawkes-path's desired-state manifests were extracted to their own repo in
-# #1813/#1804 (paruff/python-fawkes-path-gitops) - there is no local file to read
+# #1813/#1804 (uFawkes/python-fawkes-path-gitops) - there is no local file to read
 # git HEAD from any more. Fetched live via `gh api` instead.
 GITOPS_REPO="${GITOPS_REPO:-$GP_GITOPS_REPO}"
 GITOPS_MANIFEST_PATH="${GITOPS_MANIFEST_PATH:-base/deployment.yaml}"

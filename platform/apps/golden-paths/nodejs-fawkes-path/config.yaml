@@ -59,5 +59,5 @@
 
 # One golden path. A directory here deploys only once it holds this file (#2300).
 name: nodejs-fawkes-path
-repoURL: https://github.com/paruff/nodejs-fawkes-path-gitops.git
+repoURL: https://github.com/uFawkes/nodejs-fawkes-path-gitops.git
 targetRevision: main

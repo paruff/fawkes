@@ -32,16 +32,16 @@ def test_filter_matches_the_naming_rule_only():
     m = re.search(r"matches\('([^']+)'\)", _cel_filter())
     assert m, "the filter must use a name pattern"
     rx = re.compile(m.group(1))
-    assert rx.search("paruff/orders-fawkes-path")
-    assert not rx.search("paruff/orders-fawkes-path-gitops")
+    assert rx.search("uFawkes/orders-fawkes-path")
+    assert not rx.search("uFawkes/orders-fawkes-path-gitops")
     assert not rx.search("paruff/python-scaffold-check-3")
     assert not rx.search("someone-else/orders-fawkes-path")
-    assert not rx.search("paruff/-fawkes-path")
+    assert not rx.search("uFawkes/-fawkes-path")
 
 
 def test_the_two_fixed_repos_are_not_built_twice():
     f = _cel_filter()
-    assert "paruff/python-fawkes-path" in f and "paruff/java-fawkes-path" in f and "!" in f
+    assert "uFawkes/python-fawkes-path" in f and "uFawkes/java-fawkes-path" in f and "!" in f
 
 
 def test_template_derives_every_value_from_the_pushed_repo():

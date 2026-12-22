@@ -50,6 +50,6 @@ def render(template: str) -> set[str]:
 @then(parsers.parse("its files match the {quoted} reference repository's layout"))
 def matches_reference(rendered: set[str], quoted: str) -> None:
     path = quoted.strip('"')
-    reference = golden_paths.repo_files(f"paruff/{path}", token=os.environ.get("GITHUB_TOKEN"))
+    reference = golden_paths.repo_files(f"uFawkes/{path}", token=os.environ.get("GITHUB_TOKEN"))
     missing = golden_paths.missing_from_reference(rendered, reference)
     assert not missing, f"the template creates files that paruff/{path} doesn't have: {missing}"

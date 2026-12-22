@@ -7,7 +7,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "platform/apps/backstage/backstage-application.yaml"
 ORG = ROOT / "catalog/org.yaml"
-ORG_URL = "https://github.com/paruff/fawkes/blob/main/catalog/org.yaml"
+ORG_URL = "https://github.com/uFawkes/fawkes/blob/main/catalog/org.yaml"
 
 
 def app_config() -> dict:

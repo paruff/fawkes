@@ -107,7 +107,7 @@ spec:
       name: Open the golden-path config PR
       action: publish:github:pull-request
       input:
-        repoUrl: github.com?owner=paruff&repo=fawkes
+        repoUrl: github.com?owner=uFawkes&repo=fawkes
         branchName: golden-path/${{ (parameters.repoUrl | parseRepoUrl).repo }}
         title: "feat(golden-paths): onboard ${{ (parameters.repoUrl | parseRepoUrl).repo }}"
         description: Deploys ${{ (parameters.repoUrl | parseRepoUrl).repo }}-gitops to staging and prod. Opened by the python-service template.

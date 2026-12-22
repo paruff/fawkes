@@ -35,8 +35,8 @@ def test_the_helper_exists() -> None:
 def test_no_variable_means_python() -> None:
     assert _derive(None) == {
         "service": "python-fawkes-path",
-        "app_repo": "paruff/python-fawkes-path",
-        "gitops_repo": "paruff/python-fawkes-path-gitops",
+        "app_repo": "uFawkes/python-fawkes-path",
+        "gitops_repo": "uFawkes/python-fawkes-path-gitops",
         "image": "ghcr.io/paruff/python-fawkes-path",
     }
 
@@ -45,8 +45,8 @@ def test_no_variable_means_python() -> None:
 def test_every_name_follows_the_service(service: str) -> None:
     assert _derive(service) == {
         "service": service,
-        "app_repo": f"paruff/{service}",
-        "gitops_repo": f"paruff/{service}-gitops",
+        "app_repo": f"uFawkes/{service}",
+        "gitops_repo": f"uFawkes/{service}-gitops",
         "image": f"ghcr.io/paruff/{service}",
     }
 

@@ -9,8 +9,8 @@
 # shellcheck shell=bash
 
 GOLDEN_PATH_SERVICE="${GOLDEN_PATH_SERVICE:-python-fawkes-path}"
-GP_APP_REPO="${GP_APP_REPO:-paruff/${GOLDEN_PATH_SERVICE}}"
-GP_GITOPS_REPO="${GP_GITOPS_REPO:-paruff/${GOLDEN_PATH_SERVICE}-gitops}"
+GP_APP_REPO="${GP_APP_REPO:-uFawkes/${GOLDEN_PATH_SERVICE}}"
+GP_GITOPS_REPO="${GP_GITOPS_REPO:-uFawkes/${GOLDEN_PATH_SERVICE}-gitops}"
 GP_IMAGE_REPO="${GP_IMAGE_REPO:-ghcr.io/paruff/${GOLDEN_PATH_SERVICE}}"
 # Every language shares one Pipeline; its lint task is lint-and-test (python) or lint-and-test-<language>.
 GP_PIPELINE_NAME="${GP_PIPELINE_NAME:-python-fawkes-path-pipeline}"

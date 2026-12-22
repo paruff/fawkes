@@ -47,7 +47,7 @@ def _ingresses() -> list[tuple[str, dict]]:
     for app_file in _application_files():
         spec = yaml.safe_load(app_file.read_text())["spec"]
         source = spec.get("source") or spec["sources"][0]
-        if "github.com/paruff/fawkes" not in source.get("repoURL", "") or not source.get("path"):
+        if "github.com/uFawkes/fawkes" not in source.get("repoURL", "") or not source.get("path"):
             continue
         for manifest in _manifest_files(ROOT / source["path"]):
             for doc in yaml.safe_load_all(manifest.read_text()):

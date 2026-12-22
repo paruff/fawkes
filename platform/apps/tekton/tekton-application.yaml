@@ -42,7 +42,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/paruff/fawkes.git
+    repoURL: https://github.com/uFawkes/fawkes.git
     targetRevision: HEAD
     path: platform/apps/tekton
   destination:

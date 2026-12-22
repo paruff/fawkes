@@ -9,10 +9,10 @@ DOCS = list(yaml.safe_load_all((ROOT / "platform/apps/tekton/eventlistener-githu
 
 JAVA_PARAMS = {
     "language": "java",
-    "repo-url": "https://github.com/paruff/java-fawkes-path.git",
+    "repo-url": "https://github.com/uFawkes/java-fawkes-path.git",
     "image-name": "ghcr.io/paruff/java-fawkes-path",
-    "gitops-repo": "paruff/java-fawkes-path-gitops",
-    "app-repo": "paruff/java-fawkes-path",
+    "gitops-repo": "uFawkes/java-fawkes-path-gitops",
+    "app-repo": "uFawkes/java-fawkes-path",
 }
 
 
@@ -25,7 +25,7 @@ def test_java_push_trigger_filters_main_of_the_java_repo():
     java = triggers["github-push-java-trigger"]
     cel = next(i for i in java["interceptors"] if i["ref"]["name"] == "cel")
     assert "refs/heads/main" in cel["params"][0]["value"]
-    assert "paruff/java-fawkes-path'" in cel["params"][0]["value"]
+    assert "uFawkes/java-fawkes-path'" in cel["params"][0]["value"]
     assert "python-fawkes-path" not in cel["params"][0]["value"]
     assert java["template"]["ref"] == "github-push-java-template"
     assert any(i["ref"]["name"] == "github" for i in java["interceptors"]), "the HMAC check must stay"
@@ -48,10 +48,10 @@ def test_the_admission_policy_allows_exactly_the_java_values():
 
 NODEJS_PARAMS = {
     "language": "nodejs",
-    "repo-url": "https://github.com/paruff/nodejs-fawkes-path.git",
+    "repo-url": "https://github.com/uFawkes/nodejs-fawkes-path.git",
     "image-name": "ghcr.io/paruff/nodejs-fawkes-path",
-    "gitops-repo": "paruff/nodejs-fawkes-path-gitops",
-    "app-repo": "paruff/nodejs-fawkes-path",
+    "gitops-repo": "uFawkes/nodejs-fawkes-path-gitops",
+    "app-repo": "uFawkes/nodejs-fawkes-path",
 }
 
 
@@ -63,7 +63,7 @@ def test_nodejs_push_trigger_filters_main_of_the_nodejs_repo():
     node = _triggers()["github-push-nodejs-trigger"]
     cel = next(i for i in node["interceptors"] if i["ref"]["name"] == "cel")
     assert "refs/heads/main" in cel["params"][0]["value"]
-    assert "paruff/nodejs-fawkes-path'" in cel["params"][0]["value"]
+    assert "uFawkes/nodejs-fawkes-path'" in cel["params"][0]["value"]
     assert "java-fawkes-path" not in cel["params"][0]["value"]
     assert node["template"]["ref"] == "github-push-nodejs-template"
     assert any(i["ref"]["name"] == "github" for i in node["interceptors"]), "the HMAC check must stay"
@@ -88,4 +88,4 @@ def test_the_admission_policy_allows_the_nodejs_values_and_still_the_java_ones()
 def test_the_scaffolded_trigger_leaves_the_nodejs_repo_to_its_own_trigger():
     scaffolded = _triggers()["github-push-scaffolded-trigger"]
     cel = next(i for i in scaffolded["interceptors"] if i["ref"]["name"] == "cel")
-    assert "paruff/nodejs-fawkes-path" in cel["params"][0]["value"]
+    assert "uFawkes/nodejs-fawkes-path" in cel["params"][0]["value"]

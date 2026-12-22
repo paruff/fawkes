@@ -32,7 +32,7 @@ def test_every_golden_path_config_points_at_its_own_gitops_repo() -> None:
     for config in configs:
         doc = yaml.safe_load(config.read_text())
         assert doc["name"] == config.parent.name
-        assert doc["repoURL"] == f"https://github.com/paruff/{config.parent.name}-gitops.git"
+        assert doc["repoURL"] == f"https://github.com/uFawkes/{config.parent.name}-gitops.git"
         assert doc["targetRevision"] == "main"
 
 

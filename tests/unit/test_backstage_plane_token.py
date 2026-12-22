@@ -63,8 +63,8 @@ def test_the_reference_services_are_registered_in_the_catalog():
     catalog = _backstage_values()["appConfig"]["catalog"]
     targets = {loc["target"] for loc in catalog["locations"] if loc["type"] == "url"}
     assert {
-        "https://github.com/paruff/python-fawkes-path/blob/main/catalog-info.yaml",
-        "https://github.com/paruff/java-fawkes-path/blob/main/catalog-info.yaml",
-        "https://github.com/paruff/nodejs-fawkes-path/blob/main/catalog-info.yaml",
+        "https://github.com/uFawkes/python-fawkes-path/blob/main/catalog-info.yaml",
+        "https://github.com/uFawkes/java-fawkes-path/blob/main/catalog-info.yaml",
+        "https://github.com/uFawkes/nodejs-fawkes-path/blob/main/catalog-info.yaml",
     } <= targets  # the templates location is registered too (#2354)
     assert "Component" in {kind for rule in catalog["rules"] for kind in rule["allow"]}

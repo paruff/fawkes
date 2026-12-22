@@ -19,7 +19,7 @@
 # OR OTHER DEALINGS IN THE SOFTWARE.
 
 # The service's GitOps config, created by the python-service template (#2599) from
-# paruff/python-fawkes-path-gitops. The golden-paths ApplicationSet deploys overlays/beta to
+# uFawkes/python-fawkes-path-gitops. The golden-paths ApplicationSet deploys overlays/beta to
 # staging and overlays/prod to prod; the pipeline's gitops-promote step replaces the image tag
 # below. Until the first build is promoted, the tag "unbuilt" does not exist and the pods wait.
 # Canary with automated rollback (docs/DEPLOYMENT_STRATEGY.md): 50%, smoke test, pause, 100%.

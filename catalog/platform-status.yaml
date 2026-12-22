@@ -33,12 +33,12 @@ metadata:
     - platform-status
     - verification
   links:
-    - url: https://github.com/paruff/fawkes/actions/workflows/golden-path-verification.yml
+    - url: https://github.com/uFawkes/fawkes/actions/workflows/golden-path-verification.yml
       title: Golden Path Verification runs
       icon: github
   annotations:
-    github.com/project-slug: paruff/fawkes
-    backstage.io/techdocs-ref: url:https://github.com/paruff/fawkes/tree/platform-status
+    github.com/project-slug: uFawkes/fawkes
+    backstage.io/techdocs-ref: url:https://github.com/uFawkes/fawkes/tree/platform-status
 spec:
   type: documentation
   lifecycle: production
