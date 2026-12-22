@@ -77,3 +77,15 @@ def test_the_azurerm_pin_follows_the_tags_modules() -> None:
     body = text()
     assert "modules/azure/network/main.tf" in body
     assert "hashicorp/azurerm" in body
+
+
+def test_the_user_pool_size_is_an_input_defaulting_to_one_node() -> None:
+    """spaincentral allows 10 vCPUs; 1 system + 3 user nodes of 4 vCPUs needs 16 (run 51052940985)."""
+    inputs = triggers()["workflow_dispatch"]["inputs"]
+    assert inputs["user_pool_nodes"]["default"] == "1"
+    assert "inputs.user_pool_nodes" in text()
+    assert "min_count" in text() and "max_count" in text()
+
+
+def test_the_user_pool_size_must_be_a_small_number() -> None:
+    assert "^[1-9]$" in text()

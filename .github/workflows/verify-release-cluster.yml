@@ -15,6 +15,11 @@ on:
         description: "Release tag to build the cluster from, for example v0.3.167. Must be a vX.Y.Z tag that exists."
         required: true
         type: string
+      user_pool_nodes:
+        description: "Nodes in the user pool (1-9). The example asks for 3 nodes of 4 vCPUs; spaincentral allows 10 vCPUs in all, so 1 is the default and a fuller platform needs a quota increase."
+        required: false
+        default: "1"
+        type: string
 
 permissions:
   contents: read
@@ -82,8 +87,13 @@ jobs:
       - name: Prepare the adopter roots from the release
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
+          USER_POOL_NODES: ${{ inputs.user_pool_nodes }}
         run: |
           set -euo pipefail
+          if ! [[ "$USER_POOL_NODES" =~ ^[1-9]$ ]]; then
+            echo "::error::user_pool_nodes must be a number from 1 to 9, got '$USER_POOL_NODES'"
+            exit 1
+          fi
           EX=infra/terraform/modules/azure/examples/adopter
           mkdir -p "$RUNNER_TEMP/verify/aks" "$RUNNER_TEMP/verify/argocd"
           cp "$EX/aks/main.tf.example" "$RUNNER_TEMP/verify/aks/main.tf"
@@ -101,6 +111,14 @@ jobs:
           export AZURERM
           perl -0pi -e 's/(source\s*=\s*"hashicorp\/azurerm"\s*version\s*=\s*")[0-9.]+"/$1$ENV{AZURERM}"/' "$RUNNER_TEMP/verify/aks/main.tf"
           echo "azurerm ${AZURERM}"
+          # Size the user pool for the vCPU quota of the region, not for the example's 3 to 6 nodes.
+          if ! grep -qE 'min_count +=|max_count +=' "$RUNNER_TEMP/verify/aks/main.tf"; then
+            echo "::error::the adopter example at ${RELEASE_TAG} has no min_count/max_count to size"
+            exit 1
+          fi
+          export USER_POOL_NODES
+          perl -0pi -e 's/(min_count\s*=\s*)\d+/$1$ENV{USER_POOL_NODES}/; s/(max_count\s*=\s*)\d+/$1$ENV{USER_POOL_NODES}/' "$RUNNER_TEMP/verify/aks/main.tf"
+          grep -nE 'min_count|max_count' "$RUNNER_TEMP/verify/aks/main.tf"
           grep -rhn 'ref=' "$RUNNER_TEMP"/verify
 
       - name: Build the cluster
