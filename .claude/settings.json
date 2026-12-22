@@ -21,6 +21,7 @@
       "Bash(gh run view:*)",
       "Bash(gh run list:*)",
       "Bash(gh event listen:*)",
+      "Bash(scripts/verify-run-status.sh:*)",
       "Bash(git status:*)",
       "Bash(git log:*)",
       "Bash(git diff:*)",
