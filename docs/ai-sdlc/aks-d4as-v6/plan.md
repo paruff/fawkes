@@ -2,8 +2,10 @@
 
 Traces to the Beta cluster work (uFawkes/fawkes#2353) and issue
 uFawkes/fawkes#3495. AKS cannot change the VM size of an existing pool, so the
-pools are replaced. Two ways to do it; **Option A is recommended** and is the
-only one this plan schedules. Option B stays here so the choice is recorded.
+pools are replaced. **The destination is Spain Central** (owner decision,
+2026-12-22: measured from Lisbon, quicker and a bit cheaper; the date is open).
+Option A builds that. Option B replaces the pools in West Europe in place and is
+worth doing only if Spain is months away, because doing both swaps the pools twice.
 
 ## Facts this plan rests on
 
@@ -21,68 +23,61 @@ Pay-as-you-go list prices (Azure retail API, Linux, USD per hour; not a quote):
 D4ads_v6 0.276 in westeurope (today), D4as_v6 0.220 in westeurope and 0.213 in
 spaincentral. Four nodes at 730 hours: about $805, $643 and $620 a month.
 
-Ping from the owner's Mac to westeurope is about 47 to 50 ms (TCP connect).
-Spain Central is not measured; neither option depends on it.
+Ping from the owner's Mac to westeurope is about 47 to 50 ms (TCP connect). The
+owner measured Spain Central from Lisbon and reports it is quicker; the figure
+is not recorded here.
 
-## Option A (recommended): D4as_v6 in West Europe, pools replaced in place
+## Option A (target): new cluster in Spain Central
 
-Saves about $162 a month. The resource group, VNet, API address, ingress IP,
-DNS, state and managed disks do not change, so there is no data move.
+Saves about $185 a month. A new cluster beside `fawkes-dev-aks` (new resource
+group, cluster name and state key), then a cutover and a destroy after a bake.
 
 | # | Step | Gate |
 |---|------|------|
-| 0 | Run 8 of `verify-release-cluster.yml` is green (#2353). | Run linked on #2353 |
-| 1 | Prove the system pool can be rotated with the AVM module on a throwaway copy, as in `infra/terraform/spikes/aks-avm`. Check whether the pools use availability zones; the new pools must match. | Spike result recorded on #3495 |
-| 2 | Add `D4as_v6` pools beside the old ones (user pool 3, plus a replacement system pool). The old pools are untouched. Failing `terraform test` first. | `terraform plan` shows only adds; second human reviewer |
-| 3 | CI-gated apply. Every app stays Synced and Healthy with both sets of pools present. | Argo CD health, linked |
-| 4 | Remove the old `D4ads_v6` pools in a separate PR. AKS cordons and drains deleted pools and respects PDBs (check on the spike). Run between `golden-path-verification` runs. | Human approval; every app Healthy afterwards |
-| 5 | Verify: OpenBao unsealed and every ExternalSecret `SecretSynced`; `golden-path-verification` green. | Run linked on #3495 |
+| 0 | Run 8 of `verify-release-cluster.yml` is green (#2353): releases build in Spain. | Run linked on #2353 |
+| 1 | Spain values: a tfvars for `spaincentral`, both pools `Standard_D4as_v6`, new resource group, cluster name and state key. The old state is untouched. Failing `terraform test` first. | `terraform plan` is create-only; second human reviewer |
+| 2 | Pipeline identity gets Contributor on the new resource group. | Human approval (RBAC) |
+| 3 | CI-gated apply builds the cluster; Argo CD reconciles the same Git. | Every app Synced and Healthy |
+| 4 | Move OpenBao and the cosign key: managed disks do not cross regions, so snapshot and restore, or re-seed with `scripts/store-secrets.sh` and `scripts/put-secret.sh`. Restore is tested in Spain first. **Never delete `openbao/openbao-unseal-key` or OpenBao's volume.** | Restore test recorded on #3495 |
+| 5 | Cutover: DNS, ingress address, Backstage and any hardcoded westeurope hostnames. | `golden-path-verification` green on Spain, run linked |
+| 6 | Bake for a week, then destroy `fawkes-dev-aks` through a reviewed Terraform change. | Human approval (destroy) |
 
-Do not change the VM size in place in tfvars: the plan replaces the pool in one
-step, destroy first, which takes the platform down.
+Both clusters bill during the bake (about $1,425 a month); keep it short.
 
-**User impact.** 42 single-replica workloads each go down for the minute or so
-they take to reschedule; stateful pods wait for their disk to reattach, usually
-one to two minutes. Only 11 PDBs protect them. Nothing changes for users' URLs.
-Limit it by running between gate runs, and by draining stateless pods first.
+## Option B (interim, only if Spain is months away): D4as_v6 in West Europe
 
-## Option B: new cluster in Spain Central
-
-Saves about $185 a month, $23 more than A, at a much higher risk. A new cluster
-beside `fawkes-dev-aks` (new resource group, cluster name and state key), then a
-cutover and a destroy after a bake period. Worth it only if Spain is wanted for
-latency or data residency, neither of which is measured. Extra steps against A:
-
-- Contributor for the pipeline identity on the new resource group (RBAC; human).
-- Move OpenBao and the cosign key: managed disks do not cross regions, so
-  snapshot and restore, or re-seed with `scripts/store-secrets.sh` and
-  `scripts/put-secret.sh`. Restore is tested in Spain before cutover.
-  **Never delete `openbao/openbao-unseal-key` or OpenBao's volume.**
-- Cutover of DNS, the ingress address, Backstage and any hardcoded westeurope
-  hostnames; both clusters bill (about $1,425 a month) for a week or more.
+Saves about $162 a month with no data move: the resource group, VNet, API
+address, ingress IP, DNS, state and disks do not change. Add `D4as_v6` pools
+beside the old ones (user pool 3, plus a replacement system pool), apply, check
+every app is Healthy, then remove the old pools in a separate PR; AKS drains a
+deleted pool and respects PDBs (check on a throwaway copy as in
+`infra/terraform/spikes/aks-avm`, including whether the pools use zones). Do not
+change the VM size in place in tfvars: the plan destroys the pool first and takes
+the platform down. User impact: the 42 single-replica workloads each go down for
+the minute or so they take to reschedule; only 11 PDBs protect them.
 
 Out of scope for both: arm64 (7 of 96 running images are amd64-only; separate
 project), changing node count, memory-optimised sizes.
 
 ## Risks
 
-- **System pool rotation.** AKS needs one system pool at all times. Step 1 exists
-  to prove this before anything real is touched.
-- **Single-replica workloads and OpenBao restart.** Auto-unseal after a restart
-  is not yet tested; step 5 checks it.
-- **Both pool sets bill** between steps 3 and 4. Keep it to days.
+- **OpenBao data.** Its stored values live nowhere else; step 4 gates the cutover.
+- **Authorized IP ranges and endpoints change** with the new API server.
+- Option B only: AKS needs one system pool at all times, so rotating it must be
+  proven on a throwaway copy first.
 - Dev is also the Alpha/Beta proof environment; schedule between gate runs.
 
 ## Verification Strategy
 
-- `terraform test` in `infra/azure`: the new pools use `Standard_D4as_v6`, match
-  the old pools' zones, labels and `max_pods`; the subnet still holds every node.
-- `terraform plan` for step 2 shows only adds; for step 4 only the old pools are
-  destroyed and no other resource changes.
-- After step 3 and again after step 4: every node `Ready` with 50 allocatable
-  pods; all Argo CD apps Synced and Healthy.
+- `terraform test` in `infra/azure`: the Spain values select `spaincentral` and
+  `Standard_D4as_v6` for the system and user pools, with the old labels and
+  `max_pods`; the subnet still holds every node.
+- `terraform plan` against empty state for the new key: only creates, no destroy,
+  and no change to `azure/terraform.tfstate`.
+- After step 3: every node `Ready` with 50 allocatable pods; all Argo CD apps
+  Synced and Healthy.
 - OpenBao: `openbao status` shows initialised and unsealed, and every
   ExternalSecret reports `SecretSynced`.
-- `golden-path-verification` green after step 4, run linked on #3495.
+- `golden-path-verification` green against Spain after step 5, run linked on #3495.
 - Cost: `az vm list-usage` shows `standardDav6Family` at 16 of 32 once the old
-  pools are gone; the next month's bill is compared with the figures above.
+  cluster is gone; the next month's bill is compared with the figures above.
