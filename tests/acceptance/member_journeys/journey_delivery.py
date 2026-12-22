@@ -67,3 +67,51 @@ def health_in_staging(service: str, namespace: str = "staging") -> bool:
     """The service answers 2xx on /health through the API server's service proxy, as the planes reach it."""
     path = f"/api/v1/namespaces/{namespace}/services/{service}:http/proxy/health"
     return subprocess.run(["kubectl", "get", "--raw", path], capture_output=True, check=False).returncode == 0
+
+
+def _get(url: str, token: str | None, accept: str = "application/vnd.github+json") -> requests.Response:
+    headers = {"Accept": accept}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return requests.get(url, headers=headers, timeout=TIMEOUT)
+
+
+def promotion_pr(
+    gitops_repo: str, sha: str, token: str | None = None, api: str = "https://api.github.com"
+) -> dict | None:
+    """The open PR the pipeline opened to promote sha to production (branch promote-prod/<short sha>, #3461)."""
+    owner = gitops_repo.split("/")[0]
+    url = f"{api.rstrip('/')}/repos/{gitops_repo}/pulls?state=open&head={owner}:promote-prod/{sha[:7]}"
+    r = _get(url, token)
+    r.raise_for_status()
+    prs = r.json()
+    return prs[0] if prs else None
+
+
+def approver_required(
+    gitops_repo: str, number: int, token: str | None = None, api: str = "https://api.github.com"
+) -> tuple[bool, str]:
+    """(True, "") when only an approver can merge the promotion PR; otherwise (False, the guard that is missing).
+
+    Three things must agree: a rule on main requiring a code-owner review, CODEOWNERS naming /overlays/prod/, and
+    GitHub reporting the PR as blocked for the account reading it.
+    """
+    base = f"{api.rstrip('/')}/repos/{gitops_repo}"
+    rules = _get(f"{base}/rules/branches/main", token)
+    rules.raise_for_status()
+    if not any(
+        r.get("type") == "pull_request" and r.get("parameters", {}).get("require_code_owner_review")
+        for r in rules.json()
+    ):
+        return False, "main has no rule requiring a code-owner review"
+    owners = _get(f"{base}/contents/.github/CODEOWNERS", token, accept="application/vnd.github.raw")
+    if owners.status_code != 200 or not any(
+        line.split()[0] == "/overlays/prod/" for line in owners.text.splitlines() if line.strip()
+    ):
+        return False, "CODEOWNERS does not name /overlays/prod/"
+    pr = _get(f"{base}/pulls/{number}", token)
+    pr.raise_for_status()
+    state = pr.json().get("mergeable_state")
+    if state != "blocked":
+        return False, f"GitHub would let it merge now ({state})"
+    return True, ""
