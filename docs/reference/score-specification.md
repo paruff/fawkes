@@ -324,7 +324,7 @@ resources:
 
 #### Resource Type: secret
 
-Secrets from HashiCorp Vault provisioned via External Secrets Operator.
+Secrets from OpenBao provisioned via External Secrets Operator.
 
 **Example**:
 
@@ -343,13 +343,13 @@ resources:
 
 **Generated Resources**:
 
-- ExternalSecret referencing Vault
+- ExternalSecret that reads the `openbao` ClusterSecretStore
 - Kubernetes Secret with specified keys
 - Environment variables: `${resources.api-keys.API_KEY}`, etc.
 
 **Fawkes Annotations**:
 
-- `fawkes.dev/vault-path`: Path in Vault (required)
+- `fawkes.dev/vault-path`: Path in OpenBao (required; the annotation keeps its name)
 
 #### Resource Type: volume
 
