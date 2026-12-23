@@ -58,6 +58,21 @@ row is one finding.
 | `ghcr.io/paruff/nodejs-fawkes-path` | GHSA-8r27-mm5g-38ww | github.com/blakesmith/ar@v0.0.0-20190502131153-809d4375e1fb | 2026-12-23 | 2027-01-31 | [Paketo's start-up helper](#ar-in-the-paketo-helper) (#3228) |
 | `ghcr.io/paruff/java-fawkes-path` | CVE-2026-97044 | golang.org/x/net@v0.63.0 | 2026-12-18 | 2027-01-31 | [Paketo's start-up helpers](#xnet-in-the-paketo-helpers) (#3220) |
 | `ghcr.io/paruff/java-fawkes-path` | CVE-2026-97047 | golang.org/x/net@v0.63.0 | 2026-12-18 | 2027-01-31 | [Paketo's start-up helpers](#xnet-in-the-paketo-helpers) (#3220) |
+| `ghcr.io/backstage/backstage:1.55.2` | CVE-2026-139281 | linux-libc-dev@6.12.107-1 | 2026-12-23 | 2027-01-31 | [kernel headers](#kernel-headers-in-backstage) (#3126) |
+| `ghcr.io/backstage/backstage:1.55.2` | CVE-2026-143060 | linux-libc-dev@6.12.107-1 | 2026-12-23 | 2027-01-31 | [kernel headers](#kernel-headers-in-backstage) (#3126) |
+| `ghcr.io/backstage/backstage:1.55.2` | CVE-2026-98432 | linux-libc-dev@6.12.107-1 | 2026-12-23 | 2027-01-31 | [kernel headers](#kernel-headers-in-backstage) (#3126) |
+| `ghcr.io/backstage/backstage:1.55.2` | CVE-2026-99083 | linux-libc-dev@6.12.107-1 | 2026-12-23 | 2027-01-31 | [kernel headers](#kernel-headers-in-backstage) (#3126) |
+| `ghcr.io/backstage/backstage:1.55.2` | CVE-2026-99362 | linux-libc-dev@6.12.107-1 | 2026-12-23 | 2027-01-31 | [kernel headers](#kernel-headers-in-backstage) (#3126) |
+| `ghcr.io/backstage/backstage:1.55.2` | CVE-2026-137199 | cross-spawn@7.0.6 | 2026-12-23 | 2027-01-31 | [Windows only](#cross-spawn-and-tar-in-backstage) (#3126) |
+| `ghcr.io/backstage/backstage:1.55.2` | CVE-2026-59873 | tar@6.2.1 | 2026-12-23 | 2027-01-31 | [npm install tools; two copies](#cross-spawn-and-tar-in-backstage) (#3126) |
+| `registry.k8s.io/ingress-nginx/controller:v1.15.1@sha256:594ceea76b01c592858f803f9ff4d2cb40542cae2060410b2c95f75907d659e1` | CVE-2026-31789 | libcrypto3@3.5.5-r0 | 2026-12-23 | 2027-01-31 | [32-bit systems only](#openssl-and-brotli-in-ingress-nginx) (#3118) |
+| `registry.k8s.io/ingress-nginx/controller:v1.15.1@sha256:594ceea76b01c592858f803f9ff4d2cb40542cae2060410b2c95f75907d659e1` | CVE-2026-31789 | libssl3@3.5.5-r0 | 2026-12-23 | 2027-01-31 | [32-bit systems only](#openssl-and-brotli-in-ingress-nginx) (#3118) |
+| `registry.k8s.io/ingress-nginx/controller:v1.15.1@sha256:594ceea76b01c592858f803f9ff4d2cb40542cae2060410b2c95f75907d659e1` | CVE-2026-31789 | openssl@3.5.5-r0 | 2026-12-23 | 2027-01-31 | [32-bit systems only](#openssl-and-brotli-in-ingress-nginx) (#3118) |
+| `registry.k8s.io/ingress-nginx/controller:v1.15.1@sha256:594ceea76b01c592858f803f9ff4d2cb40542cae2060410b2c95f75907d659e1` | CVE-2026-111497 | brotli-libs@1.2.0-r0 | 2026-12-23 | 2027-01-31 | [no loaded module uses the decoder](#openssl-and-brotli-in-ingress-nginx) (#3118) |
+| `quay.io/argoproj/argocd:v3.6.6` | CVE-2026-37236 | github.com/grpc-ecosystem/grpc-gateway@v1.16.0 | 2026-12-23 | 2027-01-31 | [the request it needs is refused](#grpc-gateway-in-argo-cd-and-argo-rollouts) (#3119) |
+| `quay.io/argoproj/argo-rollouts:v1.11.0` | CVE-2026-37236 | github.com/grpc-ecosystem/grpc-gateway@v1.16.0 | 2026-12-23 | 2027-01-31 | [the flawed code is not in the program](#grpc-gateway-in-argo-cd-and-argo-rollouts) (#3119) |
+| `ghcr.io/tektoncd/pipeline/resolvers-ff86b24f130c42b88983d3c13993056d:v1.18.0@sha256:206dec94a4de1675cd24461e482b56c322b28d4198c008e43814653c7123d68c` | CVE-2026-111497 | brotli-libs@1.2.0-r1 | 2026-12-23 | 2027-01-31 | [no pipeline fetches from a remote](#brotli-in-the-tekton-resolvers) (#3122) |
+| `ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie` | CVE-2026-6653 | libxml2@2.12.7+dfsg+really2.9.14-2.1+deb13u3 | 2026-12-23 | 2027-01-31 | [internal database, no XML use](#libxml2-in-postgresql) (#3123) |
 
 ## Why the golden-path findings are accepted
 
@@ -95,3 +110,47 @@ npm only `npm init` loads it (`lib/commands/init.js`, through `init-package-json
 Paketo npm-install 2.4.1's `exec.d/0-setup-symlinks` helper lists `github.com/blakesmith/ar` as a dependency, through
 syft. The flaw is a crash when reading a crafted archive. The helper only reads `package-lock.json` and makes links.
 Built from the v2.4.1 source on 2026-12-23, the binary contains no function from the library. No fixed version.
+
+## Why the third-party findings are accepted
+
+Accepted by Phil Ruff (maintainer) on 2026-12-23, until 2027-01-31: 16 critical findings in images we don't build. The
+table has 15 rows, because one covers both copies of tar in Backstage. No newer image cleared any of them on that date.
+Each reason describes `fawkes-dev-aks` on 2026-12-23. If a condition below stops being true, the acceptance no longer
+holds, whatever its date.
+
+### Kernel headers in Backstage
+
+`linux-libc-dev` holds header files for compiling C code. A container uses the node's kernel, not this package, so the
+kernel flaws can't be reached through it. Goes away with our own Backstage image (#3463).
+
+### cross-spawn and tar in Backstage
+
+The cross-spawn flaw is in how it runs Windows batch files; the image is Linux. The two flagged copies of tar belong to
+`cacache` and `node-gyp`, which npm uses to install and compile packages. The pod only runs `node packages/backend`, so
+they should not run; this is read from the file layout, not traced in a running pod. The flaw is a denial of service
+when unpacking a crafted archive.
+
+### OpenSSL and Brotli in ingress-nginx
+
+The OpenSSL flaw affects 32-bit systems only; every node is 64-bit (amd64).
+
+The Brotli flaw is in the decoder. In this image only libcurl loads the decoder, and only the ModSecurity and
+OpenTelemetry modules load libcurl. The live `nginx.conf` loads no modules. **Condition: ModSecurity and OpenTelemetry
+stay off in ingress-nginx.** The project is archived, so no fixed image will come; #2376 replaces it.
+
+### grpc-gateway in Argo CD and Argo Rollouts
+
+The flaw lets a form-encoded POST change its own HTTP method, to get past a proxy that filters by method. Our ingress has
+no such rule, and the live Argo CD server answers that request with 415. The Argo Rollouts controller contains neither the
+flawed function nor the header name it reads. Version 1 of the library has no fix.
+
+### Brotli in the Tekton resolvers
+
+The Git resolver runs `git`, which decodes Brotli through libcurl, so a hostile Git server could reach the flaw. No
+manifest in this repo and no pipeline on the cluster uses a remote resolver. **Condition: no pipeline uses the Git
+resolver with a server we don't trust.** Tekton v1.18.1 and v1.19.0 still have the finding.
+
+### libxml2 in PostgreSQL
+
+The flaw is a crash while parsing crafted XML. The database is reachable only inside the cluster, and none of our services
+or SQL uses PostgreSQL's XML functions. Debian has no fix yet.
