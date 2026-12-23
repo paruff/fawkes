@@ -334,7 +334,7 @@ resources:
     type: secret
     metadata:
       annotations:
-        fawkes.dev/vault-path: "secret/my-team/my-app/keys"
+        fawkes.dev/vault-path: "my-team/my-app-keys"
     properties:
       keys:
         - API_KEY
@@ -349,7 +349,7 @@ resources:
 
 **Fawkes Annotations**:
 
-- `fawkes.dev/vault-path`: Path in OpenBao (required; the annotation keeps its name)
+- `fawkes.dev/vault-path`: Path in OpenBao (required; the annotation keeps its name). Write it as `<namespace>/<name>` under the `secret/` mount, without the mount name, which is the form `scripts/put-secret.sh` stores: `./scripts/put-secret.sh my-team my-app-keys API_KEY=@api-key.txt JWT_SECRET=-`
 
 #### Resource Type: volume
 
@@ -721,7 +721,7 @@ resources:
     type: secret
     metadata:
       annotations:
-        fawkes.dev/vault-path: "secret/team-a/app"
+        fawkes.dev/vault-path: "team-a/app"
     properties:
       keys: [API_KEY, JWT_SECRET]
   uploads:

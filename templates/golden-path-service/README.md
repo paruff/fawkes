@@ -127,7 +127,7 @@ resources:
   cache:
     type: redis # Platform provisions Redis
   api-secret:
-    type: secret # Platform provisions from Vault
+    type: secret # Platform provisions from OpenBao
   uploads:
     type: volume # Platform provisions PVC
 ```
@@ -314,7 +314,7 @@ resources:
     type: secret
     metadata:
       annotations:
-        fawkes.dev/vault-path: "secret/my-team/app/keys"
+        fawkes.dev/vault-path: "my-team/app-keys"
   uploads:
     type: volume
     properties:
