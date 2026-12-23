@@ -1,6 +1,6 @@
 # Plan: move the suite board (Project #7) from the paruff user to the uFawkes org
 
-**Status:** Draft, 2026-12-23, for owner review. No issue opened yet; the batches below each become one.
+**Status:** Approved 2026-12-23 (D1 to D4 at their defaults); batch 1 done. No issue opened yet; the batches below each become one.
 **Traces to:** the repository move ([`../ufawkes-repo-move/plan.md`](../ufawkes-repo-move/plan.md)) and the GitHub App
 goal (#3380). Repo facts below were read on 2026-12-23: no board was changed.
 
@@ -15,7 +15,7 @@ Priority and Gate are custom). The repositories now live in the `uFawkes` org, s
 
 GitHub has no transfer for Project v2. The only route is to copy the board into the org, fill it again and repoint.
 
-## Decisions owed (defaults in bold; nothing starts until the owner answers)
+## Decisions (owner chose the defaults, in bold, on 2026-12-23)
 
 | # | Question | Default |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ GitHub has no transfer for Project v2. The only route is to copy the board into 
 
 `gh project copy 7 --source-owner paruff --target-owner uFawkes` copies the fields (with their options) and the views.
 It does **not** copy issues or pull requests, only draft issues. Whether the built-in workflows (auto-add, auto-close)
-copy is **not verified**: batch 1 checks it. The items are re-added by a script, which sets Status, Release, Priority
+copy: batch 1 found that all six do. The items are re-added by a script, which sets Status, Release, Priority
 and Gate from the old board. The old board is never edited, so every step before cutover can be thrown away.
 
 ## Batches (each its own PR, under 400 lines)
@@ -71,4 +71,13 @@ and revert batch 3. The old board is kept for the period in D4 for this reason.
 
 ## Progress
 
-- 23 Dec 2026: plan written. Waiting on D1 to D4.
+- 23 Dec 2026: plan written. Owner chose the defaults for D1 to D4.
+- 23 Dec 2026, batch 1: `gh project copy 7` made the org project
+  [uFawkes project 1](https://github.com/orgs/uFawkes/projects/1), "uFawkes Suite Release", private, 0 items. The field
+  names and the Status, Release, Priority and Gate options match the old board; all four views and all six workflows
+  copied, every workflow enabled. It is linked to `uFawkes/fawkes` (the old board linked no repo). The board had no
+  draft issues, so none were lost. Not done: access per D3 (org members write) is whatever the org default gives, and
+  is still to be checked in the project's settings by an org admin.
+- Risk for batch 2: the copied workflow "Item added to project" sets Status on every add, and "Item closed" and
+  "Pull request merged" move cards. The script must set Status last and re-read it, or the workflows must be switched
+  off for the migration and back on at cutover. Decide this in batch 2's issue.
