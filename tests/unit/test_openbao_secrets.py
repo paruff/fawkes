@@ -1,8 +1,12 @@
 """Generated secrets live in OpenBao and reach the cluster through External Secrets (#2380)."""
 
+import os
 import re
+import stat
+import subprocess
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -130,7 +134,7 @@ def test_the_app_applies_only_stores_the_running_openbao_can_serve() -> None:
     environment-stores.yaml, outside the kustomization, until the roles exist."""
     base = APPS / "openbao-secrets"
     kustomization = yaml.safe_load((base / "kustomization.yaml").read_text())
-    assert kustomization["resources"] == ["clustersecretstore.yaml", "externalsecrets.yaml"]
+    assert kustomization["resources"] == ["clustersecretstore.yaml", "externalsecrets.yaml", "openbao-backup.yaml"]
     assert {d["metadata"]["name"] for d in docs(base / "clustersecretstore.yaml")} == {"openbao"}
 
 
@@ -139,3 +143,132 @@ def test_every_external_secret_uses_a_store_the_app_applies() -> None:
     applied = {d["metadata"]["name"] for d in docs(base / "clustersecretstore.yaml")}
     for d in docs(base / "externalsecrets.yaml"):
         assert d["spec"]["secretStoreRef"]["name"] in applied, d["metadata"]["name"]
+
+
+# Nightly OpenBao backup (#3486 task 3, D5 option 1): stop OpenBao, tar its data volume to the cluster's container, start it
+BACKUP = ROOT / "platform" / "apps" / "openbao-secrets" / "openbao-backup.yaml"
+KUSTOMIZATION = ROOT / "platform" / "apps" / "openbao-secrets" / "kustomization.yaml"
+OPENBAO_APP = ROOT / "platform" / "apps" / "openbao" / "openbao-application.yaml"
+
+
+def _docs() -> dict[str, dict]:
+    return {f"{d['kind']}/{d['metadata']['name']}": d for d in yaml.safe_load_all(BACKUP.read_text()) if d}
+
+
+def _cronjob() -> dict:
+    return _docs()["CronJob/openbao-backup"]
+
+
+def _tar_pod() -> dict:
+    return yaml.safe_load(_docs()["ConfigMap/openbao-backup-tar-pod"]["data"]["pod.yaml"])
+
+
+def test_listed_in_the_openbao_secrets_kustomization() -> None:
+    assert "openbao-backup.yaml" in yaml.safe_load(KUSTOMIZATION.read_text())["resources"]
+
+
+def test_nightly_one_at_a_time_and_bounded() -> None:
+    cj = _cronjob()["spec"]
+    assert cj["schedule"] == "30 1 * * *"
+    assert cj["concurrencyPolicy"] == "Forbid"
+    assert cj["jobTemplate"]["spec"]["backoffLimit"] == 0
+    assert cj["jobTemplate"]["spec"]["activeDeadlineSeconds"] <= 1800
+
+
+def test_images_are_pinned_by_digest_and_pods_meet_the_kyverno_rules() -> None:
+    pods = [_cronjob()["spec"]["jobTemplate"]["spec"]["template"]["spec"], _tar_pod()["spec"]]
+    for pod in pods:
+        assert pod["securityContext"]["runAsNonRoot"] is True
+        assert pod["securityContext"]["seccompProfile"] == {"type": "RuntimeDefault"}
+        for c in pod["containers"]:
+            assert "@sha256:" in c["image"]
+            assert c["securityContext"]["capabilities"]["drop"] == ["ALL"]
+            assert c["securityContext"]["allowPrivilegeEscalation"] is False
+            assert {"cpu", "memory"} <= set(c["resources"]["limits"])
+            assert {"cpu", "memory"} <= set(c["resources"]["requests"])
+
+
+def test_tar_pod_mounts_the_data_volume_read_only_as_openbaos_user() -> None:
+    spec = _tar_pod()["spec"]
+    assert spec["securityContext"]["runAsUser"] == 100
+    vol = next(v for v in spec["volumes"] if v["name"] == "data")
+    assert vol["persistentVolumeClaim"] == {"claimName": "data-openbao-0", "readOnly": True}
+    mount = next(m for m in spec["containers"][0]["volumeMounts"] if m["name"] == "data")
+    assert mount["mountPath"] == "/openbao/data" and mount["readOnly"] is True
+    assert 'path = "/openbao/data/pebbledb"' in OPENBAO_APP.read_text()
+
+
+def test_rbac_reaches_only_openbaos_statefulset_and_the_objectstore() -> None:
+    docs = _docs()
+    rules = docs["Role/openbao-backup"]["rules"]
+    sts = [r for r in rules if r["resources"][0].startswith("statefulsets")]
+    assert all(r["resourceNames"] == ["openbao"] for r in sts)
+    assert not any("secrets" in r["resources"] for r in rules)
+    store = docs["Role/openbao-backup-objectstore"]["rules"]
+    assert store == [
+        {
+            "apiGroups": ["barmancloud.cnpg.io"],
+            "resources": ["objectstores"],
+            "resourceNames": ["db-shared-backups"],
+            "verbs": ["get"],
+        }
+    ]
+
+
+def test_argo_cd_self_heal_leaves_the_replica_count_alone() -> None:
+    app = yaml.safe_load(OPENBAO_APP.read_text())
+    ignore = app["spec"]["ignoreDifferences"]
+    assert {"group": "apps", "kind": "StatefulSet", "name": "openbao", "jsonPointers": ["/spec/replicas"]} in ignore
+    assert "RespectIgnoreDifferences=true" in app["spec"]["syncPolicy"]["syncOptions"]
+
+
+FAKE_KUBECTL = """#!/bin/bash
+echo "kubectl $*" >> "$LOG"
+case "$*" in
+  *"get objectstore"*) echo "https://acct.blob.core.windows.net/k3s-lan" ;;
+  *"create -f -"*) cat > "$WORK/created.yaml" ;;
+  *"wait --for=jsonpath"*) [ "$TAR_FAILS" = 1 ] && exit 1 ; exit 0 ;;
+esac
+exit 0
+"""
+
+
+def _run(tmp_path: Path, tar_fails: bool) -> tuple[int, list[str], str]:
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    fake = bin_dir / "kubectl"
+    fake.write_text(FAKE_KUBECTL)
+    fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+    pod_dir = tmp_path / "pod"
+    pod_dir.mkdir()
+    (pod_dir / "pod.yaml").write_text(_docs()["ConfigMap/openbao-backup-tar-pod"]["data"]["pod.yaml"])
+    script = _cronjob()["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]["args"][0]
+    script = script.replace("/pod/pod.yaml", str(pod_dir / "pod.yaml"))
+    log = tmp_path / "log"
+    env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "LOG": str(log), "WORK": str(tmp_path)}
+    env["TAR_FAILS"] = "1" if tar_fails else "0"
+    proc = subprocess.run(
+        ["bash", "-euo", "pipefail", "-c", script], env=env, capture_output=True, text=True, check=False
+    )
+    created = (tmp_path / "created.yaml").read_text() if (tmp_path / "created.yaml").exists() else ""
+    return proc.returncode, log.read_text().splitlines(), created
+
+
+def test_job_stops_openbao_tars_to_the_clusters_container_and_starts_it(tmp_path: Path) -> None:
+    code, calls, created = _run(tmp_path, tar_fails=False)
+    assert code == 0
+    scale_down = calls.index("kubectl -n openbao scale statefulset openbao --replicas=0")
+    create = next(i for i, c in enumerate(calls) if c.endswith("create -f -"))
+    assert scale_down < create
+    assert calls[-1] == "kubectl -n openbao scale statefulset openbao --replicas=1"
+    pod = yaml.safe_load(created)
+    env = {e["name"]: e["value"] for e in pod["spec"]["containers"][0]["env"]}
+    assert env["CONTAINER"] == "k3s-lan"
+    assert env["STAMP"].endswith("Z") and "__" not in env["STAMP"]
+
+
+@pytest.mark.parametrize("tar_fails", [True])
+def test_openbao_starts_again_when_the_tar_fails(tmp_path: Path, tar_fails: bool) -> None:
+    code, calls, _ = _run(tmp_path, tar_fails=tar_fails)
+    assert code != 0
+    assert calls[-1] == "kubectl -n openbao scale statefulset openbao --replicas=1"
