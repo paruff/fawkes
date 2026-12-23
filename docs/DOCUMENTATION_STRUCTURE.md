@@ -103,7 +103,7 @@ Maintainers building and operating the platform:
 - Goal-oriented
 - Assume some knowledge
 - Focus on results, not understanding
-- Example: "Rotate Vault Secrets"
+- Example: "Rotate a Secret in OpenBao"
 
 ### Explanation (Understanding-Oriented)
 

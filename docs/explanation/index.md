@@ -38,7 +38,7 @@ The following explanatory content provides deep-dive understanding of Fawkes arc
 
 | Topic                                                      | Description                                                                                                                        |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| [Zero Trust Model](security/zero-trust-model.md)           | How Vault, Kyverno, and Istio/Ingress work together for defense in depth                                                           |
+| [Zero Trust Model](security/zero-trust-model.md)           | How OpenBao, Kyverno, and Istio/Ingress work together for defense in depth                                                         |
 | [Policy as Code Tiers](governance/policy-as-code-tiers.md) | Understanding the Audit vs. Enforce governance model                                                                               |
 | Shift Left Security                                        | Why early security testing matters - See [Module 7: Security Scanning](https://github.com/paruff/uFawkesDojo/blob/main/modules/yellow-belt/module-07-security-scanning.md) |
 | Zero Trust Architecture                                    | Modern security principles - See [Module 19: Security Zero Trust](https://github.com/paruff/uFawkesDojo/blob/main/modules/black-belt/module-19-security-zerotrust.md)      |

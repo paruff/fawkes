@@ -23,7 +23,7 @@ PROMTOOL_IMAGE ?= prom/prometheus:v3.5.4@sha256:a75c5a35bc21d7afe69551eefa3cb1e1
 # Kyverno CLI = appVersion of the chart platform/apps/kyverno deploys (3.9.2 -> v1.19.2); run in Docker, never installed.
 KYVERNO_CLI_IMAGE ?= ghcr.io/kyverno/kyverno-cli:v1.19.2
 # Same golangci-lint version and config as the Go Linting job in code-quality.yml.
-GOLANGCI_LINT_IMAGE ?= golangci/golangci-lint:v2.12.2
+GOLANGCI_LINT_IMAGE ?= golangci/golangci-lint:v2.16.0
 # Shell scripts excluded from shfmt (contains intentional non-standard formatting)
 SHFMT_EXCLUDE_PATTERN := buildplatform.sh
 

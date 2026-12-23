@@ -48,7 +48,7 @@ First, let's confirm you can connect to the Fawkes cluster.
    kubectl get namespaces
    ```
 
-   You should see core Fawkes namespaces like `fawkes-platform`, `argocd`, `vault`, etc.
+   You should see core Fawkes namespaces like `fawkes-platform`, `argocd`, `openbao`, etc.
 
 3. Check your assigned namespace:
 
@@ -494,7 +494,7 @@ Congratulations! You've successfully:
 Now that you have a running service, you can:
 
 1. **[Add Distributed Tracing](2-add-tracing-tempo.md)** - Learn how to instrument your service with OpenTelemetry and view traces in Grafana Tempo
-2. **[Consume Vault Secrets](3-consume-vault-secret.md)** - Secure your application by using HashiCorp Vault for secrets management
+2. **[Consume a Secret from OpenBao](3-consume-vault-secret.md)** - Store a secret in OpenBao and use it in your service through External Secrets
 3. **[Explore DORA Metrics](6-measure-dora-metrics.md)** - See how your deployment is contributing to your team's DORA metrics
 
 ## Troubleshooting

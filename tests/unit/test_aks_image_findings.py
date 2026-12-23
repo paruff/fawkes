@@ -281,3 +281,67 @@ def test_the_repo_acceptance_list_is_well_formed() -> None:
 def test_the_script_reads_the_repo_list_by_default() -> None:
     text = SCRIPT.read_text()
     assert "docs/reference/accepted-image-findings.md" in text
+
+
+# --- the 0.4 rule: --release-gate (AC-BETA-06, #3554) ------------------------
+
+
+def _run_gate(tmp_path: Path, image: str, *rows: str, gate: bool = True) -> subprocess.CompletedProcess[str]:
+    """`image` has one critical finding (libfoo) and one high (libbar)."""
+    tmp_path.mkdir(exist_ok=True)
+    env = _stubs(tmp_path)
+    kubectl = tmp_path / "bin" / "kubectl"
+    kubectl.write_text(FAKE_KUBECTL.replace("ghcr.io/a/bad:2", image))
+    args = ["--accepted", _accepted(tmp_path, *rows), *(["--release-gate"] if gate else [])]
+    return _run(tmp_path, *args, env=env)
+
+
+def test_release_gate_third_party_blocks_on_critical_only(tmp_path: Path) -> None:
+    accepted = "| `ghcr.io/a/bad:2` | CVE-2026-0001 | libfoo | 2026-12-17 | 2999-12-31 | (#3054) |"
+    result = _run_gate(tmp_path / "open", "ghcr.io/a/bad:2")
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "1 findings block the release, 1 high in third-party images do not, 0 accepted" in result.stdout
+
+    result = _run_gate(tmp_path / "accepted", "ghcr.io/a/bad:2", accepted)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "0 findings block the release, 1 high in third-party images do not, 1 accepted" in result.stdout
+    high = next(line for line in result.stdout.splitlines() if "CVE-2026-0002" in line)
+    assert high.endswith("does not block"), "a finding that does not block is still shown"
+
+
+def test_release_gate_images_fawkes_builds_block_on_high_too(tmp_path: Path) -> None:
+    accepted = "CVE-2026-0001 | libfoo | 2026-12-17 | 2999-12-31 | (#3054) |"
+    for number, owner in enumerate(("paruff", "ufawkes", "uFawkes")):
+        image = f"ghcr.io/{owner}/bad:2"
+        result = _run_gate(tmp_path / str(number), image, f"| `{image}` | {accepted}")
+        assert result.returncode == 1, image + result.stdout + result.stderr
+        assert "1 findings block the release, 0 high in third-party images do not, 1 accepted" in result.stdout, image
+
+
+def test_release_gate_does_not_mistake_a_lookalike_for_our_image(tmp_path: Path) -> None:
+    result = _run_gate(tmp_path, "ghcr.io/paruff-other/bad:2")
+    assert "1 findings block the release, 1 high in third-party images do not" in result.stdout
+
+
+def test_release_gate_an_expired_acceptance_blocks_only_what_the_rule_covers(tmp_path: Path) -> None:
+    rows = [
+        f"| `ghcr.io/a/bad:2` | {finding} | 2000-01-01 | 2000-01-08 | (#3054) |"
+        for finding in ("CVE-2026-0001 | libfoo", "CVE-2026-0002 | libbar")
+    ]
+    result = _run_gate(tmp_path, "ghcr.io/a/bad:2", *rows)
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "1 findings block the release, 1 high in third-party images do not, 0 accepted" in result.stdout
+
+
+def test_release_gate_reads_only_pods_that_have_not_finished(tmp_path: Path) -> None:
+    selector = "--field-selector status.phase!=Succeeded,status.phase!=Failed"
+    _run_gate(tmp_path / "gate", "ghcr.io/a/bad:2")
+    assert selector in (tmp_path / "gate" / "kubectl.args").read_text()
+    result = _run_gate(tmp_path / "all", "ghcr.io/a/bad:2", gate=False)
+    assert "--field-selector" not in (tmp_path / "all" / "kubectl.args").read_text()
+    assert "2 high or critical findings not accepted, 0 accepted" in result.stdout, "the default is unchanged"
+
+
+def test_release_gate_an_unscannable_image_still_fails(tmp_path: Path) -> None:
+    result = _run_gate(tmp_path, "ghcr.io/a/broken:9")
+    assert result.returncode == 2, result.stdout + result.stderr

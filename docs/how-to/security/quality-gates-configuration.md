@@ -455,7 +455,7 @@ Common secrets detected:
 **Remediation**:
 
 1. **Remove the secret** from code
-2. **Use environment variables** or Vault
+2. **Use environment variables** or OpenBao
 3. **Rotate the secret** if it was committed
 4. **Update** `.gitleaks.toml` if false positive
 

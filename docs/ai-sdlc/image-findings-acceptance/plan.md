@@ -39,6 +39,13 @@ until 2027-01-31. All three qualify; the list gives the reason for each: busybox
 promzard (CVE-2026-127109) and blakesmith/ar (GHSA-8r27-mm5g-38ww) in the Node.js golden path. The Tomcat finding from the
 same scan is fixed, not accepted.
 
+## The 0.4 rule in the script (2026-12-23)
+
+The owner narrowed the 0.4 rule (#3554), so the script needs to judge by it. `--release-gate` blocks on high and critical
+findings in images Fawkes builds and only on critical ones elsewhere, and leaves out images of finished pods. What does not
+block is still printed and counted, because the release notes must give the number. Without the option nothing changes.
+Run it while no pipeline is running, or its images count as running.
+
 ## Verification Strategy
 
 ```bash
