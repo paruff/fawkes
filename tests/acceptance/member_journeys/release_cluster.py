@@ -10,7 +10,11 @@ import json
 import subprocess
 from typing import Any
 
-FAWKES_REPOS = {"https://github.com/paruff/fawkes", "https://github.com/uFawkes/fawkes"}
+
+def _is_fawkes_repo(url: str) -> bool:
+    """The Fawkes repository under either owner: the ApplicationSets still name the old one, GitHub redirects it."""
+    owner_and_name = url.removesuffix(".git").removeprefix("https://github.com/")
+    return owner_and_name != url and owner_and_name.split("/")[-1] == "fawkes" and owner_and_name.count("/") == 1
 
 
 def kubectl_json(kind: str) -> dict:
@@ -41,7 +45,7 @@ def off_the_tag(applications: dict, tag: str) -> list[str]:
     off = []
     for item in applications["items"]:
         source = item["spec"].get("source", {})
-        if source.get("repoURL", "").removesuffix(".git") in FAWKES_REPOS and source.get("targetRevision") != tag:
+        if _is_fawkes_repo(source.get("repoURL", "")) and source.get("targetRevision") != tag:
             off.append(item["metadata"]["name"])
     return sorted(off)
 
