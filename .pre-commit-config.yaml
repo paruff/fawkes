@@ -452,7 +452,32 @@ repos:
           '
         language: script
         pass_filenames: false
-        files: ^design-system/.*\.(ts|tsx|json)$
+        files: ^design-system/.*\.(ts|tsx|js|json)$
+      # Lint and, on push, build and unit tests: a dependency bump in package.json broke all
+      # three on main unnoticed (TypeScript 7, #3335). Lint takes ~3s; build plus tests ~11s.
+      - id: design-system-lint
+        name: Lint design-system (eslint)
+        entry: |
+          scripts/shift-left.sh require-tool npm -- bash -c '
+            cd design-system
+            [ -d node_modules ] || { echo "design-system/node_modules is missing: run npm ci in design-system"; exit 1; }
+            npm run lint
+          '
+        language: script
+        pass_filenames: false
+        files: ^design-system/.*\.(ts|tsx|js|json)$
+      - id: design-system-build-test
+        name: Build and unit-test design-system
+        entry: |
+          scripts/shift-left.sh require-tool npm -- bash -c '
+            cd design-system
+            [ -d node_modules ] || { echo "design-system/node_modules is missing: run npm ci in design-system"; exit 1; }
+            npm run build && npx jest --ci --reporters=default
+          '
+        language: script
+        pass_filenames: false
+        stages: [pre-push]
+        files: ^design-system/.*\.(ts|tsx|js|json|css)$
 
   # Design tokens (#2311): the shared colour scales against the vendored copy of
   # https://ufawkes.dev/design/tokens.json. Refresh the copy when the suite changes it.

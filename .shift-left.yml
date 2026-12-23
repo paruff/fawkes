@@ -31,7 +31,11 @@ local-only:
   - id: shfmt
     reason: code-quality.yml runs shfmt -d with the same flags over every *.sh (pinned v3.8.0 there)
   - id: tsc
-    reason: code-quality.yml's TypeScript job runs the same npm run typecheck in design-system on every change there (it needs npm ci, which Pre-flight doesn't do)
+    reason: code-quality.yml's TypeScript job runs tsc --noEmit in design-system on every non-docs change there (it needs npm ci, which Pre-flight doesn't do)
+  - id: design-system-lint
+    reason: code-quality.yml's TypeScript job runs the same npm run lint in design-system on every non-docs change there (it needs npm ci)
+  - id: design-system-build-test
+    reason: code-quality.yml's TypeScript job runs the same npm run build and npm test in design-system on every non-docs change there (it needs npm ci)
   - id: trivy
     reason: security-and-terraform.yml runs trivy fs (vuln, misconfig) over the whole repo on every PR
   - id: shift-left-reinstall
