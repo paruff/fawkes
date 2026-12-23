@@ -1,0 +1,39 @@
+{
+  "plane": "resources",
+  "test_name": "Golden Path - Resources Plane",
+  "timestamp": "2026-12-23T03:03:22Z",
+  "namespace": "fawkes",
+  "summary": {
+    "total": 5,
+    "passed": 5,
+    "failed": 0,
+    "pass_rate": "100.00%"
+  },
+  "results": [
+    {
+      "name": "Cluster Access",
+      "status": "PASS",
+      "message": "Kubernetes cluster is accessible"
+    },
+    {
+      "name": "Resource Limits: nodejs-fawkes-path",
+      "status": "PASS",
+      "message": "All containers declare CPU/memory requests and limits"
+    },
+    {
+      "name": "Actual Pod Usage",
+      "status": "PASS",
+      "message": "metrics-server reachable; sample: backstage-c69494dbb-4894g                            3m    250Mi   "
+    },
+    {
+      "name": "PVCs Bound",
+      "status": "PASS",
+      "message": "31/31 PVC(s) Bound"
+    },
+    {
+      "name": "PostgreSQL Cluster",
+      "status": "PASS",
+      "message": "1 CloudNativePG cluster(s) healthy"
+    }
+  ]
+}
