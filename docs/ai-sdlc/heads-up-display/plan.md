@@ -54,3 +54,4 @@ Duet part: docs build, the template unit test and the Jest test, all dry runs. C
 ## Progress
 
 - 22 Dec 2026: tasks 1 and 2 done in [`intent.md`](intent.md) and [`spec.md`](spec.md). The plugin table shows almost every plugin needs credentials, so the spec proposes links only for 0.7 (D1). Three questions for the owner are in the spec.
+- 23 Dec 2026: the owner answered the spec's three questions in Slack: links only for 0.7, build the Tools card and VSM page in #3463's image, keep six VSM stages. Recorded in [`spec.md`](spec.md); the build waits for #3463.
