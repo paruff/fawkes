@@ -104,6 +104,8 @@ dex_test_users() {
     "outsider-password": $outsider_password, "outsider-hash": $outsider_hash
   }'
 }
+# The client secret Dex and Grafana share for Grafana's sign-in through Dex (#3418).
+grafana_dex_client() { jq -n --arg s "$(rand 32)" '{clientSecret: $s}'; }
 sonarqube_monitoring() { jq -n --arg p "$(rand 24)" '{passcode: $p}'; }
 
 # db_login <user> <database> [uri scheme]: a login for the shared CloudNativePG cluster.
@@ -124,6 +126,7 @@ store fawkes space-metrics-secrets space_metrics_secrets
 store fawkes unleash-secret unleash_secrets
 store fawkes sonarqube-monitoring sonarqube_monitoring
 store argocd argocd-dex-test-users dex_test_users
+store argocd argocd-grafana-dex grafana_dex_client
 store fawkes db-shared-dev-credentials db_login app app
 store fawkes db-backstage-credentials db_login backstage_user backstage_db
 store fawkes db-datahub-credentials db_login datahub_user datahub
