@@ -2,7 +2,7 @@
 # These existing skills do not yet conform to the canonical schema.
 # New skills must pass without being listed.
 # To graduate a skill: fix its SKILL.md and remove it from this list.
-# Count: 73
+# Count: 62
 
 action-execution
 alert-evaluation
@@ -10,7 +10,6 @@ anomaly
 auto-correct
 auto-remediation
 capacity-management
-cardinality
 chaos-injection
 cluster-chaos
 cluster-drift
@@ -29,7 +28,6 @@ failure-modes
 field-completeness
 gitops-drift-chaos
 gitops-repo
-golden-signals
 health-monitoring
 incident-correlation
 incident-detection
@@ -37,7 +35,6 @@ incident-triage
 latency-breakdown
 log-schema-validation
 log-volume
-metrics-validation
 multi-cluster-ops
 network
 node-failure
