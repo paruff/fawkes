@@ -91,3 +91,9 @@ and revert batch 3. The old board is kept for the period in D4 for this reason.
   the REST `rate_limit` endpoint, which lags the GraphQL budget (it said 1754 left when 70 were), so the floor never
   fired and `verify` then hit the hard limit. The guard now asks GraphQL (`rateLimit { remaining resetAt }`), and
   `dry-run` and `verify` check it too. `test_board_migrate.bats` has two new tests for this, failing first.
+- 23 Dec 2026, batch 3 (scripts): `scripts/board-sync.sh` and `scripts/weekly-audit.sh` read `BOARD_OWNER`, `BOARD_NUMBER`
+  and `BOARD_TITLE` (defaults `uFawkes`, `1`, "uFawkes Suite Release") instead of `paruff` and project 7.
+  `test_board_sync.bats` expectations changed first and failed; a new test covers the override. `create-goal` passed
+  `--project 7` to `gh issue create`, which takes a project title, so it now passes `BOARD_TITLE`. `waiting-on-me`'s
+  query returns real cards from the org board. Not done in this PR: `AGENTS.md` (owner changes it), the docs (next PR),
+  and `--repo paruff/fawkes` in both scripts (the repo name, not the board).

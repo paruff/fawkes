@@ -37,11 +37,17 @@ STUB
 @test "the card moves to Backlog, never Blocked, and only after the link" {
   run "$SCRIPT" blocked "$URL" "$BLOCKER"
   [ "$status" -eq 0 ]
-  [ "$(tail -n 1 "$LOG")" = "project item-edit 7 --owner paruff --url $URL --field Status --value Backlog" ]
+  [ "$(tail -n 1 "$LOG")" = "project item-edit 1 --owner uFawkes --url $URL --field Status --value Backlog" ]
   link_line=$(grep -n "dependencies/blocked_by" "$LOG" | cut -d: -f1)
   move_line=$(grep -n "project item-edit" "$LOG" | cut -d: -f1)
   [ "$link_line" -lt "$move_line" ]
   run ! grep -q -- "--value Blocked" "$LOG"
+}
+
+@test "the board is the org board by default and can be set with BOARD_OWNER and BOARD_NUMBER" {
+  BOARD_OWNER=acme BOARD_NUMBER=9 run "$SCRIPT" blocked "$URL" "$BLOCKER"
+  [ "$status" -eq 0 ]
+  [ "$(tail -n 1 "$LOG")" = "project item-edit 9 --owner acme --url $URL --field Status --value Backlog" ]
 }
 
 @test "no link means no move" {
@@ -75,7 +81,7 @@ STUB
   run "$SCRIPT" blocked "paruff/fawkes#1" "paruff/uFawkesObs#42"
   [ "$status" -eq 0 ]
   grep -qx "api -X POST repos/paruff/fawkes/issues/1/dependencies/blocked_by -F issue_id=4242" "$LOG"
-  grep -qx "project item-edit 7 --owner paruff --url $URL --field Status --value Backlog" "$LOG"
+  grep -qx "project item-edit 1 --owner uFawkes --url $URL --field Status --value Backlog" "$LOG"
 }
 
 @test "a missing blocker is a usage error and calls nothing" {

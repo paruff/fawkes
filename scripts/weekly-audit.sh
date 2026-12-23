@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 # scripts/weekly-audit.sh — Weekly drift detection & correction
-# Run at sprint boundary to reconcile PRD ↔ Project #7 ↔ Feature Plans
+# Run at sprint boundary to reconcile PRD ↔ suite board ↔ Feature Plans
 set -euo pipefail
+
+# The suite board. It moved from the paruff user (project 7) to the uFawkes org (project 1) on 2026-12-23.
+BOARD_OWNER="${BOARD_OWNER:-uFawkes}"
+BOARD_NUMBER="${BOARD_NUMBER:-1}"
+BOARD_TITLE="${BOARD_TITLE:-uFawkes Suite Release}"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -44,15 +49,15 @@ else
 fi
 echo
 
-# 2. PRD Goals → Project #7 Goal Issues
-log "2. PRD Goals ↔ Project #7 Goal Issues"
+# 2. PRD Goals → suite board Goal Issues
+log "2. PRD Goals ↔ suite board Goal Issues"
 PRD_GOALS=$(grep -A 30 "Goals (next 30 days):" docs/prd/active.md | grep -E "^\s*[0-9]+\." | wc -l)
 log "  PRD lists $PRD_GOALS numbered goals"
 
-BOARD_GOALS=$(gh project item-list 7 --owner paruff --limit 300 \
+BOARD_GOALS=$(gh project item-list "$BOARD_NUMBER" --owner "$BOARD_OWNER" --limit 300 \
   --query 'field:"Release"="fawkes Alpha" is:open label:goal' \
   --format json --jq '.items | length' 2> /dev/null || echo "0")
-log "  Project #7 has $BOARD_GOALS goal issues (fawkes Alpha)"
+log "  suite board has $BOARD_GOALS goal issues (fawkes Alpha)"
 
 if [[ "$PRD_GOALS" -eq "$BOARD_GOALS" ]]; then
   ok "Goal count matches: $PRD_GOALS = $BOARD_GOALS"
@@ -61,14 +66,14 @@ else
 fi
 
 # List board goals for manual verification
-echo "  Project #7 Goal Issues:"
-gh project item-list 7 --owner paruff --limit 300 \
+echo "  suite board Goal Issues:"
+gh project item-list "$BOARD_NUMBER" --owner "$BOARD_OWNER" --limit 300 \
   --query 'field:"Release"="fawkes Alpha" is:open label:goal' \
   --format json --jq '.items[] | "    \(.priority // "-") \(.status) #\(.content.number) \(.title)"' 2> /dev/null || echo "    (none or API error)"
 echo
 
-# 3. Feature Plans → Project #7 Sub-Issues
-log "3. Feature Plans ↔ Project #7 Sub-Issues"
+# 3. Feature Plans → suite board Sub-Issues
+log "3. Feature Plans ↔ suite board Sub-Issues"
 for feature_dir in docs/ai-sdlc/*/; do
   [[ -d "$feature_dir" ]] || continue
   feature=$(basename "$feature_dir")
@@ -92,7 +97,7 @@ echo
 
 # 4. In Progress Items > 7 Days (Stale)
 log "4. Stale In Progress Items (>7 days no activity)"
-gh project item-list 7 --owner paruff --limit 300 \
+gh project item-list "$BOARD_NUMBER" --owner "$BOARD_OWNER" --limit 300 \
   --query 'status:"In Progress" is:open' \
   --format json --jq '.items[] | "\(.content.updatedAt)\t\(.content.repository)#\(.content.number) \(.content.title)"' 2> /dev/null | while IFS=$'\t' read -r updated item; do
     # Simple check: if updatedAt is old (this is approximate)
@@ -164,6 +169,6 @@ echo
 echo "Next steps:"
 echo "  1. Fix any MISMATCH or DRIFT items above"
 echo "  2. Update PRD goals if priorities shifted"
-echo "  3. Create missing Project #7 goal issues: ./scripts/board-sync.sh create-goal ..."
+echo "  3. Create missing suite board goal issues: ./scripts/board-sync.sh create-goal ..."
 echo "  4. Close stale In Progress items or add activity"
 echo "  5. Complete missing spec.md for features with plan but no spec"
