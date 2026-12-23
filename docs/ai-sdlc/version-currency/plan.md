@@ -171,3 +171,6 @@ Alertmanager has no DevLake receiver).
   9, against 13 for `7-alpine` and 52 for Debian `8.12.2`), no critical (`tests/unit/test_image_pins_3601.py`).
 - #3601 (2026-12-23): the deferred apps' busybox init containers (focalboard, plausible, unleash) move from 1.36 to
   1.38.0, the latest release (`tests/unit/test_deferred_busybox.py`).
+- #3601 (2026-12-23): the AI golden-path devfile moves from TensorFlow 2.15.0 to `2.22.1-gpu-jupyter`, the newest
+  tag on Docker Hub (`tests/unit/test_devfile_images.py`). Not scanned: the GPU image is several GB. The Python
+  devfile's `universal-developer-image:ubi8-latest` stays until quay.io can be read to pick a fixed tag.
