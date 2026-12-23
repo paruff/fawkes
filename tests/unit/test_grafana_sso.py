@@ -55,6 +55,11 @@ def test_a_user_with_no_groups_does_not_break_the_role_rule() -> None:
     assert path.count("contains(groups[*] || '', ") == 2
 
 
+def test_accounts_are_not_linked_by_email() -> None:
+    """On only for the move from GitHub to Dex (#3418): with it, a matching email address takes over an account."""
+    assert not grafana()["grafana.ini"]["auth"].get("oauth_allow_insecure_email_lookup")
+
+
 def test_client_secret_comes_from_the_openbao_key_dex_reads() -> None:
     ref = grafana()["envValueFrom"]["GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET"]["secretKeyRef"]
     assert (ref["name"], ref["key"]) == ("grafana-dex-oauth", "clientSecret")
