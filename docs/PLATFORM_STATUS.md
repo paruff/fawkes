@@ -4,7 +4,7 @@
 > from the latest `scripts/validate-golden-path-*.sh` reports. Regenerated nightly and
 > on-demand by `.github/workflows/golden-path-verification.yml`.
 >
-> Last run: 2026-12-23T10:34:15Z — [workflow run](https://github.com/uFawkes/fawkes/actions/runs/51310642631)
+> Last run: 2026-12-23T11:36:29Z — [workflow run](https://github.com/uFawkes/fawkes/actions/runs/51322465956)
 
 | Plane | Status | Passed / Total | Last Checked |
 |---|---|---|---|
@@ -40,7 +40,7 @@ oldest first (🟢 passed, 🔴 failed or tested nothing, ⚪ no run); the weekl
 | golden-path-verification | staging | 🟢 passed | 126 | 0 | 0 | [run](https://github.com/uFawkes/fawkes/actions/runs/51233576136) | 2026-12-23T03:03:47Z | ⚪⚪⚪⚪🟢🟢🟢 |
 | aks-smoke | staging | 🟢 passed | 40 | 0 | 0 | [run](https://github.com/uFawkes/fawkes/actions/runs/51310400769) | 2026-12-23T10:33:21Z | ⚪⚪⚪⚪🔴🟢🟢 |
 | release-gate-lan | dev | 🟢 passed | 43 | 0 | 6 | [run](https://github.com/uFawkes/fawkes/actions/runs/51253416634) | 2026-12-23T05:09:29Z | ⚪⚪⚪⚪⚪🟢🟢 |
-| lan-smoke-report | dev | 🔴 failed | 106 | 8 | 17 | [run](https://github.com/uFawkes/fawkes/actions/runs/51257394551) | 2026-12-23T05:34:41Z | ⚪⚪⚪⚪⚪🔴🔴 |
+| lan-smoke-report | dev | 🔴 failed | 109 | 2 | 20 | [run](https://github.com/uFawkes/fawkes/actions/runs/51322334004) | 2026-12-23T11:36:06Z | ⚪⚪⚪⚪⚪🔴🔴 |
 | golden-path-acceptance | staging | 🟢 passed | 27 | 0 | 0 | [run](https://github.com/uFawkes/fawkes/actions/runs/51058301197) | 2026-12-22T12:36:20Z | 🟢 week of 2026-12-22 |
 | member-journeys | — | ⚪ no data | | | | | never | |
 
