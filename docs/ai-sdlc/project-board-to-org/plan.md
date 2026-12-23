@@ -36,7 +36,7 @@ and Gate from the old board. The old board is never edited, so every step before
 | Batch | Delivers | Touches | Issue |
 | --- | --- | --- | --- |
 | 1 | The copied project exists in the org, linked to the suite repos, access set per D3; a record of which workflows copied | GitHub settings, this plan's Progress | to open |
-| 2 | `scripts/board-migrate.sh` with a dry run that prints what it would add and set, and an apply mode that batches GraphQL mutations (the hourly quota is the limit) and resumes after an interruption | `scripts/`, `tests/bats/unit/` | to open |
+| 2 | `scripts/board-migrate.sh` with a dry run that prints what it would add and set, and an apply mode that makes one `gh` call per card and field, stops below a GraphQL quota floor (exit 75) and resumes on a re-run; Status is set last | `scripts/`, `tests/bats/unit/` | to open |
 | 3 | All references name the org board: `AGENTS.md` section 9 (owner approval needed), `scripts/board-sync.sh`, `scripts/weekly-audit.sh`, `tests/bats/unit/test_board_sync.bats`, `docs/contributing.md`, `docs/BACKLOG.md`, and the plans that quote the URL | `scripts/`, `docs/`, `AGENTS.md` | to open |
 | 4 | Cutover: freeze edits, run the migrate script once more, switch, set the old board read-only, record the date | GitHub settings, this plan's Progress | to open |
 
@@ -81,3 +81,9 @@ and revert batch 3. The old board is kept for the period in D4 for this reason.
 - Risk for batch 2: the copied workflow "Item added to project" sets Status on every add, and "Item closed" and
   "Pull request merged" move cards. The script must set Status last and re-read it, or the workflows must be switched
   off for the migration and back on at cutover. Decide this in batch 2's issue.
+- 23 Dec 2026, batch 2: `scripts/board-migrate.sh` (`dry-run`, `apply`, `verify`) and `tests/bats/unit/test_board_migrate.bats`
+  (10 tests, written first; they failed with the script missing). It differs from the plan in one way: no aliased
+  batch mutations, because `gh project item-list` returns no issue node ids and a lookup per card would cost more than
+  it saves. It stays under the quota with a floor and resumes. Status is set last, after a wait, because the GraphQL API
+  cannot switch project workflows off. Dry run against the real boards (read-only, about 200 points): 516 cards to add,
+  161 Release, 195 Priority, 79 Gate and 516 Status values to set, 0 cards without a URL. Nothing was applied.
