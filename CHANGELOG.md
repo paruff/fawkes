@@ -5,6 +5,70 @@ All notable changes to the Fawkes platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.173](https://github.com/uFawkes/fawkes/compare/v0.3.172...v0.3.173) (2026-12-23)
+
+
+### Added
+
+* **infra:** add D4as_v6 node pools beside the old ones ([#3495](https://github.com/uFawkes/fawkes/issues/3495)) ([#3512](https://github.com/uFawkes/fawkes/issues/3512)) ([9c2435f](https://github.com/uFawkes/fawkes/commit/9c2435f812462132820a31473f54479f54e741a4))
+* **infra:** drop the old D4ads_v6 user pool from the dev cluster ([#3495](https://github.com/uFawkes/fawkes/issues/3495)) ([#3513](https://github.com/uFawkes/fawkes/issues/3513)) ([2065aa6](https://github.com/uFawkes/fawkes/commit/2065aa652b3f9d9ccd252a7c6893e65ab860eb2f))
+* **infra:** make sysv6 the dev cluster's default system pool ([#3495](https://github.com/uFawkes/fawkes/issues/3495)) ([#3514](https://github.com/uFawkes/fawkes/issues/3514)) ([9f3aa0c](https://github.com/uFawkes/fawkes/commit/9f3aa0c37e1e9419ae2a52457f8507a6420e2fc6))
+* **scripts:** add a request-vs-use table from Prometheus ([#3508](https://github.com/uFawkes/fawkes/issues/3508)) ([#3516](https://github.com/uFawkes/fawkes/issues/3516)) ([7514a9a](https://github.com/uFawkes/fawkes/commit/7514a9ab4f5a5259c422bbab52fd586d945fb7ba))
+* **scripts:** add board-migrate to copy Project 7 cards into the org ([#3537](https://github.com/uFawkes/fawkes/issues/3537)) ([ed97c20](https://github.com/uFawkes/fawkes/commit/ed97c20aa1ef27736086bf1de71076579de40f94))
+* **scripts:** point board-sync and weekly-audit at the org board ([#3541](https://github.com/uFawkes/fawkes/issues/3541)) ([067034f](https://github.com/uFawkes/fawkes/commit/067034fea4580717277c84b7c0da4cafc1e82767))
+
+
+### Fixed
+
+* **ci:** push service images with a token that can write to paruff ([#3531](https://github.com/uFawkes/fawkes/issues/3531)) ([920c6e0](https://github.com/uFawkes/fawkes/commit/920c6e064d8152c8acee4f39e6e254e8e27bbf86))
+* **ci:** verify image signatures against the uFawkes owner ([#3520](https://github.com/uFawkes/fawkes/issues/3520)) ([eebce6d](https://github.com/uFawkes/fawkes/commit/eebce6d1bdfca1a47218f620fda9adaa378c7db3))
+* **scripts:** keep every accepted image finding in one list ([#3540](https://github.com/uFawkes/fawkes/issues/3540)) ([2bf0d25](https://github.com/uFawkes/fawkes/commit/2bf0d25a4385c3f022b8fcbed873f4e206d365d6))
+* **scripts:** read the GraphQL quota from GraphQL in board-migrate ([#3539](https://github.com/uFawkes/fawkes/issues/3539)) ([307f93c](https://github.com/uFawkes/fawkes/commit/307f93c4ec3f4579b1fe72a9b5ac6e4ce16389f2))
+* **scripts:** show the card total when board-migrate verify agrees ([#3548](https://github.com/uFawkes/fawkes/issues/3548)) ([4fc3b64](https://github.com/uFawkes/fawkes/commit/4fc3b64723e857f4fa9a6cb6164ecc4b9c1b2d2d))
+* **tekton:** accept three image findings that can't be reached ([#3549](https://github.com/uFawkes/fawkes/issues/3549)) ([42456b9](https://github.com/uFawkes/fawkes/commit/42456b9c341d33596ff0ca0f7893d708381c2115))
+* **templates:** move the Java template to Spring Boot 4.2.1 ([#3546](https://github.com/uFawkes/fawkes/issues/3546)) ([5f4c41e](https://github.com/uFawkes/fawkes/commit/5f4c41e3ef6656cbbcea67693f1ba77c28048c7b))
+
+
+### Docs
+
+* **3177:** record the owner's answers in the heads-up display spec ([#3558](https://github.com/uFawkes/fawkes/issues/3558)) ([2bfecc9](https://github.com/uFawkes/fawkes/commit/2bfecc9e9f23f8e065fc43cf6e2f00c61c46d88e))
+* **agents:** point planning at the PRD and milestones ([#3525](https://github.com/uFawkes/fawkes/issues/3525)) ([d65ee32](https://github.com/uFawkes/fawkes/commit/d65ee328dd60ec560191960b7c698e5dcb8314d3))
+* **agents:** point the board links and commands at the org board ([#3545](https://github.com/uFawkes/fawkes/issues/3545)) ([ec2a557](https://github.com/uFawkes/fawkes/commit/ec2a55767edb94aca127a05de455cf590f36c014))
+* **backlog:** send readers to the board, not the archived queue ([#3527](https://github.com/uFawkes/fawkes/issues/3527)) ([b35494c](https://github.com/uFawkes/fawkes/commit/b35494c985c320798e3bd60258e06d8416119d6e))
+* **inventory:** point the Backstage plugins row at [#3463](https://github.com/uFawkes/fawkes/issues/3463) ([#3557](https://github.com/uFawkes/fawkes/issues/3557)) ([4da29b0](https://github.com/uFawkes/fawkes/commit/4da29b080682daa3ef7f7780605f041975c71e76))
+* **plan:** add a 3-day request-vs-use table and fix a no-usage crash ([#3508](https://github.com/uFawkes/fawkes/issues/3508)) ([#3517](https://github.com/uFawkes/fawkes/issues/3517)) ([d839b96](https://github.com/uFawkes/fawkes/commit/d839b96a4b0354112cfaf7c87a9d1a09a42f3919))
+* **plan:** define AC-BETA-06 as the 0.4 epic does ([#3522](https://github.com/uFawkes/fawkes/issues/3522)) ([d95368d](https://github.com/uFawkes/fawkes/commit/d95368d3dba089ae583588872a7d9b55f448b1c6))
+* **plan:** let dated acceptances satisfy AC-BETA-06 ([#3538](https://github.com/uFawkes/fawkes/issues/3538)) ([fddd29e](https://github.com/uFawkes/fawkes/commit/fddd29ec83773db7f940f0a52a65e922f57f164f))
+* **plan:** narrow the 0.4 image finding rule ([#3554](https://github.com/uFawkes/fawkes/issues/3554)) ([a147121](https://github.com/uFawkes/fawkes/commit/a147121029da03577e166754d465e197ac02c187))
+* **plan:** plan the move of the suite board to the uFawkes org ([#3534](https://github.com/uFawkes/fawkes/issues/3534)) ([9576aa2](https://github.com/uFawkes/fawkes/commit/9576aa2e4e5b2e9719bd2504d638b93979e75e64))
+* **plan:** record the board cutover and the two steps still open ([#3552](https://github.com/uFawkes/fawkes/issues/3552)) ([651791e](https://github.com/uFawkes/fawkes/commit/651791ee8b3bf9487227d3f377887af477a0505e))
+* **plan:** record the board move decisions and batch 1 result ([#3535](https://github.com/uFawkes/fawkes/issues/3535)) ([86f66f7](https://github.com/uFawkes/fawkes/commit/86f66f717049143fe6cdd3043622cddd56456793))
+* **plan:** refresh the AC-BETA evidence tracker waiting-on cells ([#3521](https://github.com/uFawkes/fawkes/issues/3521)) ([0f79413](https://github.com/uFawkes/fawkes/commit/0f79413f3199de19fc9f4929216155094fb400e1))
+* **plan:** say infra/azure is applied by hand, not by CI ([#3495](https://github.com/uFawkes/fawkes/issues/3495)) ([#3515](https://github.com/uFawkes/fawkes/issues/3515)) ([9e1da05](https://github.com/uFawkes/fawkes/commit/9e1da0594055d4c3d9d4b16be755ea54fefa0ec8))
+* **plan:** use the GitHub milestone names in the roadmap and PRD ([#3523](https://github.com/uFawkes/fawkes/issues/3523)) ([5fb6864](https://github.com/uFawkes/fawkes/commit/5fb686438717afca22f5b087feefc3848ea8dd04))
+* **platform:** fix the apps-deferred README contents ([#3528](https://github.com/uFawkes/fawkes/issues/3528)) ([75de892](https://github.com/uFawkes/fawkes/commit/75de892fef0149d919313e848ceef0767e460300))
+* point the board links and commands at the uFawkes org board ([#3544](https://github.com/uFawkes/fawkes/issues/3544)) ([6a3c625](https://github.com/uFawkes/fawkes/commit/6a3c6250d8a909d7fe0b6d9dd7cde78be28aebdc))
+* **prd:** make milestones and the board own scope ([#3524](https://github.com/uFawkes/fawkes/issues/3524)) ([6520354](https://github.com/uFawkes/fawkes/commit/6520354c8bb7ece732591c0a1088001966952cd1))
+* **readme:** point the roadmap links at the release roadmap ([#3526](https://github.com/uFawkes/fawkes/issues/3526)) ([a6c977e](https://github.com/uFawkes/fawkes/commit/a6c977e876a832c9d8793962ee2da38e372381ea))
+* remove the closed Questions_for_Phil handoffs ([#3529](https://github.com/uFawkes/fawkes/issues/3529)) ([7c704b4](https://github.com/uFawkes/fawkes/commit/7c704b4a088a829ab7248977a16d6289125e62a8))
+
+
+### Changed
+
+* **platform:** lower Backstage and Grafana CPU requests to 50m ([#3508](https://github.com/uFawkes/fawkes/issues/3508)) ([#3519](https://github.com/uFawkes/fawkes/issues/3519)) ([d4afcba](https://github.com/uFawkes/fawkes/commit/d4afcba502abc632b55f2460ca96ce17f76ac39a))
+* **platform:** lower db-shared-dev CPU request to 100m ([#3508](https://github.com/uFawkes/fawkes/issues/3508)) ([#3518](https://github.com/uFawkes/fawkes/issues/3518)) ([cee5b6b](https://github.com/uFawkes/fawkes/commit/cee5b6b96d92d6b5caa295e73c859fc61a7422e4))
+* **prometheus:** run the DORA recording rules every 3 minutes ([#3551](https://github.com/uFawkes/fawkes/issues/3551)) ([4a100cf](https://github.com/uFawkes/fawkes/commit/4a100cfecd79da11aae0e418cf5104af04865430))
+
+
+### Chores
+
+* **deps-dev:** bump minimatch in /design-system ([#3530](https://github.com/uFawkes/fawkes/issues/3530)) ([5be4c9d](https://github.com/uFawkes/fawkes/commit/5be4c9daeaadeab3195027d123ff9219563260d9))
+* **pins:** finish [#2385](https://github.com/uFawkes/fawkes/issues/2385)'s image pins ([#3555](https://github.com/uFawkes/fawkes/issues/3555)) ([c5a8370](https://github.com/uFawkes/fawkes/commit/c5a83705ff796e6fddb30a554057de0f3d37bf17))
+* **scripts:** add a read-only status script for verify runs ([#2353](https://github.com/uFawkes/fawkes/issues/2353)) ([#3510](https://github.com/uFawkes/fawkes/issues/3510)) ([bf5ed6e](https://github.com/uFawkes/fawkes/commit/bf5ed6eb8e07cc188c1dc0024b35afa54a9e5ec1))
+* **smart-alerting:** update image tag to 6332ddb ([#3536](https://github.com/uFawkes/fawkes/issues/3536)) ([4e352b5](https://github.com/uFawkes/fawkes/commit/4e352b50d58a7bb32a357f0204e1cdbde0db92b7))
+* **smart-alerting:** update image tag to eed4f6f ([#3533](https://github.com/uFawkes/fawkes/issues/3533)) ([6332ddb](https://github.com/uFawkes/fawkes/commit/6332ddb93e1e058e39ab0823e3053fa2966a04e4))
+* **tekton:** Paketo builder 0.0.252 and run image 0.0.180, no kaniko wording ([#3220](https://github.com/uFawkes/fawkes/issues/3220)) ([#3553](https://github.com/uFawkes/fawkes/issues/3553)) ([2548091](https://github.com/uFawkes/fawkes/commit/25480912978dc6a716ae196f8efe72d31d14db16))
+
 ## [0.3.172](https://github.com/uFawkes/fawkes/compare/v0.3.171...v0.3.172) (2026-12-22)
 
 
