@@ -15,7 +15,7 @@ set -euo pipefail
 
 REGISTRY="${REGISTRY:-ghcr.io/paruff}" # what the Tekton golden path pushes to
 PROVIDER="${PROVIDER:-auto}"
-TEST_IMAGE="${TEST_IMAGE:-busybox:1.36}"
+TEST_IMAGE="${TEST_IMAGE:-busybox:1.38.0}"
 TAG="plane-check"
 FAILED=0
 PASSED=0
