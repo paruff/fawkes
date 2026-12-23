@@ -2,12 +2,11 @@
 # These existing skills do not yet conform to the canonical schema.
 # New skills must pass without being listed.
 # To graduate a skill: fix its SKILL.md and remove it from this list.
-# Count: 105
+# Count: 73
 
 action-execution
 alert-evaluation
 anomaly
-argocd-app-review
 auto-correct
 auto-remediation
 capacity-management
@@ -32,11 +31,9 @@ gitops-drift-chaos
 gitops-repo
 golden-signals
 health-monitoring
-helm-chart-audit
 incident-correlation
 incident-detection
 incident-triage
-kustomize-overlay-diff
 latency-breakdown
 log-schema-validation
 log-volume
@@ -50,7 +47,6 @@ pipeline-bootstrap
 pipeline-throughput
 pod-failure
 process
-promql-rule-audit
 pull-performance
 push-performance
 registry

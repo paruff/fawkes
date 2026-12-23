@@ -1,6 +1,26 @@
 ---
 name: helm-chart-audit
 description: "Audit Helm charts for correctness, security and platform compliance across values, Chart.yaml, dependencies and rendered templates"
+when_to_use:
+- reviewing a Helm chart before release
+- debugging a helm template failure
+- validating chart values against values.schema.json
+- checking chart dependency freshness and platform standards
+when_not_to_use:
+- reviewing the Argo CD Application that deploys the chart (use argocd-app-review)
+- comparing Kustomize overlays (use kustomize-overlay-diff)
+inputs:
+  chart:
+    type: path
+    description: chart directory containing Chart.yaml
+  values:
+    type: path
+    description: optional values file to render with
+outputs:
+  audit:
+    type: markdown
+    description: findings with file and line references, by severity
+escalation: If the path has no Chart.yaml, or helm lint or helm template cannot run, stop and report which step failed instead of guessing at the rendered output
 ---
 
 # Skill: helm-chart-audit
@@ -85,6 +105,12 @@ helm template test-release ./chart -f values.yaml --debug
 - [ ] No `hostNetwork: true`, `hostPID: true`, `hostIPC: true`
 - [ ] No `capabilities.add` without justification
 ```
+
+## Process
+
+1. Read Chart.yaml, values.yaml and templates/, then run the checks in "Prompt Template".
+2. Run the tools under "MCP Tools Used" as the numbered "Workflow" orders them.
+3. Report in the "Output Format" with file and line references.
 
 ## Workflow
 1. Read Chart.yaml, values.yaml, templates/
