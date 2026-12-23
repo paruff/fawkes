@@ -171,3 +171,6 @@ Alertmanager has no DevLake receiver).
   9, against 13 for `7-alpine` and 52 for Debian `8.12.2`), no critical (`tests/unit/test_image_pins_3601.py`).
 - #3601 (2026-12-23): the deferred apps' busybox init containers (focalboard, plausible, unleash) move from 1.36 to
   1.38.0, the latest release (`tests/unit/test_deferred_busybox.py`).
+- #3601 (2026-12-23): the registry plane's default test image moves from `busybox:1.36` to `busybox:1.38.0`, the
+  latest release; Trivy reads no OS packages in the static image, so there's no CVE count to compare
+  (`tests/unit/test_registry_plane_test_image.py`).
