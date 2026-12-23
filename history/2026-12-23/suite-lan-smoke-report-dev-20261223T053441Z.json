@@ -1,0 +1,14 @@
+{
+  "suite": "lan-smoke-report",
+  "environment": "dev",
+  "run_url": "https://github.com/uFawkes/fawkes/actions/runs/51257394551",
+  "started_at": "2026-12-23T05:34:21Z",
+  "finished_at": "2026-12-23T05:34:41Z",
+  "conclusion": "failure",
+  "summary": {
+    "total": 131,
+    "passed": 106,
+    "failed": 8,
+    "skipped": 17
+  }
+}
