@@ -431,7 +431,9 @@ Community is forming. Join the conversation in [GitHub Discussions](https://gith
 
 ## 🗺️ Roadmap
 
-### Current Release: [v0.3.165](https://github.com/paruff/fawkes/releases/tag/v0.3.165) (November 2026, pre-alpha)
+### Current Release: [v0.4.0](https://github.com/uFawkes/fawkes/releases/tag/v0.4.0) (December 2026, pre-release)
+
+**Golden paths you can trust:** Python, Java and JavaScript services go from commit to staging on verified paths. See the [release notes](docs/releases/v0.4.0.md), including the known limits.
 
 - ✅ Core architecture and governance
 - ✅ Dojo curriculum spun out to [uFawkesDojo](https://github.com/paruff/uFawkesDojo)
@@ -447,7 +449,7 @@ Community is forming. Join the conversation in [GitHub Discussions](https://gith
 - 🚧 Mattermost collaboration platform
 - ✅ Extensions — AI (Weaviate, RAG service) and Data Platform (DataHub) available as opt-in add-ons
 
-Next: Beta, delivered as milestones 0.4 to 0.6, then 0.7 to 1.0. Scope and status are in GitHub milestones and the release roadmap.
+Next: 0.5 Self-serve delivery, then 0.6 to 1.0. Scope and status are in GitHub milestones and the release roadmap.
 
 **[View the release roadmap →](docs/ai-sdlc/release-roadmap/plan.md)** · [Product suite roadmap](ROADMAP.md)
 
