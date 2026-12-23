@@ -34,7 +34,7 @@ Fawkes introduces the **IP3dP** framework: **Internal Platform Product Discovery
 
 Platform team operates like a feature factory:
 
-1. Stakeholder requests feature ("We need Vault integration!")
+1. Stakeholder requests feature ("We need OpenBao integration!")
 2. Team builds feature
 3. Ship feature, move to next request
 4. Repeat indefinitely
@@ -168,7 +168,7 @@ Instead of "What features do you want?", ask "What job are you trying to do?"
 | -------------------------- | -------- | -------- | ---------- | ------- | ---------- | -------- |
 | **Auto-deploy on merge**   | 200 devs | 3 (high) | 90%        | 3 weeks | 180        | **1**    |
 | **Custom Backstage theme** | 200 devs | 1 (low)  | 100%       | 1 week  | 200        | **2**    |
-| **Vault auto-rotation**    | 50 devs  | 3 (high) | 70%        | 4 weeks | 26         | **3**    |
+| **OpenBao auto-rotation**  | 50 devs  | 3 (high) | 70%        | 4 weeks | 26         | **3**    |
 | **AI code assistant**      | 200 devs | 2 (med)  | 50%        | 8 weeks | 25         | **4**    |
 
 **Decision**: Build auto-deploy first (highest impact, reasonable effort).
@@ -260,7 +260,7 @@ DORA Metrics (This Month):
 Developer Satisfaction:
   NPS Score:                +42                   ↑ 8 points
   Most Loved Feature:       GitOps auto-deploy   (80% positive mentions)
-  Most Frustrating:         Vault secret rotation (30% negative mentions)
+  Most Frustrating:         OpenBao secret rotation (30% negative mentions)
 
 Platform Adoption:
   Backstage Users:          220 / 250 devs (88%)
@@ -307,7 +307,7 @@ gantt
 
     section Delivery
     GitOps Auto-Deploy Alpha   :active,  del1, 2024-11-01, 3w
-    Vault Auto-Rotation Beta   :         del2, 2024-11-22, 4w
+    OpenBao Auto-Rotation Beta :         del2, 2024-11-22, 4w
     Backstage Templates GA     :         del3, 2024-12-20, 2w
 
     section Measurement

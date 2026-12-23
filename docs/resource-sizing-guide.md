@@ -49,9 +49,7 @@ This guide provides recommended resource allocations for different deployment sc
 
 | Component              | Replicas  | CPU Request | CPU Limit | Memory Request | Memory Limit | Notes                    |
 | ---------------------- | --------- | ----------- | --------- | -------------- | ------------ | ------------------------ |
-| **Vault Server**       | 3         | 200m        | 800m      | 200Mi          | 400Mi        | Secrets management       |
-| **Vault Injector**     | 2         | 40m         | 200m      | 50Mi           | 200Mi        | Secret injection         |
-| **CSI Driver**         | DaemonSet | 50m         | 200m      | 64Mi           | 128Mi        | Volume-based secrets     |
+| **OpenBao**            | 1         | 50m         | 500m      | 128Mi          | 256Mi        | Secrets store            |
 | **Kyverno Admission**  | 3         | 80m         | 400m      | 200Mi          | 400Mi        | Policy admission control |
 | **Kyverno Background** | 2         | 80m         | 400m      | 100Mi          | 200Mi        | Policy reconciliation    |
 | **Kyverno Reports**    | 1         | 80m         | 400m      | 100Mi          | 200Mi        | Policy reporting         |
