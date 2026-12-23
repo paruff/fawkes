@@ -28,3 +28,11 @@ def test_no_policy_writes_vault_annotations() -> None:
     key = re.compile(r"vault\.hashicorp\.com/[\w.-]+\)?:")
     hits = [p.name for p in (ROOT / "platform" / "policies").rglob("*.yaml") if key.search(p.read_text())]
     assert hits == [], hits
+
+
+def test_no_policy_exempts_a_vault_namespace() -> None:
+    # OpenBao runs in `openbao` and nothing creates `vault`, so a `vault` entry in an exclude list
+    # would only exempt a tenant namespace that happens to have that name.
+    item = re.compile(r"^\s*-\s*['\"]?vault['\"]?\s*$", re.MULTILINE)
+    hits = [p.name for p in (ROOT / "platform" / "policies").rglob("*.yaml") if item.search(p.read_text())]
+    assert hits == [], hits

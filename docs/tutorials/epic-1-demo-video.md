@@ -61,7 +61,7 @@ This 30-minute demo walkthrough demonstrates:
 
 - SonarQube SAST analysis
 - Harbor container scanning
-- Vault secrets management
+- OpenBao secrets management
 
 ### 📊 Observability Stack (3 min)
 

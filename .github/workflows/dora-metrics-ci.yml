@@ -9,11 +9,13 @@ on:
     paths:
       - "services/dora-metrics/**"
       - ".github/workflows/dora-metrics-ci.yml"
+      - ".github/workflows/reusable-python-service-golden-path.yml"
   pull_request:
     branches: [main]
     paths:
       - "services/dora-metrics/**"
       - ".github/workflows/dora-metrics-ci.yml"
+      - ".github/workflows/reusable-python-service-golden-path.yml"
 
 jobs:
   golden-path:

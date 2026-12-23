@@ -127,14 +127,14 @@ resources:
       # Cache configuration
       maxmemory-policy: "allkeys-lru"
 
-  # Secret from Vault
+  # Secret from OpenBao
   # Platform provisions this via External Secrets Operator
   api-secret:
     type: secret
     metadata:
       annotations:
-        # Path in Vault where secret is stored
-        fawkes.dev/vault-path: "secret/my-team/my-service/api-keys"
+        # Path in OpenBao: <environment>/<name>, as scripts/put-secret.sh stores it
+        fawkes.dev/vault-path: "${ENVIRONMENT}/my-service-api-keys"
     properties:
       # Keys to fetch from the secret
       keys:

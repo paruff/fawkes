@@ -61,7 +61,7 @@ for a quick follow-up).
 
 | Addition | Existing platform component? |
 | -------- | ------------------------------ |
-| Secrets management (no secrets reachable outside Vault/Sealed Secrets/External Secrets) | Yes — `platform/apps/vault`, `sealed-secrets`, `external-secrets` |
+| Secrets management (no secrets reachable outside OpenBao/Sealed Secrets/External Secrets) | Yes — `platform/apps/openbao`, `sealed-secrets`, `external-secrets` |
 | Policy enforcement (Kyverno policies are actually enforced, not just installed) | Yes — `platform/apps/kyverno`, `platform/policies/generation-policies.yaml` |
 | Code analysis (SonarQube quality gate passes for the service) | Yes — `platform/apps/sonarqube-application.yaml` |
 | Network-based security (NetworkPolicies actually restrict traffic, not just exist) | Yes — e.g. `platform/apps/eclipse-che/network-policies.yaml`; golden-path services don't have their own yet |

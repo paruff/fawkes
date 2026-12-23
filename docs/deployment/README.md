@@ -41,7 +41,7 @@ ArgoCD sync waves ensure proper ordering:
 
 For production deployments:
 
-- Use External Secrets Operator with Vault
+- Use External Secrets Operator with OpenBao
 - Use sealed secrets or SOPS
 - Use cloud-native secret management (AWS Secrets Manager, Azure Key Vault, GCP Secret Manager)
 

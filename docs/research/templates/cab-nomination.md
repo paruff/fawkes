@@ -42,7 +42,7 @@
 - [ ] Tekton (CI/CD)
 - [ ] Observability Stack (Prometheus, Grafana, Tempo)
 - [ ] Security Scanning (SonarQube, Trivy)
-- [ ] Vault (Secrets Management)
+- [ ] OpenBao (Secrets Management)
 - [ ] Other: **\*\***\_\_\_**\*\***
 
 ---
