@@ -2,7 +2,7 @@
 # These existing skills do not yet conform to the canonical schema.
 # New skills must pass without being listed.
 # To graduate a skill: fix its SKILL.md and remove it from this list.
-# Count: 56
+# Count: 53
 
 action-execution
 alert-evaluation
@@ -15,7 +15,6 @@ cluster-chaos
 cluster-drift
 cluster-health
 commit-rate
-concurrency-profile
 coordination
 cross-cluster-detection
 degradation
@@ -31,7 +30,6 @@ health-monitoring
 incident-correlation
 incident-detection
 incident-triage
-latency-breakdown
 log-schema-validation
 log-volume
 multi-cluster-ops
@@ -40,7 +38,6 @@ node-failure
 obs-gitops-load
 openbao-secret-sync
 pipeline-bootstrap
-pipeline-throughput
 pod-failure
 process
 registry
