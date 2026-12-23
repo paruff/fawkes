@@ -30,7 +30,6 @@ spec:
   type: url
   targets:
     - https://github.com/paruff/fawkes/blob/main/services/analytics-dashboard/catalog-info.yaml
-    - https://github.com/paruff/fawkes/blob/main/services/anomaly-detection/catalog-info.yaml
     - https://github.com/paruff/fawkes/blob/main/services/cloud-provider/catalog-info.yaml
     - https://github.com/paruff/fawkes/blob/main/services/data-api/catalog-info.yaml
     - https://github.com/paruff/fawkes/blob/main/services/data-quality/catalog-info.yaml

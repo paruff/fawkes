@@ -20,7 +20,7 @@ To bring one back into scope for a later phase: `git mv` it back into
 `platform/apps/` (preserving its internal structure) and it'll be picked up
 on the next sync - no other config change needed.
 
-Contents: analytics-dashboard, anomaly-detection, datahub,
+Contents: analytics-dashboard, datahub,
 design-system, devex-survey-automation, discovery-metrics,
 eclipse-che, experimentation, feedback-bot, feedback-service, focalboard, friction-bot,
 harbor, hasura, openreplay, opensearch, penpot, plausible,
