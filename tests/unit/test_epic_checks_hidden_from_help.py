@@ -44,7 +44,7 @@ def test_list_epic_checks_shows_every_one() -> None:
 def test_list_epic_checks_groups_by_what_they_prove() -> None:
     out = make("list-epic-checks")
     assert "AI assistance:" in out
-    assert out.index("AI assistance:") < out.index("validate-at-e2-007")
+    assert out.index("AI assistance:") < out.index("validate-at-e2-009")
 
 
 def test_hidden_targets_still_run() -> None:

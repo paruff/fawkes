@@ -32,8 +32,8 @@ def _callers() -> list[Path]:
         for p in sorted(WORKFLOWS.glob("*-ci.yml"))
         if any(job.get("uses") == CALLER_USES for job in _load(p).get("jobs", {}).values())
     ]
-    # nps was removed (legacy-service-removal); ai-code-review and anomaly-detection follow and lower this.
-    assert len(found) == 5, f"expected five service callers, found {[p.name for p in found]}"
+    # nps and ai-code-review were removed (legacy-service-removal); anomaly-detection follows and lowers this.
+    assert len(found) == 4, f"expected four service callers, found {[p.name for p in found]}"
     return found
 
 

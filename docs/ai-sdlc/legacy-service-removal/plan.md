@@ -102,3 +102,10 @@ Shared files that need one line each: the exclusion regex in `.github/workflows/
   The three `.gitleaks.toml` allowlist lines for `DEPLOYMENT.md` stay: CI scans all of git history, and commit 8d09c54
   still holds the flagged example, so removing them failed Security Scanning. The guard test now checks they stay. The same
   holds for the `ai-code-review` prompt entries in batch 2.
+- 23 Dec 2026, batch 2 (`ai-code-review`): `test_removed_services.py` failed first for `ai-code-review`, and passes after the
+  removal. Removed: `services/ai-code-review/` (34 files), `ai-code-review-ci.yml`, `validate-at-e2-007.sh` with its
+  Makefile target and the `AT-E2-007` case in `tests/acceptance/run-test.sh`, the deferred Argo CD Application, the catalog
+  entry and location line, the AI Code Review section of `API_SURFACE.md`, and the service from the service lists in
+  `ARCHITECTURE.md` and `KNOWN_LIMITATIONS.md` (17 to 15; batch 1 had left `nps` in those lists, removed here too). The
+  four `prompts/security.txt` entries in `.gitleaks.toml` stay, for the reason in batch 1. Caller count is now four.
+  Unit suite: 1674 passed.

@@ -13,7 +13,6 @@ auto-generated OpenAPI docs at `/docs` (Swagger UI) and `/redoc` unless otherwis
 - [VSM — Value Stream Mapping](#vsm--value-stream-mapping)
 - [RAG — Retrieval Augmented Generation](#rag--retrieval-augmented-generation)
 - [SPACE Metrics](#space-metrics)
-- [AI Code Review](#ai-code-review)
 - [Smart Alerting](#smart-alerting)
 - [MCP K8s Server](#mcp-k8s-server)
 
@@ -148,47 +147,6 @@ auto-generated). Labels and exact metric names are defined in `services/space-me
 
 ---
 
-## AI Code Review
-
-**Source:** `services/ai-code-review/`
-**Base URL (in-cluster):** `http://ai-code-review.fawkes.svc:8000`
-**Container port:** 8000 | **Service port:** 8000
-**Dependencies:** RAG service, GitHub API, LLM API (OpenAI-compatible), SonarQube
-
-Listens for GitHub pull-request webhook events, analyses changed files using an LLM
-(context-augmented via the RAG service), and posts review comments directly on the PR.
-
-### Health / Infrastructure
-
-| Method | Path       | Description                                                                                               |
-| ------ | ---------- | --------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/health`  | Liveness — returns `status`, `service`, `version`, `rag_connected`, `github_configured`, `llm_configured` |
-| `GET`  | `/ready`   | Readiness — HTTP 503 if `GITHUB_TOKEN` or `LLM_API_KEY` not set                                           |
-| `GET`  | `/metrics` | Prometheus metrics (text/plain)                                                                           |
-
-### Business Endpoints
-
-| Method | Path              | Request                                                                                         | Response                                               |
-| ------ | ----------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `POST` | `/webhook/github` | GitHub webhook payload (`pull_request` event); headers: `X-Hub-Signature-256`, `X-GitHub-Event` | HTTP 202 — review queued asynchronously                |
-| `GET`  | `/stats`          | —                                                                                               | Redirects caller to `/metrics` for detailed statistics |
-
-**Review comment shape (`ReviewComment`):** `path`, `line`, `body`, `category`
-(`security`/`performance`/`quality`/`best_practices`), `severity`
-(`critical`/`high`/`medium`/`low`), `confidence` (0–1).
-
-### Prometheus Metrics
-
-| Metric                          | Type      | Labels                               |
-| ------------------------------- | --------- | ------------------------------------ |
-| `ai_review_webhooks_total`      | Counter   | `event_type`, `action`               |
-| `ai_review_reviews_total`       | Counter   | `repository`, `status`               |
-| `ai_review_duration_seconds`    | Histogram | —                                    |
-| `ai_review_comments_total`      | Counter   | `repository`, `category`, `severity` |
-| `ai_review_false_positive_rate` | Gauge     | `repository`                         |
-
----
-
 ## Smart Alerting
 
 **Source:** `services/smart-alerting/`
@@ -287,10 +245,6 @@ config) to list pods by namespace. No database or external dependencies.
 ## Cross-Service Dependencies
 
 ```
-ai-code-review  →  rag-service  (POST /api/v1/query)
-ai-code-review  →  GitHub API   (PR comments)
-ai-code-review  →  LLM API      (code analysis)
-ai-code-review  →  SonarQube    (static analysis results)
 rag-service     →  Weaviate     (vector search)
 smart-alerting  →  Backstage    (team ownership lookup)
 smart-alerting  →  Mattermost / Slack / PagerDuty  (routing)
