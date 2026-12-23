@@ -287,6 +287,17 @@ spec:
                   sum(dora:change_incidents:increase30d_by_app)
                   /
                   (sum(dora:argocd_syncs:increase30d{phase="Succeeded"}) > 0)
+              # Availability (#3031): see rules/dora.yml for the definition.
+              - record: "dora:availability:ratio30d_by_service"
+                expr: |
+                  (
+                    sum by (service) (increase(nginx_ingress_controller_requests{exported_namespace="prod", status!~"5.."}[30d]))
+                    or 0 * sum by (service) (increase(nginx_ingress_controller_requests{exported_namespace="prod"}[30d]))
+                  )
+                  /
+                  (sum by (service) (increase(nginx_ingress_controller_requests{exported_namespace="prod"}[30d])) > 0)
+              - record: "dora:availability:error_budget_remaining30d_by_service"
+                expr: 1 - (1 - dora:availability:ratio30d_by_service) / (1 - 0.995)
               - record: "dora:outage_age_hours:current_by_app"
                 expr: |
                   avg by (name) (time() - ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded"}) / 3600
@@ -658,6 +669,10 @@ spec:
           enabled: true
 
         kube-state-metrics:
+          # Chart 93.11.1 defaults to v2.20.0, which has the critical CVE-2026-37236 (#3120).
+          # Drop this once the chart's own default is v2.21.0 or later.
+          image:
+            tag: "v2.21.0"
           resources:
             requests:
               cpu: 50m

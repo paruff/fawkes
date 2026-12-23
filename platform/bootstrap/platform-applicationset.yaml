@@ -128,7 +128,7 @@ spec:
                 - path: "platform/apps/ingress-nginx/ingress-nginx-application.yaml"
                 - path: "platform/apps/cert-manager/cert-manager-application.yaml"
                 - path: "platform/apps/argo-rollouts/argo-rollouts-application.yaml"
-                - path: "platform/apps/chaos-mesh/chaos-mesh-application.yaml"
+                # Chaos Mesh is an add-on, installed by hand (docs/runbooks/chaos-testing.md, #3117).
                 # DevEx plane (Beta scope, #1805): Backstage is a real Helm chart
                 # (see its own targetRevision), so it belongs in this
                 # ApplicationSet. postgresql and space-metrics are plain
@@ -148,6 +148,8 @@ spec:
                 # apply. Its own sync-wave -5 (vs postgresql's -4) now takes
                 # effect for real.
                 - path: "platform/apps/postgresql/cloudnativepg-operator-application.yaml"
+                # Backups for the shared Postgres cluster (#3486), in the operator's namespace, sync wave -4.
+                - path: "platform/apps/postgresql/barman-cloud-plugin-application.yaml"
   template:
     metadata:
       name: '{{ .metadata.name }}'

@@ -6,7 +6,7 @@ This script translates score.yaml workload specifications into Kubernetes manife
 It serves as a reference implementation and bridge to the official score-k8s tool.
 
 Usage:
-    python generator.py --score score.yaml --environment dev --output manifests/
+    python generator.py --score score.yaml --environment staging --output manifests/
 
 Author: Fawkes Platform Team
 License: MIT
@@ -24,6 +24,10 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 RESOURCE_REF = re.compile(r"^\$\{resources\.([^.}]+)\.([^}]+)\}$")
 # The variable a postgres or redis resource reaches the containers as when no variable refers to it.
 DEFAULT_VARIABLE = {"postgres": "DATABASE_URL", "redis": "REDIS_URL"}
+# The golden paths deploy every service to these namespaces (platform/bootstrap/golden-paths-applicationset.yaml).
+# Each has a ClusterSecretStore, openbao-<environment>, that reads only secret/<environment>/ in OpenBao
+# (platform/apps/openbao-secrets/environment-stores.yaml).
+ENVIRONMENTS = ("staging", "prod")
 
 
 class ScoreGenerator:
@@ -32,6 +36,9 @@ class ScoreGenerator:
     """
 
     def __init__(self, score_file: str, environment: str, output_dir: str):
+        if environment not in ENVIRONMENTS:
+            allowed = ", ".join(ENVIRONMENTS)
+            raise ValueError(f"environment must be one of {allowed} (the golden-path namespaces): {environment}")
         self.score_file = Path(score_file)
         self.environment = environment
         self.output_dir = Path(output_dir)
@@ -291,7 +298,7 @@ metadata:
     managed-by: score
 spec:
   secretStoreRef:
-    name: openbao
+    name: {{ store }}
     kind: ClusterSecretStore
   target:
     name: {{ app_name }}-{{ name }}-credentials
@@ -314,12 +321,22 @@ spec:
             # scripts/store-secrets.sh stores each login at <namespace>/<name> under the key "uri".
             remote_key, data = f"{self.get_namespace()}/{app_name}-{name}", ["uri"]
         else:
-            remote_key = resource_def.get("metadata", {}).get("annotations", {}).get("fawkes.dev/vault-path", "")
+            # Without the annotation the secret sits where a login would: <namespace>/<app>-<resource>.
+            default_key = f"{self.get_namespace()}/{app_name}-{name}"
+            annotations = resource_def.get("metadata", {}).get("annotations", {})
+            remote_key = annotations.get("fawkes.dev/vault-path", default_key)
             data = resource_def.get("properties", {}).get("keys", [])
+            # The environment's store reads nothing outside secret/<environment>/, so any other path never syncs.
+            if not remote_key.startswith(f"{self.environment}/"):
+                raise ValueError(
+                    f"resource {name}: fawkes.dev/vault-path must start with {self.environment}/ "
+                    f"(write it as ${{ENVIRONMENT}}/<name>), got {remote_key!r}"
+                )
 
         context = {
             "name": name,
             "remote_key": remote_key,
+            "store": f"openbao-{self.environment}",
             "data": data,
             "resource_type": resource_def.get("type"),
             "app_name": app_name,
@@ -330,14 +347,8 @@ spec:
         return template.render(**context)
 
     def get_namespace(self) -> str:
-        """Determine namespace from team and environment."""
-        team = self.get_team()
-
-        # Handle 'default' team specially to avoid conflicts with K8s default namespace
-        if team == "default":
-            return f"fawkes-{self.environment}"
-
-        return f"{team}-{self.environment}"
+        """The golden-path namespace of the environment; the team stays a label."""
+        return self.environment
 
     def get_team(self) -> str:
         """Get team name from SCORE extensions."""
@@ -347,7 +358,7 @@ spec:
 def main():
     parser = argparse.ArgumentParser(description="Generate Kubernetes manifests from SCORE workload specification")
     parser.add_argument("--score", required=True, help="Path to score.yaml file")
-    parser.add_argument("--environment", required=True, choices=["dev", "staging", "prod"], help="Target environment")
+    parser.add_argument("--environment", required=True, choices=list(ENVIRONMENTS), help="Target environment")
     parser.add_argument("--output", required=True, help="Output directory for generated manifests")
 
     args = parser.parse_args()

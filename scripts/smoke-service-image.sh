@@ -115,7 +115,7 @@ if [[ -n "$database" ]]; then
   fi
 fi
 if [[ $redis -eq 1 ]]; then
-  docker run -d --name "$run-redis" --network "$network" redis:7-alpine > /dev/null
+  docker run -d --name "$run-redis" --network "$network" redis:8.12.2-alpine > /dev/null
   env_args+=(-e "REDIS_HOST=$run-redis")
 fi
 
