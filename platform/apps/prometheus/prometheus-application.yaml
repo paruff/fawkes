@@ -287,6 +287,30 @@ spec:
                   sum(dora:change_incidents:increase30d_by_app)
                   /
                   (sum(dora:argocd_syncs:increase30d{phase="Succeeded"}) > 0)
+              # Failed deployment recovery time (#3032): see rules/dora.yml for the definition.
+              - record: "dora:change_incident_start_seconds:by_app"
+                expr: |
+                  (
+                    max by (name) (ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded"})
+                    and on (name) (dora:change_incident:by_app == 1)
+                  )
+                  or (
+                    max by (name) (ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded"})
+                    == on (name) last_over_time(dora:change_incident_start_seconds:by_app[10m])
+                  )
+              - record: "dora:change_incident_age_seconds:by_app"
+                expr: time() - dora:change_incident_start_seconds:by_app
+              - record: "dora:change_incident_recovery_seconds:by_app"
+                expr: |
+                  last_over_time(dora:change_incident_age_seconds:by_app[10m])
+                  unless on (name) dora:change_incident_start_seconds:by_app
+              - record: "dora:fdrt_hours:avg30d_by_app"
+                expr: avg_over_time(dora:change_incident_recovery_seconds:by_app[30d]) / 3600
+              - record: "dora:fdrt_hours:avg30d"
+                expr: |
+                  sum(sum_over_time(dora:change_incident_recovery_seconds:by_app[30d]))
+                  / sum(count_over_time(dora:change_incident_recovery_seconds:by_app[30d]))
+                  / 3600
               # Availability (#3031): see rules/dora.yml for the definition.
               - record: "dora:availability:ratio30d_by_service"
                 expr: |
