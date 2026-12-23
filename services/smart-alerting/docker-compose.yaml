@@ -22,7 +22,7 @@ version: "3.8"
 
 services:
   redis:
-    image: redis:7-alpine
+    image: redis:8.12.2-alpine
     ports:
       - "6379:6379"
     healthcheck:
