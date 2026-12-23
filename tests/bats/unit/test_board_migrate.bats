@@ -35,8 +35,9 @@ JSON
 #!/usr/bin/env bash
 echo "$*" >> "$LOG"
 case "$*" in
-  "api rate_limit --jq .resources.graphql.remaining") echo "${GH_QUOTA:-5000}" ;;
-  "api rate_limit --jq .resources.graphql.reset") echo 1798020740 ;;
+  # The REST rate_limit endpoint lags the real GraphQL budget (it said 1754 when 70 were left), so it always says plenty.
+  "api rate_limit "*) echo 5000 ;;
+  "api graphql "*rateLimit*) echo "${GH_QUOTA:-5000} 2026-12-23T10:24:24Z" ;;
   "project item-list 7 "*) cat "$FIX/old.json" ;;
   "project item-list 1 "*) jq '{items: .}' "$STATE" ;;
   "project view 1 "*) echo '{"id":"PVT_new"}' ;;
@@ -121,6 +122,21 @@ mutations() { grep -E "^project item-(add|edit)" "$LOG" || true; }
   [ "$status" -eq 75 ]
   [[ "$output" == *"quota"* ]]
   [ -z "$(mutations)" ]
+}
+
+@test "the quota guard asks GraphQL, not the REST endpoint that lags it" {
+  GH_QUOTA=10 run "$SCRIPT" apply
+  [ "$status" -eq 75 ]
+  [[ "$output" == *"10"* && "$output" == *"2026-12-23T10:24:24Z"* ]]
+  run ! grep -q "^api rate_limit" "$LOG"
+}
+
+@test "verify and dry-run also stop when the quota is under the floor" {
+  GH_QUOTA=10 run "$SCRIPT" verify
+  [ "$status" -eq 75 ]
+  GH_QUOTA=10 run "$SCRIPT" dry-run
+  [ "$status" -eq 75 ]
+  run ! grep -q "^project item-list" "$LOG"
 }
 
 @test "verify fails when the boards differ and passes after apply" {

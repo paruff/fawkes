@@ -55,13 +55,12 @@ rows() {
     | @tsv'
 }
 
+# Ask GraphQL itself. The REST rate_limit endpoint lags the real GraphQL budget: it reported 1754 left when 70 were.
 check_quota() {
-  local left reset when
-  left="$(gh api rate_limit --jq .resources.graphql.remaining)"
+  local left reset
+  read -r left reset < <(gh api graphql -f query='{rateLimit{remaining resetAt}}' --jq '"\(.data.rateLimit.remaining) \(.data.rateLimit.resetAt)"')
   if ((left < QUOTA_FLOOR)); then
-    reset="$(gh api rate_limit --jq .resources.graphql.reset)"
-    when="$(date -u -d "@${reset}" +%FT%TZ 2> /dev/null || date -u -r "${reset}" +%FT%TZ)"
-    err "GraphQL quota is ${left}, under the floor of ${QUOTA_FLOOR}. It resets at ${when}. Run apply again then."
+    err "GraphQL quota is ${left}, under the floor of ${QUOTA_FLOOR}. It resets at ${reset}. Run again then."
     exit 75
   fi
 }
@@ -134,6 +133,7 @@ do_apply() {
 
 do_dry_run() {
   local kind url id field want adds=0 sets=0
+  check_quota
   load_old
   refresh_new
   while IFS=$'\t' read -r kind url id field want; do
@@ -158,6 +158,7 @@ summary() {
 }
 
 do_verify() {
+  check_quota
   load_old
   refresh_new
   summary "$work/old.json" > "$work/old.sum"

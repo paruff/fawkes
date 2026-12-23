@@ -87,3 +87,7 @@ and revert batch 3. The old board is kept for the period in D4 for this reason.
   it saves. It stays under the quota with a floor and resumes. Status is set last, after a wait, because the GraphQL API
   cannot switch project workflows off. Dry run against the real boards (read-only, about 200 points): 516 cards to add,
   161 Release, 195 Priority, 79 Gate and 516 Status values to set, 0 cards without a URL. Nothing was applied.
+- 23 Dec 2026, batch 2 apply: ran on the real boards (974 changes, 1 failed add: `uFawkes.dev#179`). The quota guard read
+  the REST `rate_limit` endpoint, which lags the GraphQL budget (it said 1754 left when 70 were), so the floor never
+  fired and `verify` then hit the hard limit. The guard now asks GraphQL (`rateLimit { remaining resetAt }`), and
+  `dry-run` and `verify` check it too. `test_board_migrate.bats` has two new tests for this, failing first.
