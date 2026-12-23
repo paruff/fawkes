@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
-# scripts/board-sync.sh — Project #7 automation helpers
+# scripts/board-sync.sh — suite board automation helpers
 # Usage: board-sync.sh {claim|pr-ready|blocked|next|create-goal|waiting-on-me|audit} <args>
 set -euo pipefail
+
+# The suite board. It moved from the paruff user (project 7) to the uFawkes org (project 1) on 2026-12-23.
+BOARD_OWNER="${BOARD_OWNER:-uFawkes}"
+BOARD_NUMBER="${BOARD_NUMBER:-1}"
+BOARD_TITLE="${BOARD_TITLE:-uFawkes Suite Release}"
 
 ACTION="${1:-}"
 ISSUE_URL="${2:-}"
@@ -36,7 +41,7 @@ case "$ACTION" in
       exit 1
     }
     log "Claiming $ISSUE_URL → In Progress"
-    gh project item-edit 7 --owner paruff --url "$ISSUE_URL" --field Status --value "In Progress"
+    gh project item-edit "$BOARD_NUMBER" --owner "$BOARD_OWNER" --url "$ISSUE_URL" --field Status --value "In Progress"
     ;;
 
   pr-ready)
@@ -47,8 +52,8 @@ case "$ACTION" in
     log "Moving $ISSUE_URL → Needs human (PR review)"
     # One --field per call: with two, gh applies only the last one and the
     # status stays "In Progress".
-    gh project item-edit 7 --owner paruff --url "$ISSUE_URL" --field Status --value "Needs human"
-    gh project item-edit 7 --owner paruff --url "$ISSUE_URL" --field Gate --value "PR review"
+    gh project item-edit "$BOARD_NUMBER" --owner "$BOARD_OWNER" --url "$ISSUE_URL" --field Status --value "Needs human"
+    gh project item-edit "$BOARD_NUMBER" --owner "$BOARD_OWNER" --url "$ISSUE_URL" --field Gate --value "PR review"
     ;;
 
   blocked)
@@ -74,13 +79,13 @@ case "$ACTION" in
     if [[ -n "$REASON" ]]; then
       gh issue comment "$ISSUE_URL" --body "Blocked by $B_REPO#$B_NUM: $REASON"
     fi
-    gh project item-edit 7 --owner paruff --url "$ISSUE_URL" --field Status --value "Backlog"
+    gh project item-edit "$BOARD_NUMBER" --owner "$BOARD_OWNER" --url "$ISSUE_URL" --field Status --value "Backlog"
     ;;
 
   next)
     LABEL="${ROUTING_LABEL:-opencode}"
     log "Next claimable item for label: $LABEL"
-    gh project item-list 7 --owner paruff --limit 300 \
+    gh project item-list "$BOARD_NUMBER" --owner "$BOARD_OWNER" --limit 300 \
       --query "status:\"Ready for agent\" is:open label:$LABEL" \
       --format json --jq '.items | sort_by(.priority // "P9", .content.number) | .[:1][] | "\(.content.repository)#\(.content.number) \(.title)"'
     ;;
@@ -109,29 +114,29 @@ case "$ACTION" in
 ## Route
 $ROUTE" \
       --label "goal,$ROUTE" \
-      --project 7 --project-field "Release=fawkes Alpha" --project-field "Priority=$PRI"
+      --project "$BOARD_TITLE" --project-field "Release=fawkes Alpha" --project-field "Priority=$PRI"
     ;;
 
   waiting-on-me)
     log "Items waiting on me (Needs human, assignee:@me)"
-    gh project item-list 7 --owner paruff --limit 300 \
+    gh project item-list "$BOARD_NUMBER" --owner "$BOARD_OWNER" --limit 300 \
       --query 'status:"Needs human" is:open assignee:@me' \
       --format json --jq '.items[] | "\(.gate // "-")\t\(.content.repository)#\(.content.number) \(.title)"'
     ;;
 
   audit)
-    log "Weekly audit: PRD Goals ↔ Project #7"
+    log "Weekly audit: PRD Goals ↔ suite board"
     echo "=== PRD Goals (from docs/prd/active.md) ==="
     grep -A 20 "Goals (next 30 days):" docs/prd/active.md | grep -E "^\s*[0-9]+\." || echo "No numbered goals found"
 
-    echo -e "\n=== Project #7 Goal Issues (fawkes Alpha) ==="
-    gh project item-list 7 --owner paruff --limit 300 \
+    echo -e "\n=== suite board Goal Issues (fawkes Alpha) ==="
+    gh project item-list "$BOARD_NUMBER" --owner "$BOARD_OWNER" --limit 300 \
       --query 'field:"Release"="fawkes Alpha" is:open label:goal' \
       --format json --jq '.items[] | "\(.priority // "-")\t\(.status)\t\(.content.repository)#\(.content.number) \(.title)"'
 
     echo -e "\n=== Drift Check ==="
-    echo "Check: PRD goals without matching Project #7 items"
-    echo "Check: Project #7 items without PRD goal reference"
+    echo "Check: PRD goals without matching suite board items"
+    echo "Check: suite board items without PRD goal reference"
     echo "Check: Priority mismatches"
     echo "Check: Status mismatches (In Progress > 7 days no commit)"
     ;;
@@ -147,7 +152,7 @@ Commands:
   next                                 Show next claimable item for \$ROUTING_LABEL (default: opencode)
   create-goal "Title" "ref" "AC" "route" "P0"  Create goal issue from plan.md row
   waiting-on-me                        Show items waiting on you (Needs human)
-  audit                                Weekly PRD ↔ Project #7 drift check
+  audit                                Weekly PRD ↔ suite board drift check
 
 Environment:
   ROUTING_LABEL    Your routing label (default: opencode)
