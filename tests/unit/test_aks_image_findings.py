@@ -197,6 +197,61 @@ def test_a_malformed_row_is_an_error_not_ignored(tmp_path: Path) -> None:
         assert "bad row" in result.stderr, row
 
 
+def _run_with_version(tmp_path: Path, row: str, image: str = "ghcr.io/a/bad:2") -> subprocess.CompletedProcess[str]:
+    """One finding, in libfoo 1.2.3 of `image`, scanned against a list that holds only `row`."""
+    tmp_path.mkdir(exist_ok=True)
+    env = _stubs(tmp_path)
+    kubectl = tmp_path / "bin" / "kubectl"
+    kubectl.write_text(FAKE_KUBECTL.replace("ghcr.io/a/bad:2", image))
+    trivy = tmp_path / "bin" / "trivy"
+    trivy.write_text(FAKE_TRIVY.replace("*bad:2)", "*/bad*)"))
+    finding = {"VulnerabilityID": "CVE-2026-0001", "Severity": "HIGH", "PkgName": "libfoo", "InstalledVersion": "1.2.3"}
+    (tmp_path / "bad.json").write_text(json.dumps({"Results": [{"Vulnerabilities": [finding]}]}))
+    return _run(tmp_path, "--accepted", _accepted(tmp_path, row), env=env)
+
+
+def test_a_row_without_a_tag_covers_every_build_of_that_image(tmp_path: Path) -> None:
+    """A golden-path image gets a new tag on each build, so its rows pin the package version instead (AC-BETA-06)."""
+    row = "| `localhost:5000/a/bad` | CVE-2026-0001 | libfoo@1.2.3 | 2026-12-17 | 2999-12-31 | (#3220) |"
+    digest = "@sha256:" + "a" * 64
+    for number, suffix in enumerate((":sha-1", ":sha-2", digest, ":sha-3" + digest)):
+        result = _run_with_version(tmp_path / str(number), row, "localhost:5000/a/bad" + suffix)
+        assert result.returncode == 0, suffix + result.stdout + result.stderr
+        assert "accepted until 2999-12-31" in result.stdout, suffix
+        assert "not seen" not in result.stderr, suffix
+
+
+def test_a_versioned_row_covers_only_that_version_and_image(tmp_path: Path) -> None:
+    for number, (image, package) in enumerate(
+        (
+            ("ghcr.io/a/bad", "libfoo@1.2.4"),
+            ("ghcr.io/a/bad:2", "libfoo@1.2.4"),
+            ("ghcr.io/a/bad-two", "libfoo@1.2.3"),
+            ("ghcr.io/a/bad", "libother@1.2.3"),
+        )
+    ):
+        row = f"| `{image}` | CVE-2026-0001 | {package} | 2026-12-17 | 2999-12-31 | (#3220) |"
+        result = _run_with_version(tmp_path / str(number), row)
+        assert result.returncode == 1, row + result.stdout + result.stderr
+        assert "1 high or critical findings not accepted, 0 accepted" in result.stdout, row
+
+
+def test_a_row_without_a_tag_still_expires(tmp_path: Path) -> None:
+    row = "| `ghcr.io/a/bad` | CVE-2026-0001 | libfoo@1.2.3 | 2000-01-01 | 2000-01-08 | (#3220) |"
+    result = _run_with_version(tmp_path, row)
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "acceptance expired 2000-01-08" in result.stdout
+
+
+def test_a_row_without_a_tag_or_a_version_is_an_error(tmp_path: Path) -> None:
+    """It would accept the finding in every build and every package version."""
+    for number, package in enumerate(("libfoo", "@scope/libfoo", "libfoo@")):
+        row = f"| `ghcr.io/a/bad` | CVE-2026-0001 | {package} | 2026-12-17 | 2999-12-31 | (#3220) |"
+        result = _run_with_version(tmp_path / str(number), row)
+        assert result.returncode == 2, row
+        assert "bad row" in result.stderr, row
+
+
 def test_a_missing_acceptance_file_is_an_error(tmp_path: Path) -> None:
     result = _run(tmp_path, "--accepted", str(tmp_path / "nope.md"))
     assert result.returncode == 2
@@ -212,7 +267,10 @@ def test_the_repo_acceptance_list_is_well_formed() -> None:
     ]
     assert rows, "the acceptance list has no entries"
     for image, finding, package, accepted, review_by, why in rows:
-        assert image.startswith("`") and image.endswith("`") and ":" in image, image
+        assert image.startswith("`") and image.endswith("`"), image
+        assert ":" in image or re.fullmatch(r".+@[\w.\-]+", package), (
+            f"{image}: a row with no tag needs a package version"
+        )
         assert re.fullmatch(r"(CVE|GHSA)-[\w-]+", finding), finding
         assert package, finding
         assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", accepted) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", review_by), finding

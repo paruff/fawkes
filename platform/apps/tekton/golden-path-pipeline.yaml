@@ -503,7 +503,7 @@ spec:
               set -eu
               # Accepted findings. Each entry names one package version and
               # expires, so it fails the scan again on its date. Record each in
-              # SECURITY.md under "Accepted container findings".
+              # docs/reference/accepted-image-findings.md; a unit test compares them.
               cat > /trivy-ignore/accepted.yaml <<'IGNORE'
               vulnerabilities:
                 - id: CVE-2025-47273

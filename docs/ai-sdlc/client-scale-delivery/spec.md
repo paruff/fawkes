@@ -78,10 +78,8 @@ A merged PR on its own is not evidence (`AGENTS.md` §9).
     the evidence; findings published after it do not reopen the criterion. An
     acceptance names the finding, gives a reason and has a review date that
     has not passed; after that date it blocks again. It is listed in
-    [`SECURITY.md`](../../../SECURITY.md#accepted-container-findings) for a
-    golden-path image, or in
-    [`accepted-image-findings.md`](../../reference/accepted-image-findings.md)
-    for any other. It may cover a finding that has a fix (owner decision,
+    [`accepted-image-findings.md`](../../reference/accepted-image-findings.md).
+    It may cover a finding that has a fix (owner decision,
     2026-12-23).
   - **Unsigned images are rejected.** The cluster refuses an image that has no
     valid signature (#3058).

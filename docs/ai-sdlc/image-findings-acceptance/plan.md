@@ -21,10 +21,21 @@ Limits: a row matches one image tag exactly (`docker.io/` and `library/` ignored
 acceptance. Tekton task images only appear while a task pod exists, so a sweep with no pipeline running reports the
 alpine/git row as not seen; that is shown, not hidden.
 
+## One list (2026-12-23)
+
+Golden-path acceptances were kept in `SECURITY.md`, which the script doesn't read, so it failed on findings the owner
+had accepted. The owner chose one file. Changes:
+
+- The `SECURITY.md` entries move to `docs/reference/accepted-image-findings.md`, one row per finding per image, with
+  the same dates. `SECURITY.md` links to it.
+- A row may leave out the image tag if it names the package version. Golden-path tags change on every build.
+- A test compares the list with the ignore list inside `golden-path-pipeline.yaml`, in both directions.
+- The sqlite-libs row is renewed to 2027-01-31 (owner, 2026-12-23), the review date of most golden-path rows.
+
 ## Verification Strategy
 
 ```bash
-uv run pytest tests/unit/test_aks_image_findings.py -q
+uv run pytest tests/unit/test_aks_image_findings.py tests/unit/test_quality_gates_wiring.py -q
 ```
 
 - Red first: the 10 new tests failed on `main` (`unknown argument: --accepted`, then no list file).
