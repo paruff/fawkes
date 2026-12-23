@@ -26,7 +26,7 @@ metadata:
   labels:
     app: smart-alerting
     app.kubernetes.io/name: smart-alerting
-    app.kubernetes.io/version: 6332ddb
+    app.kubernetes.io/version: 4e352b5
     app.kubernetes.io/component: observability
     app.kubernetes.io/part-of: fawkes
     app.kubernetes.io/managed-by: argocd
@@ -40,7 +40,7 @@ spec:
       labels:
         app: smart-alerting
         app.kubernetes.io/name: smart-alerting
-        app.kubernetes.io/version: 6332ddb
+        app.kubernetes.io/version: 4e352b5
         app.kubernetes.io/component: observability
         app.kubernetes.io/part-of: fawkes
       annotations:
@@ -59,7 +59,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: smart-alerting
-          image: ghcr.io/paruff/smart-alerting:6332ddb
+          image: ghcr.io/paruff/smart-alerting:4e352b5
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
