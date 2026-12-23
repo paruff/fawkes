@@ -21,7 +21,7 @@ WORKLOADS = [
     ("cloudnativepg-system", "deploy", "cloudnativepg-operator-cloudnative-pg"),
     ("fawkes", "sts", "weaviate"),  # extensions/ai: checked only where it's installed
     ("fawkes", "deploy", "transformers-inference"),  # extensions/ai
-    ("chaos-mesh", "deploy", "chaos-controller-manager"),
+    ("chaos-mesh", "deploy", "chaos-controller-manager"),  # add-on: checked only where it's installed
     ("chaos-mesh", "deploy", "chaos-dashboard"),
     ("chaos-mesh", "deploy", "chaos-dns-server"),
     ("ingress-nginx", "deploy", "ingress-nginx-defaultbackend"),
@@ -43,26 +43,34 @@ def proxy_get(namespace: str, service: str, path: str) -> str:
     )
 
 
-# The AI extension (Weaviate and its embeddings) is optional and installed by hand (extensions/README.md).
-AI_EXTENSION = {"weaviate", "transformers-inference"}
+# Add-ons are installed by hand: the AI extension (extensions/README.md) and Chaos Mesh (docs/runbooks/chaos-testing.md).
+# Workload name -> the Argo CD application that installs it.
+ADD_ONS = {
+    "weaviate": "weaviate",
+    "transformers-inference": "weaviate",
+    "chaos-controller-manager": "chaos-mesh",
+    "chaos-dashboard": "chaos-mesh",
+    "chaos-dns-server": "chaos-mesh",
+}
 
 
 @cache
-def require_ai_extension() -> None:
+def require_add_on(application: str) -> None:
     found = subprocess.run(
-        ["kubectl", "-n", "argocd", "get", "applications.argoproj.io", "weaviate"],
-        check=False,
+        ["kubectl", "-n", "argocd", "get", "applications.argoproj.io", application, "--ignore-not-found", "-o", "name"],
+        check=True,  # an unreachable cluster must fail, not skip
         capture_output=True,
+        text=True,
         timeout=60,
     )
-    if found.returncode != 0:
-        pytest.skip("the AI extension (Argo CD application weaviate) isn't installed on this cluster")
+    if not found.stdout.strip():
+        pytest.skip(f"the add-on (Argo CD application {application}) isn't installed on this cluster")
 
 
 @pytest.mark.parametrize(("namespace", "kind", "name"), WORKLOADS, ids=[w[2] for w in WORKLOADS])
 def test_workload_is_fully_ready(namespace: str, kind: str, name: str) -> None:
-    if name in AI_EXTENSION:
-        require_ai_extension()
+    if name in ADD_ONS:
+        require_add_on(ADD_ONS[name])
     status = kubectl_json("-n", namespace, "get", kind, name)["status"]
     assert status.get("readyReplicas", 0) == status["replicas"] > 0
 
@@ -86,9 +94,10 @@ def test_postgres_clusters_are_healthy() -> None:
 
 
 def test_weaviate_reports_ready() -> None:
-    require_ai_extension()
+    require_add_on("weaviate")
     proxy_get("fawkes", "weaviate:80", "/v1/.well-known/ready")  # raises on a non-2xx answer; the body is empty
 
 
 def test_chaos_dashboard_serves_its_page() -> None:
+    require_add_on("chaos-mesh")
     assert "<html" in proxy_get("chaos-mesh", "chaos-dashboard:2333", "/").lower()

@@ -166,3 +166,8 @@ Alertmanager has no DevLake receiver).
 - #2385 (2026-12-23): the Node.js template moves from `-slim` to `node:24.22.3-alpine`, the golden path's variant,
   because it has the fewest critical and high findings (Trivy 0.77.0: 0 critical and 13 high OS findings, against 1
   critical and 29 high on `-slim`). The rest of the follow-up is #3601; the Makefile image is #3600.
+- #3601 (2026-12-23): Redis moves from `redis:7-alpine` to `redis:8.12.2-alpine` in the image smoke test, the
+  smart-alerting compose file and the deferred Hasura app: the fewest high findings of the candidates (Trivy 0.77.0:
+  9, against 13 for `7-alpine` and 52 for Debian `8.12.2`), no critical (`tests/unit/test_image_pins_3601.py`).
+- #3601 (2026-12-23): the deferred apps' busybox init containers (focalboard, plausible, unleash) move from 1.36 to
+  1.38.0, the latest release (`tests/unit/test_deferred_busybox.py`).
