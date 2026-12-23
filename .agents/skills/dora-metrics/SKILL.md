@@ -1,6 +1,27 @@
 ---
 name: dora-metrics
 description: "Define, compute and report the six DORA metrics (2025 definitions) in code, dashboards and reporting"
+when_to_use:
+- working on metrics collection, dashboards or reporting
+- writing code that tracks deployment frequency, lead time, change failure rate, recovery time or rework rate
+when_not_to_use:
+- checking DORA recording rules against a live Prometheus (use dora-metrics-validate)
+- linting PromQL rule files (use promql-rule-audit)
+inputs:
+  metric:
+    type: string
+    description: which of the six DORA metrics the work concerns
+  data_source:
+    type: string
+    description: git tags, CI deployment events, GitHub issues or git history
+outputs:
+  implementation:
+    type: code
+    description: metric calculation or report following the implementation patterns
+  metrics_doc:
+    type: diff
+    description: matching change to docs/METRICS.md when a definition changes
+escalation: If a requested definition differs from the 2025 DORA one or the template's documented one, say which you are using and ask before changing docs/METRICS.md
 ---
 
 # DORA Metrics Skill
@@ -43,6 +64,12 @@ Monitor: change failure rate trend over 90 days of AI adoption.
   period as a % of total lines authored, using `git log --numstat` (see
   `scripts/weekly-metrics.sh`). Run `npm run metrics` to get the current value.
 - FDRT: time from incident label on issue to `resolved` label, rolling average
+
+## Process
+
+1. Pick the metric's 2025 definition from "The six DORA metrics", and note where the template's own definition differs.
+2. Compute it as "Implementation patterns" says for that metric.
+3. If uFawkesObs is running, send the result as "Connecting to uFawkesObs" describes.
 
 ## Connecting to uFawkesObs
 

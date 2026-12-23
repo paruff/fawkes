@@ -23,8 +23,6 @@ coordination
 cross-cluster-detection
 degradation
 dependency-correlation
-dora-metrics
-dora-metrics-validate
 drift-detection
 error-budget
 execution
@@ -32,7 +30,6 @@ failure-modes
 field-completeness
 gitops-drift-chaos
 gitops-repo
-golden-paths
 golden-signals
 health-monitoring
 helm-chart-audit
