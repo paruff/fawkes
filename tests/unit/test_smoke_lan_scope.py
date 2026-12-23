@@ -51,3 +51,16 @@ def test_required_apps_come_from_the_lan_list(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setenv("REQUIRED_APPS_FILE", str(ROOT / "scripts/lib/lan-required-apps.txt"))
     required = lan_scope.required_apps()
     assert required and "tekton" in required and "python-fawkes-path" not in required
+
+
+def test_on_the_lan_an_optional_applications_target_is_exempt(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("REQUIRED_APPS_FILE", str(ROOT / "scripts/lib/lan-required-apps.txt"))
+    apps = {"nodejs-fawkes-path", "tekton"}
+    exempt = lan_scope.not_required_apps(["nodejs-fawkes-path", "monitoring/tekton", "other"], apps)
+    assert set(exempt) == {"nodejs-fawkes-path"}
+    assert all(exempt.values())
+
+
+def test_off_the_lan_no_application_is_exempt(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("REQUIRED_APPS_FILE", raising=False)
+    assert lan_scope.not_required_apps(["nodejs-fawkes-path"], {"nodejs-fawkes-path"}) == {}

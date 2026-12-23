@@ -48,3 +48,13 @@ def split(names: list[str], optional: dict[str, str]) -> list[str]:
         if name in optional:
             warnings.warn(f"{name} is not ready, not required on k3s-lan: {optional[name]}", stacklevel=2)
     return [name for name in names if name not in optional]
+
+
+def not_required_apps(names: list[str], apps: set[str]) -> dict[str, str]:
+    """On the LAN, the names (or `namespace/name`) that belong to a deployed Argo CD application the LAN doesn't
+    require, with the reason; nothing off the LAN."""
+    required = required_apps()
+    if required is None:
+        return {}
+    why = "its application isn't in scripts/lib/lan-required-apps.txt"
+    return {n: why for n in names if (app := n.rsplit("/", 1)[-1]) in apps and app not in required}
