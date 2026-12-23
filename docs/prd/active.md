@@ -44,7 +44,7 @@ Solo platform engineer (owner) Trust the board, see DORA move, learn without a s
 Evaluator (Path A) Clone → running platform in ~20 min with 5 core components make dev-up succeeds; make dev-status prints URLs
 Dojo learner (Path 0) One stack + one belt, no Kubernetes required Docker Compose stack runs in ~10 min; Dojo lab passes
 Adopting team (Path B/C) Full core platform on AKS first, from tagged releases Empty subscription to working platform through CI-gated apply (0.6)
-Adopting team that keeps its tools One front door to their existing Git host, CI, planning and observability tools Every service on one Backstage page with live status and DORA (0.7 to 1.0)
+Adopting team that keeps its tools A heads-up display over their existing Git host, CI, planning and observability tools Every service on one Backstage page with live status and DORA (0.7 to 1.0)
 
 4. Product scope
 

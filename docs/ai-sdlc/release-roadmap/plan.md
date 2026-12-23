@@ -4,7 +4,7 @@
 [suite release plan](https://github.com/paruff/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/plan.md)
 (Phase 7) | **PRD:** [`../../prd/active.md`](../../prd/active.md) | **Delivery bar for 0.4 to 0.6:**
 [`../client-scale-delivery/spec.md`](../client-scale-delivery/spec.md) and its
-[`evidence.md`](../client-scale-delivery/evidence.md) | **Status:** Draft, 2026-12-16, for owner review.
+[`evidence.md`](../client-scale-delivery/evidence.md) | **Status:** Decided 2026-12-16 (#3174); milestones renamed to match GitHub 2026-12-22.
 
 Repo facts below were checked against `main` at `5173ac90` on 2026-12-16. No cluster was
 reached while it was written.
@@ -56,7 +56,7 @@ Sources: [Octopus, Future of Platform Engineering](https://octopus.com/blog/futu
 
 ```text
 0.4 Golden paths you can trust ─► 0.5 Self-serve delivery ─► 0.6 Install from releases
-  ─► 0.7 One front door ─► 0.8 Live status ─► 1.0 Bring your own tools
+  ─► 0.7 Heads-up display ─► 0.8 Live status ─► 1.0 Come as you are
   ─► Scale  ·  Software factory          (Continuous improvement runs beside all of them)
 ```
 
@@ -70,9 +70,10 @@ PRs under 400 lines.
 | **0.4 Golden paths you can trust** | Python, Java and JavaScript services go from commit to staging on verified paths; every UI is behind GitHub sign-in; no high or critical finding in any deployed image | AC-BETA-02, 04, 06 | #2992, #3052, #3054, #3058 |
 | **0.5 Self-serve delivery** | A developer who isn't a maintainer scaffolds in Backstage and ships to production through a reviewed promotion; DORA shows real per-service numbers | AC-BETA-01, 05 | #2354, #3053, #3057, #2355 |
 | **0.6 Install from releases** | An empty Azure subscription becomes a working Fawkes from tagged releases, through CI-gated apply only; docs match what was built | AC-BETA-03, 07 | #2353, #2636 |
-| **0.7 One front door** | Every service has one Backstage page linking its repo, pipeline, board, image, dashboards and on-call, in whatever tools the team uses | AC-CP-01 | new 0.7 goal; config system #3076 |
+| **0.7 Heads-up display** | Every service has one Backstage page linking its repo, pipeline, board, image, dashboards and on-call, in whatever tools the team uses | AC-CP-01 | new 0.7 goal; config system #3076 |
 | **0.8 Live status** | That page shows live status from non-Fawkes tools (GitLab, Jira, Jenkins, Datadog, PagerDuty first) | AC-CP-02 | new 0.8 goal; #2976 |
-| **1.0 Bring your own tools** | DORA metrics for services built and deployed by tools Fawkes doesn't run, plus the 1.0 stability promise | AC-CP-03, 04, AC-1.0-01 | new 1.0 goals |
+| **1.0 Come as you are** | DORA metrics for services built and deployed by tools Fawkes doesn't run, plus the 1.0 stability promise | AC-CP-03, 04, AC-1.0-01 | new 1.0 goals |
+| **1.x More tools and clouds** | Tool suite 2 and the cloud providers' own planes (Azure, then AWS, then GCP) in the heads-up display, each suite its own minor release | Spec to write | new suite goals |
 | **Scale** | Separate production cluster, SLOs, load proven, serverless on Kubernetes, EKS | Spec to write | #2356, #1806 |
 | **Software factory** | Prompt to production, with agents doing the work behind gates | Spec to write | new spec goal; #3129 |
 | **Continuous improvement** | The way Fawkes is built keeps getting measurably better | Standing | #2748, new agents/commands goal, new review goal |
@@ -159,7 +160,7 @@ every layer catches some problems, and every miss is fixed at its source.
 | Q2 | Which tools does 0.8 support first? | GitLab, Jira, Jenkins, Datadog, PagerDuty; each needs a free tier or trial Fawkes can test against |
 | Q3 | After 1.0, Scale or Software factory first? | Software factory, the differentiator; Scale items move up when Fawkes's own verification needs them |
 | Q4 | Close #2304 (path to Beta phase 6)? Java evidence was accepted on #2352 and the footprint measurement moved off the path | Yes, as superseded by this plan |
-| Q5 | Is 1.0 "Bring your own tools"? | Yes |
+| Q5 | Is 1.0 "Come as you are"? | Yes |
 
 ## What this plan doesn't do
 
