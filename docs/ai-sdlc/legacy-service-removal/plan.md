@@ -1,6 +1,6 @@
 # Plan: remove the nps, anomaly-detection and ai-code-review services
 
-**Status:** Approved 2026-12-23. The owner decided to delete all three and chose the defaults for the three questions
+**Status:** Approved 2026-12-23; all three batches merged and verified (see the last Progress entry). The owner decided to delete all three and chose the defaults for the three questions
 below. **Traces to:** handoff item B4 (which legacy services are needed before 1.0) and A2 (the Trivy failures
 that these pipelines keep producing). Repo facts below were read on `main` at `ec2a55767` on 2026-12-23.
 
@@ -118,3 +118,14 @@ Shared files that need one line each: the exclusion regex in `.github/workflows/
   service). Its anomaly panels are untouched and now show no data: nothing emits `anomaly_detection_*`; the dashboard README
   says so. Removing those panels is a follow-up the owner has not asked for. The caller count is now three. All three
   services are removed. Unit suite: 1667 passed.
+- 23 Dec 2026, verification: all three batches are merged (#3631, #3633, #3654). On `main` at `a04ccf1b3`, which has all
+  three, the checks passed (20 passed, 15 skipped, none failed), including Security Scanning and `validate-and-scan`.
+  `git grep` for `services/<name>` and `<name>-ci` outside the history paths is empty; the three pipelines, both deferred
+  Applications and the `e2-007` and `e2-009` scripts are gone, and `e2-010` and `e3-002` remain. The guard test passes
+  (7) and `make test-unit` gave 1692 passed. Two things went wrong on the way, both from removing the `.gitleaks.toml`
+  allowlist lines: #3631 merged with Security Scanning red and main stayed red until #3632 restored them. The rule, in
+  batch 1: CI scans history, so those lines stay.
+  Not checked: that the `ghcr.io/paruff/*` images still exist, that `devex-survey-automation` and the `space_nps_score`
+  dashboards are intact, and that `fawkes-dev-aks` is unchanged (its Application list shows no entry for the three, but no
+  snapshot was taken before). Local `make lint` shows SC2337 shellcheck warnings in three files the removal did not touch;
+  they are not part of this work. CI on the newer main commits was still running when this was written.
