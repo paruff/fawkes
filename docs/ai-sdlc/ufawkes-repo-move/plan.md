@@ -42,3 +42,10 @@ Edits Argo CD manifests (`AGENTS.md` §6): the owner asked for this PR on 2026-1
   defaults; it failed on those three lines and passes now. Not done until a service run on main shows "Verify signature"
   green: the first post-move run (51119035762) failed earlier, at "Build and push" (`permission_denied: The requested
   installation does not exist` pushing to `ghcr.io/paruff/...`), so the packages need to grant `uFawkes/fawkes` access.
+- 23 Dec 2026: the plan said "the push token covers `ghcr.io/paruff/*`". It does not: a `uFawkes/fawkes` run's
+  `GITHUB_TOKEN` cannot write to packages owned by the `paruff` user, so every service build failed at "Build and push"
+  (`permission_denied: The requested installation does not exist`, run 51119035762). The reusable service workflow now
+  takes an optional `ghcr-push-token` secret (the build login and the signing job use it as user `paruff`, falling back
+  to `GITHUB_TOKEN`), and the six service workflows pass the repository secret `GHCR_PUSH_2PARUFF_TOKEN`.
+  `tests/unit/test_ghcr_push_token.py` failed on all four checks before the change and passes now. Done when a service
+  run on main passes "Build and push" and "Verify signature".
