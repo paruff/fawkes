@@ -43,6 +43,7 @@ EXTERNAL_SERIES = {
     "fawkes_canary_pipelinerun_duration_seconds_bucket",
     "fawkes_repo_deployment_frequency_per_day",  # services/dora-metrics/app/main.py
     "fawkes_repo_lead_time_hours",  # services/dora-metrics/app/main.py
+    "nginx_ingress_controller_requests",  # ingress-nginx controller, for availability (#3031)
 }
 
 # The chart provisions these implicitly (kube-prometheus-stack sidecar); not verifiable from manifests.

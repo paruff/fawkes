@@ -1,11 +1,10 @@
-FROM python:3.13.15-slim
+FROM python:3.13.18-alpine3.25
 
 WORKDIR /app
 
-# upgrade: the publish scan fails on fixed Debian CVEs the base image still
-# carries (apt, glibc, openssl, zlib and others in run #58).
-RUN apt-get update && apt-get upgrade -y \
-    && rm -rf /var/lib/apt/lists/*
+# Alpine, because Debian's packages carry findings with no fixed version (#3124).
+# upgrade: the publish scan fails on fixed CVEs the base image still carries.
+RUN apk upgrade --no-cache
 
 # Install dependencies (pip upgrade fixes CVE-2026-13346, present in the base image's bundled pip)
 COPY requirements.txt .
@@ -20,7 +19,8 @@ COPY app/ ./app/
 COPY rules/ ./rules/
 
 # Create non-root user
-RUN useradd -m -u 1000 appuser && \
+RUN addgroup -g 1000 appuser && \
+    adduser -D -u 1000 -G appuser appuser && \
     chown -R appuser:appuser /app
 
 USER appuser

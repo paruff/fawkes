@@ -28,7 +28,6 @@ The SPACE metrics service is built with:
 
 **Data Sources**:
 
-- NPS Service (quarterly surveys)
 - Pulse surveys (weekly)
 - Feedback widget
 
@@ -327,10 +326,6 @@ Import DevEx Dashboard:
 ```bash
 kubectl apply -f platform/apps/grafana/dashboards/devex-dashboard.json
 ```
-
-### With NPS Service
-
-SPACE metrics service automatically integrates with NPS service when `NPS_SERVICE_URL` is configured.
 
 ## Troubleshooting
 

@@ -42,7 +42,7 @@ live credential:
 | `platform/apps/ingress-nginx/test-ingress.yaml` private key | Self-signed test certificate, removed from `main` |
 | `platform/apps/jenkins/values.yaml` | Plugin version strings, file removed |
 | `infra/platform/k8s-eks/prometheus/additional-scrape-configs*.yaml` | Scrape config without credentials, removed |
-| `scripts/`, `services/ai-code-review/prompts/security.txt` | Test fixtures and a local default login |
+| `scripts/`, and the prompt fixture of the removed ai-code-review service (history only) | Test fixtures and a local default login |
 | `platform/apps/tekton/eventlistener-github-skeleton.yaml` (`secretToken`) | Local-dev-only value, still on `main` |
 | `platform/apps/devlake/devlake-application.yaml` (MySQL passwords; an admin password in history only) | Local-dev-only values, MySQL ones still on `main` |
 | `platform/apps/postgresql/db-sonarqube-credentials.yaml` | Local-dev-only values, still on `main` |

@@ -299,6 +299,23 @@ groups:
       / sum(count_over_time(dora:change_incident_recovery_seconds:by_app[30d]))
       / 3600
 
+  # Availability (#3031): DORA Reliability as an availability SLI per production service, from requests
+  # through ingress-nginx (owner, 2026-12-23: option 1). The ServiceMonitor puts the request's own
+  # namespace in exported_namespace. The 30-day SLO is 99.5%.
+  # Unit: ratio, 0 to 1: requests not answered with a 5xx over all requests, 30 days. No traffic, no value.
+  - record: dora:availability:ratio30d_by_service
+    expr: |
+      (
+        sum by (service) (increase(nginx_ingress_controller_requests{exported_namespace="prod", status!~"5.."}[30d]))
+        or 0 * sum by (service) (increase(nginx_ingress_controller_requests{exported_namespace="prod"}[30d]))
+      )
+      /
+      (sum by (service) (increase(nginx_ingress_controller_requests{exported_namespace="prod"}[30d])) > 0)
+
+  # Unit: share of the 30-day error budget left at the 99.5% SLO: 1 untouched, 0 spent, below 0 overspent.
+  - record: dora:availability:error_budget_remaining30d_by_service
+    expr: 1 - (1 - dora:availability:ratio30d_by_service) / (1 - 0.995)
+
   # Unit: hours. Same proxy as the total: pipeline duration over 30 days.
   - record: dora:lead_time_hours:p50_30d_by_app
     expr: |
