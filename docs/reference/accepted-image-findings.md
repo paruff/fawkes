@@ -30,6 +30,7 @@ row is one finding.
 | `docker.io/alpine/git:v2.56.1` | CVE-2026-124747 | busybox-binsh | 2026-12-23 | 2027-01-31 | Needs `wget` to resume an FTP download; no step that uses the image runs `wget` (#3054). Fixed in 1.38.0-r12, not in the image yet |
 | `docker.io/alpine/git:v2.56.1` | CVE-2026-124747 | ssl_client | 2026-12-23 | 2027-01-31 | Needs `wget` to resume an FTP download; no step that uses the image runs `wget` (#3054). Fixed in 1.38.0-r12, not in the image yet |
 | `ghcr.io/paruff/python-fawkes-path` | CVE-2025-47273 | setuptools@70.3.0 | 2026-12-18 | 2027-03-31 | [pip's vendored setuptools](#setuptools-in-pip) (#3220) |
+| `ghcr.io/paruff/beta-check-fawkes-path` | CVE-2025-47273 | setuptools@70.3.0 | 2026-12-23 | 2027-03-31 | [pip's vendored setuptools](#setuptools-in-pip) (#3124) |
 | `ghcr.io/paruff/nodejs-fawkes-path` | CVE-2026-140118 | tar@7.5.22 | 2026-12-18 | 2027-01-31 | [npm's bundled tar](#tar-in-npm) (#3220) |
 | `ghcr.io/paruff/nodejs-fawkes-path` | CVE-2026-140119 | tar@7.5.22 | 2026-12-18 | 2027-01-31 | [npm's bundled tar](#tar-in-npm) (#3220) |
 | `ghcr.io/paruff/nodejs-fawkes-path` | CVE-2026-140229 | tar@7.5.22 | 2026-12-18 | 2027-01-31 | [npm's bundled tar](#tar-in-npm) (#3220) |
@@ -83,6 +84,9 @@ All approved by Phil Ruff (maintainer), on the date in the row. The images are P
 pip 26.3 vendors only `pkg_resources` from setuptools 70.3.0. The flaw is in setuptools' `package_index`
 (`PackageIndex`), which pip does not ship. The image's own setuptools is 84.2.1 and scans clean. pip's main branch
 still vendors 70.3.0, so no upstream fix date is known.
+
+`beta-check-fawkes-path`, the test service, has the identical Python layer and pip copy (checked in the `a1bcdd5` image
+on 2026-12-23), so the same reason holds.
 
 ### tar in npm
 
