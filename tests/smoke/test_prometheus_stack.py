@@ -9,6 +9,7 @@ import json
 import subprocess
 from functools import cache
 
+import lan_scope
 import pytest
 
 pytestmark = pytest.mark.smoke
@@ -157,6 +158,9 @@ def is_backstage(job: str) -> bool:
 
 def test_every_scrape_target_is_up() -> None:
     down = {job for job, health in targets().items() if set(health) != {"up"}}
+    if lan_scope.on_lan():  # a golden path's own target is down while its Rollout is (#2903)
+        apps = {a["metadata"]["name"] for a in kubectl("-n", "argocd", "get", "applications.argoproj.io")["items"]}
+        down = set(lan_scope.split(sorted(down), lan_scope.not_required_apps(sorted(down), apps)))
     if down and all(is_backstage(job) for job in down):
         pytest.xfail(f"only {sorted(down)} is down: Backstage's metrics endpoint is not enabled on this cluster")
     assert down == set()
