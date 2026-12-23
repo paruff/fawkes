@@ -19,6 +19,8 @@ on:
 jobs:
   golden-path:
     uses: ./.github/workflows/reusable-python-service-golden-path.yml
+    secrets:
+      ghcr-push-token: ${{ secrets.GHCR_PUSH_2PARUFF_TOKEN }}
     permissions:
       contents: write
       packages: write
