@@ -614,6 +614,17 @@ spec:
                   purls: [pkg:golang/golang.org/x/net@v0.63.0]
                   expired_at: 2027-01-31
                   statement: Paketo npm-install and jvm-vendors helpers; no fixed builder yet
+                # No fix for either on 2026-12-23, so --ignore-unfixed already
+                # skips them; these keep a later fix from failing builds
+                # before the review date (#3228).
+                - id: CVE-2026-127109
+                  purls: [pkg:npm/promzard@3.0.1]
+                  expired_at: 2027-01-31
+                  statement: npm bundles promzard; only npm init loads it
+                - id: GHSA-8r27-mm5g-38ww
+                  purls: [pkg:golang/github.com/blakesmith/ar@v0.0.0-20190502131153-809d4375e1fb]
+                  expired_at: 2027-01-31
+                  statement: listed by Paketo's npm-install helper, but none of its code is in the binary
               IGNORE
               # Fail the pipeline on CRITICAL/HIGH that HAVE fixes.
               # --ignore-unfixed: don't block on unfixed CVEs (KL-13).
