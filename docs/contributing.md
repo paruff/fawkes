@@ -64,13 +64,13 @@ make lint
 
 ## Working on the Board
 
-All work is tracked on [Project #7](https://github.com/users/paruff/projects/7). The board is the
+All work is tracked on [the suite board](https://github.com/orgs/uFawkes/projects/1). The board is the
 only place status lives: no status labels, no checkmarks in plans. The full rules, shared by every
 uFawkes repo, are in
 [the board rules](https://github.com/paruff/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/plan.md#the-board-statuses-gates-and-moves);
 this section is the short version for a person working here.
 
-**Before you start:** the owner adds you to Project #7 with write access, so you can move cards.
+**Before you start:** the owner adds you to the suite board with write access, so you can move cards.
 `gh` needs the `project` scope for the board commands below (`gh auth refresh -s project`).
 
 | Status          | What it means for you                                                                |

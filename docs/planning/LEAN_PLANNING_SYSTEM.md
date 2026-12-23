@@ -1,6 +1,6 @@
 # Lean Planning System — Fawkes
 
-> **Purpose:** Document the collapsed 3-artifact planning system: **Suite Vision → Repo PRD → Feature Plans → Project #7**.
+> **Purpose:** Document the collapsed 3-artifact planning system: **Suite Vision → Repo PRD → Feature Plans → suite board**.
 > Replaces 7 scattered docs with 3 horizons + 1 execution surface.
 
 **Status:** Living document — update when conventions drift. **Owner:** @paruff
@@ -23,13 +23,13 @@
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│ TODAY/EXECUTE │ Project #7 (GitHub Projects)                                │
+│ TODAY/EXECUTE │ suite board (GitHub Projects)                                │
 │               │   Single source of truth for STATUS + ROUTING              │
 │               │   Labels = WHO does work (goal, claude-code, opencode)     │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Governance rule:** When documents disagree, **lower horizon wins** (closer to execution). The PRD is the single source of truth for this repo's weekly priorities. Project #7 is the rendered view — never edited by hand for scope changes.
+**Governance rule:** When documents disagree, **lower horizon wins** (closer to execution). The PRD is the single source of truth for this repo's weekly priorities. suite board is the rendered view — never edited by hand for scope changes.
 
 ---
 
@@ -40,7 +40,7 @@
 | **Years/Months** | `uFawkes.dev/VISION.md` + `suite-release/plan.md` | @paruff | Annual / per phase gate | All stakeholders |
 | **Weeks** | `fawkes/docs/prd/active.md` | @paruff | Weekly (session start) | Agents, Maintainer |
 | **Feature** | `fawkes/docs/ai-sdlc/<feature>/` | Feature lead | Per feature lifecycle | Implementation team |
-| **Today** | Project #7 queries | Agent | Session start | Agent doing the work |
+| **Today** | suite board queries | Agent | Session start | Agent doing the work |
 
 ---
 
@@ -56,7 +56,7 @@ Every artifact **must** trace upward explicitly:
 | `docs/ai-sdlc/<feature>/intent.md` | `prd/active.md` goal + `suite-release` plane |
 | `docs/ai-sdlc/<feature>/spec.md` | `intent.md` + acceptance criteria |
 | `docs/ai-sdlc/<feature>/plan.md` | `spec.md` + PRD goal mapping |
-| Project #7 goal issue | `plan.md` Goals table row |
+| suite board goal issue | `plan.md` Goals table row |
 
 **Example — `docs/prd/active.md` header:**
 ```markdown
@@ -85,7 +85,7 @@ Every artifact **must** trace upward explicitly:
 
 ## Goals (Next 30 Days)
 
-1. <Measurable goal with evidence type> → maps to Project #7 goal issue
+1. <Measurable goal with evidence type> → maps to suite board goal issue
 2. <Measurable goal with evidence type>
 
 ## Non-Goals (Explicit)
@@ -192,11 +192,11 @@ FR-2 — ...
 # Plan: <Feature Name>
 
 **Traces to:** [`spec.md`](spec.md) → [`intent.md`](intent.md) | **Epic:** #<issue>
-| **Status:** Project #7 | **PRD Goal:** G<N>
+| **Status:** suite board | **PRD Goal:** G<N>
 
 <One-line summary: what this delivers, timeline, priority>
 
-## Goals (→ Project #7 Goal Issues)
+## Goals (→ suite board Goal Issues)
 
 | # | Goal | Issue | Criteria | Route | Priority |
 |---|---|---|---|---|---|
@@ -246,11 +246,11 @@ G2 <name>              ████████████
 
 ---
 
-## 5. Project #7 Integration — Automated gh CLI
+## 5. suite board Integration — Automated gh CLI
 
 ### 5.1 Board Configuration
 
-Project #7 fields (created by `scripts/setup-suite-board.sh`):
+suite board fields (created by `scripts/setup-suite-board.sh`):
 
 | Field | Type | Values |
 |---|---|---|
@@ -277,22 +277,22 @@ gh issue create --repo paruff/fawkes \
 ## Route
 <label from plan.md Harnesses table>" \
   --label "goal,<routing-label>" \
-  --project 7 --project-field "Release=fawkes Alpha" --project-field "Priority=P0"
+  --project "uFawkes Suite Release" --project-field "Release=fawkes Alpha" --project-field "Priority=P0"
 ```
 
 ### 5.3 Agent Workflow Commands
 
 ```bash
 # Start work — claim item
-gh project item-edit 7 --owner paruff --url <issue-url> --field Status --value "In Progress"
+gh project item-edit 1 --owner uFawkes --url <issue-url> --field Status --value "In Progress"
 git checkout -b <feature>-<issue-number>
 
 # PR ready — move to review
-gh project item-edit 7 --owner paruff --url <issue-url> \
+gh project item-edit 1 --owner uFawkes --url <issue-url> \
   --field Status --value "Needs human" --field Gate --value "PR review"
 
 # Blocked
-gh project item-edit 7 --owner paruff --url <issue-url> --field Status --value "Blocked"
+gh project item-edit 1 --owner uFawkes --url <issue-url> --field Status --value "Blocked"
 gh issue edit <issue-url> --add-body "Blocked by: <reason>"
 ```
 
@@ -301,12 +301,12 @@ gh issue edit <issue-url> --add-body "Blocked by: <reason>"
 ```bash
 # Next claimable item for my routing label
 LABEL="${ROUTING_LABEL:-opencode}"
-gh project item-list 7 --owner paruff --limit 300 \
+gh project item-list 1 --owner uFawkes --limit 300 \
   --query "status:\"Ready for agent\" is:open label:$LABEL" \
   --format json --jq '.items | sort_by(.priority // "P9", .content.number) | .[:1][] | "\(.content.repository)#\(.content.number) \(.title)"'
 
 # Items waiting on me
-gh project item-list 7 --owner paruff --limit 300 \
+gh project item-list 1 --owner uFawkes --limit 300 \
   --query 'status:"Needs human" is:open assignee:@me' \
   --format json --jq '.items[] | "\(.gate // "-")\t\(.content.repository)#\(.content.number) \(.title)"'
 ```
@@ -315,7 +315,7 @@ gh project item-list 7 --owner paruff --limit 300 \
 
 ```bash
 #!/usr/bin/env bash
-# scripts/board-sync.sh — Project #7 automation
+# scripts/board-sync.sh — suite board automation
 set -euo pipefail
 
 ACTION="${1:-}"
@@ -323,20 +323,20 @@ ISSUE_URL="${2:-}"
 
 case "$ACTION" in
   claim)
-    gh project item-edit 7 --owner paruff --url "$ISSUE_URL" --field Status --value "In Progress"
+    gh project item-edit 1 --owner uFawkes --url "$ISSUE_URL" --field Status --value "In Progress"
     ;;
   pr-ready)
-    gh project item-edit 7 --owner paruff --url "$ISSUE_URL" \
+    gh project item-edit 1 --owner uFawkes --url "$ISSUE_URL" \
       --field Status --value "Needs human" --field Gate --value "PR review"
     ;;
   blocked)
     REASON="${3:-blocked}"
-    gh project item-edit 7 --owner paruff --url "$ISSUE_URL" --field Status --value "Blocked"
+    gh project item-edit 1 --owner uFawkes --url "$ISSUE_URL" --field Status --value "Blocked"
     gh issue edit "$ISSUE_URL" --add-body "Blocked by: $REASON"
     ;;
   next)
     LABEL="${ROUTING_LABEL:-opencode}"
-    gh project item-list 7 --owner paruff --limit 300 \
+    gh project item-list 1 --owner uFawkes --limit 300 \
       --query "status:\"Ready for agent\" is:open label:$LABEL" \
       --format json --jq '.items | sort_by(.priority // "P9", .content.number) | .[:1][] | "\(.content.repository)#\(.content.number) \(.title)"'
     ;;
@@ -345,7 +345,7 @@ case "$ACTION" in
     TITLE="$2"; ROW="$3"; AC="$4"; ROUTE="$5"; PRI="${6:-P0}"
     gh issue create --repo paruff/fawkes --title "Goal: $TITLE" \
       --body "**Traces to:** \`$ROW\`\n\n## Acceptance Criteria\n- $AC\n\n## Route\n$ROUTE" \
-      --label "goal,$ROUTE" --project 7 --project-field "Release=fawkes Alpha" --project-field "Priority=$PRI"
+      --label "goal,$ROUTE" --project "uFawkes Suite Release" --project-field "Release=fawkes Alpha" --project-field "Priority=$PRI"
     ;;
   *)
     echo "Usage: board-sync.sh {claim|pr-ready|blocked|next|create-goal} <args>"
@@ -365,7 +365,7 @@ flowchart TD
     C -->|No| D[Brainstorm → intent.md → spec.md → plan.md]
     C -->|Yes| E[Read plan.md Goals table]
     D --> F[Owner approves each gate]
-    F --> G[Create Project #7 goal issues from plan.md]
+    F --> G[Create suite board goal issues from plan.md]
     E --> G
     G --> H[Agent claims: board-sync.sh claim <url>]
     H --> I[Implement with TDD + Superpowers skills]
@@ -406,8 +406,8 @@ bash scripts/check-artifact-chain.sh HEAD HEAD
 
 | Anti-pattern | Correct |
 |---|---|
-| ✅ in plan.md | Status ONLY on Project #7 |
-| Status labels on issues | Project #7 Status field |
+| ✅ in plan.md | Status ONLY on suite board |
+| Status labels on issues | suite board Status field |
 | "Done" without evidence | Every exit criterion links CI run / sync / screenshot |
 | Board edited by hand for scope | PRD is edited; board synced from PRD |
 
@@ -439,8 +439,8 @@ Weekly read of last 5 entries → exactly 1 process change
 
 ```bash
 # scripts/weekly-audit.sh
-# 1. PRD Goals ↔ Project #7 goal issues (count, priority, status)
-# 2. Feature plan Goals ↔ Project #7 sub-issues
+# 1. PRD Goals ↔ suite board goal issues (count, priority, status)
+# 2. Feature plan Goals ↔ suite board sub-issues
 # 3. MILESTONES deliverables ↔ PLATFORM_STATUS.md (machine reality)
 # 4. Flag: items in plan not on board, on board not in plan, priority mismatches
 ```
@@ -458,7 +458,7 @@ Weekly read of last 5 entries → exactly 1 process change
 | **Product Owner** | `uFawkes.dev/VISION.md`, `suite-release/plan.md` | Suite north star, phase gates |
 | **Platform Engineer** | `docs/prd/active.md` | 30-day goals, today's outcome |
 | **Agent (Claude Code)** | `docs/prd/active.md` + feature `plan.md` | Today's task, verification commands |
-| **Agent (opencode)** | Project #7 "Ready for agent" query | Next claimable item with files, criteria |
+| **Agent (opencode)** | suite board "Ready for agent" query | Next claimable item with files, criteria |
 | **Dojo Curriculum** | `suite-release/plan.md` plane reqs | What planes verified for each belt |
 | **Security/Audit** | `VISION.md` Principle 3 + plane Security | Non-negotiables, evidence-linked criteria |
 
@@ -470,7 +470,7 @@ Weekly read of last 5 entries → exactly 1 process change
 |---|---|---|
 | `VISION.md` (fawkes) | `uFawkes.dev/VISION.md` | `docs/archive/VISION.md` |
 | `MILESTONES.md` | PRD + suite plan | `docs/archive/MILESTONES.md` |
-| `EXECUTION_QUEUE.md` | PRD Goals + Project #7 | `docs/archive/EXECUTION_QUEUE.md` |
+| `EXECUTION_QUEUE.md` | PRD Goals + suite board | `docs/archive/EXECUTION_QUEUE.md` |
 | `plan-for-the-day.md` | PRD "Today's Outcome" | `docs/archive/plan-for-the-day.md` |
 
 **Migration:** Move to `docs/archive/` with a header noting replacement. Update any remaining references.
@@ -499,7 +499,7 @@ Weekly read of last 5 entries → exactly 1 process change
 | `uFawkes.dev/docs/ai-sdlc/suite-release/plan.md` | Phase 0–6 cross-repo release plan |
 | `docs/prd/active.md` | **This repo's 30-day PRD (canonical intent)** |
 | `docs/ai-sdlc/<feature>/` | Feature intent→spec→plan |
-| `Project #7` | Status + routing (execution surface) |
+| `suite board` | Status + routing (execution surface) |
 | `docs/BACKLOG.md` | Full triaged issue pool (value/effort scored) |
 | `PLATFORM_STATUS.md` | Machine-generated live verification |
 | `AGENTS.md` §14 | Board workflow, gh commands |
