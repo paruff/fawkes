@@ -67,7 +67,7 @@ Cloud-based IDE providing containerized development environments defined by Devf
 
 ### External Secrets Operator
 
-Kubernetes operator that synchronizes secrets from external secret management systems (Vault, AWS Secrets Manager) into Kubernetes Secrets.
+Kubernetes operator that synchronizes secrets from external secret management systems (OpenBao, AWS Secrets Manager) into Kubernetes Secrets.
 
 ## F
 
@@ -133,6 +133,10 @@ Open-source team collaboration platform integrated into Fawkes for ChatOps and n
 
 ## O
 
+### OpenBao
+
+Open-source secrets store, governed by the Linux Foundation, that Fawkes uses for secrets (ADR-037). The External Secrets Operator copies its values into Kubernetes Secrets.
+
 ### OpenTelemetry (OTel)
 
 Vendor-neutral observability framework for generating and collecting telemetry data (traces, metrics, logs).
@@ -174,16 +178,6 @@ Container image and filesystem vulnerability scanner.
 ### Trunk-Based Development
 
 Source control branching model where developers work on a single main branch with short-lived feature branches.
-
-## V
-
-### Vault (HashiCorp Vault)
-
-Secrets management system providing secure storage and access control for sensitive data.
-
-### Vault Agent
-
-Sidecar container that automatically retrieves secrets from Vault and injects them into application pods.
 
 ## Y
 

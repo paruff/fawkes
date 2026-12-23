@@ -9,7 +9,7 @@ The single command `make dev-up` installs **five components**:
 | Component                | Role                                              |
 | ------------------------ | ------------------------------------------------- |
 | **ArgoCD**               | GitOps controller — syncs Git state to Kubernetes |
-| **Vault** (dev mode)     | Secrets management                                |
+| **OpenBao**              | Secrets store, read through External Secrets      |
 | **Backstage**            | Developer portal and service catalog              |
 | **Prometheus + Grafana** | Metrics collection and dashboards                 |
 | **podinfo** (sample app) | Demo workload managed end-to-end by ArgoCD        |
@@ -77,17 +77,19 @@ Open <http://localhost:8888>
 Username: `admin`
 Password: printed by `make dev-status` (retrieved from the `argocd-initial-admin-secret` Secret)
 
-### Vault
+### OpenBao
+
+OpenBao has no UI and no root token: it revokes the root token after it sets itself up.
+`make dev-up` stores the generated secrets with `scripts/store-secrets.sh`. To add a value
+that only you can supply, such as a token:
 
 ```bash
-kubectl port-forward -n vault svc/vault 8200:8200
+printf '%s' "$TOKEN" | ./scripts/put-secret.sh fawkes my-secret token=-
 ```
 
-Open <http://localhost:8200>
-Root token: `fawkes-dev-root`
-
-> Vault runs in **dev mode** — data is in-memory only and is reset when the pod restarts.
-> This is intentional for local development; do not use dev mode in production.
+External Secrets copies it into a Kubernetes Secret once an `ExternalSecret` asks for it.
+OpenBao keeps its data on a volume, so it survives a pod restart.
+See [Tutorial 3](3-consume-vault-secret.md) for the whole flow.
 
 ### Backstage
 

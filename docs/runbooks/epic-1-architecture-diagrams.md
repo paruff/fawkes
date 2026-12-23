@@ -50,7 +50,7 @@
 │  ┌────────────────────────────────────────────────────────────────────┐     │
 │  │                    Security Layer                                   │     │
 │  │  ┌─────────────┐ ┌─────────────┐ ┌─────────────┐ ┌─────────────┐ │     │
-│  │  │ SonarQube   │ │   Trivy     │ │    Vault    │ │   Kyverno   │ │     │
+│  │  │ SonarQube   │ │   Trivy     │ │   OpenBao   │ │   Kyverno   │ │     │
 │  │  │    SAST     │ │  Container  │ │  Secrets    │ │   Policy    │ │     │
 │  │  │             │ │   Scanning  │ │  Management │ │  Enforcement│ │     │
 │  │  └─────────────┘ └─────────────┘ └─────────────┘ └─────────────┘ │     │
@@ -113,7 +113,7 @@
 │  │ - etcd         │  │ - ArgoCD       │  │ - SonarQube    │    │
 │  │ - Scheduler    │  │ - Prometheus   │  │ - Harbor       │    │
 │  │ - Controller   │  │ - Grafana      │  │ - DevLake      │    │
-│  │                │  │ - Vault        │  │                │    │
+│  │                │  │ - OpenBao      │  │                │    │
 │  └────────────────┘  └────────────────┘  └────────────────┘    │
 │                                                                   │
 │  ┌────────────────┐                                              │
@@ -298,7 +298,7 @@ Key Principles:
 │  └── eclipse-che                                             │
 │                                                               │
 │  Security Applications:                                      │
-│  ├── vault                                                   │
+│  ├── openbao                                                 │
 │  ├── kyverno                                                 │
 │  ├── sonarqube                                               │
 │  └── trivy-operator                                          │
@@ -910,7 +910,7 @@ Tekton  Pipeline
 │                         │                                     │
 │  Security Layer (Deploy second):                             │
 │  ┌─────────────────────────────────────────────────────┐    │
-│  │  5. Vault (secrets management)                       │    │
+│  │  5. OpenBao (secrets management)                     │    │
 │  │  6. External Secrets Operator                        │    │
 │  │  7. Kyverno (policy engine)                         │    │
 │  └─────────────────────────────────────────────────────┘    │
@@ -957,7 +957,7 @@ Tekton  Pipeline
 Week 1:
 ├─ Day 1-2: Infrastructure setup (Kubernetes cluster)
 ├─ Day 3: Ingress, cert-manager
-└─ Day 4-5: Vault, External Secrets, Kyverno
+└─ Day 4-5: OpenBao, External Secrets, Kyverno
 
 Week 2:
 ├─ Day 1-2: ArgoCD setup and GitOps repository
