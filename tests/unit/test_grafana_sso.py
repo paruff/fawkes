@@ -1,10 +1,18 @@
-"""Grafana signs people in with GitHub, only members of the uFawkes org, by team (ADR-043, #2190)."""
+"""Grafana signs people in through Argo CD's Dex, which signs them in with GitHub (#3418, ADR-043).
+
+Owner's option 1 on #3418 question 2 (2026-12-23): one identity provider for Argo CD, Grafana and Backstage, so the
+member journey's Dex test users can sign in to Grafana too. Only uFawkes team members get a role: approvers edit,
+developers view, everyone else is refused. The test users get the same roles by email, as in Argo CD.
+"""
 
 from pathlib import Path
 
 import yaml
 
-APPLICATION = Path(__file__).resolve().parents[2] / "platform/apps/prometheus/prometheus-application.yaml"
+ROOT = Path(__file__).resolve().parents[2]
+APPLICATION = ROOT / "platform/apps/prometheus/prometheus-application.yaml"
+EXTERNAL_SECRETS = ROOT / "platform/apps/openbao-secrets/externalsecrets.yaml"
+DEX = "https://argocd.platform.ufawkes.dev/api/dex"
 
 
 def grafana() -> dict:
@@ -12,35 +20,46 @@ def grafana() -> dict:
     return yaml.safe_load(helm["values"])["grafana"]
 
 
-def github() -> dict:
-    return grafana()["grafana.ini"]["auth.github"]
+def oauth() -> dict:
+    return grafana()["grafana.ini"]["auth.generic_oauth"]
 
 
-def test_github_sign_in_is_limited_to_the_org() -> None:
-    cfg = github()
+def test_sign_in_goes_through_dex_and_github_alone_is_gone() -> None:
+    ini = grafana()["grafana.ini"]
+    cfg = oauth()
     assert cfg["enabled"] is True
-    assert cfg["allowed_organizations"] == "uFawkes"
-    assert "read:org" in cfg["scopes"]
+    assert cfg["client_id"] == "grafana"
+    assert (cfg["auth_url"], cfg["token_url"], cfg["api_url"]) == (f"{DEX}/auth", f"{DEX}/token", f"{DEX}/userinfo")
+    assert "groups" in cfg["scopes"].split() and "email" in cfg["scopes"].split()
+    assert "auth.github" not in ini or ini["auth.github"].get("enabled") is False
 
 
-def test_team_membership_sets_the_role_and_no_team_means_no_access() -> None:
-    cfg = github()
+def test_team_or_test_user_sets_the_role_and_no_team_means_no_access() -> None:
+    cfg = oauth()
     assert cfg["role_attribute_strict"] is True
     path = cfg["role_attribute_path"]
-    assert "@uFawkes/approvers" in path and "@uFawkes/developers" in path
+    assert "'uFawkes:approvers') && 'Editor'" in path
+    assert "'uFawkes:developers') && 'Viewer'" in path
+    assert "fawkes-test-approver@fawkes.test' && 'Editor'" in path
+    assert "fawkes-test-developer@fawkes.test' && 'Viewer'" in path
+    assert "outsider" not in path
     assert "Admin" not in path, "the built-in admin account stays the break-glass route"
 
 
-def test_client_id_and_secret_come_from_the_openbao_secret() -> None:
-    env = grafana()["envValueFrom"]
-    for var, key in (("GF_AUTH_GITHUB_CLIENT_ID", "clientID"), ("GF_AUTH_GITHUB_CLIENT_SECRET", "clientSecret")):
-        ref = env[var]["secretKeyRef"]
-        assert (ref["name"], ref["key"]) == ("grafana-github-oauth", key)
+def test_client_secret_comes_from_the_openbao_key_dex_reads() -> None:
+    ref = grafana()["envValueFrom"]["GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET"]["secretKeyRef"]
+    assert (ref["name"], ref["key"]) == ("grafana-dex-oauth", "clientSecret")
+    docs = [d for d in yaml.safe_load_all(EXTERNAL_SECRETS.read_text()) if d]
+    secret = next(d for d in docs if d["metadata"]["name"] == "grafana-dex-oauth")
+    assert secret["metadata"]["namespace"] == "monitoring"
+    assert secret["spec"]["data"] == [
+        {"secretKey": "clientSecret", "remoteRef": {"key": "argocd/argocd-grafana-dex", "property": "clientSecret"}}
+    ]
+    assert not any("secret" in k for k in oauth()), "secrets never go in the values"
 
 
 def test_root_url_is_https_so_the_oauth_callback_matches() -> None:
-    assert grafana()["grafana.ini"]["server"]["root_url"].startswith("https://")
-    assert not any("client_secret" in k for k in github()), "secrets never go in the values"
+    assert grafana()["grafana.ini"]["server"]["root_url"] == "https://grafana.platform.ufawkes.dev"
 
 
 def test_grafana_is_served_over_https_at_its_root_url() -> None:

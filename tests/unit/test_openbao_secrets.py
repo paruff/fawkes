@@ -29,6 +29,11 @@ BY_HAND = {
 }
 
 
+# Secrets that read another namespace's OpenBao key, so two namespaces hold one value. Grafana's side of Dex's
+# grafana client reads the key Dex reads in argocd (#3418).
+SHARED = {("monitoring", "grafana-dex-oauth"): "argocd/argocd-grafana-dex"}
+
+
 def stored() -> set[tuple[str, str]]:
     script = (ROOT / "scripts" / "store-secrets.sh").read_text()
     return set(re.findall(r"^store (\S+) (\S+) ", script, re.MULTILINE))
@@ -43,9 +48,14 @@ def test_every_stored_secret_has_an_external_secret() -> None:
         (d["metadata"]["namespace"], d["metadata"]["name"]): d["spec"]
         for d in docs(APPS / "openbao-secrets" / "externalsecrets.yaml")
     }
-    assert set(found) == stored() | BY_HAND
+    assert set(found) == stored() | BY_HAND | set(SHARED)
     for (namespace, name), spec in found.items():
         assert spec["target"]["name"] == name
+        if (namespace, name) in SHARED:
+            key = SHARED[(namespace, name)]
+            assert {d["remoteRef"]["key"] for d in spec["data"]} == {key}
+            assert tuple(key.split("/")) in stored()
+            continue
         assert spec["dataFrom"] == [{"extract": {"key": f"{namespace}/{name}"}}]
 
 
