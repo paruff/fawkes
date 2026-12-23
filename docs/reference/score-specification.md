@@ -334,7 +334,7 @@ resources:
     type: secret
     metadata:
       annotations:
-        fawkes.dev/vault-path: "secret/my-team/my-app/keys"
+        fawkes.dev/vault-path: "${ENVIRONMENT}/my-app-keys"
     properties:
       keys:
         - API_KEY
@@ -349,7 +349,7 @@ resources:
 
 **Fawkes Annotations**:
 
-- `fawkes.dev/vault-path`: Path in OpenBao (required; the annotation keeps its name)
+- `fawkes.dev/vault-path`: Path in OpenBao (the annotation keeps its name). Write it as `${ENVIRONMENT}/<name>`: each environment's store reads only its own part of the `secret/` mount (`staging/` or `prod/`), and the path leaves out the mount name. Store the value with `scripts/put-secret.sh`, once per environment: `./scripts/put-secret.sh staging my-app-keys API_KEY=@api-key.txt JWT_SECRET=-`. Without the annotation, the path is `<environment>/<app>-<resource>`.
 
 #### Resource Type: volume
 
@@ -721,7 +721,7 @@ resources:
     type: secret
     metadata:
       annotations:
-        fawkes.dev/vault-path: "secret/team-a/app"
+        fawkes.dev/vault-path: "${ENVIRONMENT}/app"
     properties:
       keys: [API_KEY, JWT_SECRET]
   uploads:
