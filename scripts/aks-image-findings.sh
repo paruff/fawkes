@@ -50,10 +50,12 @@ trap 'rm -rf "$work"' EXIT
 
 # Rows of the Markdown table that start with an image in backticks:
 # | `image` | finding | package | accepted YYYY-MM-DD | review by YYYY-MM-DD | why |
+# The package may be name@version. An image with no tag covers every build of it, so it needs the version.
 # Written out as: image (Docker Hub prefix removed), finding, package, review date, image as written.
 if ! awk -F'|' -v file="$accepted_file" '
   function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
   function norm(i) { sub(/^(index\.)?docker\.io\//, "", i); sub(/^library\//, "", i); return i }
+  function untagged(i) { sub(/^.*\//, "", i); return i !~ /[:@]/ }
   function bad(why) { printf "bad row in acceptance list %s line %d (%s): %s\n", file, FNR, why, $0 > "/dev/stderr"; failed = 1 }
   /^\| `/ {
     if (NF != 8) { bad("needs 6 columns"); next }
@@ -61,6 +63,8 @@ if ! awk -F'|' -v file="$accepted_file" '
     id = trim($3); pkg = trim($4); from = trim($5); review_by = trim($6); why = trim($7)
     date = "^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$"
     if (image == "" || id == "" || pkg == "") { bad("image, finding and package are required"); next }
+    if (pkg ~ /@$/) { bad("the package version after @ is empty"); next }
+    if (untagged(image) && pkg !~ /.@[^@\/]+$/) { bad("an image with no tag needs package@version"); next }
     if (from !~ date || review_by !~ date) { bad("dates must be YYYY-MM-DD"); next }
     if (why == "") { bad("a reason is required"); next }
     print norm(image) "\t" id "\t" pkg "\t" review_by "\t" image
@@ -89,7 +93,7 @@ while IFS= read -r image; do
     continue
   fi
   lines=$(printf '%s' "$report" | jq -r --arg image "$image" \
-    '.Results[]? | .Vulnerabilities[]? | [$image, .VulnerabilityID, .Severity, .PkgName] | @tsv')
+    '.Results[]? | .Vulnerabilities[]? | [$image, .VulnerabilityID, .Severity, .PkgName, .InstalledVersion // ""] | @tsv')
   [ -z "$lines" ] || printf '%s\n' "$lines" >> "$work/findings.tsv"
 done <<< "$images"
 touch "$work/findings.tsv"
@@ -98,13 +102,22 @@ touch "$work/findings.tsv"
 today=$(date -u +%F)
 awk -F'\t' -v today="$today" '
   function norm(i) { sub(/^(index\.)?docker\.io\//, "", i); sub(/^library\//, "", i); return i }
+  function repo(i) { sub(/@.*$/, "", i); sub(/:[^:\/]*$/, "", i); return i }
   FILENAME == ARGV[1] { key = $1 FS $2 FS $3; review_by[key] = $4; shown[key] = $5; next }
   {
-    key = norm($1) FS $2 FS $4
-    if (!(key in review_by)) { print; next }
-    seen[key] = 1
-    if (review_by[key] >= today) print $0 "\taccepted until " review_by[key]
-    else print $0 "\tacceptance expired " review_by[key]
+    line = $1 FS $2 FS $3 FS $4
+    image = norm($1)
+    n = split(image SUBSEP repo(image), images, SUBSEP)
+    until = ""
+    for (i = 1; i <= n; i++) for (v = 0; v <= 1; v++) {
+      key = images[i] FS $2 FS $4 (v ? "@" $5 : "")
+      if (!(key in review_by)) continue
+      seen[key] = 1
+      if (review_by[key] > until) until = review_by[key]
+    }
+    if (until == "") print line
+    else if (until >= today) print line "\taccepted until " until
+    else print line "\tacceptance expired " until
   }
   END {
     for (key in review_by) if (!(key in seen)) {

@@ -192,27 +192,16 @@ today. `--ignore-unfixed` is the one allowance the gate builds in.
 
 **How to Override**:
 
-1. **Document the exception** in `SECURITY.md` in the repository:
+1. **Add a row** to [`docs/reference/accepted-image-findings.md`](../../reference/accepted-image-findings.md).
+   Leave the tag off the image and name the package version, so the row covers every build:
 
    ```markdown
-   # Security Exceptions
-
-   ## Accepted container findings
-
-   ### CVE-2023-12345 (OpenSSL)
-
-   - **Severity**: HIGH
-   - **Affected image**: ghcr.io/paruff/my-service
-   - **Status**: False positive
-   - **Justification**: The vulnerable code path is not reachable; the image runs as non-root behind the ingress.
-   - **Approved By**: security-team@example.com
-   - **Review Date**: 2024-11-15
-   - **Next Review**: 2024-12-15
+   | `ghcr.io/paruff/my-service` | CVE-2023-12345 | openssl@3.0.1 | 2024-11-15 | 2024-12-15 | Not reachable (#123) |
    ```
 
 2. **Ask the platform team** to add it to the accepted-findings list in the `trivy-scan`
    step of `golden-path-pipeline.yaml`: one entry per CVE, naming the package version as a
-   PURL, with an `expired_at` date equal to the Next Review date. From that date the scan
+   PURL, with an `expired_at` date equal to the row's review date. From that date the scan
    fails on it again. A PipelineRun cannot override a task's arguments.
 
 **Override Approval Process**:

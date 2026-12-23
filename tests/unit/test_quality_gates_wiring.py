@@ -208,19 +208,25 @@ def test_x_net_in_the_npm_install_link_helper_is_accepted_until_the_end_of_janua
         assert str(found[cve]["expired_at"]) == "2027-01-31", cve
 
 
-def _security_md_entry(security: str, cve: str) -> str | None:
-    """The SECURITY.md section whose ### heading names the CVE; one heading may name several."""
-    for section in security.split("\n### ")[1:]:
-        heading = section.split("\n", 1)[0]
-        if re.search(rf"\b{re.escape(cve)}\b", heading):
-            return section
-    return None
+def _accepted_rows() -> list[list[str]]:
+    """Table rows of the one acceptance list, which scripts/aks-image-findings.sh reads too."""
+    text = (REPO_ROOT / "docs" / "reference" / "accepted-image-findings.md").read_text(encoding="utf-8")
+    return [[c.strip() for c in line.strip("|").split("|")] for line in text.splitlines() if line.startswith("| `")]
 
 
-def test_every_accepted_finding_is_recorded_in_security_md() -> None:
+def test_the_pipeline_and_the_acceptance_list_agree() -> None:
+    """Same finding, package version and date in both, or one scan passes what the other fails (AC-BETA-06)."""
+    pipeline = {
+        (f["id"], re.sub(r"^pkg:[a-z]+/", "", purl), str(f["expired_at"]))
+        for f in _accepted_findings()
+        for purl in f["purls"]
+    }
+    listed = {(row[1], row[2], row[4]) for row in _accepted_rows() if ":" not in row[0]}
+    assert listed == pipeline
+
+
+def test_security_md_points_at_the_list_and_holds_no_second_copy() -> None:
     security = (REPO_ROOT / "SECURITY.md").read_text(encoding="utf-8")
-    assert "## Accepted container findings" in security
-    for finding in _accepted_findings():
-        entry = _security_md_entry(security, finding["id"])
-        assert entry is not None, f"SECURITY.md has no entry for {finding['id']}"
-        assert f"**Next Review**: {finding['expired_at']}" in entry
+    section = security.split("## Accepted container findings", 1)[1].split("\n## ", 1)[0]
+    assert "docs/reference/accepted-image-findings.md" in section
+    assert "CVE-" not in section
