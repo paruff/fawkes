@@ -31,6 +31,13 @@ criteria. The rollout, rule and gate issues are small; none is over two days of 
 | #3035 | #3034, #2629 | Calls the approval; needs Backstage behind HTTPS and sign-in |
 | #3036 | #3034 | Opens the request the approval answers |
 
+## Verification Strategy
+
+- Metric rules (#3031, #3032): `promtool test rules` over `tests/prometheus/` passes, red before each rule and green
+  after, with a negative control that breaks the rule's key condition and fails a test. On AKS, each rule returns a value
+  for a real production series (link the query result on the issue).
+- The other issues name their own evidence in their exit lines above.
+
 ## Risks
 
 | Risk | Mitigation |
@@ -38,3 +45,7 @@ criteria. The rollout, rule and gate issues are small; none is over two days of 
 | AKS comes down after the Production release (P3) | Capture each AC's evidence while it is up, and link it on the issue |
 | #3034 changes workflows and approvals | A human reviews it (`AGENTS.md` §6) |
 | Backstage still closed (#2629) | #3035 waits; #3034 can be proven with the GitHub UI first |
+
+## Progress
+
+- 23 Dec 2026: #3031, the ingress-nginx ServiceMonitor is on, so Prometheus scrapes `nginx_ingress_controller_requests` for the availability rule (`tests/unit/test_ingress_controller_metrics.py`).

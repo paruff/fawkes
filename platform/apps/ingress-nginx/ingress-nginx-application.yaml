@@ -133,11 +133,11 @@ spec:
             use-forwarded-headers: "false"
             compute-full-forwarded-for: "true"
 
-          # Metrics for Prometheus
+          # Metrics for Prometheus. The ServiceMonitor feeds the availability rule (#3031).
           metrics:
             enabled: true
             serviceMonitor:
-              enabled: false
+              enabled: true
 
           # Allow snippet annotations (disabled for security)
           allowSnippetAnnotations: false
