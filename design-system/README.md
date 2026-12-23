@@ -4,7 +4,7 @@ A comprehensive design system with reusable components, design tokens, and style
 
 ## Features
 
-✅ **30+ Production-Ready Components** - Buttons, forms, navigation, feedback, and more
+🚧 **Components in progress** - `Button` is built; the other 41 components are placeholders, so the catalog lists the design system as experimental (#2847)
 ✅ **Design Tokens** - Consistent colors, typography, spacing across the platform
 ✅ **Fully Accessible** - WCAG 2.1 AA compliant with ARIA support
 ✅ **TypeScript First** - Full type safety and IntelliSense support
