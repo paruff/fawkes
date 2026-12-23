@@ -187,7 +187,7 @@ Let's create some deployments to populate the metrics.
        timestamp: new Date().toISOString(),
        version: "4.0.0", // Bump version
        tracing: "enabled",
-       secrets: "managed by Vault",
+       secrets: "managed by OpenBao",
        dora: "tracking enabled", // New field
      });
    });
@@ -496,7 +496,7 @@ Congratulations on completing the entire Fawkes tutorial series! You now have:
 
 - ✅ Deployed a service to Fawkes
 - ✅ Added distributed tracing
-- ✅ Implemented Vault secret management
+- ✅ Consumed a secret from OpenBao
 - ✅ Migrated to Cloud Native Buildpacks
 - ✅ Created a Golden Path template
 - ✅ Measured and analyzed DORA metrics
