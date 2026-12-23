@@ -67,6 +67,14 @@ configs:
                   - developers
                   - approvers
             teamNameField: slug
+      # Grafana signs in through this Dex (#3418): its secret comes from the argocd-grafana-dex Secret
+      # (scripts/store-secrets.sh, OpenBao), and Grafana reads the same OpenBao key on its side.
+      staticClients:
+        - id: grafana
+          name: Grafana
+          secret: $argocd-grafana-dex:clientSecret
+          redirectURIs:
+            - https://grafana.platform.ufawkes.dev/login/generic_oauth
       # Dev-only test login (exception to ADR-043, owner 2026-12-20): local users the member journey
       # tests sign in as (tests/acceptance/member_journeys). Hashes come from the argocd-dex-test-users
       # Secret (scripts/store-secrets.sh, OpenBao); Dex's local users carry no groups, so RBAC maps them

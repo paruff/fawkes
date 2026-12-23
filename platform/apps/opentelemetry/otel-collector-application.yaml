@@ -317,6 +317,18 @@ spec:
 
           processors:
             # ============================================================
+            # Delta to Cumulative (#3179)
+            # A pipeline Fawkes doesn't run sends a delta of 1 per deploy
+            # event; prometheusremotewrite drops delta sums, so this turns
+            # them into counters. A series is kept for the 30-day DORA
+            # window: at the default 5m, deploys further apart would each
+            # restart at 1. Cumulative metrics pass through unchanged.
+            # ============================================================
+            deltatocumulative:
+              max_stale: 768h
+              max_streams: 10000
+
+            # ============================================================
             # Batch Processor for Efficient Exporting
             # Configured for 5+ minute buffer retention on failure
             # ============================================================
@@ -586,6 +598,7 @@ spec:
                   - k8sattributes
                   - resourcedetection
                   - transform
+                  - deltatocumulative
                   - batch
                 exporters:
                   - prometheusremotewrite

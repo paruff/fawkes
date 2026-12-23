@@ -66,13 +66,15 @@ jobs:
             HEAD="HEAD"
           fi
 
-          # Check for TypeScript/JavaScript changes in design-system
-          if grep -qE '\.(ts|tsx|js|jsx)$' <<< "$(git diff --name-only "$BASE" "$HEAD" -- design-system/ 2>/dev/null)"; then
+          # Any design-system change except docs: a package.json or lockfile bump can break the
+          # lint, type check or build as surely as a source change (TypeScript 7, #3335).
+          ds_changes="$(git diff --name-only "$BASE" "$HEAD" -- design-system/ 2>/dev/null | grep -vE '\.md$' || true)"
+          if [ -n "$ds_changes" ]; then
             echo "typescript=true" >> $GITHUB_OUTPUT
-            echo "✅ TypeScript/JavaScript files changed in design-system"
+            echo "✅ design-system changed (not just docs)"
           else
             echo "typescript=false" >> $GITHUB_OUTPUT
-            echo "ℹ️  No TypeScript/JavaScript changes in design-system"
+            echo "ℹ️  No design-system changes outside docs"
           fi
 
           # Check for Go file changes
@@ -342,6 +344,10 @@ jobs:
         working-directory: ./design-system
         run: npx tsc --noEmit
 
+      - name: Build the library
+        working-directory: ./design-system
+        run: npm run build
+
       - name: Run tests with coverage
         working-directory: ./design-system
         run: |
@@ -384,7 +390,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7
         with:
-          go-version: "1.26"
+          go-version: "1.27"
           cache: true
           cache-dependency-path: tests/terratest/go.sum
 

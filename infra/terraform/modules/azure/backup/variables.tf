@@ -43,6 +43,16 @@ variable "staging_subnet_id" {
   type        = string
 }
 
+variable "backup_allowed_ips" {
+  description = "Public IPv4 addresses allowed into the platform backups account besides the AKS subnet: the LAN's, for k3s-lan (#3486). Bare addresses, no /32."
+  type        = list(string)
+
+  validation {
+    condition     = alltrue([for ip in var.backup_allowed_ips : can(regex("^\\d+\\.\\d+\\.\\d+\\.\\d+$", ip))])
+    error_message = "backup_allowed_ips takes bare IPv4 addresses; Azure storage refuses /31 and /32 ranges."
+  }
+}
+
 variable "timezone" {
   description = "Timezone for the daily VM backup schedule (e.g., UTC, Eastern Standard Time)"
   type        = string

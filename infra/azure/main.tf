@@ -85,6 +85,9 @@ module "backup" {
   resource_group_id   = module.resource_group.id
   staging_subnet_id   = module.network.subnet_id
 
+  # The AKS plan and apply run on the self-hosted runner on the LAN, so this is the LAN's address (#3486).
+  backup_allowed_ips = [chomp(data.http.my_ip.response_body)]
+
   timezone           = var.backup_timezone
   daily_backup_time  = var.backup_time
   retention_daily    = var.backup_retention_daily

@@ -174,3 +174,6 @@ Alertmanager has no DevLake receiver).
 - #3601 (2026-12-23): the registry plane's default test image moves from `busybox:1.36` to `busybox:1.38.0`, the
   latest release; Trivy reads no OS packages in the static image, so there's no CVE count to compare
   (`tests/unit/test_registry_plane_test_image.py`).
+- #3601 (2026-12-23): the AI golden-path devfile moves from TensorFlow 2.15.0 to `2.22.1-gpu-jupyter`, the newest
+  tag on Docker Hub (`tests/unit/test_devfile_images.py`). Not scanned: the GPU image is several GB. The Python
+  devfile's `universal-developer-image:ubi8-latest` stays until quay.io can be read to pick a fixed tag.

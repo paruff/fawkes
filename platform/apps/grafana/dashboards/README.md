@@ -771,28 +771,13 @@ The dashboard includes automatic annotations for:
 
 Requires:
 
-1. Anomaly detection service running (see `services/anomaly-detection/`)
-2. Smart alerting service running (see `services/smart-alerting/`)
-3. Prometheus scraping both services' `/metrics` endpoints
-4. ServiceMonitors configured for metrics collection
+1. Smart alerting service running (see `services/smart-alerting/`)
+2. Prometheus scraping its `/metrics` endpoint
+3. A ServiceMonitor configured for metrics collection
 
-#### Anomaly Timeline UI
+The anomaly-detection service was removed (see `docs/ai-sdlc/legacy-service-removal/plan.md`), so the anomaly panels show no data until something emits the `anomaly_detection_*` metrics again.
 
-In addition to the Grafana dashboard, an interactive HTML timeline is available at:
-
-- **File**: `services/anomaly-detection/ui/timeline.html`
-- **URL**: `http://anomaly-detection.local/timeline` (when deployed)
-
-The timeline provides:
-
-- Interactive anomaly visualization over time
-- Correlated events (deployments, config changes)
-- Incident markers
-- Click-to-view details and root cause analysis
-- Filtering by service, severity, type, and time range
-- Auto-refresh every 30 seconds
-
-See [Anomaly Detection Service README](../../../../services/anomaly-detection/README.md) and [Smart Alerting Service README](../../../../services/smart-alerting/README.md) for setup details.
+See the [Smart Alerting Service README](../../../../services/smart-alerting/README.md) for setup details.
 
 ---
 

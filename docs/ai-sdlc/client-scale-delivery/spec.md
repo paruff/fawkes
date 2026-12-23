@@ -40,8 +40,9 @@ A merged PR on its own is not evidence (`AGENTS.md` §9).
 ### Acceptance criteria
 
 - **AC-BETA-01 Self-serve delivery.** A developer who is not a Fawkes
-  maintainer scaffolds a service from a Fawkes template in Backstage, pushes
-  to `main`, and the service is built, tested, scanned, signed, given an SBOM,
+  maintainer signs in to Backstage with GitHub over HTTPS (#2629, #3463),
+  scaffolds a service from a Fawkes template there, pushes to `main`, and the
+  service is built, tested, scanned, signed, given an SBOM,
   synced to staging by ArgoCD, and promoted to production through a reviewed
   pull request. No maintainer touches it. Evidence: the run, and the
   developer's own account of it on the issue. The run is on the adopter's
@@ -51,17 +52,19 @@ A merged PR on its own is not evidence (`AGENTS.md` §9).
   reference repo that passes the `golden-path-verification` workflow end to
   end on AKS. The Backstage template for each language scaffolds what its
   reference repo runs. The owner accepted the Python and Java evidence on
-  #2352 (2026-12-11). JavaScript is #2992.
+  #2352 (2026-12-11), and the JavaScript evidence on #2992 (2026-12-23).
 - **AC-BETA-03 Infrastructure from versioned releases.** An empty Azure
   subscription gets its AKS cluster and the Fawkes platform through tagged
   Fawkes releases referenced from repos the adopter owns. Changes go through
   CI-gated `terraform apply` (#2126) and ArgoCD. No step is applied by hand.
   A runbook in `docs/` takes an adopter from an empty subscription to
   AC-BETA-01.
-- **AC-BETA-04 Single sign-on.** The adopter's team signs in to ArgoCD,
-  Grafana and Backstage with their GitHub identities, over HTTPS. Developers
-  can promote to staging; promotion to production needs an approver role. No
-  platform UI is reachable without a sign-in. (#2190, #2437, #2629)
+- **AC-BETA-04 Single sign-on.** The adopter's team signs in to ArgoCD and
+  Grafana with their GitHub identities, over HTTPS. Developers can promote to
+  staging; promotion to production needs an approver role. No platform UI
+  shows platform data without a sign-in. Backstage sign-in moved to AC-BETA-01,
+  and the protected production approval (#3034) to 0.5 (owner decision,
+  2026-12-23). (#2190, #2437)
 - **AC-BETA-05 Real DORA metrics.** Deployment frequency, lead time, change
   failure rate and time to restore show on the DORA dashboard for each
   adopter service, from Fawkes's own recording rules (ADR-038). The drift

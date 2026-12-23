@@ -48,7 +48,7 @@ metadata:
       icon: catalog
 spec:
   type: library
-  lifecycle: production
+  lifecycle: experimental
   owner: platform-team
   system: fawkes-platform
   providesApis:
@@ -68,7 +68,7 @@ metadata:
     - typescript
 spec:
   type: library
-  lifecycle: production
+  lifecycle: experimental
   owner: platform-team
   system: fawkes-platform
   definition: |
@@ -168,7 +168,7 @@ metadata:
     - documentation
 spec:
   type: website
-  lifecycle: production
+  lifecycle: experimental
   owner: platform-team
   system: fawkes-platform
   dependsOn:

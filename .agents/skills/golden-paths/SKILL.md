@@ -1,11 +1,26 @@
 ---
 name: golden-paths
-description: "Validate projects follow Fawkes conventions. Use when checking testing, security, observability, and release patterns."
+description: "Validate that a project follows Fawkes conventions for testing, security, observability and release"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- checking a project against Fawkes testing, security, observability and release conventions
+- finding where a project deviates from the golden paths
+when_not_to_use:
+- scaffolding a new service from a golden-path template (use golden-path-template)
+- reviewing an Argo CD Application manifest (use argocd-app-review)
+inputs:
+  project:
+    type: path
+    description: project root with its configuration, test, security and observability files
+outputs:
+  report:
+    type: json
+    description: golden-paths-report.json with per-area status, issues and a score
+escalation: If the project has no files for an area, mark that area fail with the missing item rather than skipping it, and ask before scoring a project of an unknown type
 ---
 
 # Skill: Golden Paths
@@ -73,6 +88,12 @@ Ensure projects follow Fawkes conventions for testing, security, observability, 
 - [ ] Changelog maintained
 - [ ] Release notes generated
 - [ ] Artifacts signed
+
+## Process
+
+1. Read the project's structure, configuration, tests, security and observability files ("Inputs").
+2. Check every item under "Validation Rules" for testing, security, observability and release.
+3. Write `golden-paths-report.json` in the "Output Format" and compare the score with "Success Criteria".
 
 ## Output Format
 

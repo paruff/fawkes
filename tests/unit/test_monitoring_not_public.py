@@ -22,7 +22,7 @@ def test_no_ingress(component: str) -> None:
     assert not helm_values()[component].get("ingress", {}).get("enabled", False)
 
 
-def test_grafana_ingress_only_with_https_and_github_sign_in() -> None:
+def test_grafana_ingress_only_with_https_and_dex_sign_in() -> None:
     """The owner's rule (#2437, 2026-12-11): an ingress needs all four of these."""
     grafana = helm_values()["grafana"]
     if not grafana.get("ingress", {}).get("enabled", False):
@@ -33,9 +33,9 @@ def test_grafana_ingress_only_with_https_and_github_sign_in() -> None:
     assert ingress["tls"], "no TLS"
     assert ingress["annotations"]["cert-manager.io/cluster-issuer"] == "letsencrypt-prod"
     assert ingress["annotations"]["nginx.ingress.kubernetes.io/ssl-redirect"] == "true"
-    # 2. Every page needs a GitHub sign-in from the allowed org; no team, no role.
-    github = ini["auth.github"]
-    assert github["enabled"] is True and github["allowed_organizations"] and github["role_attribute_strict"] is True
+    # 2. Every page needs a sign-in through Dex (GitHub, uFawkes org); no team, no role (#3418).
+    oauth = ini["auth.generic_oauth"]
+    assert oauth["enabled"] is True and oauth["role_attribute_strict"] is True
     # 3. No anonymous access and no password route in (basic auth would still take the admin password).
     assert ini["auth.anonymous"]["enabled"] is False
     assert ini["auth"]["disable_login_form"] is True

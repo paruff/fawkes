@@ -287,6 +287,30 @@ spec:
                   sum(dora:change_incidents:increase30d_by_app)
                   /
                   (sum(dora:argocd_syncs:increase30d{phase="Succeeded"}) > 0)
+              # Failed deployment recovery time (#3032): see rules/dora.yml for the definition.
+              - record: "dora:change_incident_start_seconds:by_app"
+                expr: |
+                  (
+                    max by (name) (ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded"})
+                    and on (name) (dora:change_incident:by_app == 1)
+                  )
+                  or (
+                    max by (name) (ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded"})
+                    == on (name) last_over_time(dora:change_incident_start_seconds:by_app[10m])
+                  )
+              - record: "dora:change_incident_age_seconds:by_app"
+                expr: time() - dora:change_incident_start_seconds:by_app
+              - record: "dora:change_incident_recovery_seconds:by_app"
+                expr: |
+                  last_over_time(dora:change_incident_age_seconds:by_app[10m])
+                  unless on (name) dora:change_incident_start_seconds:by_app
+              - record: "dora:fdrt_hours:avg30d_by_app"
+                expr: avg_over_time(dora:change_incident_recovery_seconds:by_app[30d]) / 3600
+              - record: "dora:fdrt_hours:avg30d"
+                expr: |
+                  sum(sum_over_time(dora:change_incident_recovery_seconds:by_app[30d]))
+                  / sum(count_over_time(dora:change_incident_recovery_seconds:by_app[30d]))
+                  / 3600
               # Availability (#3031): see rules/dora.yml for the definition.
               - record: "dora:availability:ratio30d_by_service"
                 expr: |
@@ -534,13 +558,11 @@ spec:
             userKey: admin-user
             passwordKey: admin-password
 
-          # GitHub OAuth app, stored with scripts/put-secret.sh (docs/MULTI_PROVIDER_SETUP.md).
+          # The client secret Dex's grafana client shares (#3418), from OpenBao (scripts/store-secrets.sh).
           # Optional so a missing Secret leaves the admin login working.
           envValueFrom:
-            GF_AUTH_GITHUB_CLIENT_ID:
-              secretKeyRef: {name: grafana-github-oauth, key: clientID, optional: true}
-            GF_AUTH_GITHUB_CLIENT_SECRET:
-              secretKeyRef: {name: grafana-github-oauth, key: clientSecret, optional: true}
+            GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET:
+              secretKeyRef: {name: grafana-dex-oauth, key: clientSecret, optional: true}
 
           # Keeps the verified image: the chart's default is the -distroless variant.
           image:
@@ -638,16 +660,22 @@ spec:
               disable_login_form: true
             auth.basic:
               enabled: false
-            # GitHub sign-in (ADR-043, #2190). Only uFawkes members get in, and the
-            # role comes from the team: approvers edit, developers view, nobody else
-            # gets a role so is denied. The built-in admin stays as break-glass.
-            auth.github:
+            # Sign-in through Argo CD's Dex, which signs people in with GitHub (#3418, ADR-043). Only
+            # uFawkes team members get a role: approvers edit, developers view, nobody else gets a role
+            # so is denied. The member journey's Dex test users get the same roles by email, as in
+            # Argo CD. The built-in admin stays as break-glass.
+            auth.generic_oauth:
               enabled: true
+              name: GitHub
+              client_id: grafana
+              scopes: openid profile email groups
+              auth_url: https://argocd.platform.ufawkes.dev/api/dex/auth
+              token_url: https://argocd.platform.ufawkes.dev/api/dex/token
+              api_url: https://argocd.platform.ufawkes.dev/api/dex/userinfo
+              use_pkce: true
               allow_sign_up: true
-              scopes: user:email,read:org
-              allowed_organizations: uFawkes
               role_attribute_strict: true
-              role_attribute_path: "contains(groups[*], '@uFawkes/approvers') && 'Editor' || contains(groups[*], '@uFawkes/developers') && 'Viewer'"
+              role_attribute_path: "contains(groups[*], 'uFawkes:approvers') && 'Editor' || contains(groups[*], 'uFawkes:developers') && 'Viewer' || email == 'fawkes-test-approver@fawkes.test' && 'Editor' || email == 'fawkes-test-developer@fawkes.test' && 'Viewer'"
 
         # ============================================================
         # Node Exporter

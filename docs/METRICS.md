@@ -198,7 +198,6 @@ The other 4 are computed natively in Prometheus; see `platform/apps/prometheus/r
 | Service                 | Type-hints  | Docstrings   | Unit Tests | BDD |
 | ----------------------- | ----------- | ------------ | ---------- | --- |
 | analytics-dashboard     | 9/27 (33%)  | 27/27 (100%) | N          | Y   |
-| anomaly-detection       | 3/12 (25%)  | 12/12 (100%) | N          | Y   |
 | devex-survey-automation | 1/21 (4%)   | 21/21 (100%) | N          | N   |
 | discovery-metrics       | 0/24 (0%)   | 24/24 (100%) | N          | Y   |
 | experimentation         | 13/34 (38%) | 34/34 (100%) | N          | Y   |
