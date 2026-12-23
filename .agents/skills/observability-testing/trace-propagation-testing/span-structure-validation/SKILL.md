@@ -1,11 +1,26 @@
 ---
 name: span-structure-validation
-description: "Ensure spans follow the correct parent-child relationships. Use when validating root spans, child spans, error spans, or timing consistency."
+description: "Ensure spans have one root, valid parents, consistent timing and correctly flagged errors"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- validating root spans, child spans and orphan spans
+- checking span timing or error-span flags
+when_not_to_use:
+- checking trace_id propagation between services (use cross-service-trace-continuity)
+- a full trace review across all rules (use trace-propagation-testing)
+inputs:
+  traces:
+    type: string
+    description: the trace data to check
+outputs:
+  report:
+    type: json
+    description: span-structure.json with root, orphan, timing and error-span counts
+escalation: If spans arrive without parent IDs from a whole service, report it as an instrumentation gap, not as orphans one by one
 ---
 
 # Skill: Span Structure Validation
@@ -49,6 +64,12 @@ Ensure spans follow the correct parent-child relationships.
 - [ ] No orphan spans
 - [ ] No timing inversions
 - [ ] Error spans correctly flagged
+
+## Process
+
+1. Check each span against "Span Rules".
+2. Tick "Validation Rules".
+3. Report in the "Output Format".
 
 ## Output Format
 

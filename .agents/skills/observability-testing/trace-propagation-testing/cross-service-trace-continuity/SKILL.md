@@ -1,11 +1,26 @@
 ---
 name: cross-service-trace-continuity
-description: "Ensure trace_id propagates across all Fawkes services. Use when validating PIPE → OBS → GitOps → cluster propagation."
+description: "Ensure trace_id propagates unchanged from PIPE through OBS and GitOps to the cluster"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- validating trace_id propagation across service boundaries
+- checking propagation headers such as traceparent
+when_not_to_use:
+- checking parent-child span rules or timing (use span-structure-validation)
+- a full trace review across all rules (use trace-propagation-testing)
+inputs:
+  traces:
+    type: string
+    description: the trace data to check
+outputs:
+  report:
+    type: json
+    description: trace-continuity.json with the propagation chain and any breaks
+escalation: If a service emits no spans, mark it missing rather than broken and name the service
 ---
 
 # Skill: Cross-Service Trace Continuity
@@ -59,6 +74,12 @@ PIPE (build trigger)
 - [ ] trace_id value identical across chain
 - [ ] No trace_id breaks at service boundaries
 - [ ] Propagation headers correct format
+
+## Process
+
+1. Follow each trace through the "Propagation Chain".
+2. Check headers against "Propagation Headers" and tick "Validation Rules".
+3. Report in the "Output Format".
 
 ## Output Format
 
