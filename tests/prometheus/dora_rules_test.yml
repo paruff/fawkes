@@ -363,3 +363,51 @@ tests:
       - eval_time: 0m
         alertname: ArgoCDAppDegraded
         exp_alerts: []
+
+  # Availability (#3031), owner's option 1: requests through ingress-nginx to production services, 30 days.
+  # 99 good and 1 failed request an hour in prod: 99% available, so a 99.5% SLO's budget is spent twice over.
+  # Staging traffic doesn't count.
+  - name: availability is the share of production requests not answered with a 5xx
+    interval: 1h
+    input_series:
+      - series: 'nginx_ingress_controller_requests{exported_namespace="prod",service="svc",status="200"}'
+        values: '0+99x10'
+      - series: 'nginx_ingress_controller_requests{exported_namespace="prod",service="svc",status="503"}'
+        values: '0+1x10'
+      - series: 'nginx_ingress_controller_requests{exported_namespace="staging",service="svc",status="503"}'
+        values: '0+50x10'
+    promql_expr_test:
+      - expr: dora:availability:ratio30d_by_service
+        eval_time: 10h
+        exp_samples:
+          - labels: 'dora:availability:ratio30d_by_service{service="svc"}'
+            value: 0.99
+      - expr: dora:availability:error_budget_remaining30d_by_service
+        eval_time: 10h
+        exp_samples:
+          - labels: 'dora:availability:error_budget_remaining30d_by_service{service="svc"}'
+            value: -1
+
+  # Every production request failed: 0, not a missing value.
+  - name: availability is zero when every production request fails
+    interval: 1h
+    input_series:
+      - series: 'nginx_ingress_controller_requests{exported_namespace="prod",service="svc",status="502"}'
+        values: '0+10x10'
+    promql_expr_test:
+      - expr: dora:availability:ratio30d_by_service
+        eval_time: 10h
+        exp_samples:
+          - labels: 'dora:availability:ratio30d_by_service{service="svc"}'
+            value: 0
+
+  # No production traffic: no value, rather than a made-up 100%.
+  - name: availability has no value without production traffic
+    interval: 1h
+    input_series:
+      - series: 'nginx_ingress_controller_requests{exported_namespace="prod",service="svc",status="200"}'
+        values: '0x10'
+    promql_expr_test:
+      - expr: dora:availability:ratio30d_by_service
+        eval_time: 10h
+        exp_samples: []

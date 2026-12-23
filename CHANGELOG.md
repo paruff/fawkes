@@ -5,6 +5,52 @@ All notable changes to the Fawkes platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.174](https://github.com/uFawkes/fawkes/compare/v0.3.173...v0.3.174) (2026-12-23)
+
+
+### Added
+
+* **dora:** record availability per production service ([#3031](https://github.com/uFawkes/fawkes/issues/3031)) ([#3565](https://github.com/uFawkes/fawkes/issues/3565)) ([fa678cd](https://github.com/uFawkes/fawkes/commit/fa678cd9d741eb9e4212a70e80482043cd44dd5b))
+* **ingress:** let Prometheus scrape ingress-nginx ([#3031](https://github.com/uFawkes/fawkes/issues/3031)) ([#3568](https://github.com/uFawkes/fawkes/issues/3568)) ([be3158e](https://github.com/uFawkes/fawkes/commit/be3158e62df82f055a0339ad46b56a728c5bc7b7))
+* **postgresql:** install the Barman Cloud Plugin ([#3486](https://github.com/uFawkes/fawkes/issues/3486)) ([#3580](https://github.com/uFawkes/fawkes/issues/3580)) ([d73a2ba](https://github.com/uFawkes/fawkes/commit/d73a2ba8271e62e15b99e03341b448e8056d237a))
+* **scripts:** judge image findings by the 0.4 rule ([#3575](https://github.com/uFawkes/fawkes/issues/3575)) ([224dfce](https://github.com/uFawkes/fawkes/commit/224dfce6dc18932d0fbd32649de0e4f5d6dd4009))
+
+
+### Fixed
+
+* **kyverno:** drop the dead vault exclusion from the non-root policy ([#3579](https://github.com/uFawkes/fawkes/issues/3579)) ([5b9e62c](https://github.com/uFawkes/fawkes/commit/5b9e62ceae2b4efb20d267dfac4087263d88c218))
+* **lint:** drop the unknown severity directive from .shellcheckrc ([#3608](https://github.com/uFawkes/fawkes/issues/3608)) ([7413ada](https://github.com/uFawkes/fawkes/commit/7413adac7ca8ca369ca296fdfacdac78027342e1))
+* **score:** deploy to the golden-path namespaces and their stores ([#3597](https://github.com/uFawkes/fawkes/issues/3597)) ([fa74c24](https://github.com/uFawkes/fawkes/commit/fa74c249a115f5adf22ab0e7fbaae339a0bc1c57))
+
+
+### Docs
+
+* **journeys:** note the bound Grafana sign-in steps ([#3418](https://github.com/uFawkes/fawkes/issues/3418)) ([#3604](https://github.com/uFawkes/fawkes/issues/3604)) ([682bec5](https://github.com/uFawkes/fawkes/commit/682bec544da74c90036caae3b37b284275351d09))
+* **openbao:** replace Vault in five demo, sizing and DORA pages ([#3562](https://github.com/uFawkes/fawkes/issues/3562)) ([ac8ed1f](https://github.com/uFawkes/fawkes/commit/ac8ed1ffc51f49c7c0a0ad06b8cfa16b8ca7b90b))
+* **openbao:** replace Vault in five more pages, the most matches first ([#3560](https://github.com/uFawkes/fawkes/issues/3560)) ([1b9790e](https://github.com/uFawkes/fawkes/commit/1b9790ec3212692b445657e1bcd60d5e4b265a5b))
+* **openbao:** replace Vault in five tutorial and how-to pages ([#3566](https://github.com/uFawkes/fawkes/issues/3566)) ([d3c407c](https://github.com/uFawkes/fawkes/commit/d3c407cc0e144bff5bca7fef0ff1af5a5fc37069))
+* **openbao:** replace Vault in getting started, GitOps and 3 more ([#3564](https://github.com/uFawkes/fawkes/issues/3564)) ([fb9dfc1](https://github.com/uFawkes/fawkes/commit/fb9dfc1291c6fbc26dce1f8a3cf08d29b6747d4b))
+* **openbao:** replace Vault in golden path, index and deploy pages ([#3569](https://github.com/uFawkes/fawkes/issues/3569)) ([ceb2c85](https://github.com/uFawkes/fawkes/commit/ceb2c8553f28daf4d157632a3786a14379b2086c))
+* **openbao:** replace Vault in impact map, planes and two more ([#3572](https://github.com/uFawkes/fawkes/issues/3572)) ([1753b73](https://github.com/uFawkes/fawkes/commit/1753b73b61a8c65ed1d8c4ecb0616080c7efd70e))
+* **recovery:** record that OpenBao uses pebbledb, not Raft ([#3486](https://github.com/uFawkes/fawkes/issues/3486)) ([#3603](https://github.com/uFawkes/fawkes/issues/3603)) ([d407283](https://github.com/uFawkes/fawkes/commit/d407283f53bd8d4e5723bae246c8f02594857e19))
+* **score:** write OpenBao secret paths as put-secret.sh stores them ([#3581](https://github.com/uFawkes/fawkes/issues/3581)) ([825ed3f](https://github.com/uFawkes/fawkes/commit/825ed3fcc4728f2dc6841f3119d8c83c34dbde09))
+
+
+### Chores
+
+* **deps-dev:** bump @babel/preset-react in /design-system ([#3588](https://github.com/uFawkes/fawkes/issues/3588)) ([e4c537b](https://github.com/uFawkes/fawkes/commit/e4c537b9f9e8897b3610d21d95b85544d0959e75))
+* **deps-dev:** bump @testing-library/jest-dom in /design-system ([#3591](https://github.com/uFawkes/fawkes/issues/3591)) ([6ebbf6d](https://github.com/uFawkes/fawkes/commit/6ebbf6d3c3b0092c29f93c2be64c657b0e8f8570))
+* **deps-dev:** bump babel-loader in /design-system ([#3590](https://github.com/uFawkes/fawkes/issues/3590)) ([0226960](https://github.com/uFawkes/fawkes/commit/02269604dd6bf65c9b8fef11a0f0a08072dc65ff))
+* **deps-dev:** bump boto3 ([#3582](https://github.com/uFawkes/fawkes/issues/3582)) ([ca1249a](https://github.com/uFawkes/fawkes/commit/ca1249a18f4c2d921604358b20df9c7e149b6702))
+* **deps-dev:** bump hypothesis from 6.174.1 to 6.177.0 ([#3583](https://github.com/uFawkes/fawkes/issues/3583)) ([25045fd](https://github.com/uFawkes/fawkes/commit/25045fda0045f45504a3334b6cfd319014234341))
+* **deps-dev:** bump prettier from 3.7.4 to 3.10.3 in /design-system ([#3589](https://github.com/uFawkes/fawkes/issues/3589)) ([e7b2d8d](https://github.com/uFawkes/fawkes/commit/e7b2d8d645a7afe6bbdef76fdbe585c543523dd2))
+* **deps-dev:** bump the npm-patch group ([#3587](https://github.com/uFawkes/fawkes/issues/3587)) ([575a206](https://github.com/uFawkes/fawkes/commit/575a20640ddca1b81a7c1c76ed82abaefbda1c0d))
+* **deps:** align make lint-go with CI's golangci-lint ([#2385](https://github.com/uFawkes/fawkes/issues/2385)) ([#3600](https://github.com/uFawkes/fawkes/issues/3600)) ([3c680da](https://github.com/uFawkes/fawkes/commit/3c680dac8702de184f8e2c6b35717113c4ce805b))
+* **deps:** bump aws-actions/configure-aws-credentials ([#3593](https://github.com/uFawkes/fawkes/issues/3593)) ([53fd650](https://github.com/uFawkes/fawkes/commit/53fd650d222d2611e7bf77c98924ec32d00364dd))
+* **design-system:** move React to 19 together and hold ESLint 10 ([#3577](https://github.com/uFawkes/fawkes/issues/3577)) ([a4a7224](https://github.com/uFawkes/fawkes/commit/a4a7224a68fd675904866b9f720fefc839375483))
+* **dora-metrics:** update image tag to 8b7e5ba ([#3585](https://github.com/uFawkes/fawkes/issues/3585)) ([d0f2561](https://github.com/uFawkes/fawkes/commit/d0f2561596a98732db575984d0ab55b8983bf612))
+* **templates:** run the Node.js template on node alpine ([#2385](https://github.com/uFawkes/fawkes/issues/2385)) ([#3602](https://github.com/uFawkes/fawkes/issues/3602)) ([b19c51f](https://github.com/uFawkes/fawkes/commit/b19c51f7db106396d175ecf3827b6f0b7b33e599))
+
 ## [0.3.173](https://github.com/uFawkes/fawkes/compare/v0.3.172...v0.3.173) (2026-12-23)
 
 
