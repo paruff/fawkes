@@ -32,6 +32,13 @@ had accepted. The owner chose one file. Changes:
 - A test compares the list with the ignore list inside `golden-path-pipeline.yaml`, in both directions.
 - The sqlite-libs row is renewed to 2027-01-31 (owner, 2026-12-23), the review date of most golden-path rows.
 
+## Three more acceptances (2026-12-23)
+
+The first scan with one list found three findings with no fix to pick up. The owner accepted those that can't be reached,
+until 2027-01-31. All three qualify; the list gives the reason for each: busybox in `alpine/git` (CVE-2026-124747),
+promzard (CVE-2026-127109) and blakesmith/ar (GHSA-8r27-mm5g-38ww) in the Node.js golden path. The Tomcat finding from the
+same scan is fixed, not accepted.
+
 ## Verification Strategy
 
 ```bash

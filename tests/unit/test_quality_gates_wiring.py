@@ -166,7 +166,7 @@ def test_trivy_reads_the_ignore_list_it_writes() -> None:
 def test_every_accepted_finding_names_one_package_version_and_expires() -> None:
     """An entry without a PURL would hide the CVE in every package; one without a date would never be reviewed."""
     for finding in _accepted_findings():
-        assert re.fullmatch(r"CVE-\d{4}-\d+", finding["id"])
+        assert re.fullmatch(r"CVE-\d{4}-\d+|GHSA(-[0-9a-z]{4}){3}", finding["id"])
         assert finding["purls"] and all(re.fullmatch(r"pkg:[a-z]+/[^@]+@[\w.\-]+", p) for p in finding["purls"])
         assert str(finding["expired_at"])  # Trivy drops the entry from this date on
         assert finding["statement"].strip()
