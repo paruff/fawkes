@@ -149,6 +149,14 @@ mutations() { grep -E "^project item-(add|edit)" "$LOG" || true; }
   [ "$status" -eq 0 ]
 }
 
+@test "verify says how many cards agree" {
+  jq '(.items[] | select(.id == "o3") | .release) = null' "$FIX/old.json" > "$FIX/old.tmp" && mv "$FIX/old.tmp" "$FIX/old.json"
+  "$SCRIPT" apply
+  run "$SCRIPT" verify
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"the boards agree: 4 cards"* ]]
+}
+
 @test "an unknown action is refused" {
   run "$SCRIPT" frobnicate
   [ "$status" -ne 0 ]
