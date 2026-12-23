@@ -8,6 +8,9 @@ on:
     branches: [main]
     paths:
       - "services/smart-alerting/**"
+      # The image update PR changes only k8s/, which is not in the image. Without this
+      # line, merging one builds the same code again and opens the next update PR.
+      - "!services/smart-alerting/k8s/**"
       - ".github/workflows/smart-alerting-ci.yml"
       - ".github/workflows/reusable-python-service-golden-path.yml"
   pull_request:
