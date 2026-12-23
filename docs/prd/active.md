@@ -24,9 +24,9 @@ The product opportunity is to make Fawkes self-improving: the platform should de
 
 Goals (next 30 days):
 
-1. Single source of truth: the active PRD lives in the repo as markdown, and the GitHub Project board is a rendered view of it — not a parallel tracker.
+1. Single source of truth for scope: GitHub milestones and Project 7 own what is in scope and its status; this PRD states why (problem, users, success metrics). The issue list is not copied here (release roadmap decision R6).
 2. DORA visibility: every deployment produces a measurable event for lead time, change-failure rate, and MTTR, using the existing dora-instrumentor skill to instrument GitHub Actions and capture ArgoCD sync completion.
-3. Closed learning loop: each session ends with one logged observation per gate (plan, execute, verify), and the next session's plan must cite or act on one prior observation.
+3. (Withdrawn 2026-12-22.) The per-session learning log never started; session notes live in the agents' memory and in issue comments.
 4. Contributor-grade onboarding: the "Path 0 → Path A → Path B" progression stays intact, with no regression in clone-to-running time.
 5. Ship milestone 0.4, Golden paths you can trust (AC-BETA-02, 04, 06), and keep 0.5 and 0.6 moving: [release roadmap](../ai-sdlc/release-roadmap/plan.md). No milestone waits on adopter engagement.
 6. Continuous improvement: skills, agents and commands carry frontmatter that sets their boundaries, and `REVIEW.md` follows the layered review model. Every repeated review comment moves into a skill, lint rule or doc.
@@ -63,11 +63,9 @@ The golden-path validation skill enforces required structure: pipeline-spec.yaml
 
 5. Functional requirements (session-level)
 
-FR-1 — Active PRD → board sync (PDLC → SDLC seam).
-The active PRD is a markdown file (docs/prd/active.md). A structured plan file (epics/stories/tasks) is derived from it and synced idempotently to GitHub Issues and Project 7. Re-running the sync does not create duplicates or orphaned cards. The board is never edited by hand for scope changes; the PRD is.
+FR-1 — (Withdrawn 2026-12-22.) The PRD-to-board sync was never built; scope lives in GitHub milestones and Project 7.
 
-FR-2 — Daily planning gate.
-At session start, the PRD's "Today's outcome" section is updated with a done-state sentence and an evidence sentence ("what observable behavior proves this is achieved"). The plan is committed before execution begins.
+FR-2 — (Withdrawn 2026-12-22.) The "Today's outcome" section only ever held template text.
 
 FR-3 — Execution guardrails.
 Agent scope is fenced to specific files/modules for the session. Pre-commit and pre-push hooks remain the first verification layer (lint, fast tests, secret detection).
@@ -78,8 +76,7 @@ At least one non-trivial change per session is verified by a fresh-context revie
 FR-5 — DORA event emission.
 Every production deployment emits: lead_time_start (earliest commit), deploy_timestamp (ArgoCD sync complete), change_failure boolean, and MTTR start/stop. Lead time is computed as deploy_timestamp − first_commit_timestamp.
 
-FR-6 — Learning log (inline in this PRD).
-Each session appends one line per gate to the **Learning Log** section below. The next session's planning gate must reference one prior log entry — either "acted on" or "explicitly deferred with reason." A weekly read of the last five entries produces exactly one process change.
+FR-6 — (Withdrawn 2026-12-22.) The learning log never started; see goal 3.
 
 6. Success metrics (DORA-first)
 
@@ -88,7 +85,6 @@ Lead time for changes First commit → ArgoCD sync complete Not yet measured Ins
 Deployment frequency ArgoCD sync events per day Multiple/day (GitOps-style) Stable or increasing
 Change-failure rate Deployments requiring rollback or hotfix ÷ total deployments Not yet measured Baseline + one improvement
 MTTR Incident open → service restored Not yet measured Baseline + one improvement
-Plan–board agreement PRD items with matching Project 7 cards ÷ total PRD items Unknown (drifted) 100% for active cycle
 
 Supporting metric: clone-to-running time on Path A stays ≤ 20 minutes.
 
@@ -102,35 +98,14 @@ Supporting metric: clone-to-running time on Path A stays ≤ 20 minutes.
 8. Risks and mitigations
 
 Risk Mitigation
-Board sync creates a third source of truth Only the PRD is edited; sync is idempotent; a drift check fails CI if board ≠ PRD.
 DORA instrumentation captures merge time instead of deploy time Anchor lead time to ArgoCD sync completion, not GitHub merge.
-Learning log becomes a journal nobody reads Cap at one line per gate; weekly read changes one thing; no entry without a gate reference.
 Solo-dev verification collapses into self-review Fresh-context verifier is mandatory for one change/session; log disagreements.
 
 9. Open questions
 
-1. Does the active PRD live as docs/prd/active.md today, or only in the owner's head / a separate doc?
+1. (Resolved 2026-12-22.) The active PRD is this file, `docs/prd/active.md`.
 2. Are ArgoCD sync events already reachable from GitHub Actions, or is that the missing link for FR-5?
 3. Should the Dojo curriculum be treated as a product surface in this PRD (with its own success metric), or as supporting documentation for now?
-
----
-
-## Today's Outcome (Updated Each Session)
-
-**Done-state:** <One sentence: what observable behavior proves today's goal is achieved>
-**Evidence:** <Command output / CI run / ArgoCD sync / Grafana screenshot that proves it>
-
-*Update this at session start before touching code. Commit the PRD with this change.*
-
----
-
-## Learning Log (Append Each Session)
-
-- **Plan gate:** <observation or "deferred: reason">
-- **Execute gate:** <observation or "deferred: reason">
-- **Verify gate:** <observation or "deferred: reason">
-
-*Append at session end. Next session must reference one entry.*
 
 ---
 
@@ -139,4 +114,4 @@ Solo-dev verification collapses into self-review Fresh-context verifier is manda
 1. **ArgoCD sync events from GitHub Actions?** — Needed for FR-5 DORA emission. If not reachable, that's the first technical dependency.
 2. **Dojo as product surface?** — If yes, add Dojo success metric to §6. If no, keep as supporting documentation.
 
-*Resolve these to tighten FR-1 and FR-5 into exact acceptance criteria.*
+*Resolve these to tighten FR-5 into exact acceptance criteria.*
