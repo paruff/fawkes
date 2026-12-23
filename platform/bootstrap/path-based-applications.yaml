@@ -72,7 +72,6 @@ spec:
                 - path: "platform/apps/space-metrics/space-metrics-application.yaml"
                 - path: "platform/apps/dora-metrics/dora-metrics-application.yaml"
                 - path: "platform/apps/smart-alerting/smart-alerting-application.yaml"
-                - path: "platform/apps/chaos-mesh/chaos-mesh-experiments-application.yaml"
                 # Audit-only signature policy (#3058); platform/policies (Enforce) is not deployed here.
                 - path: "platform/apps/kyverno/kyverno-policies-audit-application.yaml"
   template:
