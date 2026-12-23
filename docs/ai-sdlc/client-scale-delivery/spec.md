@@ -72,12 +72,17 @@ A merged PR on its own is not evidence (`AGENTS.md` §9).
   manifest a cluster deploys (`platform/apps-deferred/` is not deployed), and
   secrets reach workloads through External Secrets (OpenBao, ADR-037). Three
   more conditions, set by the 0.4 epic (#3228):
-  - **No fixable high or critical finding.** On a named date, a Trivy scan
+  - **No unaccepted high or critical finding.** On a named date, a Trivy scan
     (HIGH and CRITICAL, linux/amd64) of every image deployed on the cluster
-    shows no finding that has a fixed version available. The date is recorded
-    in the evidence; findings published after it do not reopen the criterion,
-    and a finding with no fix needs an owner acceptance like the one for
-    `alpine/git` in the evidence tracker.
+    shows no finding that the owner has not accepted. The date is recorded in
+    the evidence; findings published after it do not reopen the criterion. An
+    acceptance names the finding, gives a reason and has a review date that
+    has not passed; after that date it blocks again. It is listed in
+    [`SECURITY.md`](../../../SECURITY.md#accepted-container-findings) for a
+    golden-path image, or in
+    [`accepted-image-findings.md`](../../reference/accepted-image-findings.md)
+    for any other. It may cover a finding that has a fix (owner decision,
+    2026-12-23).
   - **Unsigned images are rejected.** The cluster refuses an image that has no
     valid signature (#3058).
   - **Builds do not use kaniko** (#3220).
