@@ -49,7 +49,10 @@ Bound so far:
   `FAWKES_DEX_*_PASSWORD` variables are set. Its Grafana steps (`grafana_dex.py`, #3418) sign in through
   Grafana's OAuth and Dex the same way, then check the member's own name, that a developer can read the DORA
   dashboard but Grafana's `meta.canSave` is false, and that someone outside both teams is refused. They run where
-  `FAWKES_GRAFANA_URL` is set, and Grafana signs in through Dex only once #3574 is live on AKS. Backstage does not
+  `FAWKES_GRAFANA_URL` is set, and Grafana signs in through Dex only once #3574 is live on AKS. The owner's
+  decision on #3418 question 3 (2026-12-23) is AKS only for now: set
+  `FAWKES_GRAFANA_URL=https://grafana.platform.ufawkes.dev` there, and leave it unset on k3s-lan, where the steps skip
+  with that reason until k3s-lan has a Grafana host with a certificate (#2629). Backstage does not
   sign in through Dex yet (#3463), so its step skips and `sign_in.feature` keeps `@wip`.
 - `test_self_serve_delivery.py` uses the journey service, a service scaffolded once from the python-service
   template and used only by this test, so nightly commits stay out of the golden paths and their DORA numbers.
