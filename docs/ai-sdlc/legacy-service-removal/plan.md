@@ -1,7 +1,7 @@
 # Plan: remove the nps, anomaly-detection and ai-code-review services
 
-**Status:** Draft, 2026-12-23. The owner decided on 2026-12-23 to delete all three; three questions below need answers
-before batch 1. **Traces to:** handoff item B4 (which legacy services are needed before 1.0) and A2 (the Trivy failures
+**Status:** Approved 2026-12-23. The owner decided to delete all three and chose the defaults for the three questions
+below. **Traces to:** handoff item B4 (which legacy services are needed before 1.0) and A2 (the Trivy failures
 that these pipelines keep producing). Repo facts below were read on `main` at `ec2a55767` on 2026-12-23.
 
 ## Why
@@ -46,7 +46,7 @@ Shared files that need one line each: the exclusion regex in `.github/workflows/
 - **Workflows, Argo CD Application manifests and Backstage catalog descriptors** change, which the owner approved by
   asking for the deletion; each PR says so.
 
-## Questions for the owner
+## Questions for the owner (answered 2026-12-23: all defaults)
 
 1. **The AI observability dashboard.** `tests/unit/test_ai_observability_dashboard.py` reads
    `services/anomaly-detection/ui/timeline.html` and its routes, and the dashboard and its README point at the service.
@@ -83,4 +83,7 @@ Shared files that need one line each: the exclusion regex in `.github/workflows/
 
 ## Progress
 
-- 23 Dec 2026: plan written. Waiting on the three questions.
+- 23 Dec 2026: plan written. The owner chose the default for each question: keep the AI observability dashboard and
+  drop the anomaly parts of its test (question 1); the owner applies `large-pr-approved` to each removal PR (question 2);
+  delete the four validate scripts with their services (question 3). The owner also confirmed that each service's own
+  tests are deleted with it.
