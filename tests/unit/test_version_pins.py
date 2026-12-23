@@ -45,6 +45,8 @@ TOOL_PATTERNS = {
     "golangci-lint": (
         r"golangci/golangci-lint\s+rev:\s*(v[\d.]+)",
         r"golangci-lint-action@.*\n\s*with:\s*\n\s*version:\s*(v[\d.]+)",
+        # make lint-go runs the linter's image (#2385).
+        r"golangci/golangci-lint:(v[\d.]+)",
     ),
     "gitleaks": (r"gitleaks/gitleaks\s+rev:\s*(v[\d.]+)", r"GITLEAKS_VERSION=([\d.]+)"),
     "trivy": (r"aquasec/trivy:([\d.]+)", r"setup-trivy@.*\n\s*with:\s*\n(?:\s*#.*\n)*\s*version:\s*(v[\d.]+)"),
@@ -207,7 +209,8 @@ def repo_files() -> dict[str, str]:
     return {
         name: (REPO_ROOT / name).read_text()
         for name in names.splitlines()
-        if (name.endswith(wanted) or Path(name).name.startswith("Dockerfile")) and (REPO_ROOT / name).is_file()
+        if (name.endswith(wanted) or Path(name).name in {"Makefile"} or Path(name).name.startswith("Dockerfile"))
+        and (REPO_ROOT / name).is_file()
     }
 
 
@@ -309,6 +312,14 @@ def test_guard_compares_pre_commit_hooks_with_ci_tools() -> None:
         "        with:\n          version: v2.12.2\n",
     }
     assert violations(collect_pins(files)) == {"tool:golangci-lint": ["v2.12.2", "v2.15.0"]}
+
+
+def test_guard_compares_the_makefile_lint_image_with_ci() -> None:
+    files = {
+        "Makefile": "GOLANGCI_LINT_IMAGE ?= golangci/golangci-lint:v2.12.2\n",
+        ".pre-commit-config.yaml": "  - repo: https://github.com/golangci/golangci-lint\n    rev: v2.16.0\n",
+    }
+    assert violations(collect_pins(files)) == {"tool:golangci-lint": ["v2.12.2", "v2.16.0"]}
 
 
 @pytest.mark.parametrize(
