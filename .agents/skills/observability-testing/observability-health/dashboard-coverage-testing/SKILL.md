@@ -1,11 +1,26 @@
 ---
 name: dashboard-coverage-testing
-description: "Ensure all critical services have dashboards with golden signals. Use when validating dashboard presence, golden signal charts, or alert panels."
+description: "Ensure every critical service has a dashboard with the four golden signal panels and alert panels"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- validating that each service has a dashboard
+- checking golden signal panels and alert panels on dashboards
+when_not_to_use:
+- checking alert rule coverage (use alert-coverage-testing)
+- checking the whole observability stack's health (use observability-health)
+inputs:
+  dashboards:
+    type: list[path]
+    description: Grafana dashboard JSON, or the dashboards in a running Grafana
+outputs:
+  report:
+    type: json
+    description: dashboard-coverage.json with presence and missing panels per dashboard
+escalation: If a dashboard cannot be read, mark it not present with the reason instead of guessing its panels
 ---
 
 # Skill: Dashboard Coverage Testing
@@ -57,6 +72,12 @@ Ensure all critical services have dashboards with golden signals.
 - [ ] Panels use correct metrics
 - [ ] Alert panels configured
 - [ ] Time range appropriate
+
+## Process
+
+1. List the dashboards and their panels.
+2. Compare them with "Required Dashboards" and "Panel Requirements", then tick "Validation Rules".
+3. Report in the "Output Format", naming every missing panel.
 
 ## Output Format
 
