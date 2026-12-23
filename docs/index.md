@@ -66,7 +66,7 @@ These capabilities have the strongest positive correlation with reducing mean ti
 | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------- | ------------------------------- |
 | ![](assets/images/icons/incident.png){ width="24" } **Time to Restore Service**           | Quick incident resolution              | Grafana             | 73% faster MTTR                 |
 | ![](assets/images/icons/monitoring.png){ width="24" } **Monitoring and Observability**           | Implementing comprehensive monitoring  | Prometheus, Grafana | 2.1x faster incident detection  |
-| ![](assets/images/icons/chaos.png){ width="24" } **Proactive Failure Management**         | Testing system resilience              | Chaos Mesh          | 1.5x faster incident resolution |
+| ![](assets/images/icons/chaos.png){ width="24" } **Proactive Failure Management**         | Testing system resilience              | Chaos Mesh (add-on) | 1.5x faster incident resolution |
 | ![](assets/images/icons/infrastructure.png){ width="24" } **Infrastructure as Code** | Using cloud and infrastructure-as-code | Terraform           | 1.7x faster recovery time       |
 
 ## 🔄 Capability Synergies
