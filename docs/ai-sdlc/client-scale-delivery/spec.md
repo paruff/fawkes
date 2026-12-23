@@ -82,7 +82,8 @@ A merged PR on its own is not evidence (`AGENTS.md` §9).
     High findings in third-party images, and all findings in images that only
     finished pipeline pods used, do not block 0.4. They stay open in their own
     issues, and the 0.4 release notes say how many there are (owner decision,
-    2026-12-23). An image that could not be scanned does not pass. The date is
+    2026-12-23). An image that could not be scanned does not pass.
+    `scripts/aks-image-findings.sh --release-gate` applies this rule. The date is
     recorded in the evidence; findings published after it do not reopen the
     criterion.
 

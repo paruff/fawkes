@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # List every image running in a cluster and its open HIGH or CRITICAL findings (#3054, AC-BETA-06).
 #
-# Usage: scripts/aks-image-findings.sh [--context <kube-context>] [--accepted <file>]
+# Usage: scripts/aks-image-findings.sh [--context <kube-context>] [--accepted <file>] [--release-gate]
 #   --context   kube context to read (default: fawkes-dev-aks)
 #   --accepted  the owner's acceptance list (default: docs/reference/accepted-image-findings.md)
+#   --release-gate  apply the 0.4 rule (AC-BETA-06): a high or critical finding blocks in an image Fawkes
+#               builds (ghcr.io/paruff, ghcr.io/ufawkes), only a critical one does in any other image, and
+#               images of finished pods are left out. The rest is printed, marked "does not block".
 #
 # Reads pods only; changes nothing. Needs kubectl, trivy, jq and awk on PATH.
 # Every finding is printed. One on the acceptance list is marked "accepted until <date>" and does
 # not fail the run until that review date passes; then it is marked "acceptance expired" and fails.
-# Exit codes: 0 no finding that is not accepted, 1 findings, 2 an image could not be scanned or the
+# Exit codes: 0 no finding that is not accepted (with --release-gate: none that blocks), 1 findings, 2 an image could not be scanned or the
 # acceptance list is unreadable (an image that cannot be scanned is never a pass).
 # Images are read from their registry (--image-src remote): no Docker daemon needed, same answer anywhere.
 # TRIVY_PLATFORM sets the image platform to scan (default linux/amd64, what AKS nodes run).
@@ -16,6 +19,7 @@ set -euo pipefail
 
 context="fawkes-dev-aks"
 accepted_file="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/docs/reference/accepted-image-findings.md"
+gate=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --context)
@@ -25,6 +29,10 @@ while [ $# -gt 0 ]; do
     --accepted)
       accepted_file="${2:?--accepted needs a value}"
       shift 2
+      ;;
+    --release-gate)
+      gate=1
+      shift
       ;;
     *)
       echo "unknown argument: $1" >&2
@@ -77,7 +85,9 @@ fi
 platform="${TRIVY_PLATFORM:-linux/amd64}"
 list='{range .items[*]}{range .spec.initContainers[*]}{.image}{"\n"}{end}{range .spec.containers[*]}{.image}{"\n"}{end}{end}'
 
-images=$(kubectl --context "$context" get pods -A -o jsonpath="$list" | sort -u | sed '/^$/d')
+set -- get pods -A
+[ "$gate" -eq 0 ] || set -- "$@" --field-selector 'status.phase!=Succeeded,status.phase!=Failed'
+images=$(kubectl --context "$context" "$@" -o jsonpath="$list" | sort -u | sed '/^$/d')
 [ -n "$images" ] || {
   echo "no images found in context $context" >&2
   exit 2
@@ -100,7 +110,7 @@ touch "$work/findings.tsv"
 
 # Mark each finding that is on the list; report list entries this run did not see.
 today=$(date -u +%F)
-awk -F'\t' -v today="$today" '
+awk -F'\t' -v today="$today" -v gate="$gate" '
   function norm(i) { sub(/^(index\.)?docker\.io\//, "", i); sub(/^library\//, "", i); return i }
   function repo(i) { sub(/@.*$/, "", i); sub(/:[^:\/]*$/, "", i); return i }
   FILENAME == ARGV[1] { key = $1 FS $2 FS $3; review_by[key] = $4; shown[key] = $5; next }
@@ -115,9 +125,10 @@ awk -F'\t' -v today="$today" '
       seen[key] = 1
       if (review_by[key] > until) until = review_by[key]
     }
-    if (until == "") print line
-    else if (until >= today) print line "\taccepted until " until
-    else print line "\tacceptance expired " until
+    if (until >= today) { print line "\taccepted until " until; next }
+    if (until != "") line = line "\tacceptance expired " until
+    if (gate && $3 != "CRITICAL" && tolower($1) !~ /^ghcr\.io\/(paruff|ufawkes)\//) line = line "\tdoes not block"
+    print line
   }
   END {
     for (key in review_by) if (!(key in seen)) {
@@ -131,6 +142,12 @@ cat "$work/marked.tsv"
 accepted=$(grep -c $'\taccepted until ' "$work/marked.tsv" || true)
 findings=$(($(wc -l < "$work/marked.tsv") - accepted))
 
-echo "scanned $count images in $context: $findings high or critical findings not accepted, $accepted accepted, $errors not scanned"
+if [ "$gate" -eq 1 ]; then
+  other=$(grep -c $'\tdoes not block$' "$work/marked.tsv" || true)
+  findings=$((findings - other))
+  echo "scanned $count images in $context: $findings findings block the release, $other high in third-party images do not, $accepted accepted, $errors not scanned"
+else
+  echo "scanned $count images in $context: $findings high or critical findings not accepted, $accepted accepted, $errors not scanned"
+fi
 [ "$errors" -eq 0 ] || exit 2
 [ "$findings" -eq 0 ] || exit 1
