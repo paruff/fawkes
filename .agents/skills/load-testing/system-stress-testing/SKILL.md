@@ -1,11 +1,30 @@
 ---
 name: system-stress-testing
-description: "Push PIPE + OBS + GitOps + registry to and beyond expected limits to understand failure modes. Use when running high-concurrency pipelines, triggering many GitOps updates, stressing registry and cluster, or observing degradation patterns."
+description: "Push PIPE, OBS, GitOps and the registry past expected limits to learn how the platform fails and recovers"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- stressing the whole platform beyond its expected load
+- learning failure modes, saturation signals and recovery
+when_not_to_use:
+- measuring only how latency and errors rise with load (use degradation-pattern-analysis)
+- profiling only CPU, memory and I/O (use resource-usage-profiling)
+- measuring normal pipeline throughput (use pipeline-throughput-testing)
+inputs:
+  system:
+    type: string
+    description: the platform under test
+  scenarios:
+    type: string
+    description: the stress scenarios to run
+outputs:
+  report:
+    type: json
+    description: stress-report.json and saturation-metrics.json
+escalation: Stress only a cluster set aside for it; if the target is shared or production, stop and ask the platform owner first
 ---
 
 # Skill: System Stress & Saturation Testing
@@ -38,8 +57,8 @@ Push PIPE + OBS + GitOps + registry to and beyond expected limits to understand 
 
 | Skill                          | Purpose                             |
 | ------------------------------ | ----------------------------------- |
-| `system-stress/resource-usage` | Profile CPU, memory, I/O under load |
-| `system-stress/degradation`    | Analyze degradation patterns        |
+| `system-stress-testing/resource-usage-profiling` | Profile CPU, memory, I/O under load |
+| `system-stress-testing/degradation-pattern-analysis` | Analyze degradation patterns |
 
 ## Stress Scenarios
 
@@ -56,6 +75,12 @@ Push PIPE + OBS + GitOps + registry to and beyond expected limits to understand 
 - [ ] Clear saturation signals
 - [ ] System recovers after stress
 - [ ] No data corruption
+
+## Process
+
+1. Run the "Stress Scenarios" and the sub-skills in "Sub-Skills".
+2. Watch recovery after each scenario and tick "Validation Rules".
+3. Report in the "Output Format".
 
 ## Output Format
 

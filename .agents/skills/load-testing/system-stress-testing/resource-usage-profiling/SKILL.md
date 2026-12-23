@@ -1,11 +1,26 @@
 ---
 name: resource-usage-profiling
-description: "Profile CPU, memory, and I/O usage under load. Use when collecting resource metrics, correlating usage with pipeline load, or identifying hotspots."
+description: "Profile CPU, memory, disk and network use under load and find the hotspots"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- collecting CPU, memory and I/O metrics during a load test
+- matching resource use to pipeline load to find hotspots
+when_not_to_use:
+- charting latency and errors as load rises (use degradation-pattern-analysis)
+- a full stress run across all scenarios (use system-stress-testing)
+inputs:
+  metrics:
+    type: string
+    description: the Prometheus metrics for the load window
+outputs:
+  report:
+    type: json
+    description: resource-usage.json with per-metric peaks, hotspots and recommendations
+escalation: If a metric source in "Resource Metrics" is missing, report that metric as unmeasured rather than within threshold
 ---
 
 # Skill: Resource Usage Profiling
@@ -48,6 +63,12 @@ Profile CPU, memory, and I/O usage under load.
 - [ ] Hotspots identified
 - [ ] Resource bottlenecks documented
 - [ ] Recommendations provided
+
+## Process
+
+1. Collect each metric in "Resource Metrics" for the load window.
+2. Compare peaks with the thresholds and tick "Validation Rules".
+3. Report in the "Output Format".
 
 ## Output Format
 

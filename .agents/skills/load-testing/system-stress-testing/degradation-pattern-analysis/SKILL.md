@@ -1,11 +1,26 @@
 ---
 name: degradation-pattern-analysis
-description: "Understand how the system degrades as load increases. Use when incrementally increasing load, observing latency, error rate, and throughput, or identifying tipping points."
+description: "Raise load step by step and record how latency, errors and throughput degrade, to find the tipping point"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- raising load in steps to chart how the platform degrades
+- finding the load at which errors or latency jump
+when_not_to_use:
+- profiling CPU, memory and I/O (use resource-usage-profiling)
+- a full stress run across all scenarios (use system-stress-testing)
+inputs:
+  load_profile:
+    type: string
+    description: the load steps to run
+outputs:
+  report:
+    type: json
+    description: degradation-curve.json with latency, error rate and throughput per step
+escalation: If the system fails outright before the curve can be drawn, stop raising load and report the step where it failed
 ---
 
 # Skill: Degradation Pattern Analysis
@@ -49,6 +64,12 @@ Understand how the system degrades as load increases.
 - [ ] Tipping point identified
 - [ ] No catastrophic failure
 - [ ] Recovery after load reduction
+
+## Process
+
+1. Run each step in "Load Increments" and record latency, error rate and throughput.
+2. Reduce the load, check recovery, and tick "Validation Rules".
+3. Report in the "Output Format".
 
 ## Output Format
 
