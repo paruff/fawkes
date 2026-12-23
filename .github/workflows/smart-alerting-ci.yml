@@ -8,10 +8,14 @@ on:
     branches: [main]
     paths:
       - "services/smart-alerting/**"
+      - ".github/workflows/smart-alerting-ci.yml"
+      - ".github/workflows/reusable-python-service-golden-path.yml"
   pull_request:
     branches: [main]
     paths:
       - "services/smart-alerting/**"
+      - ".github/workflows/smart-alerting-ci.yml"
+      - ".github/workflows/reusable-python-service-golden-path.yml"
 
 jobs:
   golden-path:
