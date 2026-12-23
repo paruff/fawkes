@@ -66,11 +66,11 @@ Every listed plugin is Apache-2.0 except Opsgenie's, which is MIT. "None found" 
 - **D3.** A link's `type` is its roadmap category (for example `ci`, `on-call`), so the card groups links and the test counts categories.
 - **D4.** Teams name their tools in the deployment configuration file (#3076). The template and the registration doc turn those names into `metadata.links`. Until #3076's ADR lands, the registration doc has teams write the links by hand.
 
-## Open questions for the owner
+## Owner answers (2026-12-23, Slack)
 
-1. D1: are links-only acceptable for 0.7, with plugin views in 0.8?
-2. The "Tools" card and the VSM page need a Backstage app we build. The deployed instance runs the upstream image, which has no app source in this repo (finding on #1949). Should the 0.7 build wait for the image that #3463 introduces, or start its own?
-3. Are the six VSM stages and four flow metrics above the right set, or should review time (PR opened to merged) be its own stage?
+1. **Links only for 0.7: yes.** D1 stands; plugin views start in 0.8.
+2. **Which Backstage app: wait for #3463.** The Tools card and the VSM page are built in the image #3463 introduces, not in a second app.
+3. **VSM stages: keep six.** Review time stays inside the pull request stage.
 
 ## Acceptance criteria
 
