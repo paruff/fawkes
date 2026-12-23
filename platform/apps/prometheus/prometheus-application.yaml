@@ -664,6 +664,7 @@ spec:
             # uFawkes team members get a role: approvers edit, developers view, nobody else gets a role
             # so is denied. The member journey's Dex test users get the same roles by email, as in
             # Argo CD. The built-in admin stays as break-glass.
+            # || '': the test users have no groups, and contains() fails on null, which ends the whole rule.
             auth.generic_oauth:
               enabled: true
               name: GitHub
@@ -675,7 +676,7 @@ spec:
               use_pkce: true
               allow_sign_up: true
               role_attribute_strict: true
-              role_attribute_path: "contains(groups[*], 'uFawkes:approvers') && 'Editor' || contains(groups[*], 'uFawkes:developers') && 'Viewer' || email == 'fawkes-test-approver@fawkes.test' && 'Editor' || email == 'fawkes-test-developer@fawkes.test' && 'Viewer'"
+              role_attribute_path: "contains(groups[*] || '', 'uFawkes:approvers') && 'Editor' || contains(groups[*] || '', 'uFawkes:developers') && 'Viewer' || email == 'fawkes-test-approver@fawkes.test' && 'Editor' || email == 'fawkes-test-developer@fawkes.test' && 'Viewer'"
 
         # ============================================================
         # Node Exporter
