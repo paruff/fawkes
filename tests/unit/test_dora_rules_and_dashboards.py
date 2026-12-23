@@ -10,6 +10,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -349,6 +350,23 @@ def test_prometheus_keeps_more_data_than_the_longest_rule_window() -> None:
     values = yaml.safe_load(app["spec"]["source"]["helm"]["values"])
     retention = _find_key(values, "retention")
     assert retention.endswith("d") and int(retention[:-1]) > 31, retention
+
+
+@pytest.mark.parametrize("reference", [True, False], ids=["reference", "live"])
+def test_the_30_day_rules_run_rarely_enough_to_spare_the_disk(reference: bool) -> None:
+    """Every 30s their 30-day reads kept Prometheus's 20Gi disk saturated (NodeDiskIOSaturation, 2026-12-22)."""
+    if reference:
+        groups = yaml.safe_load((ROOT / REFERENCE_RULES).read_text())["groups"]
+    else:
+        app = yaml.safe_load((ROOT / PROM_APP).read_text())
+        values = yaml.safe_load(app["spec"]["source"]["helm"]["values"])
+        groups = _find_key(values, "additionalPrometheusRulesMap")["dora-metrics"]["groups"]
+    interval = next(g["interval"] for g in groups if g["name"] == "dora-metrics")
+    assert interval.endswith("m"), interval
+    minutes = int(interval[:-1])
+    # At least 2m to cut the reads; under the 5m lookback so the records never go stale between passes; and
+    # short enough that the 60s-600s window in dora:change_incident:by_app is seen at least twice.
+    assert 2 <= minutes <= 4, interval
 
 
 def test_no_open_outage_is_not_shown_as_a_performance_band() -> None:

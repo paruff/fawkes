@@ -164,7 +164,10 @@ spec:
           dora-metrics:
             groups:
             - name: dora-metrics
-              interval: 30s
+              # Each pass reads 30 to 35 days of samples. Every 30s it kept Prometheus's 20Gi disk saturated
+              # (NodeDiskIOSaturation, missed evaluations on 2026-12-22). 3m stays inside the 5m query
+              # lookback and still sees the 60s to 600s incident window in dora:change_incident:by_app.
+              interval: 3m
               rules:
               # Syncs per series in 30 days, counting a new series' first value. First in the
               # group: the sync rules below read it.
