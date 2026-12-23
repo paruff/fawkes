@@ -164,7 +164,7 @@ do_verify() {
   summary "$work/old.json" > "$work/old.sum"
   summary "$work/new.json" > "$work/new.sum"
   if diff -u "$work/old.sum" "$work/new.sum" > "$work/diff.txt"; then
-    log "the boards agree: $(head -n 1 "$work/new.sum")"
+    log "the boards agree: $(sed -n 's/^total //p' "$work/new.sum") cards, and every Status, Release, Priority and Gate count"
   else
     err "the boards differ (- old, + new):"
     cat "$work/diff.txt" >&2
