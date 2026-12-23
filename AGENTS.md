@@ -56,7 +56,7 @@ HashiCorp Vault (now OpenBao, ADR-037), DevLake (now PromQL rules in
 
 ## 4. Read Before Changing
 
-- Planning: `VISION.md` → `MILESTONES.md` → `EXECUTION_QUEUE.md` → `plan-for-the-day.md`.
+- Planning: `docs/prd/active.md` (why) → GitHub milestones and Project #7 (what and status) → `docs/ai-sdlc/release-roadmap/plan.md`.
 - Reference as relevant: `docs/ARCHITECTURE.md`, `docs/API_SURFACE.md`,
   `docs/KNOWN_LIMITATIONS.md` (don't make these worse), `docs/CHANGE_IMPACT_MAP.md`,
   `docs/BACKLOG.md`, `docs/PR_STANDARD.md`, `docs/DEPLOYMENT_STRATEGY.md`.
