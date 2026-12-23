@@ -9,12 +9,12 @@ TEKTON = ROOT / "platform/apps/tekton"
 TASK = TEKTON / "buildpacks-build-task.yaml"
 
 BUILDER = (
-    "docker.io/paketobuildpacks/ubuntu-noble-builder:0.0.250"
-    "@sha256:d37e5f8a4b806adf16a3091b040172b277aa4a9b33ff3cf442acaa3433089f04"
+    "docker.io/paketobuildpacks/ubuntu-noble-builder:0.0.252"
+    "@sha256:4f9ca6f22dac52d72ef850f9d08766bc83a75dfa9c6a1f62013da255ad663de0"
 )
 RUN_IMAGE = (
-    "docker.io/paketobuildpacks/ubuntu-noble-run:0.0.177"
-    "@sha256:c78684132265317344c0813c18dd7a7b0563a23560c8e0c57b1df14009d8b35f"
+    "docker.io/paketobuildpacks/ubuntu-noble-run:0.0.180"
+    "@sha256:4bc556d000053fa3707d1d4a62bfb51ea33c5ee9d7ea61ea25565ec5f265b1da"
 )
 
 
@@ -81,3 +81,14 @@ def test_build_env_reaches_the_buildpacks_as_platform_env_files() -> None:
     assert "$(params.build-env)" in script
     assert "/tmp/platform/env" in script
     assert "-platform=/tmp/platform" in script
+
+
+def test_no_kaniko_reference_left_in_tekton_or_templates() -> None:
+    # #3220 done when: "No kaniko reference left in platform/apps/tekton or templates/".
+    found = [
+        str(path.relative_to(ROOT))
+        for base in (TEKTON, ROOT / "templates")
+        for path in sorted(base.rglob("*"))
+        if path.is_file() and "kaniko" in path.read_bytes().decode("utf-8", "replace").lower()
+    ]
+    assert found == []
