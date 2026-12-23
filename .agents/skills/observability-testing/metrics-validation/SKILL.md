@@ -1,11 +1,28 @@
 ---
 name: metrics-validation
-description: "Ensure all Fawkes components expose correct, meaningful, and standards-compliant metrics. Use when validating Prometheus metric names, cardinality, histogram buckets, or golden signals."
+description: "Ensure Fawkes components expose correct metrics: names, cardinality, histogram buckets, freshness and golden signals"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- validating Prometheus metric names against the naming convention
+- checking metric cardinality, histogram buckets or freshness
+- checking that golden signals are present
+when_not_to_use:
+- checking only the four golden signals per service (use golden-signal-validation)
+- checking only label cardinality (use metric-cardinality-testing)
+- auditing PromQL rule files (use promql-rule-audit)
+inputs:
+  scrape_data:
+    type: string
+    description: the Prometheus scrape data to check
+outputs:
+  report:
+    type: json
+    description: metrics-report.json with name, cardinality and golden-signal results
+escalation: If Prometheus cannot be queried, report which checks did not run instead of passing them
 ---
 
 # Skill: Metrics Validation
@@ -37,8 +54,8 @@ Ensure all Fawkes components expose correct, meaningful, and standards-compliant
 
 | Skill                               | Purpose                         |
 | ----------------------------------- | ------------------------------- |
-| `metrics-validation/golden-signals` | Validate four golden signals    |
-| `metrics-validation/cardinality`    | Detect high-cardinality metrics |
+| `metrics-validation/golden-signal-validation` | Validate four golden signals |
+| `metrics-validation/metric-cardinality-testing` | Detect high-cardinality metrics |
 
 ## Metric Naming Convention
 
@@ -61,6 +78,12 @@ Ensure all Fawkes components expose correct, meaningful, and standards-compliant
 
 - Prometheus
 - promtool
+
+## Process
+
+1. Check metric names against "Metric Naming Convention".
+2. Run the sub-skills in "Sub-Skills" for golden signals and cardinality.
+3. Tick "Validation Rules" and report in the "Output Format".
 
 ## Output Format
 

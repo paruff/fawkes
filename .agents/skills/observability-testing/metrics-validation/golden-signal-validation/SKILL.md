@@ -1,11 +1,25 @@
 ---
 name: golden-signal-validation
-description: "Ensure each service exposes latency, traffic, errors, and saturation metrics. Use when validating latency histograms, error counters, saturation gauges, or traffic counters."
+description: "Ensure each service exposes latency, traffic, errors and saturation metrics of the right types"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- validating latency histograms, error and traffic counters, or saturation gauges per service
+when_not_to_use:
+- checking label cardinality (use metric-cardinality-testing)
+- checking dashboard panels for the golden signals (use dashboard-coverage-testing)
+inputs:
+  metrics:
+    type: string
+    description: the Prometheus metrics to check
+outputs:
+  report:
+    type: json
+    description: golden-signals.json with per-service signal presence and type
+escalation: If a service exposes none of its metrics, mark all four signals missing for it rather than skipping the service
 ---
 
 # Skill: Golden Signal Validation
@@ -57,6 +71,12 @@ Ensure each service exposes latency, traffic, errors, and saturation metrics.
 - [ ] Traffic/Errors are counters
 - [ ] Saturation is gauge
 - [ ] Labels consistent
+
+## Process
+
+1. Find each service's metrics by the patterns in "Golden Signals".
+2. Check them against "Per-Service Requirements" and tick "Validation Rules".
+3. Report in the "Output Format".
 
 ## Output Format
 
