@@ -447,9 +447,9 @@ Community is forming. Join the conversation in [GitHub Discussions](https://gith
 - 🚧 Mattermost collaboration platform
 - ✅ Extensions — AI (Weaviate, RAG service) and Data Platform (DataHub) available as opt-in add-ons
 
-Next: Alpha, then Beta. Dates and scope are in the roadmap.
+Next: Beta, delivered as milestones 0.4 to 0.6, then 0.7 to 1.0. Scope and status are in GitHub milestones and the release roadmap.
 
-**[View Detailed Roadmap →](ROADMAP.md)**
+**[View the release roadmap →](docs/ai-sdlc/release-roadmap/plan.md)** · [Product suite roadmap](ROADMAP.md)
 
 ---
 

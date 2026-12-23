@@ -1,6 +1,6 @@
 # uFawkes Platform — Product Suite Roadmap
 
-> **Owner**: @paruff | **Status**: Living document | **Updated**: 2026-06-11
+> **Owner**: @paruff | **Status**: Product-suite view, last updated 2026-06-11 (the phases below are not current; Fawkes release scope is in the [release roadmap](docs/ai-sdlc/release-roadmap/plan.md) and GitHub milestones)
 > **Research Basis**: DORA 2025-2026, CNCF Platform Engineering, SPACE Framework
 
 ---
