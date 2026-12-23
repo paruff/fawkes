@@ -2,7 +2,59 @@
 
 How to run, watch, stop and clean up the Chaos Mesh experiments that target
 `python-fawkes-path`. Written against the Chaos Mesh 2.8 docs; the cluster runs
-chart `2.8.4` (`platform/apps/chaos-mesh/chaos-mesh-application.yaml`).
+chart `2.8.10` (`platform/apps/chaos-mesh/chaos-mesh-application.yaml`).
+
+Chaos Mesh is an add-on. The default install leaves it out, because its images carry critical findings and it runs
+a privileged pod on every node (#3117).
+
+## Install it
+
+Use a dev or staging cluster. The second command starts the daily pod kill in `staging`; leave it out to run
+experiments only by hand.
+
+```bash
+kubectl apply -f platform/apps/chaos-mesh/chaos-mesh-application.yaml
+kubectl apply -f platform/apps/chaos-mesh/chaos-mesh-experiments-application.yaml
+```
+
+## Remove it
+
+Order matters: the controller clears the finalizers on its experiments, so the experiments must go first.
+
+1. On a cluster whose default app lists still include Chaos Mesh, apply the current lists, or Argo CD creates the
+   applications again. See what else the apply would change first:
+
+   ```bash
+   kubectl diff -k platform/bootstrap
+   kubectl apply -k platform/bootstrap
+   ```
+
+2. Make sure both applications delete what they installed. Without this finalizer, the pods stay:
+
+   ```bash
+   for app in chaos-mesh-experiments chaos-mesh; do
+     kubectl patch application "$app" -n argocd --type merge \
+       -p '{"metadata":{"finalizers":["resources-finalizer.argocd.argoproj.io"]}}'
+   done
+   ```
+
+3. Delete the experiments, and check that no `Schedule`, `PodChaos` or `NetworkChaos` is left:
+
+   ```bash
+   kubectl delete application chaos-mesh-experiments -n argocd
+   kubectl delete podchaos,networkchaos --all -n chaos-mesh
+   kubectl get schedules.chaos-mesh.org,podchaos,networkchaos -A
+   ```
+
+4. Delete the controller, then check for leftovers. A webhook left behind can block other changes:
+
+   ```bash
+   kubectl delete application chaos-mesh -n argocd
+   kubectl get pods -n chaos-mesh
+   kubectl get validatingwebhookconfigurations,mutatingwebhookconfigurations,crd -o name | grep chaos
+   ```
+
+5. Delete the empty namespace: `kubectl delete namespace chaos-mesh`.
 
 ## What exists
 
@@ -14,8 +66,10 @@ chart `2.8.4` (`platform/apps/chaos-mesh/chaos-mesh-application.yaml`).
 Both objects live in namespace `chaos-mesh` and select pods in namespace `staging`.
 
 Neither file is in an Argo CD Application or kustomization, on purpose: Argo CD
-would run them as soon as they merged. **Nothing runs them automatically yet.** Wiring
-them into the canary step is #1942.
+would run them as soon as they merged. Wiring them into the canary step is #1942.
+
+The `chaos-mesh-experiments` application, where installed, runs one more: a `Schedule` in
+`platform/apps/chaos-mesh/schedules/` that kills one `staging` pod every day at 06:00 UTC.
 
 ## Before you start
 
@@ -138,8 +192,7 @@ done
 - The canary `AnalysisTemplate` returned "no data" in its 2026-09-17 live check,
   because Prometheus did not scrape `python-fawkes-path`. Until that is fixed, the
   analysis cannot detect an experiment's effect. See `docs/DEPLOYMENT_STRATEGY.md`.
-- The experiments are applied by hand. Epic #1805 asks for an experiment that runs in staging without a person
-  triggering each step; that needs a Chaos Mesh `Schedule` or a workflow, and is not done.
+- The one-shot experiments are applied by hand. The daily `Schedule` runs only where the add-on is installed.
 
 ## References
 
