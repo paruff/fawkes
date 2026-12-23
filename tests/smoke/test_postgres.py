@@ -5,6 +5,9 @@ tests/unit/test_postgres_shared_cluster.py. Run with `make test-live`.
 """
 
 import json
+import re
+import socket
+import struct
 import subprocess
 from functools import cache
 
@@ -41,7 +44,24 @@ def test_each_instance_has_a_bound_volume() -> None:
     assert all(p["status"]["phase"] == "Bound" for p in pvcs)
 
 
+def ssl_request_answer(port: int) -> bytes:
+    """Send Postgres's SSLRequest; the server answers one byte: S if it offers TLS, N if not."""
+    with socket.create_connection(("127.0.0.1", port), timeout=30) as conn:
+        conn.sendall(struct.pack("!ii", 8, 80877103))
+        return conn.recv(1)
+
+
 def test_server_offers_tls() -> None:
+    """Read-only: asks the read-write service over a port-forward, no exec into the pod (#3485)."""
     assert status()["certificates"]["serverTLSSecret"]
-    show_ssl = ["exec", status()["currentPrimary"], "-c", "postgres", "--", "psql", "-tAc", "show ssl"]
-    assert subprocess.check_output(["kubectl", "-n", NS, *show_ssl], text=True, timeout=60).strip() == "on"
+    forward = subprocess.Popen(
+        ["kubectl", "-n", NS, "port-forward", f"svc/{NAME}-rw", ":5432"], stdout=subprocess.PIPE, text=True
+    )
+    try:
+        assert forward.stdout
+        port = re.search(r"127\.0\.0\.1:(\d+)", forward.stdout.readline())
+        assert port, "port-forward did not start"
+        assert ssl_request_answer(int(port[1])) == b"S"
+    finally:
+        forward.terminate()
+        forward.wait(timeout=10)

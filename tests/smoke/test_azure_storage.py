@@ -41,8 +41,16 @@ def test_storage_class_matches_the_repo(name: str) -> None:
     assert want["parameters"].items() <= live["parameters"].items()
 
 
+@cache
+def require_azure_login() -> None:
+    """The Azure plane needs an `az` session; the AKS smoke workflow logs in to kubectl only (#3485)."""
+    if subprocess.run(["az", "account", "show"], check=False, capture_output=True, timeout=60).returncode != 0:
+        pytest.skip("no Azure CLI login in this run, so the vaults can't be listed (#3485)")
+
+
 def test_backup_vaults_exist() -> None:
     require_aks()
+    require_azure_login()
     listed = subprocess.check_output(["az", "resource", "list", "--query", "[].type", "-o", "json"], timeout=120)
     types = {t.lower() for t in json.loads(listed)}  # Azure resource types are case-insensitive
     assert {"microsoft.recoveryservices/vaults", "microsoft.dataprotection/backupvaults"} <= types
