@@ -67,7 +67,7 @@ PRs under 400 lines.
 
 | Milestone | Value | Closes | Goal issues |
 | --- | --- | --- | --- |
-| **0.4 Golden paths you can trust** | Python, Java and JavaScript services go from commit to staging on verified paths; every UI is behind GitHub sign-in; no high or critical finding in any deployed image that the owner hasn't accepted with a review date | AC-BETA-02, 04, 06 | #2992, #3052, #3054, #3058 |
+| **0.4 Golden paths you can trust** | Python, Java and JavaScript services go from commit to staging on verified paths; every UI is behind GitHub sign-in; no high or critical finding in an image Fawkes builds, and no critical one in any other running image, unless the owner has accepted it with a review date | AC-BETA-02, 04, 06 | #2992, #3052, #3054, #3058 |
 | **0.5 Self-serve delivery** | A developer who isn't a maintainer scaffolds in Backstage and ships to production through a reviewed promotion; DORA shows real per-service numbers | AC-BETA-01, 05 | #2354, #3053, #3057, #2355 |
 | **0.6 Install from releases** | An empty Azure subscription becomes a working Fawkes from tagged releases, through CI-gated apply only; docs match what was built | AC-BETA-03, 07 | #2353, #2636 |
 | **0.7 Heads-up display** | Every service has one Backstage page linking its repo, pipeline, board, image, dashboards and on-call, in whatever tools the team uses | AC-CP-01 | new 0.7 goal; config system #3076 |

@@ -23,7 +23,7 @@ description: Quick reference checklist for recording the Epic 1 demo video
   - [ ] SonarQube
   - [ ] Harbor
   - [ ] DevLake
-  - [ ] Vault
+  - [ ] OpenBao (no UI: `kubectl get clustersecretstore openbao` shows Ready)
 - [ ] Terminal windows configured (large font, 16-18pt)
 - [ ] Sample data exists (deployments, metrics, etc.)
 
@@ -76,7 +76,7 @@ kubectl get pods -A | grep -E 'backstage|argocd|tekton|grafana|devlake'
 
 - [ ] SonarQube dashboard and reports
 - [ ] Harbor registry and container scanning
-- [ ] Vault secrets management
+- [ ] OpenBao and External Secrets (`kubectl get externalsecrets -A`)
 
 ### ✅ Segment 6: Observability (3 min)
 
@@ -137,7 +137,6 @@ git --no-pager log --oneline -5
 - SonarQube: `https://sonarqube.127.0.0.1.nip.io`
 - Harbor: `https://harbor.127.0.0.1.nip.io`
 - Prometheus: `https://prometheus.127.0.0.1.nip.io`
-- Vault: `https://vault.127.0.0.1.nip.io`
 
 ---
 

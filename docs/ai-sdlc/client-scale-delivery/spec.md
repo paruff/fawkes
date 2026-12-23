@@ -72,15 +72,25 @@ A merged PR on its own is not evidence (`AGENTS.md` §9).
   manifest a cluster deploys (`platform/apps-deferred/` is not deployed), and
   secrets reach workloads through External Secrets (OpenBao, ADR-037). Three
   more conditions, set by the 0.4 epic (#3228):
-  - **No unaccepted high or critical finding.** On a named date, a Trivy scan
-    (HIGH and CRITICAL, linux/amd64) of every image deployed on the cluster
-    shows no finding that the owner has not accepted. The date is recorded in
-    the evidence; findings published after it do not reopen the criterion. An
-    acceptance names the finding, gives a reason and has a review date that
+  - **No unaccepted finding of these kinds.** On a named date, a Trivy scan
+    (HIGH and CRITICAL, linux/amd64) of every image running on the cluster
+    shows none of these, unless the owner has accepted it:
+    - high or critical, in an image Fawkes builds: the golden paths and
+      Fawkes's own services (`ghcr.io/paruff/*`);
+    - critical, in any other running image.
+
+    High findings in third-party images, and all findings in images that only
+    finished pipeline pods used, do not block 0.4. They stay open in their own
+    issues, and the 0.4 release notes say how many there are (owner decision,
+    2026-12-23). An image that could not be scanned does not pass.
+    `scripts/aks-image-findings.sh --release-gate` applies this rule. The date is
+    recorded in the evidence; findings published after it do not reopen the
+    criterion.
+
+    An acceptance names the finding, gives a reason and has a review date that
     has not passed; after that date it blocks again. It is listed in
     [`accepted-image-findings.md`](../../reference/accepted-image-findings.md).
-    It may cover a finding that has a fix (owner decision,
-    2026-12-23).
+    It may cover a finding that has a fix (owner decision, 2026-12-23).
   - **Unsigned images are rejected.** The cluster refuses an image that has no
     valid signature (#3058).
   - **Builds do not use kaniko** (#3220).

@@ -92,12 +92,14 @@ kubectl exec -n fawkes deployment/backstage -- curl -s http://localhost:7007/hea
    - Development: `Fawkes Backstage - Dev`
    - Production: `Fawkes Backstage - Prod`
 
-2. **Use Vault for secrets** (not Git)
+2. **Use OpenBao for secrets** (not Git)
+
+   Type the client secret on stdin so it stays out of your shell history. The ExternalSecret
+   `backstage-github-oauth` copies both keys into the Secret Backstage reads
+   (see the [full setup guide](github-oauth-setup.md)):
 
    ```bash
-   vault kv put secret/backstage/oauth \
-     github-client-id="..." \
-     github-client-secret="..."
+   ./scripts/put-secret.sh fawkes backstage-github-oauth clientID=YOUR_CLIENT_ID_HERE clientSecret=-
    ```
 
 3. **Rotate secrets every 90 days**

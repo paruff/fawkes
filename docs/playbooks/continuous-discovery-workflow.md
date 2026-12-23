@@ -605,7 +605,7 @@ H3: Tekton errors overwhelming (too much noise)
   - "Can we have staging environments?" (3 tickets)
 
 - **Access/Permissions** (10%): Onboarding issues
-  - "Can't access Vault" (2 tickets)
+  - "Can't access OpenBao" (2 tickets)
 
 ## Top 5 Issues This Week
 
@@ -613,7 +613,7 @@ H3: Tekton errors overwhelming (too much noise)
 2. Production deployment process unclear (8 tickets) - **TREND**
 3. Tekton PipelineRun queue long (4 tickets)
 4. Backstage catalog out of date (3 tickets)
-5. Vault permissions confusing (2 tickets)
+5. OpenBao permissions confusing (2 tickets)
 ```
 
 **Step 2: Identify Systemic Issues**

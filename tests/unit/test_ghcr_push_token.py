@@ -1,7 +1,7 @@
 """Service images are pushed with a token that can write to the ghcr.io/paruff packages.
 
 The repository moved to uFawkes/fawkes, so its GITHUB_TOKEN can no longer push to packages owned by the paruff
-user (permission_denied, run 51119035762). The reusable golden-path workflow takes an optional secret and the six
+user (permission_denied, run 51119035762). The reusable golden-path workflow takes an optional secret and the
 service callers pass it explicitly, one named secret and not `secrets: inherit`.
 """
 
@@ -10,6 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -31,7 +32,8 @@ def _callers() -> list[Path]:
         for p in sorted(WORKFLOWS.glob("*-ci.yml"))
         if any(job.get("uses") == CALLER_USES for job in _load(p).get("jobs", {}).values())
     ]
-    assert len(found) == 6, f"expected six service callers, found {[p.name for p in found]}"
+    # nps and ai-code-review were removed (legacy-service-removal); anomaly-detection follows and lowers this.
+    assert len(found) == 4, f"expected four service callers, found {[p.name for p in found]}"
     return found
 
 
@@ -63,8 +65,9 @@ def test_every_service_caller_passes_the_named_secret() -> None:
     assert not wrong, "\n".join(wrong)
 
 
-def test_smart_alerting_runs_when_its_pipeline_changes() -> None:
-    triggers = _load(WORKFLOWS / "smart-alerting-ci.yml")[True]
-    wanted = {".github/workflows/smart-alerting-ci.yml", ".github/workflows/reusable-python-service-golden-path.yml"}
+@pytest.mark.parametrize("service", ["smart-alerting", "space-metrics", "dora-metrics"])
+def test_service_runs_when_its_pipeline_changes(service: str) -> None:
+    triggers = _load(WORKFLOWS / f"{service}-ci.yml")[True]
+    wanted = {f".github/workflows/{service}-ci.yml", ".github/workflows/reusable-python-service-golden-path.yml"}
     for event in ("push", "pull_request"):
-        assert wanted <= set(triggers[event]["paths"]), event
+        assert wanted <= set(triggers[event]["paths"]), f"{service} {event}"

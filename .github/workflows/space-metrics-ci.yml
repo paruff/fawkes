@@ -10,11 +10,13 @@ on:
     paths:
       - "services/space-metrics/**"
       - ".github/workflows/space-metrics-ci.yml"
+      - ".github/workflows/reusable-python-service-golden-path.yml"
   pull_request:
     branches: [main]
     paths:
       - "services/space-metrics/**"
       - ".github/workflows/space-metrics-ci.yml"
+      - ".github/workflows/reusable-python-service-golden-path.yml"
   workflow_dispatch:
 
 jobs:

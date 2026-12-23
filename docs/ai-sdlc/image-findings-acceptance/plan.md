@@ -39,6 +39,22 @@ until 2027-01-31. All three qualify; the list gives the reason for each: busybox
 promzard (CVE-2026-127109) and blakesmith/ar (GHSA-8r27-mm5g-38ww) in the Node.js golden path. The Tomcat finding from the
 same scan is fixed, not accepted.
 
+## The 0.4 rule in the script (2026-12-23)
+
+The owner narrowed the 0.4 rule (#3554), so the script needs to judge by it. `--release-gate` blocks on high and critical
+findings in images Fawkes builds and only on critical ones elsewhere, and leaves out images of finished pods. What does not
+block is still printed and counted, because the release notes must give the number. Without the option nothing changes.
+Run it while no pipeline is running, or its images count as running.
+
+## Third-party criticals (2026-12-23)
+
+The owner accepted the 16 critical findings in third-party images that no newer image clears, until 2027-01-31. The list
+gives the evidence for each, and two carry a condition (ingress-nginx modules, Tekton's Git resolver). Chaos Mesh (#3623)
+and kube-state-metrics (#3624) are removed or updated instead, not accepted.
+
+The same day the owner accepted the setuptools finding in `beta-check-fawkes-path` until 2027-03-31, for the reason already
+accepted for the Python golden path. The test service stays: #3204 and #2354 use it.
+
 ## Verification Strategy
 
 ```bash

@@ -45,9 +45,12 @@ Bound so far:
 
 - `test_sign_in.py` signs in to Argo CD through Dex's local test login with plain HTTP requests
   (`argocd_dex.py`, no browser) and asks Argo CD's own RBAC whether each user may sync staging and production
-  (`argocd account can-i`), so a run changes nothing. Backstage and Grafana do not sign in through Dex yet, so
-  their steps skip and `sign_in.feature` keeps `@wip`. It runs only when `FAWKES_ARGOCD_URL` and the
-  `FAWKES_DEX_*_PASSWORD` variables are set.
+  (`argocd account can-i`), so a run changes nothing. It runs only when `FAWKES_ARGOCD_URL` and the
+  `FAWKES_DEX_*_PASSWORD` variables are set. Its Grafana steps (`grafana_dex.py`, #3418) sign in through
+  Grafana's OAuth and Dex the same way, then check the member's own name, that a developer can read the DORA
+  dashboard but Grafana's `meta.canSave` is false, and that someone outside both teams is refused. They run where
+  `FAWKES_GRAFANA_URL` is set, and Grafana signs in through Dex only once #3574 is live on AKS. Backstage does not
+  sign in through Dex yet (#3463), so its step skips and `sign_in.feature` keeps `@wip`.
 - `test_self_serve_delivery.py` uses the journey service, a service scaffolded once from the python-service
   template and used only by this test, so nightly commits stay out of the golden paths and their DORA numbers.
   Each run pushes one marker commit (`.journey/last-run.txt`) and waits for the plane checks

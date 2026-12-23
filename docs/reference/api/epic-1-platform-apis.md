@@ -17,7 +17,7 @@ This document provides API references for all Epic 1 platform components, includ
 - Prometheus Query API
 - Grafana API
 - Harbor Registry API
-- Vault API
+- OpenBao API
 - DevLake DORA Metrics API
 - Kyverno Policy API
 
@@ -32,7 +32,7 @@ This document provides API references for all Epic 1 platform components, includ
 5. [Prometheus API](#prometheus-api)
 6. [Grafana API](#grafana-api)
 7. [Harbor API](#harbor-api)
-8. [Vault API](#vault-api)
+8. [OpenBao API](#openbao-api)
 9. [DevLake API](#devlake-api)
 10. [Kyverno API](#kyverno-api)
 
@@ -50,7 +50,7 @@ Different components use different authentication methods:
 | Prometheus | None (internal) | Port-forward only                |
 | Grafana    | API Key         | Settings → API Keys              |
 | Harbor     | Basic Auth      | Username/password                |
-| Vault      | Token           | `vault login` or service account |
+| OpenBao    | Kubernetes auth | Service account token, see below |
 | DevLake    | Bearer Token    | Kubernetes secret                |
 | Kyverno    | Kubernetes RBAC | kubectl with proper permissions  |
 
@@ -625,17 +625,24 @@ GET /projects/{project}/repositories/{repository}/artifacts/{reference}/addition
 
 ---
 
-## Vault API
+## OpenBao API
 
-**Base URL:** `https://vault.fawkes.local/v1`
-**Authentication:** X-Vault-Token header
+OpenBao has no ingress, so its API is reachable only inside the cluster. Applications don't
+call it: External Secrets reads it through the `openbao` ClusterSecretStore, and
+`scripts/store-secrets.sh` and `scripts/put-secret.sh` write to it.
 
-### KV Secrets Engine
+**Base URL:** `http://openbao.openbao.svc:8200/v1`
+**Authentication:** a short-lived token from the Kubernetes auth method (below)
+
+### KV v2 Secrets at `secret/`
+
+Secrets live in the KV v2 mount `secret/`, at `<namespace>/<name>`, which is where
+`put-secret.sh` stores them and External Secrets reads them.
 
 #### Read Secret
 
 ```http
-GET /secret/data/{path}
+GET /secret/data/{namespace}/{name}
 ```
 
 **Response:**
@@ -644,11 +651,9 @@ GET /secret/data/{path}
 {
   "data": {
     "data": {
-      "username": "admin",
-      "password": "secret123"
+      "token": "<value>"
     },
     "metadata": {
-      "created_time": "2024-12-16T10:00:00Z",
       "version": 1
     }
   }
@@ -658,7 +663,7 @@ GET /secret/data/{path}
 #### Write Secret
 
 ```http
-POST /secret/data/{path}
+POST /secret/data/{namespace}/{name}
 ```
 
 **Request Body:**
@@ -666,17 +671,13 @@ POST /secret/data/{path}
 ```json
 {
   "data": {
-    "username": "admin",
-    "password": "newsecret"
+    "token": "<value>"
   }
 }
 ```
 
-#### Delete Secret
-
-```http
-DELETE /secret/data/{path}
-```
+Writing replaces every key at that path. The `secrets-writer` role may create, read and
+update secrets but not delete them.
 
 ### Auth Methods
 
@@ -691,22 +692,22 @@ POST /auth/kubernetes/login
 ```json
 {
   "jwt": "{service-account-jwt}",
-  "role": "backstage"
+  "role": "secrets-writer"
 }
 ```
 
-**Response:**
+The response's `auth.client_token` is the token for later requests. The roles are set when
+OpenBao first starts (`platform/apps/openbao/openbao-application.yaml`):
 
-```json
-{
-  "auth": {
-    "client_token": "hvs.CAESIxxxxxx",
-    "accessor": "xxxxx",
-    "policies": ["default", "backstage-policy"],
-    "lease_duration": 3600
-  }
-}
-```
+| Role                         | Service account                    | Access                             |
+| ---------------------------- | ---------------------------------- | ---------------------------------- |
+| `external-secrets`           | `external-secrets/external-secrets` | Read all of `secret/`             |
+| `external-secrets-staging`   | `external-secrets/external-secrets` | Read `secret/staging/`            |
+| `external-secrets-prod`      | `external-secrets/external-secrets` | Read `secret/prod/`               |
+| `secrets-writer`             | `openbao/openbao-secrets-writer`   | Create, read and update `secret/`, 10-minute tokens |
+| `roles-admin`                | `openbao/openbao-roles-admin`      | Change policies and roles, no access to `secret/` |
+
+No root token exists: OpenBao revokes it after it sets itself up (ADR-037).
 
 ### System Endpoints
 
@@ -945,7 +946,6 @@ kubectl get policyreport -n my-service
 | Prometheus | Unlimited   | Internal only  |
 | Grafana    | 100 req/min | Per API key    |
 | Harbor     | 100 req/min | Per user       |
-| Vault      | 100 req/min | Per token      |
 | DevLake    | 60 req/min  | Per token      |
 
 ---
