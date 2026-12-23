@@ -186,7 +186,7 @@ vim platform/apps/backstage/secrets.yaml
 
 **Note**: GitHub OAuth credentials (client-id and client-secret) should already be configured from Step 0.
 
-**Security Note:** For production, use External Secrets Operator with Vault instead of storing secrets in Git.
+**Security Note:** For production, use External Secrets Operator with OpenBao instead of storing secrets in Git.
 
 ### Step 2: Deploy via ArgoCD
 
