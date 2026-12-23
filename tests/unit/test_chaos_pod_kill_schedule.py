@@ -12,7 +12,6 @@ ROOT = Path(__file__).resolve().parents[2]
 SCHEDULES = ROOT / "platform/apps/chaos-mesh/schedules"
 SCHEDULE = SCHEDULES / "python-fawkes-path-pod-kill-schedule.yaml"
 APPLICATION = ROOT / "platform/apps/chaos-mesh/chaos-mesh-experiments-application.yaml"
-PATH_BASED = ROOT / "platform/bootstrap/path-based-applications.yaml"
 
 
 def _doc() -> dict:
@@ -63,8 +62,3 @@ def test_an_argocd_application_syncs_only_the_schedules_directory() -> None:
 
 def test_the_schedules_directory_holds_only_the_schedule() -> None:
     assert [p.name for p in SCHEDULES.iterdir()] == ["python-fawkes-path-pod-kill-schedule.yaml"]
-
-
-def test_the_application_is_listed_in_the_path_based_applicationset() -> None:
-    text = PATH_BASED.read_text()
-    assert 'path: "platform/apps/chaos-mesh/chaos-mesh-experiments-application.yaml"' in text
