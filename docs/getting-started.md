@@ -70,7 +70,7 @@ Path A brings up the **five core components** needed to experience the platform:
 | ArgoCD               | GitOps controller — reconciles platform state |
 | Backstage            | Developer portal and service catalog          |
 | Prometheus + Grafana | Metrics collection and DORA dashboards        |
-| Vault (dev mode)     | Secrets management (local, non-persistent)    |
+| OpenBao              | Secrets store, read through External Secrets  |
 | Sample application   | Demonstrates CI/CD and DORA metrics           |
 
 ### Steps
@@ -146,7 +146,7 @@ In addition to the Tier 1 components, Path B deploys the full platform:
 | SonarQube                    | Static application security testing (SAST)   |
 | Loki                         | Log aggregation and search                   |
 | DevLake                      | DORA metrics aggregation                     |
-| External Secrets Operator    | Syncs secrets from Vault/AWS Secrets Manager |
+| External Secrets Operator    | Copies secrets from OpenBao into Kubernetes  |
 | Cert-manager + Let's Encrypt | Automated TLS certificates                   |
 | Mattermost                   | Team collaboration and ChatOps               |
 
