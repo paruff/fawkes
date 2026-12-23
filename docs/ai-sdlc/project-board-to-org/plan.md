@@ -1,0 +1,74 @@
+# Plan: move the suite board (Project #7) from the paruff user to the uFawkes org
+
+**Status:** Draft, 2026-12-23, for owner review. No issue opened yet; the batches below each become one.
+**Traces to:** the repository move ([`../ufawkes-repo-move/plan.md`](../ufawkes-repo-move/plan.md)) and the GitHub App
+goal (#3380). Repo facts below were read on 2026-12-23: no board was changed.
+
+## Why
+
+Project #7, "uFawkes Suite Release", belongs to the user `paruff` (private, 516 items, 16 fields: Status, Release,
+Priority and Gate are custom). The repositories now live in the `uFawkes` org, so:
+
+- a GitHub App token or an org member who is not `paruff` cannot read or edit the board (user-owned projects are not
+  reachable by an app installation), which blocks the one-App plan in #3380;
+- `AGENTS.md` section 9, `scripts/board-sync.sh` and `scripts/weekly-audit.sh` all name `--owner paruff` and project 7.
+
+GitHub has no transfer for Project v2. The only route is to copy the board into the org, fill it again and repoint.
+
+## Decisions owed (defaults in bold; nothing starts until the owner answers)
+
+| # | Question | Default |
+| --- | --- | --- |
+| D1 | Does the whole suite board move, or only Fawkes items? | **The whole board:** its title says suite, and splitting it loses cross-repo views. |
+| D2 | Keep the title and accept a new project number? | **Keep the title; the number changes.** |
+| D3 | Who gets access? | **Org members write; admins stay with the owner. The GitHub App joins when #3380 lands.** |
+| D4 | How long does the old board stay? | **Read-only for 4 weeks after cutover, then archived (not deleted).** |
+
+## What changes
+
+`gh project copy 7 --source-owner paruff --target-owner uFawkes` copies the fields (with their options) and the views.
+It does **not** copy issues or pull requests, only draft issues. Whether the built-in workflows (auto-add, auto-close)
+copy is **not verified**: batch 1 checks it. The items are re-added by a script, which sets Status, Release, Priority
+and Gate from the old board. The old board is never edited, so every step before cutover can be thrown away.
+
+## Batches (each its own PR, under 400 lines)
+
+| Batch | Delivers | Touches | Issue |
+| --- | --- | --- | --- |
+| 1 | The copied project exists in the org, linked to the suite repos, access set per D3; a record of which workflows copied | GitHub settings, this plan's Progress | to open |
+| 2 | `scripts/board-migrate.sh` with a dry run that prints what it would add and set, and an apply mode that batches GraphQL mutations (the hourly quota is the limit) and resumes after an interruption | `scripts/`, `tests/bats/unit/` | to open |
+| 3 | All references name the org board: `AGENTS.md` section 9 (owner approval needed), `scripts/board-sync.sh`, `scripts/weekly-audit.sh`, `tests/bats/unit/test_board_sync.bats`, `docs/contributing.md`, `docs/BACKLOG.md`, and the plans that quote the URL | `scripts/`, `docs/`, `AGENTS.md` | to open |
+| 4 | Cutover: freeze edits, run the migrate script once more, switch, set the old board read-only, record the date | GitHub settings, this plan's Progress | to open |
+
+Batch 3 may exceed five files; the owner approves that when it opens. Other uFawkes repos that name Project 7 (for
+example uFawkes.dev) are outside this repo and need their own change; batch 1 lists them.
+
+## Verification Strategy
+
+- **Structure (batch 1):** `gh project field-list <new> --owner uFawkes` shows the same 16 fields, and the single-select
+  options for Status, Release, Priority and Gate match the old board's, in the same order.
+- **Items (batch 2, dry run, then apply):** the new board's item count equals the old board's (516 at the time of
+  writing, recounted at cutover), and the count per Status, per Release, per Priority and per Gate is identical.
+  A sample of 20 cards, chosen across repos and statuses, matches field by field.
+- **Failure first:** the bats test for the script feeds it an item with a missing field value and expects it to log the
+  item and carry on, never to skip it silently.
+- **Quota:** the apply run logs the GraphQL cost left after each batch and stops below a set floor, not when `gh` fails.
+- **References (batch 3):** `grep -rn -- "--owner paruff\|projects/7" --exclude-dir=.git .` finds only the archived
+  documents; the two commands in `AGENTS.md` section 9 return the next card from the new board.
+- **Cutover (batch 4):** `scripts/board-sync.sh claim` and `pr-ready` on a real card change both fields on the new
+  board, and the old board shows no change since the freeze.
+
+## Rollback
+
+Until batch 4, delete the new project; nothing else depends on it. After batch 4, make the old board writable again
+and revert batch 3. The old board is kept for the period in D4 for this reason.
+
+## Risks
+
+- **The quota:** about 500 adds and up to 2,000 field updates; the script paces itself, so the run may take hours.
+- **Hidden state:** insights charts and workflows may not copy; batch 1 records what did not.
+- **Other repos' references** are found by search, so an unlisted one breaks quietly until someone notices.
+
+## Progress
+
+- 23 Dec 2026: plan written. Waiting on D1 to D4.
