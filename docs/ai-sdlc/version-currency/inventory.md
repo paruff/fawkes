@@ -107,7 +107,7 @@ status. Dates are publication dates. "n/r" means not read. State is **current**,
 | Python libraries | 51 `requirements*.txt` | exception: ADR-034 pins them; versions differ per service until #2299/#2300 merge the services |
 | npm libraries (incl. design-system) | `package.json` files | exception: tracked in #1715; no automation, see #2386 |
 | Go libraries | `go.mod`, `tests/terratest/go.mod` | exception: pinned by `go.sum`; no automation, see #2386 |
-| Backstage plugins | `platform/apps/backstage/plugins` | behind #2375 (versions n/r) |
+| Backstage plugins | `platform/apps/backstage/plugins` | behind #3463: plugins and the advisories on image 1.55.2 move to the image we build (versions n/r) |
 | OpenSearch, OpenSearch Dashboards | `platform/apps-deferred/` | exception: deferred, not installed; #1737 |
 | Harbor 1.15.2 (latest 1.19.4), Eclipse Che 7.89.0, OpenReplay 1.14.0, other `apps-deferred` | `platform/apps-deferred/` | exception: deferred, not installed |
 
