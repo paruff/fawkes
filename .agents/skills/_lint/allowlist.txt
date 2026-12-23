@@ -61,7 +61,6 @@ registry-load
 render-performance
 repo-drift
 resource-usage
-reusable-workflow-builder
 root-cause
 runbook-automation
 saturation
@@ -74,7 +73,6 @@ signature-matching
 slo-management
 span-structure
 system-stress
-tekton-pipeline-debug
 trace-propagation
 violation-response
 workflow-security-audit
