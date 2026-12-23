@@ -28,7 +28,7 @@ import grafana_dex
 PROJECTS = {"staging": "golden-paths-staging", "production": "golden-paths-prod"}
 APP_SUFFIX = {"staging": "staging", "production": "prod"}
 NOT_ON_DEX = "{} does not sign in through Dex on the dev clusters yet"
-NO_GRAFANA = "FAWKES_GRAFANA_URL is not set: Grafana is not reachable through Dex on this cluster (#3418 question 3)"
+NO_GRAFANA = "FAWKES_GRAFANA_URL is not set: the Grafana steps run on AKS only for now (#3418 question 3)"
 DORA_DASHBOARD = "ufawkesobs-dora-metrics"  # platform/apps/grafana-dashboards/dora-metrics-dashboard-configmap.yaml
 
 

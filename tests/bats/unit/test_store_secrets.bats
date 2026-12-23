@@ -90,7 +90,7 @@ value() { jq -r ".\"$2\"" "$STORE/$1"; }
 @test "stores every generated secret with non-empty values" {
   store
   [ "$status" -eq 0 ]
-  [ "$(find "$STORE" -type f | wc -l | tr -d ' ')" -eq 20 ]
+  [ "$(find "$STORE" -type f | wc -l | tr -d ' ')" -eq 21 ]
   [ "$(value fawkes_db-backstage-credentials password | wc -c)" -eq 49 ]
   [ "$(value fawkes_smart-alerting-secrets alerting-api-token | wc -c)" -eq 65 ]
   [ "$(value fawkes_space-metrics-secrets api-token | wc -c)" -eq 65 ]
@@ -156,7 +156,7 @@ value() { jq -r ".\"$2\"" "$STORE/$1"; }
 @test "waits for a pod Argo CD has not created yet (fresh cluster)" {
   POD_AFTER=2 OPENBAO_POLL=0 store
   [ "$status" -eq 0 ]
-  [ "$(find "$STORE" -type f | wc -l | tr -d ' ')" -eq 20 ]
+  [ "$(find "$STORE" -type f | wc -l | tr -d ' ')" -eq 21 ]
 }
 
 @test "gives up, writing nothing, if the pod never appears" {

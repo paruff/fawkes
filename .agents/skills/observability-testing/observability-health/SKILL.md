@@ -1,11 +1,31 @@
 ---
 name: observability-health
-description: "Validate that the observability stack itself is healthy, complete, and capturing all required telemetry. Use when validating Prometheus scrape health, Loki ingestion, OTel collector pipelines, dashboard coverage, or alert coverage."
+description: "Validate that the observability stack is healthy and complete: Prometheus scrapes, Loki ingestion, OTel pipelines, dashboards and alerts"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- validating Prometheus scrape health or Loki ingestion
+- checking that the OTel collector drops no spans
+- checking dashboard and alert coverage across the stack
+when_not_to_use:
+- checking only dashboard coverage (use dashboard-coverage-testing)
+- checking only alert coverage (use alert-coverage-testing)
+- auditing PromQL rule files (use promql-rule-audit)
+inputs:
+  stack:
+    type: string
+    description: the observability stack to check (Prometheus, Loki, Grafana, OTel Collector)
+outputs:
+  health_report:
+    type: json
+    description: observability-health.json with per-component status and missing dashboards and alerts
+  missing_telemetry:
+    type: path
+    description: missing-telemetry.txt listing what is not captured
+escalation: If a component cannot be queried, mark it unhealthy with the reason instead of skipping it, and report which checks did not run
 ---
 
 # Skill: Observability System Health & Coverage
@@ -38,8 +58,8 @@ Validate that the observability stack itself is healthy, complete, and capturing
 
 | Skill                             | Purpose                     |
 | --------------------------------- | --------------------------- |
-| `observability-health/dashboards` | Validate dashboard coverage |
-| `observability-health/alerts`     | Validate alert coverage     |
+| `observability-health/dashboard-coverage-testing` | Validate dashboard coverage |
+| `observability-health/alert-coverage-testing` | Validate alert coverage |
 
 ## Health Checks
 
@@ -66,6 +86,12 @@ Validate that the observability stack itself is healthy, complete, and capturing
 - Loki
 - Grafana
 - OTel Collector
+
+## Process
+
+1. Check each component against "Health Checks".
+2. Run the sub-skills in "Sub-Skills" for dashboard and alert coverage.
+3. Tick "Validation Rules" and report in the "Output Format".
 
 ## Output Format
 

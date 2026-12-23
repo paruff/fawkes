@@ -1,0 +1,64 @@
+name: CDEvents LAN Check
+
+# Sends one deploy event from a runner outside the cluster, the way a pipeline Fawkes doesn't run would, and checks
+# the counter reaches k3s-lan's Prometheus (#3179, task 2). The event uses environment "test", so it never counts as
+# a production deploy. Manual only until the 1.0 ingress (docs/ai-sdlc/dora-any-pipeline/plan.md).
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cdevents-lan-check
+  cancel-in-progress: false
+
+jobs:
+  send:
+    name: cdevents-lan-check
+    runs-on: [self-hosted, fawkes-lan]
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Configure kubeconfig
+        env:
+          KUBECONFIG_B64: ${{ secrets.LAN_K3S_KUBECONFIG }}
+        run: |
+          if [ -z "${KUBECONFIG_B64:-}" ]; then
+            echo "::error::LAN_K3S_KUBECONFIG secret not set"
+            exit 1
+          fi
+          umask 077
+          echo "$KUBECONFIG_B64" | base64 -d > "$RUNNER_TEMP/lan.kubeconfig"
+          echo "KUBECONFIG=$RUNNER_TEMP/lan.kubeconfig" >> "$GITHUB_ENV"
+
+      - name: Reach the collector and Prometheus
+        run: |
+          kubectl config current-context
+          kubectl -n monitoring port-forward svc/otel-collector-opentelemetry-collector 14318:4318 > "$RUNNER_TEMP/pf-otel.log" 2>&1 &
+          kubectl -n monitoring port-forward svc/prometheus-prometheus 19090:9090 > "$RUNNER_TEMP/pf-prom.log" 2>&1 &
+          for port in 14318 19090; do
+            for _ in $(seq 1 30); do
+              (echo > "/dev/tcp/127.0.0.1/$port") 2> /dev/null && break
+              sleep 1
+            done
+          done
+
+      - name: Send one deploy event and wait for the counter
+        run: |
+          python3 scripts/send-deploy-event.py \
+            --service cdevents-check --environment test \
+            --endpoint http://127.0.0.1:14318 --prometheus http://127.0.0.1:19090

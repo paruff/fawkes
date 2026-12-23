@@ -1,6 +1,29 @@
 ---
 name: argocd-app-review
 description: "Review ArgoCD Application manifests for correctness, sync policy, health checks, RBAC, hooks and finalizers"
+when_to_use:
+- reviewing an Argo CD Application YAML before commit
+- debugging an Application's sync failure or degraded health
+- auditing Application manifests for platform compliance
+when_not_to_use:
+- comparing Kustomize overlays or base against overlay (use kustomize-overlay-diff)
+- auditing a Helm chart's own templates and values (use helm-chart-audit)
+- writing plain Kubernetes manifests that no Application wraps (use kubernetes-manifests)
+inputs:
+  application:
+    type: path
+    description: Application YAML inside the repo, ending in .yaml or .yml
+  live:
+    type: boolean
+    description: also diff against the live cluster through argocd-mcp
+outputs:
+  review:
+    type: markdown
+    description: findings as ERROR, WARNING and INFO, with an optional live diff
+  patches:
+    type: yaml
+    description: suggested YAML patches for the findings
+escalation: If the path does not resolve inside the repo or is not YAML, stop and report the bad path; without cluster access, skip the live diff and say so
 ---
 
 # Skill: argocd-app-review
@@ -50,6 +73,12 @@ Flag any:
 - Missing labels/annotations per platform standards
 - Incorrect finalizer usage
 ```
+
+## Process
+
+1. Read the Application and check it against the "Prompt Template" list.
+2. With cluster access, take the live diff through the "MCP Tools Used".
+3. Follow the numbered "Workflow" and report in the "Output Format".
 
 ## Workflow
 

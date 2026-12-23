@@ -109,3 +109,63 @@ tests:
         exp_samples:
           - labels: 'dora:change_failure_rate:incident_ratio30d_by_app{name="svc"}'
             value: 0
+
+  # Failed deployment recovery time (#3032): how long a change-caused incident lasts, owner's option 1
+  # (2026-12-23). Deploy at 10m; the alert is active from 19m and last seen at 79m, 3600 s later, so the
+  # recorded recovery time is 1 hour.
+  - name: a change-caused incident's length is its recovery time
+    interval: 1m
+    input_series:
+      - series: 'argocd_app_info{name="svc",health_status="Healthy"}'
+        values: '1x180'
+      - series: 'argocd_app_sync_total{name="svc",phase="Succeeded"}'
+        values: '0x9 1x170'
+      - series: 'ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded",name="svc"}'
+        values: '_x19 1140x60 stale'
+    promql_expr_test:
+      - expr: dora:fdrt_hours:avg30d_by_app
+        eval_time: 150m
+        exp_samples:
+          - labels: 'dora:fdrt_hours:avg30d_by_app{name="svc"}'
+            value: 1
+      - expr: dora:fdrt_hours:avg30d
+        eval_time: 150m
+        exp_samples:
+          - labels: 'dora:fdrt_hours:avg30d'
+            value: 1
+      # Still open at 60m: nothing recovered yet.
+      - expr: dora:fdrt_hours:avg30d_by_app
+        eval_time: 60m
+        exp_samples: []
+
+  # Degraded three hours after the only deploy: an incident, but not a failed deployment, so no recovery time.
+  - name: an incident not caused by a change has no recovery time
+    interval: 1m
+    input_series:
+      - series: 'argocd_app_info{name="svc",health_status="Healthy"}'
+        values: '1x300'
+      - series: 'argocd_app_sync_total{name="svc",phase="Succeeded"}'
+        values: '0x9 1x290'
+      - series: 'ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded",name="svc"}'
+        values: '_x199 11940x30 stale'
+    promql_expr_test:
+      - expr: dora:fdrt_hours:avg30d_by_app
+        eval_time: 280m
+        exp_samples: []
+
+  # Two change-caused incidents of 10 and 40 minutes average to 25.
+  - name: recovery time averages the incidents
+    interval: 1m
+    input_series:
+      - series: 'argocd_app_info{name="svc",health_status="Healthy"}'
+        values: '1x300'
+      - series: 'argocd_app_sync_total{name="svc",phase="Succeeded"}'
+        values: '0x8 1x110 2x180'
+      - series: 'ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded",name="svc"}'
+        values: '_x20 1200x10 stale _x111 8400x37 stale'
+    promql_expr_test:
+      - expr: dora:fdrt_hours:avg30d_by_app
+        eval_time: 290m
+        exp_samples:
+          - labels: 'dora:fdrt_hours:avg30d_by_app{name="svc"}'
+            value: 0.4166666666666667

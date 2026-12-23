@@ -89,15 +89,6 @@ services:
       - dashboard
     output: services/analytics-dashboard/catalog-info.yaml
 
-  - name: anomaly-detection
-    description: Anomaly detection service for platform metrics
-    tags:
-      - python
-      - fastapi
-      - anomaly-detection
-      - ml
-    output: services/anomaly-detection/catalog-info.yaml
-
   - name: smart-alerting
     description: Smart alerting with alert routing and deduplication
     tags:

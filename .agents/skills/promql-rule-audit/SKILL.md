@@ -1,6 +1,28 @@
 ---
 name: promql-rule-audit
 description: "Lint and audit PromQL recording and alerting rules for syntax, semantics, label cardinality, alert coverage and DORA compliance"
+when_to_use:
+- reviewing Prometheus rule files before commit
+- auditing existing recording and alerting rules for correctness and cost
+- verifying DORA recording rules match live metric names
+when_not_to_use:
+- designing a multi-window SLO burn-rate alert (use slo-burn-rate-alert)
+- checking that DORA metrics show real values end to end (use dora-metrics-validate)
+inputs:
+  rule_files:
+    type: list[path]
+    description: Prometheus rule or rule-test files to audit
+  live:
+    type: boolean
+    description: also query the live Prometheus for metric existence and cardinality
+outputs:
+  audit:
+    type: markdown
+    description: errors, warnings, DORA compliance and optimizations with line numbers
+  fixes:
+    type: yaml
+    description: suggested patches for the rule files
+escalation: If promtool check rules fails, report its errors first and stop before the semantic checks; without Prometheus access, skip the live checks and say so
 ---
 
 # Skill: promql-rule-audit
@@ -69,6 +91,12 @@ You are a PromQL rule auditor. Analyze the provided rule file(s) for:
 - [ ] No division without `> 0` guard
 - [ ] No `sum()` without `by()` when labels needed
 ```
+
+## Process
+
+1. Run `promtool check rules` on each file; stop on syntax errors.
+2. Work through the "Prompt Template" checklist, querying Prometheus as the numbered "Workflow" says.
+3. Report in the "Output Format" with line numbers and suggested fixes.
 
 ## Workflow
 

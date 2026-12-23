@@ -25,12 +25,18 @@ BY_HAND = {
     ("fawkes", "backstage-scaffolder-token"),
     ("fawkes", "backstage-github-credentials"),
     ("monitoring", "alertmanager-slack-webhook"),
+    ("fawkes", "db-shared-backups"),
     ("argocd", "argocd-github-oauth"),
     ("monitoring", "grafana-github-oauth"),
     ("fawkes", "backstage-github-oauth"),
     ("staging", "ghcr-pull"),
     ("prod", "ghcr-pull"),
 }
+
+
+# Secrets that read another namespace's OpenBao key, so two namespaces hold one value. Grafana's side of Dex's
+# grafana client reads the key Dex reads in argocd (#3418).
+SHARED = {("monitoring", "grafana-dex-oauth"): "argocd/argocd-grafana-dex"}
 
 
 def stored() -> set[tuple[str, str]]:
@@ -47,9 +53,14 @@ def test_every_stored_secret_has_an_external_secret() -> None:
         (d["metadata"]["namespace"], d["metadata"]["name"]): d["spec"]
         for d in docs(APPS / "openbao-secrets" / "externalsecrets.yaml")
     }
-    assert set(found) == stored() | BY_HAND
+    assert set(found) == stored() | BY_HAND | set(SHARED)
     for (namespace, name), spec in found.items():
         assert spec["target"]["name"] == name
+        if (namespace, name) in SHARED:
+            key = SHARED[(namespace, name)]
+            assert {d["remoteRef"]["key"] for d in spec["data"]} == {key}
+            assert tuple(key.split("/")) in stored()
+            continue
         assert spec["dataFrom"] == [{"extract": {"key": f"{namespace}/{name}"}}]
 
 

@@ -90,10 +90,10 @@ components:
   # Main AI/ML development container
   # NOTE: For production, consider using a digest-pinned image or
   # hosting verified images in your own container registry.
-  # Example: your-registry.com/tensorflow:2.15.0-gpu-jupyter@sha256:...
+  # Example: your-registry.com/tensorflow:2.22.1-gpu-jupyter@sha256:...
   - name: ai-dev
     container:
-      image: tensorflow/tensorflow:2.15.0-gpu-jupyter
+      image: tensorflow/tensorflow:2.22.1-gpu-jupyter
       memoryLimit: 16Gi
       memoryRequest: 8Gi
       cpuLimit: "8"
