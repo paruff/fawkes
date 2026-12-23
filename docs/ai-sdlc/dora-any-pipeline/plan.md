@@ -52,3 +52,7 @@ Not built yet. For the owner to review before task 4.
 - 23 Dec 2026: task 1. `deltatocumulative` with `max_stale: 768h`, because at the default 5m every deploy more than
   5 minutes after the last would restart at 1 and `increase()` would stay 0, and `max_streams: 10000`. Negative
   control: `max_stale: 5m` fails the test.
+- 23 Dec 2026: task 2. `scripts/send-deploy-event.py` sends one `service.deployed` as an OTLP/HTTP delta and waits
+  for `cdevents_service_deployed_total` in Prometheus. It refuses `production` as the environment, so a check never
+  counts as a real deploy (`tests/unit/test_send_deploy_event.py`, against a fake collector and Prometheus). The
+  manual workflow `cdevents-lan-check.yml` runs it on the `fawkes-lan` runner through port-forwards.
