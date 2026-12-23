@@ -19,7 +19,7 @@
 | VPC or subnet IDs           | All security groups, RDS, EKS node groups referencing them                                 |
 | IAM role ARNs               | Service account annotations in `platform/`, IRSA bindings                                  |
 | AWS region variable         | AMI lookups, availability zone references, S3 bucket regions                               |
-| Vault configuration         | `platform/apps/vault/`, ExternalSecrets references in `platform/`, `docs/how-to/security/` |
+| OpenBao configuration       | `platform/apps/openbao/`, `platform/apps/openbao-secrets/`, ExternalSecrets references in `platform/`, `docs/how-to/security/` |
 | New Terraform module        | `docs/reference/config/`, `CHANGE_IMPACT_MAP.md` (this file)                               |
 
 ---
