@@ -165,6 +165,15 @@ user and group 1001, and the Java skeleton attaches the OpenTelemetry agent with
 exporter settings its Dockerfile used to set. Kaniko leaves the version inventory. The deferred Harbor README and
 the multi-provider notes still describe kaniko as history.
 
+## Builder 0.0.252 and run image 0.0.180 (2026-12-23)
+
+`ubuntu-noble-builder:0.0.252` (digest `sha256:4f9ca6f2...`) and `ubuntu-noble-run:0.0.180` (digest `sha256:4bc556d0...`)
+replace 0.0.250 and 0.0.177. The builder has the same 153 buildpack versions as 0.0.250, so this brings newer Ubuntu
+packages only. It does not fix the accepted x/net findings: npm-install 2.4.2 and jvm-vendors 1.3.1 (released 2026-12-23)
+move x/net to v0.65.0, but no builder ships them yet. The buildpack task's comments no longer name the old builder, and
+`test_no_kaniko_reference_left_in_tekton_or_templates` keeps `platform/apps/tekton` and `templates/` free of it (#3220
+done when).
+
 ## Verification Strategy
 
 - `tests/unit/test_buildpacks_task.py` was red before the Task existed and is green now. It checks the pins, the
