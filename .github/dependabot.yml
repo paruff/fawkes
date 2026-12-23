@@ -188,6 +188,11 @@ updates:
       # The 10.x PR (#3467) failed npm ci with ERESOLVE. Remove when those plugins support ESLint 10.
       - dependency-name: "eslint"
         update-types: ["version-update:semver-major"]
+      # TypeScript 7 ships no JS compiler API, so typescript-eslint and @rollup/plugin-typescript
+      # can't load it: the 7.0.2 bump (#3335) broke the lint, the build and the type check.
+      # Remove when both support TypeScript 7.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     groups:
       # The parser and the plugin must move together: one PR each left each PR with a peer conflict.
       typescript-eslint:
