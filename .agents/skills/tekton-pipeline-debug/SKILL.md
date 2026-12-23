@@ -1,6 +1,26 @@
 ---
 name: tekton-pipeline-debug
 description: "Debug Tekton PipelineRuns, TaskRuns and Pipelines: parameter substitution, workspace binding, task order and failure analysis"
+when_to_use:
+- a PipelineRun is stuck in Pending or Running
+- a TaskRun fails with unclear logs
+- a parameter, workspace or PVC binding does not resolve
+- a scaffolded golden-path service's pipeline fails
+when_not_to_use:
+- building or changing GitHub reusable workflows (use reusable-workflow-builder)
+- reviewing the Argo CD Application that deploys the result (use argocd-app-review)
+inputs:
+  pipelinerun:
+    type: string
+    description: PipelineRun name, or the latest failed run
+  namespace:
+    type: string
+    description: namespace of the run
+outputs:
+  debug_report:
+    type: markdown
+    description: run status, failed TaskRuns, root cause, parameter trace and a fix
+escalation: If the run cannot be read through the Tekton or Kubernetes tools, say which read failed and stop instead of guessing the cause from the spec alone
 ---
 
 # Skill: tekton-pipeline-debug
@@ -16,6 +36,12 @@ Debug Tekton PipelineRuns, TaskRuns, and Pipeline resources. Resolve parameter s
 - Parameter resolution issues
 - Workspace/PVC binding problems
 - Debugging golden-path pipeline templates
+
+## Process
+
+1. Identify the failing run and read it through the "MCP Tools Used", as the numbered "Workflow" says.
+2. Work through the prompt template's checks, and for scaffolded services match the first red task in "Scaffolded-service failures".
+3. Report the root cause and fix in the "Output Format".
 
 ## Capabilities
 

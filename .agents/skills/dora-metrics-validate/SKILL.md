@@ -1,6 +1,26 @@
 ---
 name: dora-metrics-validate
 description: "Verify DORA recording rules against live Prometheus: metric names exist, rules give expected values, dashboards display correctly"
+when_to_use:
+- validating new DORA recording rules before commit
+- debugging a DORA dashboard that shows no data
+- checking that promtool tests match live behaviour
+- auditing source metric names for upstream drift
+when_not_to_use:
+- linting rule syntax and style without a live Prometheus (use promql-rule-audit)
+- defining or computing DORA metrics in code (use dora-metrics)
+inputs:
+  mode:
+    type: string
+    description: live, promtool, dashboard or full
+  rules_file:
+    type: path
+    description: recording rules to check, by default platform/apps/prometheus/rules/dora.yml
+outputs:
+  report:
+    type: markdown
+    description: source metric availability, live rule values, promtool results, dashboard panels and fixes
+escalation: If a source metric is missing from Prometheus, report it with the likely drift pattern instead of judging the rules that read it; without Prometheus or Grafana access, run only the promtool checks and say so
 ---
 
 # Skill: dora-metrics-validate
@@ -15,6 +35,12 @@ Verify DORA recording rules against live Prometheus metrics. Confirm metric name
 - Debugging dashboard "No data" issues
 - Verifying promtool tests match live behavior
 - Auditing metric naming drift (upstream changes)
+
+## Process
+
+1. Check each source metric and recording rule with the "Validation Steps" in the prompt template.
+2. Follow the numbered "Workflow" to compare live values with promtool tests and dashboards.
+3. Report in the template's output format, matching any drift to "Common Drift Patterns".
 
 ## Capabilities
 

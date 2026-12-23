@@ -206,7 +206,7 @@ reference bug) the first time it ran.
 
 ### Platform Services (`services/`)
 
-**Current State (pre-alpha)**: Fawkes runs 17 separate Python FastAPI microservices. The two target monoliths are scaffolded (`services/fawkes-telemetry-engine/`, `services/fawkes-devex-service/`) with shared code in `services/common/`, but no service has been migrated yet (see [KL-17](KNOWN_LIMITATIONS.md#kl-17---17-microservices--2-domain-monoliths-not-started--2026-09-16-correction) and [ADR-039](adr/ADR-039-monolith-layout.md)).
+**Current State (pre-alpha)**: Fawkes runs 14 separate Python FastAPI microservices. The two target monoliths are scaffolded (`services/fawkes-telemetry-engine/`, `services/fawkes-devex-service/`) with shared code in `services/common/`, but no service has been migrated yet (see [KL-17](KNOWN_LIMITATIONS.md#kl-17---17-microservices--2-domain-monoliths-not-started--2026-09-16-correction) and [ADR-039](adr/ADR-039-monolith-layout.md)).
 
 | Service             | Directory                              | Database             | Purpose                                                                                    |
 | ------------------- | -------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------ |
@@ -215,14 +215,14 @@ reference bug) the first time it ran.
 
 > **Shared PostgreSQL Instance (planned)**: Both monoliths will connect to a single PostgreSQL instance but use **separate databases** (`telemetry_db`, `devex_db`) with dedicated users and connection pools.
 >
-> **Planned Migration**: The following 17 microservices will be consolidated:
-> - `vsm`, `analytics-dashboard`, `anomaly-detection`, `smart-alerting`, `feedback`, `feedback-bot`, `friction-cli`, `friction-bot`, `discovery-metrics`, `space-metrics`, `ai-code-review`, `nps`, `devx-survey-automation`, `insights`, `data-api`, `mcp-k8s-server`
+> **Planned Migration**: The following 14 microservices will be consolidated:
+> - `vsm`, `analytics-dashboard`, `smart-alerting`, `feedback`, `feedback-bot`, `friction-cli`, `friction-bot`, `discovery-metrics`, `space-metrics`, `devx-survey-automation`, `insights`, `data-api`, `mcp-k8s-server`
 >
 > Their functionality will be preserved as internal modules within the two monoliths. Inter-service HTTP calls will be replaced with direct imports. Shared libraries will live in `services/common/`.
 >
 > **Extensions**: The RAG service (Weaviate + semantic search) and DataHub (data catalog) remain optional extensions. See [`extensions/`](../extensions/README.md).
 >
-> **Current Services (17)**: `vsm`, `analytics-dashboard`, `anomaly-detection`, `smart-alerting`, `feedback`, `feedback-bot`, `friction-cli`, `friction-bot`, `discovery-metrics`, `space-metrics`, `ai-code-review`, `nps`, `devx-survey-automation`, `insights`, `data-api`, `mcp-k8s-server`, `tracer-bullet`
+> **Current Services (14)**: `vsm`, `analytics-dashboard`, `smart-alerting`, `feedback`, `feedback-bot`, `friction-cli`, `friction-bot`, `discovery-metrics`, `space-metrics`, `devx-survey-automation`, `insights`, `data-api`, `mcp-k8s-server`, `tracer-bullet`
 
 ---
 

@@ -1,7 +1,7 @@
 """Service images are pushed with a token that can write to the ghcr.io/paruff packages.
 
 The repository moved to uFawkes/fawkes, so its GITHUB_TOKEN can no longer push to packages owned by the paruff
-user (permission_denied, run 51119035762). The reusable golden-path workflow takes an optional secret and the six
+user (permission_denied, run 51119035762). The reusable golden-path workflow takes an optional secret and the
 service callers pass it explicitly, one named secret and not `secrets: inherit`.
 """
 
@@ -32,7 +32,8 @@ def _callers() -> list[Path]:
         for p in sorted(WORKFLOWS.glob("*-ci.yml"))
         if any(job.get("uses") == CALLER_USES for job in _load(p).get("jobs", {}).values())
     ]
-    assert len(found) == 6, f"expected six service callers, found {[p.name for p in found]}"
+    # nps, ai-code-review and anomaly-detection were removed (legacy-service-removal).
+    assert len(found) == 3, f"expected three service callers, found {[p.name for p in found]}"
     return found
 
 

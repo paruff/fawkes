@@ -338,11 +338,16 @@ def test_open_outage_age_is_not_labelled_recovery_time() -> None:
 
 
 def test_outage_age_is_not_published_as_recovery_time() -> None:
-    # uFawkesObs records real recovery times as dora:fdrt_hours:*; ours is the age of open outages.
+    # dora:fdrt_hours:* is the length of change-caused incidents that cleared (#3032), never the age of open outages.
     for ref in (True, False):
-        records = {r["record"] for r in _rules(ROOT, ref) if "record" in r}
-        assert not [name for name in records if name.startswith("dora:fdrt_hours")]
+        rules = [r for r in _rules(ROOT, ref) if "record" in r]
+        records = {r["record"] for r in rules}
         assert {"dora:outage_age_hours:current", "dora:outage_age_hours:current_by_app"} <= records
+        fdrt = [r for r in rules if r["record"].startswith("dora:fdrt_hours")]
+        assert {r["record"] for r in fdrt} == {"dora:fdrt_hours:avg30d", "dora:fdrt_hours:avg30d_by_app"}
+        for rule in fdrt:
+            assert "outage_age" not in rule["expr"]
+            assert "dora:change_incident_recovery_seconds:by_app" in rule["expr"]
 
 
 def test_prometheus_keeps_more_data_than_the_longest_rule_window() -> None:

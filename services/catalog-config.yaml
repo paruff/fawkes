@@ -89,15 +89,6 @@ services:
       - dashboard
     output: services/analytics-dashboard/catalog-info.yaml
 
-  - name: anomaly-detection
-    description: Anomaly detection service for platform metrics
-    tags:
-      - python
-      - fastapi
-      - anomaly-detection
-      - ml
-    output: services/anomaly-detection/catalog-info.yaml
-
   - name: smart-alerting
     description: Smart alerting with alert routing and deduplication
     tags:
@@ -170,24 +161,6 @@ services:
       - insights
       - analytics
     output: services/insights/catalog-info.yaml
-
-  - name: nps
-    description: Net Promoter Score service for DevEx measurement
-    tags:
-      - python
-      - fastapi
-      - nps
-      - devex
-    output: services/nps/catalog-info.yaml
-
-  - name: ai-code-review
-    description: AI-powered code review assistant
-    tags:
-      - python
-      - fastapi
-      - ai
-      - code-review
-    output: services/ai-code-review/catalog-info.yaml
 
   - name: mcp-k8s-server
     description: MCP Kubernetes server for platform operations

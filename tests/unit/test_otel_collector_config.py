@@ -17,7 +17,7 @@ APP = REPO_ROOT / "platform/apps/opentelemetry/otel-collector-application.yaml"
 PIPELINES = {
     "metrics": (
         ["otlp", "prometheus", "kubeletstats", "hostmetrics"],
-        ["memory_limiter", "k8sattributes", "resourcedetection", "transform", "batch"],
+        ["memory_limiter", "k8sattributes", "resourcedetection", "transform", "deltatocumulative", "batch"],
         ["prometheusremotewrite"],
     ),
     "logs": (
@@ -151,3 +151,23 @@ def test_collector_has_requests_and_limits() -> None:
 def test_memory_limiter_acts_before_the_container_is_killed() -> None:
     container_mib = int(values()["resources"]["limits"]["memory"].removesuffix("Mi"))
     assert config()["processors"]["memory_limiter"]["limit_mib"] < container_mib
+
+
+# A pipeline Fawkes doesn't run sends one delta of 1 per deploy (#3179), and prometheusremotewrite drops delta sums.
+# deltatocumulative turns them into counters, but forgets a series after max_stale (default 5m): deploys further
+# apart than that would each restart at 1, and increase() over them would stay 0. Keep a series for the 30-day DORA
+# window, and bound how many it tracks.
+def test_deploy_events_stay_counters_for_the_dora_window() -> None:
+    processor = config()["processors"]["deltatocumulative"]
+    stale = processor["max_stale"]
+    assert stale.endswith("h") and int(stale.removesuffix("h")) >= 30 * 24
+    assert 0 < processor["max_streams"] <= 100_000
+
+
+# Each collector pod keeps its own counter, told apart by host.name (resourcedetection, override false, exported as
+# host_name). A sender that set host.name itself would make two pods write one series with different values.
+def test_collector_pods_name_their_own_counters() -> None:
+    detection = config()["processors"]["resourcedetection"]
+    assert "system" in detection["detectors"]
+    assert detection["override"] is False
+    assert config()["exporters"]["prometheusremotewrite"]["resource_to_telemetry_conversion"]["enabled"] is True

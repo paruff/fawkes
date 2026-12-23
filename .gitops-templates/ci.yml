@@ -51,7 +51,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install pre-commit
-        run: pip install pre-commit
+        run: pip install pre-commit==4.7.0
 
       - name: Cache pre-commit environments
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5

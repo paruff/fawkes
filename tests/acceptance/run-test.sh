@@ -59,9 +59,7 @@ Supported Test IDs:
   AT-E2-003    Data Catalog - DataHub operational
   AT-E2-004    Data Quality - Great Expectations monitoring
   AT-E2-005    VSM - Value Stream Mapping tracking service
-  AT-E2-007    AI Automation - AI code review bot working
   AT-E2-008    Unified API - GraphQL Data API deployed and functional
-  AT-E2-009    AI Observability - AI-powered anomaly detection
   AT-E2-010    Discovery Foundation - Feedback Analytics Dashboard
 
   Epic 3: Product Discovery & UX
@@ -71,8 +69,8 @@ Supported Test IDs:
 Examples:
   $0 AT-E1-001
   $0 AT-E1-002
-  $0 AT-E2-007
-  $0 AT-E2-009
+  $0 AT-E2-005
+  $0 AT-E2-010
   $0 AT-E3-006
   $0 AT-E3-007
 
@@ -465,43 +463,6 @@ run_at_e2_005() {
   return 0
 }
 
-run_at_e2_007() {
-  log_info "Running AT-E2-007: AI Code Review Bot validation"
-  echo ""
-
-  # Run the comprehensive validation script
-  log_info "Step 1: Running comprehensive validation..."
-  if [ -f "$ROOT_DIR/scripts/validate-at-e2-007.sh" ]; then
-    if ! "$ROOT_DIR/scripts/validate-at-e2-007.sh"; then
-      log_error "Comprehensive validation failed"
-      return 1
-    fi
-  else
-    log_error "AT-E2-007 validation script not found at $ROOT_DIR/scripts/validate-at-e2-007.sh"
-    return 1
-  fi
-
-  echo ""
-  log_info "Step 2: Running acceptance tests..."
-  if ! cd "$ROOT_DIR"; then
-    log_error "Failed to change to root directory: $ROOT_DIR"
-    return 1
-  fi
-
-  # Check if pytest is available
-  if command -v pytest &> /dev/null; then
-    # AI code review behaviour moved to the service's own tests (KL-19)
-    (cd services/ai-code-review && pytest tests -q --tb=short) || log_warning "AI code review service tests failed"
-  else
-    log_warning "pytest not available, skipping acceptance tests"
-  fi
-
-  echo ""
-  log_success "AT-E2-007 validation completed!"
-  log_success "AI code review bot is deployed and functional!"
-  return 0
-}
-
 run_at_e2_008() {
   log_info "Running AT-E2-008: Unified GraphQL Data API validation"
   echo ""
@@ -536,47 +497,6 @@ run_at_e2_008() {
   echo ""
   log_success "AT-E2-008 validation completed!"
   log_success "Unified GraphQL Data API is deployed and functional!"
-  return 0
-}
-
-run_at_e2_009() {
-  log_info "Running AT-E2-009: AI Observability Dashboard validation"
-  echo ""
-
-  # Run the comprehensive validation script
-  log_info "Step 1: Running comprehensive validation..."
-  if [ -f "$ROOT_DIR/scripts/validate-at-e2-009.sh" ]; then
-    if ! "$ROOT_DIR/scripts/validate-at-e2-009.sh"; then
-      log_error "Comprehensive validation failed"
-      return 1
-    fi
-  else
-    log_error "AT-E2-009 validation script not found at $ROOT_DIR/scripts/validate-at-e2-009.sh"
-    return 1
-  fi
-
-  echo ""
-  log_info "Step 2: Running acceptance tests..."
-  if ! cd "$ROOT_DIR"; then
-    log_error "Failed to change to root directory: $ROOT_DIR"
-    return 1
-  fi
-
-  # Check if pytest is available
-  if command -v pytest &> /dev/null; then
-    log_info "Running AI observability dashboard tests..."
-    if pytest tests/unit/test_ai_observability_dashboard.py -v --tb=short 2> /dev/null; then
-      log_success "AI observability dashboard tests passed"
-    else
-      log_warning "Some AI observability dashboard tests failed"
-    fi
-  else
-    log_warning "pytest not available, skipping AI observability dashboard tests"
-  fi
-
-  echo ""
-  log_success "AT-E2-009 validation completed!"
-  log_success "AI observability dashboard is deployed and functional!"
   return 0
 }
 
@@ -742,14 +662,8 @@ main() {
     AT-E2-005)
       run_at_e2_005
       ;;
-    AT-E2-007)
-      run_at_e2_007
-      ;;
     AT-E2-008)
       run_at_e2_008
-      ;;
-    AT-E2-009)
-      run_at_e2_009
       ;;
     AT-E2-010)
       run_at_e2_010

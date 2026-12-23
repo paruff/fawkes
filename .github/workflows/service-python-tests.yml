@@ -22,8 +22,8 @@ name: Service Python Tests
 
 # Generalized test CI for every services/*/ directory with a
 # requirements.txt that ISN'T already covered by its own dedicated pipeline
-# (python-fawkes-path-ci.yml, dora-metrics-ci.yml, smart-alerting-ci.yml, and
-# anomaly-detection-ci.yml also build+push+sign images, so they're excluded
+# (python-fawkes-path-ci.yml, dora-metrics-ci.yml and smart-alerting-ci.yml
+# also build+push+sign images, so they're excluded
 # here to avoid double-testing).
 #
 # This job intentionally only tests (Ruff runs repo-wide in code-quality.yml) - it does not build or deploy
@@ -75,7 +75,7 @@ jobs:
           services=$(find services -mindepth 1 -maxdepth 1 -type d \
             -exec test -e "{}/requirements.txt" \; -print \
             | sed 's|^services/||' \
-            | grep -vE '^(python-fawkes-path|dora-metrics|smart-alerting|anomaly-detection|ai-code-review|nps|space-metrics)$' \
+            | grep -vE '^(python-fawkes-path|dora-metrics|smart-alerting|space-metrics)$' \
             | sort)
           # A pull request tests only the services it changes. A change to
           # common or to this workflow, and every push to main, tests them all.

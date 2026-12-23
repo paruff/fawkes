@@ -1,10 +1,10 @@
-FROM python:3.13.15-slim
+FROM python:3.13.18-alpine3.25
 
 WORKDIR /app
 
-# Take OS fixes at build time (#3054): the base image lags the Debian security archive.
-RUN apt-get update && apt-get upgrade -y \
-    && rm -rf /var/lib/apt/lists/*
+# Alpine, because Debian's packages carry findings with no fixed version (#3054).
+# Take OS fixes at build time: the base image lags the Alpine package index.
+RUN apk upgrade --no-cache
 
 # Install dependencies
 COPY requirements.txt .
@@ -17,7 +17,8 @@ RUN pip install --no-cache-dir -r requirements.txt \
 COPY app/ ./app/
 
 # Create non-root user
-RUN useradd -m -u 1000 space && \
+RUN addgroup -g 1000 space && \
+    adduser -D -u 1000 -G space space && \
     chown -R space:space /app
 
 USER space

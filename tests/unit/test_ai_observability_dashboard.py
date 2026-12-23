@@ -1,4 +1,4 @@
-"""The AI observability dashboard queries only metrics and labels the services really emit (KL-19).
+"""The AI observability dashboard queries only the smart-alerting metrics and labels the service really emits (KL-19).
 
 Replaces tests/bdd/features/ai-observability-dashboard.feature, whose steps mostly set a flag and asserted it.
 """
@@ -12,7 +12,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 DASHBOARD = ROOT / "platform/apps/grafana/dashboards/ai-observability.json"
-SERVICES = ["anomaly-detection", "smart-alerting"]
+# anomaly-detection was removed (legacy-service-removal); its panels stay but nothing emits their metrics now.
+SERVICES = ["smart-alerting"]
 # Labels Prometheus adds to every scraped series, not declared in code.
 TARGET_LABELS = {"job", "instance", "namespace", "pod", "service_name"}
 SUFFIXES = ("_bucket", "_sum", "_count")
@@ -54,7 +55,7 @@ def label_uses() -> set[tuple[str, str]]:
         for labels, metric in re.findall(r"by \(([^)]*)\)\s*\((?:rate|increase)?\(?(\w+)", q):
             uses |= {(metric, label.strip()) for label in labels.split(",")}
         uses |= set(re.findall(r"label_values\((\w+),\s*(\w+)\)", q))
-    return {(m, label) for m, label in uses if m.startswith(("anomaly_detection", "smart_alerting"))}
+    return {(m, label) for m, label in uses if m.startswith("smart_alerting")}
 
 
 def test_dashboard_has_its_title_sections_and_refresh() -> None:
@@ -70,14 +71,9 @@ def test_severity_metric_and_source_filters_exist() -> None:
     assert {v["name"] for v in dashboard()["templating"]["list"]} >= {"severity", "metric", "alert_source"}
 
 
-def test_critical_anomalies_are_annotated() -> None:
-    exprs = [a.get("expr", "") for a in dashboard()["annotations"]["list"]]
-    assert 'anomaly_detection_total{severity="critical"}' in exprs
-
-
 def test_every_queried_metric_is_emitted_by_a_service() -> None:
-    names = {m for q in queries() for m in re.findall(r"\b((?:anomaly_detection|smart_alerting)_\w+)", q)}
-    assert names, "no AI metrics found in the dashboard"
+    names = {m for q in queries() for m in re.findall(r"\b(smart_alerting_\w+)", q)}
+    assert names, "no smart-alerting metrics found in the dashboard"
     assert names <= emitted().keys()
 
 
@@ -87,15 +83,3 @@ def test_every_queried_metric_is_emitted_by_a_service() -> None:
 )
 def test_every_label_the_dashboard_uses_is_emitted(metric: str, label: str) -> None:
     assert label in emitted()[metric] | TARGET_LABELS
-
-
-def test_timeline_calls_an_endpoint_the_service_has() -> None:
-    html = (ROOT / "services/anomaly-detection/ui/timeline.html").read_text()
-    paths = set(re.findall(r"\$\{API_BASE_URL\}(/[\w/]+)", html))
-    routes = set(re.findall(r"@app\.get\(\"([^\"]+)\"", (ROOT / "services/anomaly-detection/app/main.py").read_text()))
-    assert paths and paths <= routes
-
-
-def test_timeline_ui_ships_in_the_image() -> None:
-    # served at /timeline (services/anomaly-detection/tests/unit/test_main.py checks the route)
-    assert "COPY ui ./ui" in (ROOT / "services/anomaly-detection/Dockerfile").read_text()

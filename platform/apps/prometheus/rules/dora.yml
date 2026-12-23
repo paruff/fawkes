@@ -182,9 +182,8 @@ groups:
       (sum(dora:argocd_syncs:increase30d) > 0)
 
   # Unit: hours.
-  # NOT recovery time (uFawkesObs records that as dora:fdrt_hours:*): the
-  # average age of outages open now, 0 when none is. Recovery times are not
-  # recorded; see the dora-alerts group above.
+  # NOT recovery time (that is dora:fdrt_hours:*, below): the average age of
+  # outages open now, 0 when none is.
   - record: dora:outage_age_hours:current
     expr: |
       (
@@ -260,6 +259,45 @@ groups:
       sum(dora:change_incidents:increase30d_by_app)
       /
       (sum(dora:argocd_syncs:increase30d{phase="Succeeded"}) > 0)
+
+  # Failed deployment recovery time (#3032): how long a change-caused incident lasts, from incident
+  # timestamps. Owner, 2026-12-23: only incidents dora:change_incident:by_app counts, DORA's definition.
+  # Unit: Unix seconds, the start of the app's open incident while it is a change-caused one. Past the
+  # incident's first 10 minutes it keeps its value by reading its own last value, matched on the same
+  # start time, so a new incident on the same app is judged afresh.
+  - record: dora:change_incident_start_seconds:by_app
+    expr: |
+      (
+        max by (name) (ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded"})
+        and on (name) (dora:change_incident:by_app == 1)
+      )
+      or (
+        max by (name) (ALERTS_FOR_STATE{alertname="ArgoCDAppDegraded"})
+        == on (name) last_over_time(dora:change_incident_start_seconds:by_app[10m])
+      )
+
+  # Unit: seconds, the age of the open change-caused incident.
+  - record: dora:change_incident_age_seconds:by_app
+    expr: time() - dora:change_incident_start_seconds:by_app
+
+  # Unit: seconds, a change-caused incident's length, recorded for 10 minutes after it clears. It is the
+  # age at the last pass that saw the incident open, so it can be short by up to one group interval.
+  - record: dora:change_incident_recovery_seconds:by_app
+    expr: |
+      last_over_time(dora:change_incident_age_seconds:by_app[10m])
+      unless on (name) dora:change_incident_start_seconds:by_app
+
+  # Unit: hours. Every incident leaves the same number of samples above, so their mean is the mean
+  # incident length.
+  - record: dora:fdrt_hours:avg30d_by_app
+    expr: avg_over_time(dora:change_incident_recovery_seconds:by_app[30d]) / 3600
+
+  # Unit: hours, over every app's change-caused incidents.
+  - record: dora:fdrt_hours:avg30d
+    expr: |
+      sum(sum_over_time(dora:change_incident_recovery_seconds:by_app[30d]))
+      / sum(count_over_time(dora:change_incident_recovery_seconds:by_app[30d]))
+      / 3600
 
   # Availability (#3031): DORA Reliability as an availability SLI per production service, from requests
   # through ingress-nginx (owner, 2026-12-23: option 1). The ServiceMonitor puts the request's own
