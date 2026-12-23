@@ -6,7 +6,6 @@
 
 action-execution
 alert-evaluation
-alerts
 anomaly
 argocd-app-review
 auto-correct
@@ -22,7 +21,6 @@ concurrency-profile
 continuity
 coordination
 cross-cluster-detection
-dashboards
 degradation
 dependency-correlation
 dora-metrics
@@ -50,7 +48,6 @@ multi-cluster-ops
 network
 node-failure
 obs-gitops-load
-observability-health
 openbao-secret-sync
 pipeline-bootstrap
 pipeline-throughput

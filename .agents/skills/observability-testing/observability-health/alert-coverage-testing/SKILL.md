@@ -1,11 +1,26 @@
 ---
 name: alert-coverage-testing
-description: "Ensure all critical failure modes have alerts. Use when validating alert rules, alert severity, or alert routing."
+description: "Ensure every critical failure mode has an alert with the right severity, threshold, routing and runbook"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- validating alert rules against the required alerts
+- checking alert severity, thresholds or routing
+when_not_to_use:
+- checking dashboard coverage (use dashboard-coverage-testing)
+- linting PromQL syntax and rule style (use promql-rule-audit)
+inputs:
+  alert_rules:
+    type: list[path]
+    description: Prometheus alert rule files
+outputs:
+  report:
+    type: json
+    description: alert-coverage.json with present, missing and severity counts
+escalation: If the rules cannot be parsed, report the parse error and stop instead of counting alerts as missing
 ---
 
 # Skill: Alert Coverage Testing
@@ -59,6 +74,12 @@ Ensure all critical failure modes have alerts.
 - [ ] Thresholds reasonable
 - [ ] Routing configured
 - [ ] Runbooks linked
+
+## Process
+
+1. List the alerts defined in the rule files.
+2. Compare them with "Required Alerts" and "Severity Levels", then tick "Validation Rules".
+3. Report in the "Output Format", naming every missing alert.
 
 ## Output Format
 
