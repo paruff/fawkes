@@ -17,7 +17,7 @@ _spec.loader.exec_module(_mod)
 ScoreGenerator = _mod.ScoreGenerator
 
 label = st.from_regex(r"[a-z][a-z0-9]{0,20}", fullmatch=True)
-envs = st.sampled_from(["dev", "staging", "prod"])
+envs = st.sampled_from(["staging", "prod"])
 
 
 def _gen(name, env, team=None, replicas=None):
@@ -38,14 +38,14 @@ def _gen(name, env, team=None, replicas=None):
 
 @given(name=label, env=envs, team=st.one_of(st.none(), label))
 def test_namespace_is_never_the_kubernetes_default(name, env, team):
-    """A workload never lands in the 'default' namespace, with or without a team."""
+    """A workload lands in its environment's golden-path namespace, never 'default', with or without a team."""
     ns = _gen(name, env, team).get_namespace()
     assert ns != "default"
-    assert ns.endswith(f"-{env}")
+    assert ns == env
 
 
 @given(name=label, env=envs, team=st.one_of(st.none(), label), replicas=st.one_of(st.none(), st.integers(1, 50)))
-@example(name="no", env="dev", team="yes", replicas=None)  # YAML 1.1 reads bare no/yes as booleans
+@example(name="no", env="staging", team="yes", replicas=None)  # YAML 1.1 reads bare no/yes as booleans
 def test_deployment_renders_valid_yaml_matching_the_spec(name, env, team, replicas):
     """The Deployment parses as YAML and carries the SCORE name, namespace and replica count (default 2)."""
     g = _gen(name, env, team, replicas)
@@ -89,7 +89,7 @@ def _write_score(tmp_path, data):
 
 def test_generate_all_writes_one_manifest_per_declared_part(tmp_path):
     """A full spec yields a Deployment, Service, Ingress, a PVC per volume and an ExternalSecret per database."""
-    g = ScoreGenerator(str(_write_score(tmp_path, FULL_SCORE)), "dev", str(tmp_path / "out"))
+    g = ScoreGenerator(str(_write_score(tmp_path, FULL_SCORE)), "staging", str(tmp_path / "out"))
     g.load_score()
     g.generate_all()
     written = {p.name: yaml.safe_load(p.read_text()) for p in (tmp_path / "out").iterdir()}
@@ -116,7 +116,7 @@ def test_generate_all_skips_parts_the_spec_does_not_declare(tmp_path):
 
 def test_load_score_rejects_a_missing_file(tmp_path):
     """A wrong path fails with the path in the message."""
-    g = ScoreGenerator(str(tmp_path / "nope.yaml"), "dev", str(tmp_path))
+    g = ScoreGenerator(str(tmp_path / "nope.yaml"), "staging", str(tmp_path))
     with pytest.raises(FileNotFoundError, match="nope.yaml"):
         g.load_score()
 
@@ -124,7 +124,7 @@ def test_load_score_rejects_a_missing_file(tmp_path):
 @pytest.mark.parametrize("data", [{"metadata": {"name": "x"}}, {"apiVersion": "apps/v1"}])
 def test_load_score_rejects_files_that_are_not_score_specs(tmp_path, data):
     """No apiVersion, or one that is not score.dev/*, is refused before anything is generated."""
-    g = ScoreGenerator(str(_write_score(tmp_path, data)), "dev", str(tmp_path))
+    g = ScoreGenerator(str(_write_score(tmp_path, data)), "staging", str(tmp_path))
     with pytest.raises(ValueError, match="apiVersion"):
         g.load_score()
 
@@ -132,7 +132,7 @@ def test_load_score_rejects_files_that_are_not_score_specs(tmp_path, data):
 def test_cli_exit_codes(tmp_path, monkeypatch):
     """main() returns 0 for a valid spec and 1, with the error on stderr, for a bad one."""
     good = _write_score(tmp_path, FULL_SCORE)
-    argv = ["generator.py", "--score", str(good), "--environment", "dev", "--output", str(tmp_path / "out")]
+    argv = ["generator.py", "--score", str(good), "--environment", "staging", "--output", str(tmp_path / "out")]
     monkeypatch.setattr(sys, "argv", argv)
     assert _mod.main() == 0
 

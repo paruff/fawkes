@@ -119,7 +119,7 @@ The Epic 1 demo video provides a comprehensive walkthrough of:
 - **Developer Portal**: Backstage with service catalog
 - **GitOps**: ArgoCD for declarative deployments
 - **CI/CD**: Tekton with the golden-path pipeline
-- **Security**: SonarQube, Trivy, Vault, Kyverno
+- **Security**: SonarQube, Trivy, OpenBao, Kyverno
 - **Observability**: Prometheus, Grafana, OpenTelemetry
 - **Registry**: Harbor with image scanning
 - **Metrics**: Apache DevLake for DORA automation
@@ -255,7 +255,7 @@ Be prepared to address:
 - How do we track improvement? → DORA trends
 - Is this secure? → Multiple security layers
 - Can we customize? → Yes, via shared libraries
-- What about secrets? → Vault integration
+- What about secrets? → OpenBao and External Secrets
 
 ---
 

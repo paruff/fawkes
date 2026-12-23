@@ -12,7 +12,7 @@ Platform out of the box:
 - Developer portal with Backstage
 - CI/CD pipelines with Jenkins
 - Observability (Prometheus, Grafana, Loki, Tempo)
-- Security scanning (SonarQube, Trivy, Vault)
+- Security scanning (SonarQube, Trivy) and secrets (OpenBao)
 - Collaboration (Mattermost, Focalboard)
 - DORA metrics collection and dashboards
 - Dojo learning environment

@@ -43,7 +43,6 @@ Security policies exclude the following system namespaces:
 - `kube-public`
 - `kube-node-lease`
 - `kyverno`
-- `vault`
 
 ---
 

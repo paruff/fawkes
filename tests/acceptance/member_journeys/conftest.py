@@ -32,6 +32,7 @@ def _sign_in(ctx: dict, team: str) -> None:
     if not password:
         pytest.skip(f"{var} is not set")
     ctx["email"] = email
+    ctx["password"] = password  # Grafana's steps sign in through Dex too (#3418); never printed
     ctx["session"] = argocd_dex.sign_in(ctx["url"], email, password)
 
 

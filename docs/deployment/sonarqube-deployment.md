@@ -344,7 +344,7 @@ git push
 - Database credentials: Kubernetes secrets (dev/local)
 - Admin credentials: Manual change required
 - Scanner tokens: Tekton credentials store
-- Production: Use External Secrets Operator with Vault
+- Production: Use External Secrets Operator with OpenBao
 
 ### Plugins
 

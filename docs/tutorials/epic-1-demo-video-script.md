@@ -38,7 +38,7 @@ Verify access to these services before recording:
 - **SonarQube**: `https://sonarqube.127.0.0.1.nip.io`
 - **Harbor Registry**: `https://harbor.127.0.0.1.nip.io`
 - **DevLake (DORA Metrics)**: `https://devlake.127.0.0.1.nip.io`
-- **Vault**: `https://vault.127.0.0.1.nip.io`
+- **OpenBao**: no web address (no UI or ingress); check it with `kubectl get clustersecretstore openbao`
 
 ### Pre-Demo Checklist
 
@@ -69,7 +69,7 @@ Switch to architecture diagram or browser showing documentation:
 > - **Developer Experience Layer** with Backstage as our developer portal
 > - **GitOps Layer** using ArgoCD for declarative deployments
 > - **CI/CD Layer** with Tekton and our golden-path pipeline
-> - **Security Layer** featuring SonarQube for SAST, Trivy for container scanning, Vault for secrets, and Kyverno for policy enforcement
+> - **Security Layer** featuring SonarQube for SAST, Trivy for container scanning, OpenBao for secrets, and Kyverno for policy enforcement
 > - **Observability Layer** with Prometheus, Grafana, and OpenTelemetry
 > - **DORA Metrics Layer** powered by Apache DevLake
 > - **Container Registry** using Harbor with integrated security scanning
@@ -362,11 +362,16 @@ Show an image with scan results:
 
 > "Here we can see vulnerability reports with severity levels. High and Critical vulnerabilities block deployments. This ensures we're not deploying known security risks."
 
-**[19:00-20:00] Vault & Secrets Management**
+**[19:00-20:00] OpenBao & Secrets Management**
 
-Navigate to Vault (`https://vault.127.0.0.1.nip.io`):
+OpenBao has no UI, so show the External Secrets side in a terminal:
 
-> "Secrets are managed securely in HashiCorp Vault. No secrets in Git, no hardcoded credentials. Applications use the External Secrets Operator to pull secrets at runtime. This is integrated automatically in our golden path templates."
+```bash
+kubectl get clustersecretstore openbao
+kubectl get externalsecrets -A
+```
+
+> "Secrets are stored in OpenBao. No secrets in Git, no hardcoded credentials. The External Secrets Operator copies each one into a Kubernetes Secret, so applications read an ordinary Secret and never call OpenBao themselves."
 
 ---
 
@@ -622,7 +627,7 @@ A comprehensive 30-minute demonstration of the Fawkes Internal Developer Platfor
 🛠️ Developer portal (Backstage) with service catalog
 🔄 GitOps deployments with ArgoCD
 ⚙️ CI/CD golden path with Tekton
-🔒 Security scanning (SonarQube, Trivy, Vault)
+🔒 Security scanning (SonarQube, Trivy) and secrets (OpenBao)
 📊 Observability stack (Prometheus, Grafana, OpenTelemetry)
 📈 DORA metrics automation with Apache DevLake
 🚢 Container registry with Harbor
@@ -658,7 +663,7 @@ A comprehensive 30-minute demonstration of the Fawkes Internal Developer Platfor
 ✅ DORA metrics automation (DevLake)
 ✅ 3 golden path templates
 ✅ Container registry (Harbor)
-✅ Secrets management (Vault)
+✅ Secrets management (OpenBao)
 ✅ <70% resource utilization
 
 #DevOps #IDP #DORA #Kubernetes #GitOps #PlatformEngineering #Backstage #ArgoCD
@@ -723,7 +728,7 @@ A comprehensive 30-minute demonstration of the Fawkes Internal Developer Platfor
 - "How do we know if we're improving?" → DORA metrics trends
 - "Is this secure?" → Multiple security layers, all automated
 - "Can we customize the golden path?" → Yes, shared library model
-- "What about secrets?" → Vault integration, no secrets in Git
+- "What about secrets?" → OpenBao and External Secrets, no secrets in Git
 - "How do we troubleshoot issues?" → Full observability stack
 
 ---

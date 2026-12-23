@@ -324,7 +324,7 @@ resources:
 
 #### Resource Type: secret
 
-Secrets from HashiCorp Vault provisioned via External Secrets Operator.
+Secrets from OpenBao provisioned via External Secrets Operator.
 
 **Example**:
 
@@ -334,7 +334,7 @@ resources:
     type: secret
     metadata:
       annotations:
-        fawkes.dev/vault-path: "secret/my-team/my-app/keys"
+        fawkes.dev/vault-path: "${ENVIRONMENT}/my-app-keys"
     properties:
       keys:
         - API_KEY
@@ -343,13 +343,13 @@ resources:
 
 **Generated Resources**:
 
-- ExternalSecret referencing Vault
+- ExternalSecret that reads the `openbao` ClusterSecretStore
 - Kubernetes Secret with specified keys
 - Environment variables: `${resources.api-keys.API_KEY}`, etc.
 
 **Fawkes Annotations**:
 
-- `fawkes.dev/vault-path`: Path in Vault (required)
+- `fawkes.dev/vault-path`: Path in OpenBao (the annotation keeps its name). Write it as `${ENVIRONMENT}/<name>`: each environment's store reads only its own part of the `secret/` mount (`staging/` or `prod/`), and the path leaves out the mount name. Store the value with `scripts/put-secret.sh`, once per environment: `./scripts/put-secret.sh staging my-app-keys API_KEY=@api-key.txt JWT_SECRET=-`. Without the annotation, the path is `<environment>/<app>-<resource>`.
 
 #### Resource Type: volume
 
@@ -721,7 +721,7 @@ resources:
     type: secret
     metadata:
       annotations:
-        fawkes.dev/vault-path: "secret/team-a/app"
+        fawkes.dev/vault-path: "${ENVIRONMENT}/app"
     properties:
       keys: [API_KEY, JWT_SECRET]
   uploads:
