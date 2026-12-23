@@ -669,6 +669,10 @@ spec:
           enabled: true
 
         kube-state-metrics:
+          # Chart 93.11.1 defaults to v2.20.0, which has the critical CVE-2026-37236 (#3120).
+          # Drop this once the chart's own default is v2.21.0 or later.
+          image:
+            tag: "v2.21.0"
           resources:
             requests:
               cpu: 50m
