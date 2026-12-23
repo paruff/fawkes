@@ -63,7 +63,6 @@ spec:
                       - kube-public
                       - kube-node-lease
                       - kyverno
-                      - vault
       validate:
         message: >-
           Containers must run as non-root. Set spec.securityContext.runAsNonRoot
