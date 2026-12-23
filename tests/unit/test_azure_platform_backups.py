@@ -67,3 +67,18 @@ def test_no_account_key_leaves_terraform() -> None:
     outputs = (MODULE / "outputs.tf").read_text() + _module_tf()
     assert "primary_access_key" not in outputs
     assert "primary_connection_string" not in outputs
+
+
+def test_infrastructure_encryption_is_on() -> None:
+    """Owner's #3559 question 1 pick: a second layer of encryption at rest (Trivy AZU-0061)."""
+    account = _block(_module_tf(), 'resource "azurerm_storage_account" "platform_backups"')
+    assert re.search(r"infrastructure_encryption_enabled\s*=\s*true", account)
+
+
+def test_accepted_findings_are_named_with_their_reason() -> None:
+    """Customer-managed keys (AZU-0060) and geo-redundancy (AZU-0058) are accepted, each ignore just above the account."""
+    tf = _module_tf()
+    head = tf[: tf.index('resource "azurerm_storage_account" "platform_backups"')].rsplit("\n\n", 1)[-1]
+    assert "#trivy:ignore:AVD-AZU-0060" in head
+    assert "#trivy:ignore:AVD-AZU-0058" in head
+    assert "#3559 question 1" in head
