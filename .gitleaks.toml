@@ -71,7 +71,6 @@ paths = [
   '''(^|/)platform/apps/backstage/plugins/README-feedback\.md$''',
   '''(^|/)platform/apps(-deferred)?/(experimentation|grafana|harbor|trivy)/README\.md$''',
   '''(^|/)services/feedback/README\.md$''',
-  '''(^|/)services/nps/DEPLOYMENT\.md$''',
   '''^search/search_index\.json$''',
 ]
 
@@ -114,7 +113,6 @@ paths = [
   '''(^|/)platform/apps/backstage/plugins/README-feedback\.md$''',
   '''(^|/)platform/apps(-deferred)?/(experimentation|grafana|harbor|trivy)/README\.md$''',
   '''(^|/)services/feedback/README\.md$''',
-  '''(^|/)services/nps/DEPLOYMENT\.md$''',
   '''^search/search_index\.json$''',
 ]
 
@@ -135,7 +133,6 @@ paths = [
   '''(^|/)platform/apps/backstage/plugins/README-feedback\.md$''',
   '''(^|/)platform/apps(-deferred)?/(experimentation|grafana|harbor|trivy)/README\.md$''',
   '''(^|/)services/feedback/README\.md$''',
-  '''(^|/)services/nps/DEPLOYMENT\.md$''',
   '''^search/search_index\.json$''',
 ]
 

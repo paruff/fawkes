@@ -23,7 +23,7 @@ points at `nps-service` and is itself deferred. Space Metrics' `space_nps_score`
 | Pipeline | `nps-ci.yml` | `anomaly-detection-ci.yml` | `ai-code-review-ci.yml` |
 | Argo CD Application | none | `platform/apps-deferred/anomaly-detection-application.yaml` | `platform/apps-deferred/ai-code-review-application.yaml` |
 | Backstage catalog | entries in `services/catalog-config.yaml` and `services/location.yaml` | same | same |
-| Other | `.gitleaks.toml` allowlist for `DEPLOYMENT.md`; `scripts/validate-at-e2-010.sh`, `validate-at-e3-002.sh` | `scripts/validate-at-e2-009.sh`; `tests/chaos/inject-high-error-rate.sh` | `.gitleaks.toml` allowlist for `prompts/security.txt`; `scripts/validate-at-e2-007.sh`; `tests/acceptance/run-test.sh` |
+| Other | `.gitleaks.toml` allowlist for `DEPLOYMENT.md`; no validate script (see the correction in Progress) | `scripts/validate-at-e2-009.sh`; `tests/chaos/inject-high-error-rate.sh` | `.gitleaks.toml` allowlist for `prompts/security.txt`; `scripts/validate-at-e2-007.sh`; `tests/acceptance/run-test.sh` |
 | Docs | mentions in `ARCHITECTURE`, `KNOWN_LIMITATIONS`, `METRICS` | same | same, and `API_SURFACE`, a runbook |
 
 Shared files that need one line each: the exclusion regex in `.github/workflows/service-python-tests.yml`, the
@@ -60,7 +60,7 @@ Shared files that need one line each: the exclusion regex in `.github/workflows/
 
 | Batch | Delivers | Issue |
 | --- | --- | --- |
-| 1 | `nps` removed: service, pipeline, catalog entries, allowlist, scripts, docs lines | to open |
+| 1 | `nps` removed: service, pipeline, catalog entries, allowlist, docs lines; done, see Progress | to open |
 | 2 | `ai-code-review` removed, same pieces | to open |
 | 3 | `anomaly-detection` removed, after question 1 | to open |
 
@@ -87,3 +87,15 @@ Shared files that need one line each: the exclusion regex in `.github/workflows/
   drop the anomaly parts of its test (question 1); the owner applies `large-pr-approved` to each removal PR (question 2);
   delete the four validate scripts with their services (question 3). The owner also confirmed that each service's own
   tests are deleted with it.
+- 23 Dec 2026, correction: the table above listed `validate-at-e2-010.sh` and `validate-at-e3-002.sh` for `nps`. They only
+  mention NPS: `e2-010` validates the Feedback Analytics Dashboard and `e3-002` the SPACE framework in the deployed
+  `space-metrics`. Neither is an `nps` script and neither is deleted. `validate-at-e2-007.sh` (AI Code Review Bot) does
+  belong to `ai-code-review` (batch 2). `validate-at-e2-009.sh` validates the AI observability dashboard, which stays
+  (question 1), so batch 3 decides whether it stays too.
+- 23 Dec 2026, batch 1 (`nps`): `tests/unit/test_removed_services.py` failed first (the service folder and 7 references
+  to `services/nps` or `nps-ci`), and passes after the removal. Removed: `services/nps/` (28 tracked files, 3,319 lines,
+  5 of them tests), `nps-ci.yml`, the catalog entry and location line, three `.gitleaks.toml` allowlist lines, `nps`
+  from the exclusion regex in `service-python-tests.yml`, and the untrue "With NPS Service" section of the SPACE guide
+  (`space-metrics` never read `NPS_SERVICE_URL`). The caller count in `test_ghcr_push_token.py` went from six to five.
+  Left alone: `devex-survey-automation` still points at `nps-service` (deferred, not deployed) and the `space_nps_score`
+  dashboards. Unit suite: 1674 passed.

@@ -171,15 +171,6 @@ services:
       - analytics
     output: services/insights/catalog-info.yaml
 
-  - name: nps
-    description: Net Promoter Score service for DevEx measurement
-    tags:
-      - python
-      - fastapi
-      - nps
-      - devex
-    output: services/nps/catalog-info.yaml
-
   - name: ai-code-review
     description: AI-powered code review assistant
     tags:
