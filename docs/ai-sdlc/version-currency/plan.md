@@ -163,3 +163,6 @@ Alertmanager has no DevLake receiver).
   `alpine/k8s` 1.37.4; `tests/unit/test_image_pins_2385.py`. Left for a follow-up:
   the Makefile's golangci-lint image, devfile images, redis, kustomize, shfmt, Go
   and the unpinned CI installs.
+- #2385 (2026-12-23): the Node.js template moves from `-slim` to `node:24.22.3-alpine`, the golden path's variant,
+  because it has the fewest critical and high findings (Trivy 0.77.0: 0 critical and 13 high OS findings, against 1
+  critical and 29 high on `-slim`). The rest of the follow-up is #3601; the Makefile image is #3600.

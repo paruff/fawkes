@@ -7,7 +7,7 @@ This component translates `score.yaml` workload specifications into Kubernetes m
 The SCORE transformer is implemented as a **Kustomize generator plugin** that:
 
 1. Reads `score.yaml` from the application repository
-2. Reads environment configuration (dev/staging/prod)
+2. Reads environment configuration (staging or prod, the golden-path namespaces)
 3. Generates K8s manifests (Deployment, Service, Ingress, etc.)
 4. Outputs manifests for Kustomize to apply overlays
 
@@ -108,10 +108,8 @@ my-service/
 ├── score.yaml                     # Workload definition (SCORE spec)
 ├── kustomization.yaml             # Kustomize config
 └── overlays/
-    ├── dev/
-    │   └── kustomization.yaml     # Dev-specific overrides
     ├── staging/
-    │   └── kustomization.yaml
+    │   └── kustomization.yaml     # Staging-specific overrides
     └── prod/
         └── kustomization.yaml
 ```
@@ -139,7 +137,7 @@ generators:
 When ArgoCD syncs, it runs:
 
 ```bash
-kustomize build overlays/dev | kubectl apply -f -
+kustomize build overlays/staging | kubectl apply -f -
 ```
 
 Which executes:
@@ -147,14 +145,19 @@ Which executes:
 1. Kustomize reads `generators` block
 2. Runs `score-transformer` on `score.yaml`
 3. Generates base K8s manifests
-4. Applies dev overlay customizations
+4. Applies staging overlay customizations
 5. Outputs final manifests
 
 ## Environment Configuration
 
-Environment-specific values are injected via Kustomize overlays:
+Environment-specific values are injected via Kustomize overlays.
 
-**overlays/dev/kustomization.yaml**:
+`generator.py` accepts only `staging` and `prod`. It puts every manifest in the namespace of that name, as the
+golden paths do, and points each ExternalSecret at that environment's ClusterSecretStore (`openbao-staging` or
+`openbao-prod`), which reads only `staging/` or `prod/` in OpenBao. So a `secret` resource's `fawkes.dev/vault-path`
+must start with the environment: write it as `${ENVIRONMENT}/<name>`. The team is kept as a label.
+
+**overlays/staging/kustomization.yaml**:
 
 ```yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -167,11 +170,11 @@ bases:
 configMapGenerator:
   - name: env-config
     literals:
-      - ENVIRONMENT=dev
+      - ENVIRONMENT=staging
       - LOG_LEVEL=debug
 
-# Namespace
-namespace: my-team-dev
+# Namespace: the golden paths deploy every service to `staging` or `prod`
+namespace: staging
 
 # Replicas override
 replicas:
@@ -194,7 +197,7 @@ configMapGenerator:
       - ENVIRONMENT=prod
       - LOG_LEVEL=info
 
-namespace: my-team-prod
+namespace: prod
 
 replicas:
   - name: my-service
@@ -265,7 +268,7 @@ pytest tests/ -v
 # Generate manifests from sample score.yaml
 python generator.py \
   --score tests/fixtures/sample-score.yaml \
-  --environment dev \
+  --environment staging \
   --output /tmp/manifests
 
 # Validate generated manifests
@@ -297,7 +300,7 @@ score-k8s validate score.yaml
 configMapGenerator:
   - name: env-config
     literals:
-      - ENVIRONMENT=dev
+      - ENVIRONMENT=staging
 ```
 
 ### Issue: Custom Fawkes extensions not applied
