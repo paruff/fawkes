@@ -1,6 +1,7 @@
 # Plan: move the suite board (Project #7) from the paruff user to the uFawkes org
 
-**Status:** Approved 2026-12-23 (D1 to D4 at their defaults); batch 1 done. No issue opened yet; the batches below each become one.
+**Status:** Approved 2026-12-23 (D1 to D4 at their defaults); batches 1 to 3 done and cut over to the org board on
+2026-12-23; two owner steps open (access check, old board read-only). No issue opened yet; the batches below each become one.
 **Traces to:** the repository move ([`../ufawkes-repo-move/plan.md`](../ufawkes-repo-move/plan.md)) and the GitHub App
 goal (#3380). Repo facts below were read on 2026-12-23: no board was changed.
 
@@ -99,3 +100,11 @@ and revert batch 3. The old board is kept for the period in D4 for this reason.
   and `--repo paruff/fawkes` in both scripts (the repo name, not the board).
 - 23 Dec 2026: `verify` printed the first line of its sorted summary (`gate=PR review 77`) as its success message. It now
   prints the card total. `test_board_migrate.bats` has a test for it that failed first.
+- 23 Dec 2026, cutover: the references switched when the owner merged #3541 (scripts), #3544 (docs) and #3545
+  (`AGENTS.md`) between 11:36 and 11:43 UTC, and #3548 (the `verify` message) at 11:58 UTC. Evidence: `board-migrate.sh
+  verify` exited 0 with 516 cards and every Status, Release, Priority and Gate count equal on both boards, once after the
+  apply and again after the merges. The old board was not edited at any point. At 12:03 UTC the org board held 519
+  items (three added after the switch) and the old board 516. Open, both owner steps: (1) an org admin confirms that
+  members have write access to the org board (D3; not visible to the agent); (2) the old board is made read-only for
+  4 weeks (D4) and then archived. At 12:03 UTC it was still open (`closed: false`). Other uFawkes repositories that
+  name Project 7 were not searched.
