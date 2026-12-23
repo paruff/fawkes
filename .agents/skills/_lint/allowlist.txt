@@ -16,7 +16,6 @@ cluster-drift
 cluster-health
 commit-rate
 concurrency-profile
-continuity
 coordination
 cross-cluster-detection
 degradation
@@ -61,8 +60,6 @@ severity
 signal-correlation
 signature-matching
 slo-management
-span-structure
 system-stress
-trace-propagation
 violation-response
 workflow-security-audit

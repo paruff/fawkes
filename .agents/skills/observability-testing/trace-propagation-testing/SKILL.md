@@ -1,11 +1,27 @@
 ---
 name: trace-propagation-testing
-description: "Ensure OpenTelemetry traces propagate across PIPE → OBS → GitOps → cluster. Use when validating trace_id continuity, span structure, service boundaries, or sampling rules."
+description: "Ensure OpenTelemetry traces propagate across PIPE, OBS, GitOps and the cluster with valid spans and sampling"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- validating trace_id continuity end to end across the platform
+- checking span structure, service boundaries, error spans or sampling rules together
+when_not_to_use:
+- checking only trace_id propagation between services (use cross-service-trace-continuity)
+- checking only parent-child span rules (use span-structure-validation)
+- adding OpenTelemetry to a Tekton pipeline (use tekton-otel-instrument)
+inputs:
+  traces:
+    type: string
+    description: the OpenTelemetry traces to check
+outputs:
+  report:
+    type: json
+    description: trace-report.json with complete and broken chains, plus missing-spans.txt
+escalation: If no traces reach the backend at all, report that collection is broken instead of reporting every chain as broken
 ---
 
 # Skill: Trace Propagation Testing
@@ -38,8 +54,8 @@ Ensure OpenTelemetry traces propagate across PIPE → OBS → GitOps → cluster
 
 | Skill                                      | Purpose                                  |
 | ------------------------------------------ | ---------------------------------------- |
-| `trace-propagation-testing/span-structure` | Validate parent-child relationships      |
-| `trace-propagation-testing/continuity`     | Validate cross-service trace propagation |
+| `trace-propagation-testing/span-structure-validation` | Validate parent-child relationships |
+| `trace-propagation-testing/cross-service-trace-continuity` | Validate cross-service trace propagation |
 
 ## Expected Span Chain
 
@@ -61,6 +77,12 @@ Ensure OpenTelemetry traces propagate across PIPE → OBS → GitOps → cluster
 - OpenTelemetry Collector
 - Jaeger
 - Tempo
+
+## Process
+
+1. Run the sub-skills in "Sub-Skills" for continuity and span structure.
+2. Check each trace against "Expected Span Chain" and tick "Validation Rules".
+3. Report in the "Output Format" and list missing spans in `missing-spans.txt`.
 
 ## Output Format
 
