@@ -1,6 +1,32 @@
 ---
 name: kustomize-overlay-diff
 description: "Compare Kustomize overlays (base vs env, env vs env) to detect drift, missing patches and configuration divergence"
+when_to_use:
+- verifying dev, staging and prod overlay parity
+- detecting live cluster changes that are not in Git
+- reviewing overlay changes before a PR merges
+- auditing what each overlay changes from its base
+when_not_to_use:
+- auditing a Helm chart (use helm-chart-audit)
+- reviewing an Argo CD Application's sync policy or health (use argocd-app-review)
+inputs:
+  component:
+    type: path
+    description: component directory with base/ and overlays/
+  overlays:
+    type: list[string]
+    description: overlays to compare, pairwise
+  live:
+    type: boolean
+    description: also diff the build against the live cluster
+outputs:
+  diff_report:
+    type: markdown
+    description: differences per overlay pair in table form
+  patches:
+    type: yaml
+    description: suggested patches to align the overlays
+escalation: If kustomize build fails for an overlay, stop and report the error for that overlay; without cluster access, skip the live diff and say so
 ---
 
 # Skill: kustomize-overlay-diff
@@ -112,6 +138,12 @@ kustomize build overlays/prod | kubectl diff -f -
 - Use `kustomize cfg cat` to validate patches
 ```
 ```
+
+## Process
+
+1. Read the base and every overlay's kustomization.yaml, as in "Prompt Template".
+2. Build and diff the overlays pairwise, following the numbered "Workflow".
+3. Report in the "Output Format" and suggest patches to align them.
 
 ## Workflow
 
