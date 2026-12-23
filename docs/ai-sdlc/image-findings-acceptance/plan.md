@@ -46,6 +46,12 @@ findings in images Fawkes builds and only on critical ones elsewhere, and leaves
 block is still printed and counted, because the release notes must give the number. Without the option nothing changes.
 Run it while no pipeline is running, or its images count as running.
 
+## Third-party criticals (2026-12-23)
+
+The owner accepted the 16 critical findings in third-party images that no newer image clears, until 2027-01-31. The list
+gives the evidence for each, and two carry a condition (ingress-nginx modules, Tekton's Git resolver). Chaos Mesh (#3623)
+and kube-state-metrics (#3624) are removed or updated instead, not accepted.
+
 ## Verification Strategy
 
 ```bash
