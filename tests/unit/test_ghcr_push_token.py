@@ -61,3 +61,10 @@ def test_every_service_caller_passes_the_named_secret() -> None:
         if job.get("secrets") != {"ghcr-push-token": "${{ secrets." + SECRET + " }}"}:
             wrong.append(f"{path.name}: {job.get('secrets')!r}")
     assert not wrong, "\n".join(wrong)
+
+
+def test_smart_alerting_runs_when_its_pipeline_changes() -> None:
+    triggers = _load(WORKFLOWS / "smart-alerting-ci.yml")[True]
+    wanted = {".github/workflows/smart-alerting-ci.yml", ".github/workflows/reusable-python-service-golden-path.yml"}
+    for event in ("push", "pull_request"):
+        assert wanted <= set(triggers[event]["paths"]), event
