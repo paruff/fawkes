@@ -155,3 +155,11 @@ scrapes metrics. On AKS: repeat the sync check; verify the external-dns pod
 runs v0.24.0 and DNS records for fawkes.idp resolve. DevLake removal is
 validated by `tests/unit/test_devlake_removed.py` (no DevLake files remain,
 Alertmanager has no DevLake receiver).
+
+## Progress
+
+- #2385 (2026-12-23): the Node.js template's Tekton steps run `node:24.22.3-slim`,
+  the DAST task ZAP 2.17.0 and the `reconcile-bootstrap` CronJob the digest-pinned
+  `alpine/k8s` 1.37.4; `tests/unit/test_image_pins_2385.py`. Left for a follow-up:
+  the Makefile's golangci-lint image, devfile images, redis, kustomize, shfmt, Go
+  and the unpinned CI installs.
