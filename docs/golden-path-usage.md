@@ -498,7 +498,7 @@ my-service/
 | ------------- | ------------------- | ------------------------- |
 | `postgres`    | PostgreSQL database | CloudNativePG Cluster     |
 | `redis`       | Redis cache         | Redis Helm Chart          |
-| `secret`      | Secrets from Vault  | External Secrets Operator |
+| `secret`      | Secrets from OpenBao | External Secrets Operator |
 | `volume`      | Persistent storage  | PersistentVolumeClaim     |
 
 ### Environment-Specific Deployment
