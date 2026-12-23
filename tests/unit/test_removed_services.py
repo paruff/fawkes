@@ -24,7 +24,13 @@ HISTORY = (
     "data/issues/",
     "reports/",
     "tests/unit/test_removed_services.py",
+    # CI runs `gitleaks detect --source .`, which scans all of git history, so an allowlist entry for a deleted file
+    # stays for as long as that file's commits do (see ALLOWLISTED_FOR_HISTORY).
+    ".gitleaks.toml",
 )
+# Deleted files whose history still holds a documentation example that gitleaks flags. Their allowlist entries must stay:
+# removing them failed Security Scanning on the nps removal (commit 8d09c54, services/nps/DEPLOYMENT.md:22).
+ALLOWLISTED_FOR_HISTORY = [r"services/nps/DEPLOYMENT\.md"]
 
 
 def _tracked_text_files() -> list[tuple[str, str]]:
@@ -64,3 +70,8 @@ def test_nothing_points_at_a_removed_service(service: str) -> None:
             ):
                 stale.append(f"{file}:{number}: {line.strip()[:110]}")
     assert not stale, "\n".join(stale)
+
+
+@pytest.mark.parametrize("pattern", ALLOWLISTED_FOR_HISTORY)
+def test_gitleaks_still_allowlists_deleted_files_that_history_flags(pattern: str) -> None:
+    assert pattern in (ROOT / ".gitleaks.toml").read_text()

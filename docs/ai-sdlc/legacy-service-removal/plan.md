@@ -94,8 +94,11 @@ Shared files that need one line each: the exclusion regex in `.github/workflows/
   (question 1), so batch 3 decides whether it stays too.
 - 23 Dec 2026, batch 1 (`nps`): `tests/unit/test_removed_services.py` failed first (the service folder and 7 references
   to `services/nps` or `nps-ci`), and passes after the removal. Removed: `services/nps/` (28 tracked files, 3,319 lines,
-  5 of them tests), `nps-ci.yml`, the catalog entry and location line, three `.gitleaks.toml` allowlist lines, `nps`
+  5 of them tests), `nps-ci.yml`, the catalog entry and location line, `nps`
   from the exclusion regex in `service-python-tests.yml`, and the untrue "With NPS Service" section of the SPACE guide
   (`space-metrics` never read `NPS_SERVICE_URL`). The caller count in `test_ghcr_push_token.py` went from six to five.
   Left alone: `devex-survey-automation` still points at `nps-service` (deferred, not deployed) and the `space_nps_score`
   dashboards. Unit suite: 1674 passed.
+  The three `.gitleaks.toml` allowlist lines for `DEPLOYMENT.md` stay: CI scans all of git history, and commit 8d09c54
+  still holds the flagged example, so removing them failed Security Scanning. The guard test now checks they stay. The same
+  holds for the `ai-code-review` prompt entries in batch 2.
