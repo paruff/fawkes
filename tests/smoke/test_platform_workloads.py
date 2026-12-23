@@ -19,8 +19,8 @@ WORKLOADS = [
     ("fawkes", "deploy", "tekton-triggers-webhook"),
     ("tekton-pipelines-resolvers", "deploy", "tekton-pipelines-remote-resolvers"),
     ("cloudnativepg-system", "deploy", "cloudnativepg-operator-cloudnative-pg"),
-    ("fawkes", "sts", "weaviate"),
-    ("fawkes", "deploy", "transformers-inference"),
+    ("fawkes", "sts", "weaviate"),  # extensions/ai: checked only where it's installed
+    ("fawkes", "deploy", "transformers-inference"),  # extensions/ai
     ("chaos-mesh", "deploy", "chaos-controller-manager"),
     ("chaos-mesh", "deploy", "chaos-dashboard"),
     ("chaos-mesh", "deploy", "chaos-dns-server"),
@@ -43,8 +43,26 @@ def proxy_get(namespace: str, service: str, path: str) -> str:
     )
 
 
+# The AI extension (Weaviate and its embeddings) is optional and installed by hand (extensions/README.md).
+AI_EXTENSION = {"weaviate", "transformers-inference"}
+
+
+@cache
+def require_ai_extension() -> None:
+    found = subprocess.run(
+        ["kubectl", "-n", "argocd", "get", "applications.argoproj.io", "weaviate"],
+        check=False,
+        capture_output=True,
+        timeout=60,
+    )
+    if found.returncode != 0:
+        pytest.skip("the AI extension (Argo CD application weaviate) isn't installed on this cluster")
+
+
 @pytest.mark.parametrize(("namespace", "kind", "name"), WORKLOADS, ids=[w[2] for w in WORKLOADS])
 def test_workload_is_fully_ready(namespace: str, kind: str, name: str) -> None:
+    if name in AI_EXTENSION:
+        require_ai_extension()
     status = kubectl_json("-n", namespace, "get", kind, name)["status"]
     assert status.get("readyReplicas", 0) == status["replicas"] > 0
 
@@ -68,6 +86,7 @@ def test_postgres_clusters_are_healthy() -> None:
 
 
 def test_weaviate_reports_ready() -> None:
+    require_ai_extension()
     proxy_get("fawkes", "weaviate:80", "/v1/.well-known/ready")  # raises on a non-2xx answer; the body is empty
 
 

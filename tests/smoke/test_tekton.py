@@ -13,6 +13,7 @@ import urllib.request
 from functools import cache
 from pathlib import Path
 
+import lan_scope
 import pytest
 import yaml
 
@@ -46,6 +47,9 @@ def test_cluster_pipeline_matches_the_repo() -> None:
 def test_latest_build_and_push_succeeded() -> None:
     runs = kubectl("get", "taskrun", "-l", f"tekton.dev/pipeline={PIPELINE},tekton.dev/pipelineTask=build-and-push")
     finished = [r for r in runs["items"] if r.get("status", {}).get("completionTime")]
+    required = lan_scope.required_apps()
+    if not finished and required is not None and "python-fawkes-path" not in required:
+        pytest.skip("no golden path build here: the golden paths aren't required on k3s-lan yet (#2903)")
     assert finished, "no finished build-and-push TaskRun"
     latest = max(finished, key=lambda r: r["status"]["completionTime"])
     assert latest["status"]["conditions"][0]["reason"] == "Succeeded", latest["metadata"]["name"]

@@ -8,6 +8,7 @@ import json
 import subprocess
 from functools import cache
 
+import lan_scope
 import pytest
 
 pytestmark = pytest.mark.smoke
@@ -62,7 +63,7 @@ def test_argocd_server_reports_its_version() -> None:
 
 
 def test_every_external_secret_is_synced() -> None:
-    assert not_ready("externalsecrets.external-secrets.io") == []
+    assert lan_scope.split(not_ready("externalsecrets.external-secrets.io"), lan_scope.LAN_OPTIONAL_SECRETS) == []
 
 
 def test_every_secret_store_is_valid() -> None:
@@ -70,7 +71,7 @@ def test_every_secret_store_is_valid() -> None:
 
 
 def test_every_certificate_is_ready() -> None:
-    assert not_ready("certificates.cert-manager.io") == []
+    assert lan_scope.split(not_ready("certificates.cert-manager.io"), lan_scope.LAN_OPTIONAL_CERTIFICATES) == []
 
 
 def test_cert_manager_webhook_has_a_ca_bundle() -> None:
@@ -84,4 +85,17 @@ def test_no_rollout_is_degraded() -> None:
     degraded = {
         r["metadata"]["name"]: r["status"].get("phase") for r in rollouts if r["status"].get("phase") != "Healthy"
     }
+    # On the LAN only the required applications' Rollouts count (the golden paths aren't required there yet, #2903).
+    required = lan_scope.required_apps()
+    if required is not None:
+        owner = {r["metadata"]["name"]: app_of(r) for r in rollouts}
+        why = "its application isn't in scripts/lib/lan-required-apps.txt"
+        optional = {name: why for name in degraded if owner[name] not in required}
+        failing = set(lan_scope.split(list(degraded), optional))
+        degraded = {name: phase for name, phase in degraded.items() if name in failing}
     assert degraded == {}
+
+
+def app_of(item: dict) -> str:
+    """The Argo CD application that owns a resource: its tracking label, else its own name."""
+    return item["metadata"].get("labels", {}).get("argocd.argoproj.io/instance", item["metadata"]["name"])
