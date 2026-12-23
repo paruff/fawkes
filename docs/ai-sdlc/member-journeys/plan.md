@@ -22,3 +22,6 @@ repositories, so it needs a cleanup rule); a nightly workflow on the LAN runner.
   and unbound features stay tagged `@wip`.
 - Each later slice removes `@wip` from a feature only with step definitions that pass against
   k3s-lan in the nightly report.
+- 2026-12-23, #3418 question 3 (owner, option 1): the Grafana steps of `sign_in` run on AKS only for now. On k3s-lan
+  they skip, with that reason, until it has a Grafana host with a certificate (#2629). So `sign_in.feature` can lose
+  `@wip` only from an AKS run, not from the k3s-lan nightly report.
