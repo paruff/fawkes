@@ -4,7 +4,7 @@
 > Fawkes Internal Developer Platform. Integrates IDP core features, phased delivery, and
 > the belt-level learning curriculum.
 >
-> **For current status, see GitHub milestones and [Project #7](https://github.com/users/paruff/projects/7), not this file.**
+> **For current status, see GitHub milestones and [the suite board](https://github.com/orgs/uFawkes/projects/1), not this file.**
 > (`EXECUTION_QUEUE.md` was archived on 2026-12-05.) This file is the larger, coarser-grained
 > triage pool; its own status columns update less frequently and can lag — a disagreement
 > with the board is this file's problem to fix.
