@@ -144,7 +144,7 @@ spec:
           - name: source
         steps:
           - name: lint
-            image: docker.io/library/node:24.22.3-slim
+            image: docker.io/library/node:24.22.3-alpine
             workingDir: $(workspaces.source.path)
             script: |
               #!/bin/sh
@@ -152,7 +152,7 @@ spec:
               npm ci
               npm run lint
           - name: test
-            image: docker.io/library/node:24.22.3-slim
+            image: docker.io/library/node:24.22.3-alpine
             workingDir: $(workspaces.source.path)
             script: |
               #!/bin/sh

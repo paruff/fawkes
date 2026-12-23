@@ -40,7 +40,7 @@ def spec(**overrides) -> dict:
     return {**base, **overrides}
 
 
-def generate(tmp_path: Path, score: dict, env: str = "dev") -> dict[str, list[dict]]:
+def generate(tmp_path: Path, score: dict, env: str = "staging") -> dict[str, list[dict]]:
     """Run the real generator over a score.yaml and return every generated manifest by file name."""
     tmp_path.mkdir(parents=True, exist_ok=True)
     source = tmp_path / "score.yaml"
@@ -95,7 +95,6 @@ def test_changing_a_score_limit_changes_the_deployment_without_touching_kubernet
 @pytest.mark.parametrize(
     ("env", "host"),
     [
-        ("dev", "my-service.dev.fawkes.idp"),
         ("staging", "my-service.staging.fawkes.idp"),
         ("prod", "my-service.prod.fawkes.idp"),
     ],
@@ -103,9 +102,15 @@ def test_changing_a_score_limit_changes_the_deployment_without_touching_kubernet
 def test_the_same_score_file_deploys_to_each_environment_with_its_own_host_and_namespace(
     tmp_path: Path, env: str, host: str
 ) -> None:
-    files = generate(tmp_path, spec(), env)
+    # The golden paths deploy every service to the `staging` and `prod` namespaces (golden-paths-applicationset.yaml).
+    files = generate(tmp_path, spec(extensions={"fawkes": {"team": "team-a"}}), env)
     assert files["ingress.yaml"][0]["spec"]["rules"][0]["host"] == host
-    assert files["deployment.yaml"][0]["metadata"]["namespace"].endswith(f"-{env}")
+    assert files["deployment.yaml"][0]["metadata"]["namespace"] == env
+
+
+def test_an_environment_without_a_golden_path_namespace_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="staging, prod"):
+        generate(tmp_path, spec(), "dev")
 
 
 # --- resources --------------------------------------------------------------------------------------------
@@ -135,9 +140,10 @@ def test_a_connection_resource_reads_uri_from_openbao_into_its_default_variable(
 ) -> None:
     files = generate(tmp_path, spec(resources={"db": {"type": kind}}))
     (secret,) = files["externalsecret-db.yaml"]
-    assert secret["spec"]["secretStoreRef"] == {"kind": "ClusterSecretStore", "name": "openbao"}
+    # Each environment's store reads only its own part of OpenBao (environment-stores.yaml).
+    assert secret["spec"]["secretStoreRef"] == {"kind": "ClusterSecretStore", "name": "openbao-staging"}
     assert secret["spec"]["data"] == [
-        {"secretKey": "uri", "remoteRef": {"key": "fawkes-dev/my-service-db", "property": "uri"}}
+        {"secretKey": "uri", "remoteRef": {"key": "staging/my-service-db", "property": "uri"}}
     ]
     assert secret_ref(container(files)["env"], variable) == {"name": "my-service-db-credentials", "key": "uri"}
 
@@ -154,7 +160,7 @@ def test_a_variable_that_names_a_connection_string_reads_it_under_its_own_name(t
 def test_a_secret_resource_maps_each_key_from_its_openbao_path(tmp_path: Path) -> None:
     api = {
         "type": "secret",
-        "metadata": {"annotations": {"fawkes.dev/vault-path": "my-team/my-service/api-keys"}},
+        "metadata": {"annotations": {"fawkes.dev/vault-path": "${ENVIRONMENT}/my-service-api-keys"}},
         "properties": {"keys": ["API_KEY", "JWT_SECRET"]},
     }
     score = spec(resources={"api": api})
@@ -162,10 +168,30 @@ def test_a_secret_resource_maps_each_key_from_its_openbao_path(tmp_path: Path) -
     files = generate(tmp_path, score)
     (secret,) = files["externalsecret-api.yaml"]
     assert secret["spec"]["data"] == [
-        {"secretKey": k, "remoteRef": {"key": "my-team/my-service/api-keys", "property": k}}
+        {"secretKey": k, "remoteRef": {"key": "staging/my-service-api-keys", "property": k}}
         for k in ("API_KEY", "JWT_SECRET")
     ]
     assert secret_ref(container(files)["env"], "TOKEN") == {"name": "my-service-api-credentials", "key": "API_KEY"}
+
+
+def test_a_secret_without_a_path_reads_where_a_login_would(tmp_path: Path) -> None:
+    (secret,) = generate(tmp_path, spec(resources={"api": {"type": "secret", "properties": {"keys": ["K"]}}}))[
+        "externalsecret-api.yaml"
+    ]
+    assert secret["spec"]["data"] == [
+        {"secretKey": "K", "remoteRef": {"key": "staging/my-service-api", "property": "K"}}
+    ]
+
+
+@pytest.mark.parametrize("path", ["prod/my-service-api-keys", "my-team/my-service-api-keys"])
+def test_a_secret_path_outside_the_environment_its_store_reads_is_refused(tmp_path: Path, path: str) -> None:
+    api = {
+        "type": "secret",
+        "metadata": {"annotations": {"fawkes.dev/vault-path": path}},
+        "properties": {"keys": ["K"]},
+    }
+    with pytest.raises(ValueError, match="staging/"):
+        generate(tmp_path, spec(resources={"api": api}))
 
 
 def test_an_unreferenced_secret_resource_gives_one_variable_per_key(tmp_path: Path) -> None:
@@ -222,7 +248,7 @@ def test_the_documented_deployment_autoscaling_block_sets_cpu_and_memory_targets
     files = generate(tmp_path, spec(extensions={"fawkes": {"deployment": {"autoscaling": autoscaling}}}))
     (hpa,) = files["hpa.yaml"]
     assert hpa["apiVersion"] == "autoscaling/v2"
-    assert hpa["metadata"]["namespace"] == "fawkes-dev"
+    assert hpa["metadata"]["namespace"] == "staging"
     assert (hpa["spec"]["minReplicas"], hpa["spec"]["maxReplicas"]) == (2, 20)
     targets = {m["resource"]["name"]: m["resource"]["target"]["averageUtilization"] for m in hpa["spec"]["metrics"]}
     assert targets == {"cpu": 70, "memory": 80}

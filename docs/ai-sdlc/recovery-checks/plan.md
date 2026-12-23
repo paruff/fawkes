@@ -45,13 +45,30 @@ So the restore check has nothing to restore yet. Taking backups comes first.
     - Option 2: read the channel with a Slack bot token.
   - Recommendation: option 1. Then run on AKS first, because the webhook Secret isn't synced on k3s-lan.
 
+- **D5. OpenBao backups, again (Slack question 6, 23 Dec 2026).** D2 option 1 assumed integrated Raft, but OpenBao
+  here runs the `pebbledb` backend (`platform/apps/openbao/openbao-application.yaml`). OpenBao's storage docs give
+  snapshots only for Raft and recommend offline backups for other backends; the 2.7 release notes add pebbledb with no
+  snapshot support. So task 3 waits for this decision.
+  - Option 1: a nightly CronJob scales OpenBao to 0, tars the pebbledb directory to the cluster's backup container
+    and scales it back. A minute or two of downtime; External Secrets keeps existing Secrets meanwhile.
+  - Option 2: move to single-node integrated Raft (a one-time offline `bao operator migrate` per cluster), then
+    online `bao operator raft snapshot save` as planned.
+  - Option 3: volume snapshots (D2 option 2): AKS only.
+  - Recommendation: option 1.
+- **D6. Where the unseal key's off-cluster copy lives.** A backup can't be read without the static unseal key, and
+  today only Secret `openbao/openbao-unseal-key` holds it (#2467).
+  - Option 1: an Azure Key Vault secret per cluster, written by hand once, readable only by the owner.
+  - Option 2: a separate private container in the platform backup storage account (#3559). It's simpler, but anyone
+    who can read the backups can then read the key.
+  - Recommendation: option 1, so the backups and the key are never in one place.
+
 ## Tasks (each PR under 5 files)
 
 | # | Task | Depends on |
 |---|---|---|
 | 1 | This plan | |
 | 2 | Postgres backups per D1: `backup:` and a `ScheduledBackup` on the shared cluster, with the store credentials through External Secrets. Test first: a unit test over the manifest. | D1, owner applies the store |
-| 3 | OpenBao snapshots per D2: a CronJob plus its policy, with a unit test | D2 |
+| 3 | OpenBao snapshots per D5 and D6: a CronJob plus its RBAC, with a unit test | D5, D6 |
 | 4 | Restore check: a script that restores into `restore-check`, reads a canary row and a canary secret written before the backup, then deletes everything. Unit tests run it against fakes. | 2, 3 |
 | 5 | Alert check: a script that posts a labelled test alert to Alertmanager's API, waits for the Slack notification counter to move with no failure, then resolves the alert. Unit tests run it against a fake Alertmanager. | D4 |
 | 6 | Scheduled workflow(s) running 4 and 5 and writing suite reports (`recovery-restore`, `recovery-alerts`). This is a workflow change and needs owner approval. | 4, 5 |
@@ -69,3 +86,4 @@ So the restore check has nothing to restore yet. Taking backups comes first.
 - 22 Dec 2026: task 5, `scripts/check-alert-delivery.py` with `tests/unit/test_check_alert_delivery.py` against a fake Alertmanager. Not yet run against a real Alertmanager; that comes with task 6.
 - 22 Dec 2026: task 4 (Postgres part), `scripts/check-postgres-restore.py` with `tests/unit/test_check_postgres_restore.py` against a fake kubectl. It writes a canary row, takes an on-demand plugin Backup, restores into `restore-check` and reads the row back. It can run only once task 2 is in. The OpenBao part follows task 3.
 - 23 Dec 2026: task 2, second part: the Barman Cloud Plugin (chart 0.9.0, image v0.16.0) as an Application in the operator's namespace, sync wave -4, listed in the platform-applications ApplicationSet (`tests/unit/test_barman_cloud_plugin.py`). The ApplicationSet is in `platform/bootstrap/`, which Argo CD doesn't sync, so it takes `kubectl apply -k platform/bootstrap` on each cluster. Next: each cluster's `ObjectStore` and the shared cluster's `plugins` and `ScheduledBackup`.
+- 23 Dec 2026: task 3 is on hold. OpenBao uses `pebbledb`, so raft snapshots (D2 option 1) don't apply. D5 and D6 are asked in Slack as question 6.
