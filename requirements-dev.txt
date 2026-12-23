@@ -18,7 +18,7 @@ fakeredis==2.41.0
 
 # Code Quality
 flake8==7.5.0
-mypy==2.4.1
+mypy==2.5.0
 pylint==4.2.0
 ruff==0.17.7
 bandit==1.9.4
