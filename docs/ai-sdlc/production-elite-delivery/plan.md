@@ -38,3 +38,7 @@ criteria. The rollout, rule and gate issues are small; none is over two days of 
 | AKS comes down after the Production release (P3) | Capture each AC's evidence while it is up, and link it on the issue |
 | #3034 changes workflows and approvals | A human reviews it (`AGENTS.md` §6) |
 | Backstage still closed (#2629) | #3035 waits; #3034 can be proven with the GitHub UI first |
+
+## Progress
+
+- 23 Dec 2026: #3032, failed deployment recovery time from change-caused incidents (owner, option 1): `dora:fdrt_hours:avg30d` and `_by_app` in `rules/dora.yml` and the live Prometheus values, with promtool tests in `tests/prometheus/dora_cfr_incidents_test.yml`.
