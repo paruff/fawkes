@@ -314,7 +314,7 @@ resources:
     type: secret
     metadata:
       annotations:
-        fawkes.dev/vault-path: "my-team/app-keys"
+        fawkes.dev/vault-path: "${ENVIRONMENT}/app-keys"
   uploads:
     type: volume
     properties:

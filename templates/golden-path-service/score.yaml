@@ -133,8 +133,8 @@ resources:
     type: secret
     metadata:
       annotations:
-        # Path in OpenBao, <namespace>/<name> under the secret/ mount, as scripts/put-secret.sh stores it
-        fawkes.dev/vault-path: "my-team/my-service-api-keys"
+        # Path in OpenBao: <environment>/<name>, as scripts/put-secret.sh stores it
+        fawkes.dev/vault-path: "${ENVIRONMENT}/my-service-api-keys"
     properties:
       # Keys to fetch from the secret
       keys:
