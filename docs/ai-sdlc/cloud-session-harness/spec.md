@@ -24,6 +24,13 @@ Local and OpenCode sessions were not observed.
   `security-and-terraform.yml` pins) in place, the doctor and `agent-gate` both exit 0. The first
   `install-hooks` took 2m23s and wrote 907M to `~/.cache/pre-commit`; a warm doctor takes 1s.
 
+- A push fails twice more. The pre-push `pytest-unit` hook runs the system Python, which lacks
+  the pinned plugins (`unknown hook 'pytest_bdd_apply_tag'`): `tests/hooks/run-unit-tests.sh`
+  looks for `.venv`, not the `.venv-hooks` that `make hooks-env` builds (5.6s). It passed only
+  after `eval "$(scripts/hooks-env.sh --print-path)"`. Then `artifact-chain` and `pr-size` failed
+  with `cannot find merge-base with origin/main`: the clone is shallow and its `origin/main` was
+  stale. `git fetch origin main`, which the hook's message names, fixed it.
+
 **F2. Serena's shell and write tools are outside the guard hooks (security).**
 
 - The guards match `Bash` and `Edit|Write` (`.claude/settings.json:40`, `:49`, `:64`).
@@ -61,6 +68,7 @@ Local and OpenCode sessions were not observed.
 | AC-1 | With `pre-commit` off PATH, the SessionStart command from `.claude/settings.json` prints the shim's error on stdout | `pytest tests/unit/test_claude_settings_hooks.py` in CI | unit |
 | AC-2 | The trivy version `scripts/cloud-session-setup.sh` installs equals the `version:` in `security-and-terraform.yml` | `bats tests/bats/unit/test_cloud_session_setup.bats` in CI | unit |
 | AC-3 | In a new cloud session whose environment runs the setup script, `scripts/shift-left.sh doctor --quiet` exits 0 with no output, and a commit with a bad subject is refused locally | the two command outputs, pasted in the PR | live-system |
+| AC-3b | In the same session, `pre-commit run pytest-unit --hook-stage pre-push --all-files` passes with no `eval` first | the command output, pasted in the PR | live-system |
 | AC-4 | `.serena/project.yml` sets `read_only: true` | `pytest tests/unit/test_serena_project_config.py` in CI | unit |
 | AC-5 | In a new session, `mcp__serena__execute_shell_command` is absent or refuses, and `mcp__serena__find_symbol` still answers | both tool results, pasted in the PR | live-system |
 
@@ -75,6 +83,7 @@ All open. Proposals are the auditing agent's, made for a collaborator on 2026-12
 | --- | --- | --- | --- |
 | D1 | Where does cloud setup live? | A repo script, `scripts/cloud-session-setup.sh`, that each person's cloud environment calls in one line. A script pasted into one person's environment is not shared or tested. | open (owner) |
 | D2 | trivy in the cloud container: install, or `SHIFT_LEFT_ALLOW_MISSING=trivy`? | Install the CI-pinned version, so the hook runs. The variable is the smaller change and leaves CI as the only trivy run. | open (owner) |
+| D2b | How does the pre-push unit-test hook find `.venv-hooks` in a cloud session? | `tests/hooks/run-unit-tests.sh` also tries `.venv-hooks`. The alternatives are a `.venv` link made by the setup script, or a line in `AGENTS.md` telling the agent to `eval` first. Only the `eval` route was run. | open (owner) |
 | D3 | Serena: `read_only: true`, exclude only the shell tool, or accept and record in `KNOWN_LIMITATIONS.md`? | `read_only: true`. Claude Code and OpenCode keep their own edit tools, which the guards cover. It also changes OpenCode, which shares `.serena/project.yml`. | open (owner; security) |
 | D4 | Cloud sessions and the superpowers skills: enable the plugin in project settings, or say §2's rules apply without it? | The note. Enabling a third-party plugin for every session is a supply-chain decision. | open (owner) |
 | D5 | Delete `.agents/memory/skill-log.md` and `.agents/memory/plan.md`? | Delete both. | open (owner) |

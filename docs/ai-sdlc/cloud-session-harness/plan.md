@@ -10,7 +10,7 @@ opened its issue. Each batch is one issue and one PR, under 400 changed lines, f
 | Batch | What | Files | Needs first | Who | Issue |
 | ----- | ---- | ----- | ----------- | --- | ----- |
 | 1 | The SessionStart doctor's failure reaches the agent: add `2>&1` before `\|\| true` on `.claude/settings.json:78`. Nothing else on that line changes | `.claude/settings.json`, `tests/unit/test_claude_settings_hooks.py` (new) | owner's go-ahead (hook change) | `@builder` | to open |
-| 2 | `scripts/cloud-session-setup.sh`: from the repo root, run `make pre-commit-setup`, then `pre-commit install-hooks`, then install trivy at the version `security-and-terraform.yml` pins, checked against the release's sha256 file | the script, `tests/bats/unit/test_cloud_session_setup.bats` (new), this plan's row | D1, D2 | `@builder` | to open |
+| 2 | `scripts/cloud-session-setup.sh`: from the repo root, run `make pre-commit-setup`, `pre-commit install-hooks` and `make hooks-env`, then install trivy at the version `security-and-terraform.yml` pins, checked against the release's sha256 file | the script, `tests/bats/unit/test_cloud_session_setup.bats` (new), this plan's row | D1, D2, D2b | `@builder` | to open |
 | 3 | Each person adds one line to their own cloud environment's setup script: `if [ -d fawkes ]; then bash fawkes/scripts/cloud-session-setup.sh; fi` | none in the repo | batch 2 merged | a person | none |
 | 4 | Serena is read-only: `.serena/project.yml:174` becomes `read_only: true` | `.serena/project.yml`, `tests/unit/test_serena_project_config.py` (new) | D3 (security: human approval) | `@builder` | to open |
 | 5 | `AGENTS.md` §9 says that in a cloud session `gh project`, `gh pr` and `gh issue` fail, to use `gh api repos/uFawkes/fawkes/...`, and to name the card for a person to move; §2 says what applies without superpowers | `AGENTS.md` | D4 | the owner only (`AGENTS.md` §6) | to open |
@@ -28,8 +28,8 @@ D6 (nested skills) has no batch until the owner says what they are for.
   reason other than the one written below; a file outside the batch's list needs a change; a guard
   hook or pre-commit hook blocks a step.
 - Batch 2 is under `scripts/`, so its PR must edit this plan's batch 2 row (`AGENTS.md` §9).
-- The three commands in batch 2 were each run in a cloud container on 2026-12-23 and worked. The
-  assembled script has not been run.
+- The commands in batch 2 were each run in a cloud container on 2026-12-23 and worked. The
+  assembled script has not been run. Whatever D2b decides is part of batch 2 and adds one file at most.
 
 ## Verification Strategy
 
@@ -54,14 +54,16 @@ D6 (nested skills) has no batch until the owner says what they are for.
 - `pre-commit run shellcheck --files scripts/cloud-session-setup.sh` and
   `pre-commit run shfmt --files scripts/cloud-session-setup.sh` pass.
 
-**Batch 3 (AC-3), by a person, in a new cloud session after the environment change.**
+**Batch 3 (AC-3, AC-3b), by a person, in a new cloud session after the environment change.**
 
 ```bash
 bash scripts/shift-left.sh doctor --quiet; echo "exit=$?"
 git commit --allow-empty -m "bad subject"
+pre-commit run pytest-unit --hook-stage pre-push --all-files
 ```
 
-- Pass: the first prints only `exit=0`; the second is refused by the commit-msg hook.
+- Pass: the first prints only `exit=0`; the second is refused by the commit-msg hook; the third
+  passes. Baseline for the third on 2026-12-23: `9 errors`, `unknown hook 'pytest_bdd_apply_tag'`.
 - Baseline on 2026-12-23, before any setup: `pre-commit: command not found`, `exit=1`.
 
 **Batch 4 (AC-4, AC-5).** `pytest tests/unit/test_serena_project_config.py`.
