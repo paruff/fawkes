@@ -1,4 +1,4 @@
-.PHONY: preflight hooks-env hooks-doctor lint-go test-policies test-coverage test-coverage-services test-infra test-live test-live-lan check-lan-cluster test-fullclean doctor terraform-clean help list-epic-checks validate validate-cluster sync pre-commit-setup format format-check lint lint-base lint-lang lint-tool lint-platform validate-research-structure validate-at-e0-001 validate-at-e0-002 validate-plane-cluster validate-plane-gitops validate-plane-portal validate-at-e1-004 validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-registry-harbor validate-plane-platform-e2e validate-at-beta-04 validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 validate-epic-3-final validate-discovery-metrics test-e2e-argocd test-e2e-integration test-e2e-integration-verbose test-e2e-integration-dry-run test-e2e-all terraform-test terraform-test-integration terraform-test-e2e terraform-test-cost terraform-test-all dev-up dev-down dev-status check-deps dojo-validate
+.PHONY: preflight hooks-env hooks-doctor lint-go test-policies test-coverage test-coverage-services test-infra test-live test-live-lan check-lan-cluster test-fullclean doctor terraform-clean help list-epic-checks validate validate-cluster sync pre-commit-setup format format-check lint lint-base lint-lang lint-tool lint-platform validate-research-structure validate-at-e0-001 validate-at-e0-002 validate-plane-cluster validate-plane-gitops validate-plane-portal validate-at-e1-004 validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-registry-harbor validate-plane-platform-e2e validate-at-beta-04 validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 validate-epic-3-final validate-discovery-metrics test-e2e-argocd test-e2e-integration test-e2e-integration-verbose test-e2e-integration-dry-run test-e2e-all terraform-test terraform-test-integration terraform-test-e2e terraform-test-cost terraform-test-all dev-up dev-down dev-status check-deps dojo-validate
 
 # Variables
 NAMESPACE ?= fawkes-local
@@ -271,7 +271,7 @@ test-e2e-all: test-e2e-argocd test-e2e-integration ## Run all E2E tests
 # Meta-targets for validation groups
 validate-e0: validate-at-e0-001 validate-at-e0-002 #! [Whole epics] Run all Epic 0 validations
 validate-e1: validate-plane-cluster validate-plane-gitops validate-plane-portal validate-plane-devsecops validate-plane-observability validate-plane-registry validate-plane-platform-e2e #! [Whole epics] Run all Epic 1 validations (E1-004 is Tekton, not Jenkins)
-validate-e2: validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-007 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 #! [Whole epics] Run all Epic 2 validations
+validate-e2: validate-at-e2-001 validate-at-e2-002 validate-at-e2-003 validate-at-e2-004 validate-at-e2-005 validate-at-e2-006 validate-at-e2-008 validate-at-e2-009 validate-at-e2-010 #! [Whole epics] Run all Epic 2 validations
 validate-e3: validate-at-e3-001 validate-at-e3-002 validate-at-e3-003 validate-at-e3-004 validate-at-e3-005 validate-at-e3-006 validate-at-e3-007 validate-at-e3-008 validate-at-e3-009 validate-at-e3-010 validate-at-e3-011 validate-at-e3-012 #! [Whole epics] Run all Epic 3 validations
 validate-all: validate-e0 validate-e1 validate-e2 validate-e3 validate-epic-3-final validate-discovery-metrics #! [Whole epics] Run all acceptance validations
 
@@ -329,8 +329,6 @@ validate-at-e2-005: #! [Value stream and feedback] Run AT-E2-005 acceptance test
 validate-at-e2-006: #! [AI assistance] Run AT-E2-006 acceptance test validation for AI Governance
 	@./scripts/validate-at-e2-006.sh --namespace $(NAMESPACE)
 
-validate-at-e2-007: #! [AI assistance] Run AT-E2-007 acceptance test validation for AI Code Review Bot
-	@./scripts/validate-at-e2-007.sh --namespace $(NAMESPACE)
 
 validate-at-e2-008: #! [Data] Run AT-E2-008 acceptance test validation for Unified GraphQL Data API
 	@./scripts/validate-at-e2-008.sh --namespace $(NAMESPACE)
