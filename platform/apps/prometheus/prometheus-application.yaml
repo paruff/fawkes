@@ -658,6 +658,9 @@ spec:
             # auth, which would still accept the admin password over the API.
             auth:
               disable_login_form: true
+              # Temporary (#3418): link accounts from the old GitHub sign-in to Dex by email, or Grafana refuses
+              # them. Each link stays after one sign-in, so remove this once everyone has signed in.
+              oauth_allow_insecure_email_lookup: true
             auth.basic:
               enabled: false
             # Sign-in through Argo CD's Dex, which signs people in with GitHub (#3418, ADR-043). Only
