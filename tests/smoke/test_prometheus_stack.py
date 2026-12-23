@@ -149,13 +149,17 @@ def test_required_scrape_jobs_are_up(job: str) -> None:
     assert set(targets()[job]) == {"up"}
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="The backstage target is permanently down: /metrics returns HTML ('unsupported Content-Type text/html'), so "
-    "Backstage's Prometheus metrics endpoint is not enabled. Enable it (or drop the ServiceMonitor), then remove this marker.",
-)
+# Backstage's /metrics answers HTML where its Prometheus endpoint isn't enabled, so its target is down there (seen on
+# k3s-lan; up on AKS since 22 Dec, #3485). Enable it on every cluster (or drop the ServiceMonitor), then remove this.
+def is_backstage(job: str) -> bool:
+    return job.rsplit("/", 1)[-1] == "backstage"
+
+
 def test_every_scrape_target_is_up() -> None:
-    assert {job for job, health in targets().items() if set(health) != {"up"}} == set()
+    down = {job for job, health in targets().items() if set(health) != {"up"}}
+    if down and all(is_backstage(job) for job in down):
+        pytest.xfail(f"only {sorted(down)} is down: Backstage's metrics endpoint is not enabled on this cluster")
+    assert down == set()
 
 
 def test_one_node_exporter_pod_per_node() -> None:
