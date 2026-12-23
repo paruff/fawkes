@@ -4,10 +4,10 @@
 > Fawkes Internal Developer Platform. Integrates IDP core features, phased delivery, and
 > the belt-level learning curriculum.
 >
-> **For current status, see [`EXECUTION_QUEUE.md`](../EXECUTION_QUEUE.md), not this file.**
-> This file is the larger, coarser-grained triage pool `EXECUTION_QUEUE.md` promotes
-> "this week's work" from; its own status columns update less frequently and can lag —
-> the two disagreeing is this file's problem to fix, not `EXECUTION_QUEUE.md`'s.
+> **For current status, see GitHub milestones and [Project #7](https://github.com/users/paruff/projects/7), not this file.**
+> (`EXECUTION_QUEUE.md` was archived on 2026-12-05.) This file is the larger, coarser-grained
+> triage pool; its own status columns update less frequently and can lag — a disagreement
+> with the board is this file's problem to fix.
 >
 > **Last Updated:** 2026-12-08
 > **Current State:** Phase 1 (Alpha) shipped 2026-12-08
@@ -15,8 +15,7 @@
 > [verification run](https://github.com/paruff/fawkes/actions/runs/48161210740));
 > Beta and Production are not built. DORA has native PromQL rules for all five keys and Alpha verifies two
 > of them on `fawkes-dev-aks` (Azure). `mac-mini-k3s` deprioritized 2026-09-16
-> (root-caused to one unreliable node, not k3s itself) — see
-> `EXECUTION_QUEUE.md`'s header note.
+> (root-caused to one unreliable node, not k3s itself).
 > **Source of Truth for Live Status:** [#1751](https://github.com/paruff/fawkes/issues/1751)
 
 ---
