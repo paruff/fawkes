@@ -15,7 +15,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 # Services already removed. Each removal batch adds its name here in the same PR.
-REMOVED = ["nps"]
+REMOVED = ["nps", "ai-code-review"]
 # History: plans, archive, the changelog, generated issue data and reports describe what was true when written.
 HISTORY = (
     "docs/archive/",
