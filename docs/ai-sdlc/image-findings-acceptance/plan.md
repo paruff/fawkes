@@ -52,6 +52,9 @@ The owner accepted the 16 critical findings in third-party images that no newer 
 gives the evidence for each, and two carry a condition (ingress-nginx modules, Tekton's Git resolver). Chaos Mesh (#3623)
 and kube-state-metrics (#3624) are removed or updated instead, not accepted.
 
+The same day the owner accepted the setuptools finding in `beta-check-fawkes-path` until 2027-03-31, for the reason already
+accepted for the Python golden path. The test service stays: #3204 and #2354 use it.
+
 ## Verification Strategy
 
 ```bash
