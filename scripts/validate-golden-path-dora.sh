@@ -24,7 +24,7 @@ NAMESPACE="${NAMESPACE:-monitoring}"
 SERVICE_NAME="${SERVICE_NAME:-python-fawkes-path}"
 PROMETHEUS_SERVICE="${PROMETHEUS_SERVICE:-prometheus-prometheus}"
 # The app repo the pipeline's gitops-promote task records its GitHub Deployment on.
-APP_REPO="${APP_REPO:-paruff/python-fawkes-path}"
+APP_REPO="${APP_REPO:-uFawkes/python-fawkes-path}"
 # Set by --expect-sha: the 7-character commit SHA that must have a successful deployment event.
 EXPECT_SHA=""
 REPORT_FILE="reports/golden-path-dora-validation-$(date +%Y%m%d-%H%M%S).json"

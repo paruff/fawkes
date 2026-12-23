@@ -20,11 +20,15 @@ FILES = [
     *sorted((ROOT / "templates").glob("*/template.yaml")),
     *sorted((ROOT / "templates").glob("*/gitops-skeleton/**/*.yaml")),
     ROOT / "scripts" / "lib" / "golden-path-service.sh",
+    ROOT / ".github" / "workflows" / "reusable-image-signing.yml",
     *sorted((ROOT / "scripts").glob("validate-golden-path-*.sh")),
     *sorted((ROOT / "tests" / "acceptance" / "member_journeys").glob("*.py")),
 ]
-# paruff/<repo> or a paruff-only pattern, unless it is an image path (ghcr.io/paruff/...).
-OLD = re.compile(r"(?<!ghcr\.io/)(?<![\w.-])paruff/(?:[\w.-]*fawkes-path(?:-gitops)?\b|fawkes\b|\[a-z0-9\])")
+# paruff/<repo> or a paruff-only pattern, unless it is an image path (ghcr.io/paruff/...). The `-` lookbehind skips
+# names like sbom-paruff/..., but not a shell default such as ${REPO:-paruff/fawkes}.
+OLD = re.compile(
+    r"(?<!ghcr\.io/)(?:(?<![\w.-])|(?<=:-))paruff/(?:[\w.-]*fawkes-path(?:-gitops)?\b|fawkes\b|\[a-z0-9\])"
+)
 
 
 def test_every_golden_path_repository_is_named_under_ufawkes() -> None:
