@@ -56,7 +56,7 @@ HashiCorp Vault (now OpenBao, ADR-037), DevLake (now PromQL rules in
 
 ## 4. Read Before Changing
 
-- Planning: `docs/prd/active.md` (why) → GitHub milestones and Project #7 (what and status) → `docs/ai-sdlc/release-roadmap/plan.md`.
+- Planning: `docs/prd/active.md` (why) → GitHub milestones and the suite board (what and status) → `docs/ai-sdlc/release-roadmap/plan.md`.
 - Reference as relevant: `docs/ARCHITECTURE.md`, `docs/API_SURFACE.md`,
   `docs/KNOWN_LIMITATIONS.md` (don't make these worse), `docs/CHANGE_IMPACT_MAP.md`,
   `docs/BACKLOG.md`, `docs/PR_STANDARD.md`, `docs/DEPLOYMENT_STRATEGY.md`.
@@ -148,20 +148,20 @@ Linters run via `pre-commit run --all-files` / `make lint`. Beyond them:
 - Code PRs after a plan PR edit that feature's existing `plan.md` batch row (the artifact-chain
   gate needs a plan with a Verification Strategy in the diff); they don't add a second plan.
 - UI changes: read `DESIGN.md` first. Reviewing a PR: apply `REVIEW.md`.
-- Status lives only on [Project #7](https://github.com/users/paruff/projects/7): no status labels,
+- Status lives only on [the suite board](https://github.com/orgs/uFawkes/projects/1): no status labels,
   no ✅ in plans. Routing labels say who does the work, not its state. Work traces to
   `docs/ai-sdlc/<feature>/` intent → spec → plan; plans link issues, never list tasks. Rules:
   [the board rules](https://github.com/paruff/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/plan.md#the-board-statuses-gates-and-moves).
 
 ```bash
 # 1. Next item for an agent (label: the routing label you run as, claude-code or opencode)
-gh project item-list 7 --owner paruff --limit 300 --query 'status:"Ready for agent" is:open label:opencode' \
+gh project item-list 1 --owner uFawkes --limit 300 --query 'status:"Ready for agent" is:open label:opencode' \
   --format json --jq '.items | sort_by(.priority // "P9", .content.number) | .[:1][] | "\(.content.repository)#\(.content.number) \(.title)"'
 # 2. Waiting on a human, and which gate each waits on
-gh project item-list 7 --owner paruff --limit 300 --query 'status:"Needs human" is:open' \
+gh project item-list 1 --owner uFawkes --limit 300 --query 'status:"Needs human" is:open' \
   --format json --jq '.items[] | "\(.gate // "-")\t\(.content.repository)#\(.content.number) \(.title)"'
 # Move: "In Progress" before you start; "Needs human" plus Gate "PR review" when the PR is up
-gh project item-edit 7 --owner paruff --url <issue url> --field Status --value "In Progress"
+gh project item-edit 1 --owner uFawkes --url <issue url> --field Status --value "In Progress"
 ```
 
 ---
