@@ -10,6 +10,7 @@ from functools import cache
 from pathlib import Path
 
 import pytest
+import scheduling
 import yaml
 
 pytestmark = pytest.mark.smoke
@@ -35,9 +36,11 @@ def test_argocd_application_is_synced_and_healthy() -> None:
 
 
 def test_daemonset_runs_a_ready_collector_on_every_node() -> None:
-    nodes = len(kubectl("get", "nodes")["items"])
-    status = kubectl("-n", NS, "get", "ds", DS)["status"]
-    assert status["desiredNumberScheduled"] == status["numberReady"] == nodes
+    """Every node whose taints the collector tolerates: k3s-lan's intermittent machines are kept out on purpose."""
+    ds = kubectl("-n", NS, "get", "ds", DS)
+    nodes = scheduling.daemonset_nodes(kubectl("get", "nodes")["items"], ds)
+    assert nodes, "no node the collector may run on"
+    assert ds["status"]["desiredNumberScheduled"] == ds["status"]["numberReady"] == len(nodes)
 
 
 def test_service_exposes_the_otlp_and_health_ports() -> None:
