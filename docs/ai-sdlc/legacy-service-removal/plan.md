@@ -109,3 +109,12 @@ Shared files that need one line each: the exclusion regex in `.github/workflows/
   `ARCHITECTURE.md` and `KNOWN_LIMITATIONS.md` (17 to 15; batch 1 had left `nps` in those lists, removed here too). The
   four `prompts/security.txt` entries in `.gitleaks.toml` stay, for the reason in batch 1. Caller count is now four.
   Unit suite: 1674 passed.
+- 23 Dec 2026, batch 3 (`anomaly-detection`): `test_removed_services.py` failed first for `anomaly-detection`, and passes after
+  the removal. Removed: `services/anomaly-detection/` (22 files), `anomaly-detection-ci.yml`, `validate-at-e2-009.sh` with its
+  Makefile target and the `AT-E2-009` case in `tests/acceptance/run-test.sh` (it checked the service and its timeline UI),
+  the deferred Argo CD Application, the catalog entry and location line, the chaos script's anomaly hint, and the service in
+  the lists in `ARCHITECTURE.md`, `KNOWN_LIMITATIONS.md` and `METRICS.md` (15 to 14). Per question 1 the AI observability
+  dashboard stays and its test now covers only `smart-alerting` (the annotation, timeline and image tests went with the
+  service). Its anomaly panels are untouched and now show no data: nothing emits `anomaly_detection_*`; the dashboard README
+  says so. Removing those panels is a follow-up the owner has not asked for. The caller count is now three. All three
+  services are removed. Unit suite: 1667 passed.
