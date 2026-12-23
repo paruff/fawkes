@@ -220,14 +220,19 @@ resource "azurerm_storage_container" "backup_staging" {
 # Platform backups (#3486): CloudNativePG (Barman Cloud Plugin) and OpenBao raft snapshots from both clusters, one
 # private container each. Reachable from the AKS subnet and the LAN's public address only. Each cluster's setup creates
 # its own ObjectStore pointing at its container, so the git-synced manifests stay the same on both clusters.
+# Accepted (owner, #3559 question 1, 2026-12-23): Microsoft-managed keys, not customer-managed ones, and locally
+# redundant storage. These are restore copies of data that also lives on each cluster.
+#trivy:ignore:AVD-AZU-0060
+#trivy:ignore:AVD-AZU-0058
 resource "azurerm_storage_account" "platform_backups" {
-  name                            = lower(substr(replace(replace("${var.name_prefix}pltbkp", "-", ""), "_", ""), 0, 24))
-  resource_group_name             = var.resource_group_name
-  location                        = var.location
-  account_tier                    = "Standard"
-  account_replication_type        = "LRS"
-  min_tls_version                 = "TLS1_2"
-  allow_nested_items_to_be_public = false
+  name                              = lower(substr(replace(replace("${var.name_prefix}pltbkp", "-", ""), "_", ""), 0, 24))
+  resource_group_name               = var.resource_group_name
+  location                          = var.location
+  account_tier                      = "Standard"
+  account_replication_type          = "LRS"
+  min_tls_version                   = "TLS1_2"
+  allow_nested_items_to_be_public   = false
+  infrastructure_encryption_enabled = true
 
   blob_properties {
     # A deleted or overwritten backup file stays recoverable for a week.
