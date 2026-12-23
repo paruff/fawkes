@@ -86,7 +86,8 @@ groups:
       summary: "ArgoCD app {{ $labels.name }} is {{ $labels.health_status }}"
 
 - name: dora-metrics
-  interval: 30s
+  # Each pass reads 30 to 35 days of samples; every 30s saturated Prometheus's disk (2026-12-22).
+  interval: 3m
   rules:
   # Syncs per series in 30 days, counting a new series' first value. First in the
   # group: the sync rules below read it.
