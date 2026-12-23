@@ -315,6 +315,32 @@ jobs:
             echo "::endgroup::"
           done
 
+      # The infra_from_releases member journey (AC-BETA-03; owner's answer to #3418 question 1) on the cluster this
+      # run built. Read-only. Its tests come from this workflow's own commit, because an older tag predates them.
+      - name: Check out the member journeys
+        if: inputs.mode != 'destroy-only'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: journeys
+          sparse-checkout: tests
+          persist-credentials: false
+
+      - name: Run the infra_from_releases journey
+        if: inputs.mode != 'destroy-only'
+        timeout-minutes: 10
+        env:
+          FAWKES_RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/journeys-venv"
+          . "$RUNNER_TEMP/journeys-venv/bin/activate"
+          python3 -m pip install --quiet pytest==9.2.0 pytest-bdd==9.0.1 requests==2.34.2 PyYAML==6.0.5
+          export KUBECONFIG
+          cd journeys/tests
+          python3 -m pytest -o addopts="" -p no:cacheprovider -rs \
+            acceptance/member_journeys/test_infra_from_releases.py
+
       # The login assertion is good for 5 minutes and the access token for an hour; a run that reaches the
       # destroy after the wait would otherwise fail to refresh it (AADSTS700024) part-way through deleting.
       - name: Refresh Azure credentials

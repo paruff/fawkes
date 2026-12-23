@@ -195,3 +195,29 @@ def test_the_diagnostics_cover_apps_pods_events_and_storage() -> None:
         assert needle in run, f"missing {needle}"
     assert "${{" not in run, "values reach run: through env:, not interpolation"
     assert "KUBECONFIG" in text()
+
+
+# The owner's answer to #3418 question 1 (option 1): the infra_from_releases journey runs on the cluster this
+# workflow built, after the Synced and Healthy check and before the destroy. Its tests come from the workflow's own
+# commit, because an older release tag predates them.
+def test_the_release_journey_runs_on_the_built_cluster_before_the_destroy() -> None:
+    names = [str(s.get("name", "")) for s in steps()]
+    journey = step("Run the infra_from_releases journey")
+    assert names.index("Verify every application is Synced and Healthy") < names.index(journey["name"])
+    assert names.index(journey["name"]) < names.index("Refresh Azure credentials")
+    assert "inputs.mode != 'destroy-only'" in journey["if"]
+    assert journey["env"]["FAWKES_RELEASE_TAG"] == "${{ inputs.release_tag }}"
+    assert "member_journeys/test_infra_from_releases.py" in journey["run"]
+    assert "${{" not in journey["run"], "values reach run: through env:, not interpolation"
+    assert journey["timeout-minutes"] <= 15, "the journey must not eat the destroy's time"
+
+
+def test_the_journey_tests_come_from_the_workflows_commit_with_pinned_tools() -> None:
+    checkout = step("Check out the member journeys")
+    assert checkout["uses"].startswith("actions/checkout@")
+    assert checkout["with"]["ref"] == "${{ github.sha }}"
+    assert checkout["with"]["path"] == "journeys"
+    assert checkout["with"]["persist-credentials"] is False
+    assert "inputs.mode != 'destroy-only'" in checkout["if"]
+    installs = [w for w in step("Run the infra_from_releases journey")["run"].split() if "==" in w]
+    assert {w.split("==")[0] for w in installs} >= {"pytest", "pytest-bdd"}
