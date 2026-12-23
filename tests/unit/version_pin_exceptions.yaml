@@ -22,7 +22,7 @@
 # the guard fails on a stale entry as well as on a new violation.
 
 - component: "image:python-slim"
-  versions: ["3.11", "3.13.14", "3.13.15", "3.13.18"]
+  versions: ["3.11", "3.13.14", "3.13.18"]
   issue: "#2379"
 - component: "url:Homebrew/install"
   versions: ["HEAD"]
