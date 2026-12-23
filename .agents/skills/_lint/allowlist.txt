@@ -2,7 +2,7 @@
 # These existing skills do not yet conform to the canonical schema.
 # New skills must pass without being listed.
 # To graduate a skill: fix its SKILL.md and remove it from this list.
-# Count: 62
+# Count: 56
 
 action-execution
 alert-evaluation
@@ -43,10 +43,7 @@ pipeline-bootstrap
 pipeline-throughput
 pod-failure
 process
-pull-performance
-push-performance
 registry
-registry-load
 render-performance
 repo-drift
 resource-usage
