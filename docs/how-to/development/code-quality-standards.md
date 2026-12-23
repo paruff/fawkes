@@ -478,7 +478,7 @@ output "resource_group_id" {
 - **Pre-commit**: Blocks commits with secrets
 - **CI/CD**: Pipeline fails on secrets detection
 - **Environment variables**: Use for all secrets
-- **Vault integration**: For production secrets
+- **OpenBao and External Secrets**: For production secrets
 
 **Configuration**: `.gitleaks.toml`
 
