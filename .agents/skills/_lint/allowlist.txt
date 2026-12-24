@@ -2,10 +2,9 @@
 # These existing skills do not yet conform to the canonical schema.
 # New skills must pass without being listed.
 # To graduate a skill: fix its SKILL.md and remove it from this list.
-# Count: 33
+# Count: 30
 
 auto-correct
-capacity-management
 chaos-injection
 cluster-chaos
 cluster-drift
@@ -29,8 +28,6 @@ process
 registry
 repo-drift
 runbook-automation
-saturation
-scaling
 selection
 service-health
 signal-correlation
