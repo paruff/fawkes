@@ -4,7 +4,7 @@
 [suite release plan](https://github.com/uFawkes/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/plan.md) |
 **PRD:** [`../../prd/active.md`](../../prd/active.md) | **Delivery bar for 0.4 to 0.6:**
 [`../client-scale-delivery/spec.md`](../client-scale-delivery/spec.md) and its
-[`evidence.md`](../client-scale-delivery/evidence.md) | **Status:** Decided 2026-12-16 (#3174); milestones renamed to match GitHub 2026-12-22.
+[`evidence.md`](../client-scale-delivery/evidence.md) | **Status:** Decided 2026-12-16 (#3174); milestones renamed to match GitHub 2026-12-22; order changed 2026-12-24 (R4, R7, R8).
 
 **Current milestone:** [0.5 Self-serve delivery](https://github.com/uFawkes/fawkes/milestone/17). 0.4 shipped as
 [`v0.4.0`](https://github.com/uFawkes/fawkes/releases/tag/v0.4.0) on 2026-12-23; its
@@ -34,7 +34,7 @@ surveys, so treat them as direction, not fact.
 | --- | --- | --- |
 | Automation and efficiency | Less toil and fewer tickets; ticket-driven ops is the frustration platforms exist to remove. Octopus's 2026 report found automation and efficiency, not developer experience, is why most platforms get funded | Golden paths (0.4), self-serve delivery (0.5) |
 | Standards with guardrails | Security, compliance and cost rules applied once, by default. Adoption suffers when teams can bypass them | Signed images, sign-in, policy (0.4); install from releases (0.6) |
-| Visibility | One place to see every service, its owner, its health and its delivery metrics. Measurement is still weak in most platforms | One front door (0.7), live status (0.8), DORA (0.5, 1.0) |
+| Visibility | One place to see every service, its owner, its health and its delivery metrics. Measurement is still weak in most platforms | One front door (0.7), DORA (0.5, then other tools after 0.7), live status (0.8, on request) |
 | Keep existing investments | Teams already run Git hosts, CI, planning and observability tools; replacing them blocks adoption, the most-cited platform challenge | The control-plane line (0.7 to 1.0) |
 | AI readiness | Perforce's 2026 survey links mature platforms to AI success | Software factory |
 | Avoid the "portal trap" | A portal without automation behind it looks good and changes little | The portal ships after delivery works (0.4 to 0.6 come first) |
@@ -53,17 +53,26 @@ Sources: [Octopus, Future of Platform Engineering](https://octopus.com/blog/futu
 | R1 | Why the control plane? | A broader bet on how Fawkes gets adopted, not one team (owner, 2026-12-16) |
 | R2 | Does the control plane change the 0.4 to 0.6 bar? | No (my call). The AC-BETA criteria stay as written; the control plane is the next line |
 | R3 | How are releases named? | By the value they deliver, not Alpha/Beta (owner, 2026-12-16). The `AC-BETA-*` IDs stay, because a test and many issues cite them |
-| R4 | Can a release wait on an adopter? | No (owner, 2026-12-16). Every criterion is provable by a non-maintainer on a Fawkes-owned cluster, and Fawkes picks the tools it integrates first |
+| R4 | Can a release wait on an adopter? | Yes for 0.6 and 0.8 (owner, 2026-12-24, replacing "No" of 2026-12-16). Neither starts until someone outside the project asks for it, because both serve teams Fawkes doesn't have yet. The other milestones don't wait: their criteria stay provable by a non-maintainer on a Fawkes-owned cluster |
 | R5 | What does a version number mean? | A step in continuous development (owner, 2026-12-16). The owner ruled out tying 1.0 to Beta. This plan proposes 1.0 for the release that earns the open-source reading of 1.0: adoptable without replacing your tools, with a stability promise (my proposal, Q5) |
 | R6 | Where does the full issue list live? | In GitHub milestones of the same names. This plan names only each milestone's goal issues |
+| R7 | When do DORA numbers for services Fawkes doesn't deploy arrive? | Right after 0.7, ahead of 0.8 (owner, 2026-12-24). AC-CP-03 (#3179) moves out of 1.0 and ships as a minor release of its own. A team can use its numbers without moving any tool; live status is useful only once a team is there |
+| R8 | Does the software factory wait for 1.0? | Its releases do. A trial doesn't (owner, 2026-12-24): ten small changes on the Python golden path, to staging only, beside 0.5. It isn't a release and blocks nothing: [software factory plan](../software-factory/plan.md) |
 
 ## Milestones
 
 ```text
-0.4 Golden paths you can trust ─► 0.5 Self-serve delivery ─► 0.6 Install from releases
-  ─► 0.7 Heads-up display ─► 0.8 Live status ─► 1.0 Come as you are
+0.4 Golden paths you can trust ─► 0.5 Self-serve delivery ─► 0.7 Heads-up display
+  ─► DORA for your own tools (AC-CP-03) ─► 1.0 Come as you are
   ─► Scale  ·  Software factory          (Continuous improvement runs beside all of them)
+
+Beside 0.5:          factory trial, ten changes to staging (R8)
+Wait for a request:  0.6 Install from releases  ·  0.8 Live status (R4)
 ```
+
+The names and numbers stay as they are, so links and issues still work; the order is what
+changed on 2026-12-24. If nobody has asked for 0.6 or 0.8 when 1.0 is otherwise ready, the
+owner decides whether 1.0 still needs them.
 
 Each milestone ships when its criteria have evidence linked on their issues: a CI run, a
 PipelineRun, an Argo CD sync, or a Grafana screenshot from a live query. A merged PR is not
@@ -74,10 +83,11 @@ PRs under 400 lines.
 | --- | --- | --- | --- |
 | **0.4 Golden paths you can trust** | Python, Java and JavaScript services go from commit to staging on verified paths; Argo CD and Grafana use GitHub sign-in, and no UI shows platform data without a sign-in; no high or critical finding in an image Fawkes builds, and no critical one in any other running image, unless the owner has accepted it with a review date | AC-BETA-02, 04, 06 | #2992, #3052, #3054, #3058 |
 | **0.5 Self-serve delivery** | A developer who isn't a maintainer signs in to Backstage with GitHub, scaffolds a service and ships to production through a reviewed promotion; DORA shows real per-service numbers | AC-BETA-01, 05 | #2354, #2629, #3463, #3034, #3053, #3057, #2355 |
-| **0.6 Install from releases** | An empty Azure subscription becomes a working Fawkes from tagged releases, through CI-gated apply only; docs match what was built | AC-BETA-03, 07 | #2353, #2636 |
+| **0.6 Install from releases** (waits for a request, R4) | An empty Azure subscription becomes a working Fawkes from tagged releases, through CI-gated apply only; docs match what was built | AC-BETA-03, 07 | #2353, #2636 |
 | **0.7 Heads-up display** | Every service has one Backstage page linking its repo, pipeline, board, image, dashboards and on-call, in whatever tools the team uses | AC-CP-01 | new 0.7 goal; config system #3076 |
-| **0.8 Live status** | That page shows live status from non-Fawkes tools (GitLab, Jira, Jenkins, Datadog, PagerDuty first) | AC-CP-02 | new 0.8 goal; #2976 |
-| **1.0 Come as you are** | DORA metrics for services built and deployed by tools Fawkes doesn't run, plus the 1.0 stability promise | AC-CP-03, 04, AC-1.0-01 | new 1.0 goals |
+| **0.8 Live status** (waits for a request, R4) | That page shows live status from non-Fawkes tools (GitLab, Jira, Jenkins, Datadog, PagerDuty first) | AC-CP-02 | new 0.8 goal; #2976 |
+| **DORA for your own tools** (after 0.7, R7) | DORA metrics for services built and deployed by tools Fawkes doesn't run | AC-CP-03 | #3179 |
+| **1.0 Come as you are** | The list of supported tools and how deep each goes, plus the 1.0 stability promise | AC-CP-04, AC-1.0-01 | new 1.0 goals |
 | **1.x More tools and clouds** | Tool suite 2 and the cloud providers' own planes (Azure, then AWS, then GCP) in the heads-up display, each suite its own minor release | Spec to write | new suite goals |
 | **Scale** | Separate production cluster, SLOs, load proven, serverless on Kubernetes, EKS | Spec to write | #2356, #1806 |
 | **Software factory** | Prompt to production, with agents doing the work behind gates | Spec to write | new spec goal; #3129 |
@@ -97,7 +107,7 @@ The control plane adopts a team's tools in three depths, each useful without the
 - **AC-CP-02 (0.8).** For one non-Fawkes tool in each of source, planning, CI and
   observability, the service page shows live status from the tool's API. Read-only tokens
   come from OpenBao through External Secrets. No UI is reachable without sign-in (#2437).
-- **AC-CP-03 (1.0).** A service built and deployed by a non-Fawkes CI/CD tool shows
+- **AC-CP-03 (after 0.7, before 0.8).** A service built and deployed by a non-Fawkes CI/CD tool shows
   deployment frequency, lead time and change failure rate on the DORA dashboard, from
   CDEvents or OpenTelemetry events fed into the existing recording rules (ADR-038).
 - **AC-CP-04 (1.0).** An adopter doc lists every supported tool, its depth (link, status,

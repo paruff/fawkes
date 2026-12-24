@@ -28,7 +28,7 @@ Goals (next 30 days):
 2. DORA visibility: every deployment produces a measurable event for lead time, change-failure rate, and MTTR, using the existing dora-instrumentor skill to instrument GitHub Actions and capture ArgoCD sync completion.
 3. (Withdrawn 2026-12-22.) The per-session learning log never started; session notes live in the agents' memory and in issue comments.
 4. Contributor-grade onboarding: the "Path 0 → Path A → Path B" progression stays intact, with no regression in clone-to-running time.
-5. Milestone 0.4, Golden paths you can trust (AC-BETA-02, 04, 06), shipped on 2026-12-23. 0.5, Self-serve delivery (AC-BETA-01, 05), is current; keep 0.5 and 0.6 moving: [release roadmap](../ai-sdlc/release-roadmap/plan.md). No milestone waits on adopter engagement.
+5. Milestone 0.4, Golden paths you can trust (AC-BETA-02, 04, 06), shipped on 2026-12-23. 0.5, Self-serve delivery (AC-BETA-01, 05), is current; keep it moving. 0.6 and 0.8 wait until someone outside the project asks for them: [release roadmap](../ai-sdlc/release-roadmap/plan.md).
 6. Continuous improvement: skills, agents and commands carry frontmatter that sets their boundaries, and `REVIEW.md` follows the layered review model. Every repeated review comment moves into a skill, lint rule or doc.
 
 Non-goals (explicitly out of scope for this cycle):
