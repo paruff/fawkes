@@ -5,6 +5,48 @@ All notable changes to the Fawkes platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1](https://github.com/uFawkes/fawkes/compare/v0.4.0...v0.4.1) (2026-12-24)
+
+
+### Added
+
+* **backup:** a Key Vault for each cluster's unseal key copy ([#3643](https://github.com/uFawkes/fawkes/issues/3643)) ([a700772](https://github.com/uFawkes/fawkes/commit/a700772b6e1e0413dc83ba6018f1685d60c7ab29))
+* **backup:** add the platform backups storage account ([#3486](https://github.com/uFawkes/fawkes/issues/3486)) ([#3559](https://github.com/uFawkes/fawkes/issues/3559)) ([655caa3](https://github.com/uFawkes/fawkes/commit/655caa3ed6a0b437214eb8476f6a6754105684f5))
+* **dex:** add a Grafana client to Argo CD's Dex on AKS ([#3418](https://github.com/uFawkes/fawkes/issues/3418)) ([#3574](https://github.com/uFawkes/fawkes/issues/3574)) ([b473287](https://github.com/uFawkes/fawkes/commit/b473287f6bd69065158d1f8f03b181172bbef243))
+* **dora:** record failed deployment recovery time ([#3032](https://github.com/uFawkes/fawkes/issues/3032)) ([#3563](https://github.com/uFawkes/fawkes/issues/3563)) ([b193d36](https://github.com/uFawkes/fawkes/commit/b193d36d5c40776a03d147433ed9adacdf9b90e1))
+* **openbao:** back up OpenBao nightly to the cluster's container ([#3644](https://github.com/uFawkes/fawkes/issues/3644)) ([1bd342b](https://github.com/uFawkes/fawkes/commit/1bd342b0074eb964c52a693282f1a00ee67224ea))
+* **otel:** turn deploy-event deltas into counters ([#3179](https://github.com/uFawkes/fawkes/issues/3179)) ([#3596](https://github.com/uFawkes/fawkes/issues/3596)) ([bd60bb8](https://github.com/uFawkes/fawkes/commit/bd60bb803b1c7a0c2301f4c9c3ae5a9664353f70))
+* **postgresql:** add each cluster's backup store script ([#3486](https://github.com/uFawkes/fawkes/issues/3486)) ([#3594](https://github.com/uFawkes/fawkes/issues/3594)) ([ad0887b](https://github.com/uFawkes/fawkes/commit/ad0887b86bcd210980aa7131ef68847b30fa9360))
+* **postgresql:** back up the shared cluster through the plugin ([#3486](https://github.com/uFawkes/fawkes/issues/3486)) ([#3605](https://github.com/uFawkes/fawkes/issues/3605)) ([56063d1](https://github.com/uFawkes/fawkes/commit/56063d14af6e525d3e717b903a0517ee9d7e1964))
+* **tls:** a setup script for each cluster's letsencrypt-prod ([#2629](https://github.com/uFawkes/fawkes/issues/2629)) ([#3691](https://github.com/uFawkes/fawkes/issues/3691)) ([851ba8b](https://github.com/uFawkes/fawkes/commit/851ba8bab9e1b5311ee5e959428663e6c970d000))
+* **tls:** take letsencrypt-prod out of git ([#2629](https://github.com/uFawkes/fawkes/issues/2629)) ([#3692](https://github.com/uFawkes/fawkes/issues/3692)) ([2646d68](https://github.com/uFawkes/fawkes/commit/2646d68217c67f6ccab0799ac3ac4399e8af7ab0))
+
+
+### Fixed
+
+* **grafana:** let test users and existing accounts sign in through Dex ([#3418](https://github.com/uFawkes/fawkes/issues/3418)) ([#3663](https://github.com/uFawkes/fawkes/issues/3663)) ([473e07d](https://github.com/uFawkes/fawkes/commit/473e07d9f749363cfd60eb1554cf0570fcb1ab7d))
+* **preflight:** advise on the OpenBao path a secret reads ([#3418](https://github.com/uFawkes/fawkes/issues/3418)) ([#3685](https://github.com/uFawkes/fawkes/issues/3685)) ([0d09bef](https://github.com/uFawkes/fawkes/commit/0d09bef80ff94ea4b9ea8931daea0faa1c3f27ef))
+
+
+### Docs
+
+* **plan:** record the legacy service removal verification ([#3662](https://github.com/uFawkes/fawkes/issues/3662)) ([041555b](https://github.com/uFawkes/fawkes/commit/041555b25cfd9a45e22e368209b18cc080bbe23f))
+* **readme:** name 0.4.0 as the current release ([#3661](https://github.com/uFawkes/fawkes/issues/3661)) ([da11168](https://github.com/uFawkes/fawkes/commit/da1116805f3d1e77c6fecca1b80fa1b88635be16))
+
+
+### Chores
+
+* **backup:** accept the storage logging finding for now ([#3559](https://github.com/uFawkes/fawkes/issues/3559)) ([#3688](https://github.com/uFawkes/fawkes/issues/3688)) ([92f2c4c](https://github.com/uFawkes/fawkes/commit/92f2c4c5a40aa2e8084257bf10936b8c99ea89cb))
+* **security:** accept 3644's Trivy findings with path-scoped ignores ([#3687](https://github.com/uFawkes/fawkes/issues/3687)) ([e1328cc](https://github.com/uFawkes/fawkes/commit/e1328cc486fda35b4fbce41c0bb8047983bfa2e1))
+* **skills:** graduate incident-detection family ([#2741](https://github.com/uFawkes/fawkes/issues/2741)) ([#3693](https://github.com/uFawkes/fawkes/issues/3693)) ([9baf92b](https://github.com/uFawkes/fawkes/commit/9baf92b362d74d7fcab56b598aed8bebc636c701))
+* **skills:** graduate incident-triage family ([#2741](https://github.com/uFawkes/fawkes/issues/2741)) ([#3686](https://github.com/uFawkes/fawkes/issues/3686)) ([247d651](https://github.com/uFawkes/fawkes/commit/247d651343587ed945bc6d877f58ca85d4e320c1))
+* **skills:** graduate log-schema-validation family ([#2741](https://github.com/uFawkes/fawkes/issues/2741)) ([#3684](https://github.com/uFawkes/fawkes/issues/3684)) ([4393df1](https://github.com/uFawkes/fawkes/commit/4393df12d991ded1e6eacb25b3bd930fc9af8130))
+* **skills:** graduate obs-gitops-load family ([#2741](https://github.com/uFawkes/fawkes/issues/2741)) ([#3678](https://github.com/uFawkes/fawkes/issues/3678)) ([fc5f89e](https://github.com/uFawkes/fawkes/commit/fc5f89ea74e4cd557ee9436280446ecf20e9087d))
+* **skills:** graduate pipeline-throughput family ([#2741](https://github.com/uFawkes/fawkes/issues/2741)) ([#3660](https://github.com/uFawkes/fawkes/issues/3660)) ([27927b1](https://github.com/uFawkes/fawkes/commit/27927b1144853f737b3eefa4c298854fd0a63467))
+* **skills:** graduate registry-load family ([#2741](https://github.com/uFawkes/fawkes/issues/2741)) ([#3658](https://github.com/uFawkes/fawkes/issues/3658)) ([bb91b4a](https://github.com/uFawkes/fawkes/commit/bb91b4acb2c8ce174fb27ebd81adf7ed88e4ed51))
+* **skills:** graduate system-stress family ([#2741](https://github.com/uFawkes/fawkes/issues/2741)) ([#3665](https://github.com/uFawkes/fawkes/issues/3665)) ([e52fcfb](https://github.com/uFawkes/fawkes/commit/e52fcfbe83b6b6495e1736765cda66f0499763eb))
+* **skills:** skip fenced and secrets-reference examples in the secret check ([#2741](https://github.com/uFawkes/fawkes/issues/2741)) ([#3689](https://github.com/uFawkes/fawkes/issues/3689)) ([65f367f](https://github.com/uFawkes/fawkes/commit/65f367f1579e4984f646c32e75778147c70ed61f))
+
 ## [0.4.0](https://github.com/uFawkes/fawkes/compare/v0.3.174...v0.4.0) (2026-12-23)
 
 
