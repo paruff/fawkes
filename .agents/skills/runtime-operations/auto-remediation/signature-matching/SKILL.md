@@ -1,11 +1,32 @@
 ---
 name: signature-matching
-description: "Identify known failure patterns that can be auto-remediated. Use when matching logs or metrics to known signatures."
+description: "Match logs and metrics to known failure signatures, and say whether each match can be auto-remediated"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- matching logs or metrics to a known failure signature
+- deciding whether a failure can be auto-remediated
+when_not_to_use:
+- running the remediation (use remediation-action-execution)
+- a whole remediation from incident to report (use auto-remediation)
+inputs:
+  logs:
+    type: string
+    description: logs from the affected resources
+  metrics:
+    type: string
+    description: metrics from the affected resources
+  signatures:
+    type: string
+    description: the known signature database
+outputs:
+  report:
+    type: json
+    description: signature-match.json with each match, its confidence and the recommended remediation
+escalation: A LOW confidence match, or a signature marked not auto-remediable, goes to a human instead of a remediation
 ---
 
 # Skill: Failure Signature Matching
@@ -66,6 +87,12 @@ Identify known failure patterns that can be auto-remediated.
 | HIGH   | Exact match to known signature   | Auto-remediate                 |
 | MEDIUM | Partial match, likely same issue | Auto-remediate with validation |
 | LOW    | Similar pattern, uncertain       | Escalate to human              |
+
+## Process
+
+1. Compare logs and metrics with "Known Signatures" using "Matching Rules".
+2. Set each match's level from "Confidence Levels".
+3. Report in the "Output Format".
 
 ## Output Format
 

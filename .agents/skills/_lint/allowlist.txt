@@ -4,9 +4,9 @@
 # To graduate a skill: fix its SKILL.md and remove it from this list.
 # Count: 33
 
-action-execution
 auto-correct
 auto-remediation
+capacity-management
 chaos-injection
 cluster-chaos
 cluster-drift
@@ -33,7 +33,6 @@ runbook-automation
 selection
 service-health
 signal-correlation
-signature-matching
 slo-management
 violation-response
 workflow-security-audit
