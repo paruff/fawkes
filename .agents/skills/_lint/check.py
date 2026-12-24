@@ -21,6 +21,21 @@ ALLOWLIST_FILE = SKILLS_DIR / "_lint" / "allowlist.txt"
 
 # Regex for secret detection
 SECRET_REGEX = re.compile(r'(?i)(password|token|secret|api[_-]?key)\s*[:=]\s*[\'"]?[^\'"]+[\'"]?', re.IGNORECASE)
+# Examples are not secrets: fenced blocks, and values that are a GitHub `${{ secrets.X }}` reference, the safe
+# pattern the workflow skills teach (#2741 question 1, owner's pick).
+FENCE_REGEX = re.compile(r"```.*?```", re.DOTALL)
+SECRETS_REFERENCE = re.compile(r"\$\{\{\s*secrets\.")
+
+
+def secret_findings(body: str) -> list[str]:
+    """Secret-like assignments outside fenced blocks whose value isn't a `${{ secrets.X }}` reference."""
+    found = []
+    for match in SECRET_REGEX.finditer(FENCE_REGEX.sub("", body)):
+        value = re.split(r"[:=]", match.group(0), maxsplit=1)[1].lstrip().lstrip("'\"")
+        if not SECRETS_REFERENCE.match(value):
+            found.append(match.group(0))
+    return found
+
 
 # Regex for unpinned pip install
 PIP_INSTALL_REGEX = re.compile(r"pip install\s+([^\n`]+)", re.IGNORECASE)
@@ -182,7 +197,7 @@ def validate_body(body: str, fm: dict | None, path: Path) -> list[str]:
         errors.append(f"Skill exceeds 500 lines ({line_count})")
 
     # No secrets
-    secret_matches = SECRET_REGEX.findall(body)
+    secret_matches = secret_findings(body)
     if secret_matches:
         errors.append(f"Potential secret found in body: {secret_matches[:3]}...")
 

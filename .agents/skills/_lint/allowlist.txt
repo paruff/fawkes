@@ -26,8 +26,6 @@ incident-correlation
 multi-cluster-ops
 network
 node-failure
-openbao-secret-sync
-pipeline-bootstrap
 pod-failure
 process
 registry
