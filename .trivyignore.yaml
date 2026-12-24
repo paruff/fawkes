@@ -1,0 +1,39 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# Trivy ignores, each scoped to the file it accepts (trivy.yaml points here).
+# A repo-wide ignore would hide the same finding in every other manifest, so each
+# entry lists its paths and the owner's decision. tests/unit/test_trivy_ignores.py
+# keeps it that way.
+misconfigurations:
+  - id: KSV-0048
+    paths:
+      - platform/apps/openbao-secrets/openbao-backup.yaml
+    statement: >-
+      Accepted (owner, #3644 question 1, 2026-12-24): the nightly backup job scales the
+      openbao StatefulSet, named by resourceNames, and creates the tar pod. Both stay in
+      the openbao namespace.
+  - id: KSV-0125
+    paths:
+      - platform/apps/openbao-secrets/openbao-backup.yaml
+    statement: >-
+      Accepted (owner, #3644 question 1, 2026-12-24): docker.io/alpine/k8s is pinned by
+      digest, the same image the preview-environment task and the bootstrap drift job
+      already use.
