@@ -1,18 +1,18 @@
 # PRD: Fawkes — Composable Internal Developer Platform (Active PRD v0.2)
 
-**Traces to:** uFawkes.dev/VISION.md → suite-release plan Phase 7
-**Status:** Active — single source of truth for the 30-day cycle. Updated 2026-12-16
-**Owner:** @paruff | **Repo:** paruff/fawkes | **Horizon:** Rolling 30 days
+**Traces to:** uFawkes.dev [suite intent](https://github.com/uFawkes/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/intent.md) → [suite release plan](https://github.com/uFawkes/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/plan.md)
+**Status:** Active — single source of truth for the 30-day cycle. Updated 2026-12-24
+**Owner:** @paruff | **Repo:** uFawkes/fawkes | **Horizon:** Rolling 30 days
 
-> **Suite vision:** uFawkes.dev/VISION.md (7 products + 3 golden paths)
-> **Current milestone:** 0.4 Golden paths you can trust. Milestones are named for the value they deliver, not Alpha/Beta: [release roadmap](../ai-sdlc/release-roadmap/plan.md)
-> **Board:** Project #7 (rendered view of this PRD — never edit by hand); every open issue sits in a GitHub milestone of the same name
+> **Suite goals:** [suite intent](https://github.com/uFawkes/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/intent.md) (7 products + 3 golden paths)
+> **Current milestone:** [0.5 Self-serve delivery](https://github.com/uFawkes/fawkes/milestone/17). 0.4 shipped as [`v0.4.0`](https://github.com/uFawkes/fawkes/releases/tag/v0.4.0) on 2026-12-23. Milestones are named for the value they deliver, not Alpha/Beta: [release roadmap](../ai-sdlc/release-roadmap/plan.md)
+> **Board:** [the suite board](https://github.com/orgs/uFawkes/projects/1) (uFawkes org Project 1) holds status; each open issue belongs in a [GitHub milestone](https://github.com/uFawkes/fawkes/milestones) with the roadmap's name for it
 
 1. Problem
 
 Fawkes solves the problem of platform engineering being assembled ad hoc — teams (and solo developers) stitch together GitOps, CI/CD, observability, secrets, and learning materials by hand, and the result drifts. The product's own pain points mirror this:
 
-· Plans and docs drift from execution. The GitHub Project 7 board and the written plans are out of sync, which means the board cannot be trusted as a signal for what to do next.
+· Plans and docs drift from execution. The suite board (org Project 1) and the written plans are out of sync, which means the board cannot be trusted as a signal for what to do next.
 · The loop closes too late. Learning happens at the end of a session, if at all, rather than feeding the next planning step.
 · Improvement is implied, not measured. DORA is the stated goal, but the connection between a day's work and lead time / change-failure rate is not yet explicit.
 
@@ -24,11 +24,11 @@ The product opportunity is to make Fawkes self-improving: the platform should de
 
 Goals (next 30 days):
 
-1. Single source of truth for scope: GitHub milestones and Project 7 own what is in scope and its status; this PRD states why (problem, users, success metrics). The issue list is not copied here (release roadmap decision R6).
+1. Single source of truth for scope: GitHub milestones and the suite board (org Project 1) own what is in scope and its status; this PRD states why (problem, users, success metrics). The issue list is not copied here (release roadmap decision R6).
 2. DORA visibility: every deployment produces a measurable event for lead time, change-failure rate, and MTTR, using the existing dora-instrumentor skill to instrument GitHub Actions and capture ArgoCD sync completion.
 3. (Withdrawn 2026-12-22.) The per-session learning log never started; session notes live in the agents' memory and in issue comments.
 4. Contributor-grade onboarding: the "Path 0 → Path A → Path B" progression stays intact, with no regression in clone-to-running time.
-5. Ship milestone 0.4, Golden paths you can trust (AC-BETA-02, 04, 06), and keep 0.5 and 0.6 moving: [release roadmap](../ai-sdlc/release-roadmap/plan.md). No milestone waits on adopter engagement.
+5. Milestone 0.4, Golden paths you can trust (AC-BETA-02, 04, 06), shipped on 2026-12-23. 0.5, Self-serve delivery (AC-BETA-01, 05), is current; keep 0.5 and 0.6 moving: [release roadmap](../ai-sdlc/release-roadmap/plan.md). No milestone waits on adopter engagement.
 6. Continuous improvement: skills, agents and commands carry frontmatter that sets their boundaries, and `REVIEW.md` follows the layered review model. Every repeated review comment moves into a skill, lint rule or doc.
 
 Non-goals (explicitly out of scope for this cycle):
@@ -63,7 +63,7 @@ The golden-path validation skill enforces required structure: pipeline-spec.yaml
 
 5. Functional requirements (session-level)
 
-FR-1 — (Withdrawn 2026-12-22.) The PRD-to-board sync was never built; scope lives in GitHub milestones and Project 7.
+FR-1 — (Withdrawn 2026-12-22.) The PRD-to-board sync was never built; scope lives in GitHub milestones and on the suite board (org Project 1).
 
 FR-2 — (Withdrawn 2026-12-22.) The "Today's outcome" section only ever held template text.
 
