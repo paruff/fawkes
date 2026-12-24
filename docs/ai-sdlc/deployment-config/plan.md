@@ -10,9 +10,9 @@
 | Milestone flag | `milestone-forward`, blocked by 0.6 Install from releases. The design can be written now; nothing it unblocks ships before 0.6. |
 | Track | `duet`. No cluster access needed: design document (Goal 1). |
 | Planned by | Claude Code, Opus 5.5: decomposition, drafting, format check and approval recommendation |
-| ready-for-factory | **no**: the owner has not chosen where the config lives (decision D1 below) |
-| ready-for-build | **no**: same; #3077 to #3081 wait on the ADR |
-| Sign-off | @paruff: pending |
+| ready-for-factory | **yes**: D1 and D2 answered on #3076 (2026-12-18) |
+| ready-for-build | **yes** for #3077: ADR-045 accepted 2026-12-24. #3078, #3080 and #3081 follow it |
+| Sign-off | @paruff: ADR-045 accepted 2026-12-24 |
 
 ## Objective
 

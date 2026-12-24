@@ -1,8 +1,8 @@
 # ADR-045: Deployment choices live in one config file in the adopter's own repo
 
-> **Status:** Proposed
+> **Status:** Accepted
 > **Date:** 2026-12-13
-> **Author:** AI-assisted, awaiting approval by Phil Ruff (design step of #3076)
+> **Author:** AI-assisted, accepted by Phil Ruff on 2026-12-24 (design step of #3076)
 > **DORA Capability:** Cap 6: Quality internal platforms
 > **Dojo Module:** not applicable
 
