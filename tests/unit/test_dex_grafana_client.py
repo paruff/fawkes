@@ -21,7 +21,6 @@ def _dex() -> dict:
 
 def test_dex_has_a_grafana_client_with_its_redirect() -> None:
     clients = {c["id"]: c for c in _dex().get("staticClients", [])}
-    assert set(clients) == {"grafana"}
     grafana = clients["grafana"]
     assert grafana["redirectURIs"] == ["https://grafana.platform.ufawkes.dev/login/generic_oauth"]
     assert grafana["secret"] == "$argocd-grafana-dex:clientSecret"

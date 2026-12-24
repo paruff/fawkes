@@ -1,11 +1,30 @@
 ---
 name: scaling-recommendation
-description: "Recommend scaling actions based on resource usage. Use when recommending HPA/VPA adjustments, node scaling, or resource limit changes."
+description: "Recommend HPA, VPA, node or resource limit changes from a saturation report and historical usage"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- recommending HPA or VPA changes
+- recommending adding or removing nodes
+- recommending resource limit changes after OOM kills or CPU throttling
+when_not_to_use:
+- detecting saturation in the first place (use resource-saturation)
+- a full capacity review (use capacity-management)
+inputs:
+  saturation:
+    type: string
+    description: saturation-report.json
+  history:
+    type: string
+    description: historical metrics for the same resources
+outputs:
+  report:
+    type: json
+    description: scaling-recommendations.json with each recommendation and its reason
+escalation: Recommendations are proposals only; a change to limits, replicas or nodes goes to the service owner to apply
 ---
 
 # Skill: Scaling Recommendation Engine
@@ -66,6 +85,12 @@ Recommend scaling actions based on resource usage.
 | OOMKilled            | Increase memory limit |
 | CPU throttling > 50% | Increase CPU limit    |
 | Overprovisioned      | Decrease limits       |
+
+## Process
+
+1. Read the saturation report and match each finding to "Recommendation Types".
+2. Check the history before recommending a scale down.
+3. Write each recommendation in the "Recommendation Format".
 
 ## Recommendation Format
 

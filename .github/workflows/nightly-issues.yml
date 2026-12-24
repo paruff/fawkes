@@ -1,0 +1,55 @@
+# One issue per red nightly suite, closed after the next green night (#3419). Logic: scripts/nightly-issues.py.
+#
+# Runs after publish-platform-status.yml, because only the published report says when the LAN smoke report failed.
+# Member journeys publish no report yet, so their own run starts this one.
+# `issues: write` is the only permission: this repository is public, so its code, status history and run results are
+# readable without `contents: read` or `actions: read`. A private repository would need both.
+name: Nightly Issues
+
+on:
+  workflow_run:
+    workflows:
+      - Publish Platform Status
+      - Member Journeys (AKS)
+    types: [completed]
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency: # one at a time, so two suites finishing together can't open two issues
+  group: nightly-issues
+  cancel-in-progress: false
+
+jobs:
+  issues:
+    name: One issue per red suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+
+      - name: Fetch the script and the status history
+        run: |
+          set -euo pipefail
+          git init -q .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git fetch -q --depth 1 origin "$GITHUB_SHA" platform-status:platform-status
+          git checkout -q "$GITHUB_SHA"
+          git worktree add -q status platform-status
+
+      - name: Open, update or close the issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/nightly-issues.py "$GITHUB_REPOSITORY" status/history
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
