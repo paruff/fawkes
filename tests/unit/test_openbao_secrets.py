@@ -90,7 +90,14 @@ def test_ignite_stores_secrets_after_argo_cd_starts_openbao() -> None:
 def test_only_the_platform_namespaces_may_use_the_store() -> None:
     store = docs(APPS / "openbao-secrets" / "clustersecretstore.yaml")[0]
     allowed = {ns for c in store["spec"]["conditions"] for ns in c["namespaces"]}
-    assert allowed == {ns for ns, _ in stored() | BY_HAND}
+    # The namespace of every ExternalSecret that reads the store, in any manifest here: one left out never syncs.
+    users = {
+        d["metadata"]["namespace"]
+        for path in (APPS / "openbao-secrets").glob("*.yaml")
+        for d in docs(path)
+        if d["kind"] == "ExternalSecret" and d["spec"]["secretStoreRef"]["name"] == "openbao"
+    }
+    assert allowed == users | {ns for ns, _ in stored() | BY_HAND}
 
 
 def test_every_hand_provided_secret_is_documented() -> None:
