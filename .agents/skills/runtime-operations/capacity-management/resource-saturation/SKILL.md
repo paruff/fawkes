@@ -1,11 +1,26 @@
 ---
 name: resource-saturation
-description: "Detect when services or nodes are approaching resource limits. Use when detecting CPU saturation, memory pressure, disk pressure, or network saturation."
+description: "Detect CPU saturation, memory pressure, disk pressure or network saturation on services and nodes"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- checking whether a service or node is near its CPU, memory, disk or network limits
+- investigating OOM kills, CPU throttling or packet drops
+when_not_to_use:
+- recommending what to change (use scaling-recommendation)
+- a full capacity review (use capacity-management)
+inputs:
+  metrics:
+    type: string
+    description: CPU, memory, disk and network metrics for the services and nodes in scope
+outputs:
+  report:
+    type: json
+    description: saturation-report.json with each finding and its severity
+escalation: Report a CRITICAL finding, such as an OOM kill, straight away rather than at the end of the check
 ---
 
 # Skill: Resource Saturation Detection
@@ -65,6 +80,12 @@ Detect when services or nodes are approaching resource limits.
 | Network bandwidth | > 75%     | MEDIUM   |
 | Packet drops      | > 0.1%    | MEDIUM   |
 | TCP retransmits   | > 1%      | HIGH     |
+
+## Process
+
+1. Check CPU, memory, disk and network against "Detection Rules".
+2. Give each finding the severity its table sets.
+3. Report in the "Output Format".
 
 ## Output Format
 

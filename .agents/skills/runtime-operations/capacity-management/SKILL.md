@@ -1,11 +1,29 @@
 ---
 name: capacity-management
-description: "Monitor and manage cluster and service capacity. Use when tracking CPU/memory usage, detecting saturation, or recommending scaling actions."
+description: "Track cluster and service capacity, find resource saturation and recommend scaling"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- reviewing CPU, memory, disk or network capacity for a cluster or service
+- deciding whether a service needs to scale
+when_not_to_use:
+- only detecting saturation (use resource-saturation)
+- only writing scaling recommendations from a saturation report (use scaling-recommendation)
+inputs:
+  metrics:
+    type: string
+    description: CPU, memory, disk and network metrics
+  cluster:
+    type: string
+    description: the current cluster state
+outputs:
+  report:
+    type: json
+    description: capacity-report.json, plus scaling-recommendations.json
+escalation: When a resource is past its Critical threshold, raise it with the owning team before recommending any scaling
 ---
 
 # Skill: Capacity & Resource Management
@@ -38,8 +56,8 @@ Monitor and manage cluster and service capacity.
 
 | Skill                            | Purpose                    |
 | -------------------------------- | -------------------------- |
-| `capacity-management/saturation` | Detect resource saturation |
-| `capacity-management/scaling`    | Recommend scaling actions  |
+| `capacity-management/resource-saturation` | Detect resource saturation |
+| `capacity-management/scaling-recommendation` | Recommend scaling actions |
 
 ## Capacity Thresholds
 
@@ -58,6 +76,12 @@ Monitor and manage cluster and service capacity.
 | Memory > 80% for 5 min  | Increase memory limits |
 | CPU < 20% for 30 min    | Scale down replicas    |
 | Node count insufficient | Add nodes              |
+
+## Process
+
+1. Check each resource against "Capacity Thresholds".
+2. Run resource-saturation and scaling-recommendation from "Sub-Skills".
+3. Apply "Scaling Rules" and report in the "Output Format".
 
 ## Output Format
 

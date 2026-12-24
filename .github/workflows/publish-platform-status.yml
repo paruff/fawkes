@@ -91,10 +91,12 @@ jobs:
           mkdir -p docs
           cp ../docs/PLATFORM_STATUS.md docs/PLATFORM_STATUS.md
           # TechDocs site, so Backstage shows the page (component platform-status in catalog/platform-status.yaml).
+          # TechDocs opens the site at index.html, so the page is published as index.md too.
+          cp docs/PLATFORM_STATUS.md docs/index.md
           cp ../.techdocs/platform-status/mkdocs.yml mkdocs.yml
           # history/ replaces the single night of reports/ the old orphan publish kept.
           git rm -r -q --ignore-unmatch reports
-          git add docs/PLATFORM_STATUS.md mkdocs.yml history
+          git add docs/PLATFORM_STATUS.md docs/index.md mkdocs.yml history
           if git diff --cached --quiet; then
             echo "Nothing changed."
             exit 0

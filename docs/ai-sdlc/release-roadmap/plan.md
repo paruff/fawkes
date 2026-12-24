@@ -1,18 +1,23 @@
 # Plan: release roadmap — milestones named for the value they deliver
 
 **Traces to:** uFawkes.dev
-[suite release plan](https://github.com/paruff/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/plan.md)
-(Phase 7) | **PRD:** [`../../prd/active.md`](../../prd/active.md) | **Delivery bar for 0.4 to 0.6:**
+[suite release plan](https://github.com/uFawkes/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/plan.md) |
+**PRD:** [`../../prd/active.md`](../../prd/active.md) | **Delivery bar for 0.4 to 0.6:**
 [`../client-scale-delivery/spec.md`](../client-scale-delivery/spec.md) and its
 [`evidence.md`](../client-scale-delivery/evidence.md) | **Status:** Decided 2026-12-16 (#3174); milestones renamed to match GitHub 2026-12-22.
+
+**Current milestone:** [0.5 Self-serve delivery](https://github.com/uFawkes/fawkes/milestone/17). 0.4 shipped as
+[`v0.4.0`](https://github.com/uFawkes/fawkes/releases/tag/v0.4.0) on 2026-12-23; its
+evidence is in the [tracker](../client-scale-delivery/evidence.md). Issue status lives on
+[the suite board](https://github.com/orgs/uFawkes/projects/1) (uFawkes org Project 1), not here.
 
 Repo facts below were checked against `main` at `5173ac90` on 2026-12-16. No cluster was
 reached while it was written.
 
 ## Why
 
-Fawkes is at `v0.3.167`, and Release Please only bumps the patch number. The next step,
-until now called "Beta", is seven acceptance criteria (AC-BETA-01 to 07), none passed yet. A
+On 2026-12-16 Fawkes was at `v0.3.167`, and Release Please only bumped the patch number. The
+next step, until then called "Beta", was seven acceptance criteria (AC-BETA-01 to 07), none passed. A
 release that lands only when all seven pass hides progress and goes against the small-batch
 delivery Fawkes teaches. This plan replaces Alpha/Beta with milestones named for the value
 each one delivers, each a minor release that ships when its criteria have evidence.
@@ -121,7 +126,7 @@ is how an adopter names their tools.
 
 Fawkes has Python, Java and Node.js service paths, plus `slo` and `tekton-otel` add-ons.
 Demand is an estimate from general industry knowledge, not research done for this plan.
-Each path follows the same pattern: a reference repo `paruff/<name>-fawkes-path` and its
+Each path follows the same pattern: a reference repo `uFawkes/<name>-fawkes-path` and its
 `-gitops` repo pass `golden-path-verification`, and the Backstage template scaffolds what the
 reference repo runs. A path ships in whichever milestone it's ready for.
 
@@ -166,4 +171,4 @@ every layer catches some problems, and every miss is fixed at its source.
 
 - It doesn't change the AC-BETA criteria or their evidence rules.
 - It lists goal issues, not tasks. Every open issue is assigned to a GitHub milestone.
-- It doesn't edit the uFawkes.dev suite plan. Phase 7 there should link this plan.
+- It doesn't edit the uFawkes.dev suite plan, which ends at Phase 6 (fawkes Alpha) and should link this plan.
