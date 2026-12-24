@@ -28,3 +28,13 @@ name, so the shared Ingress manifests keep working. A hand-made issuer would be 
 | The other issuers are untouched                   | `letsencrypt-staging` and `selfsigned-issuer` still in git   | the same test                                        |
 | The guard is live before step 2                   | The annotation on the live issuer, on both clusters          | `kubectl get clusterissuer letsencrypt-prod -o yaml` |
 | k3s-lan serves its Ingresses with the local CA    | Certificates Ready, issued by the local CA                   | step 2, `kubectl get certificate -A` on k3s-lan      |
+
+## Progress
+
+- 23 Dec 2026: step 1 merged (#3647).
+- 24 Dec 2026: step 2, first part: `scripts/create-cluster-issuer.sh <aks|k3s-lan>` makes each cluster's
+  `letsencrypt-prod`: the ACME issuer on AKS, and on k3s-lan a local CA (`fawkes-local-ca`, signed by
+  `selfsigned-issuer`) with a CA issuer under the same name (`tests/unit/test_create_cluster_issuer.py`, against a
+  fake kubectl). It changes nothing until someone runs it. The second part removes both git copies; the script runs
+  on each cluster after that has synced, because self-heal would put the git copy back on k3s-lan. Not yet run on a
+  cluster (unverified).
