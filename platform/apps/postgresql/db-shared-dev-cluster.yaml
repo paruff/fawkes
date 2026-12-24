@@ -67,10 +67,12 @@ spec:
       log_min_duration_statement: "1000"
       password_encryption: "scram-sha-256"
     pg_hba:
-      - host all all 10.0.0.0/8 scram-sha-256
-      - host all all 172.16.0.0/12 scram-sha-256
-      - host all all 192.168.0.0/16 scram-sha-256
-      - host replication streaming_replica all scram-sha-256
+      - hostssl all all 10.0.0.0/8 scram-sha-256
+      - hostssl all all 172.16.0.0/12 scram-sha-256
+      - hostssl all all 192.168.0.0/16 scram-sha-256
+      - hostssl replication streaming_replica all scram-sha-256
+      # Keep last: CloudNativePG appends `host all all all scram-sha-256`, which accepts plaintext (#2824).
+      - hostnossl all all all reject
 
   bootstrap:
     initdb:

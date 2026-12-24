@@ -417,7 +417,7 @@ SELECT * FROM pg_stat_replication;
 1. **Use External Secrets**: For production, use External Secrets Operator to manage credentials
 2. **Rotate Passwords**: Implement regular password rotation
 3. **Network Policies**: Restrict database access to authorized pods only
-4. **TLS Required**: Always use `sslmode=require` in connection strings
+4. **TLS Required**: The server refuses connections without TLS; use `sslmode=require` or stricter in connection strings
 5. **Least Privilege**: Create separate users for read-only access
 
 ## References
