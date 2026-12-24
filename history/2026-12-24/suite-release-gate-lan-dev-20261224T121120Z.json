@@ -1,0 +1,14 @@
+{
+  "suite": "release-gate-lan",
+  "environment": "dev",
+  "run_url": "https://github.com/uFawkes/fawkes/actions/runs/51582192756",
+  "started_at": "2026-12-24T12:11:06Z",
+  "finished_at": "2026-12-24T12:11:20Z",
+  "conclusion": "success",
+  "summary": {
+    "total": 49,
+    "passed": 43,
+    "failed": 0,
+    "skipped": 6
+  }
+}
