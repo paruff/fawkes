@@ -1,11 +1,25 @@
 ---
 name: root-cause-hypothesis
-description: "Generate a likely root cause hypothesis based on telemetry. Use when analyzing logs, metrics, and traces to identify probable root causes."
+description: "Suggest the likely root cause of an incident from its logs, metrics and traces"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- analysing logs, metrics and traces to find a probable root cause
+when_not_to_use:
+- assigning severity (use severity-classification)
+- a full incident triage (use incident-triage)
+inputs:
+  telemetry:
+    type: string
+    description: the logs, metrics and traces around the incident
+outputs:
+  report:
+    type: json
+    description: root-cause.json with the hypothesis and the evidence for it
+escalation: Mark the hypothesis as unconfirmed until someone has checked it, and list the evidence that would confirm or rule it out
 ---
 
 # Skill: Root Cause Hypothesis
@@ -64,6 +78,12 @@ Generate a likely root cause hypothesis based on telemetry.
 | 500 errors after deploy | Bad deployment, rollback                 |
 | Slow responses          | Resource contention, database query      |
 | Disk full               | Log accumulation, data growth            |
+
+## Process
+
+1. Work through each checklist in "Analysis Methods".
+2. Match the symptoms against "Common Root Causes".
+3. Report the hypothesis and its evidence in the "Output Format".
 
 ## Output Format
 

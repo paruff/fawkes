@@ -19,6 +19,8 @@
 # OR OTHER DEALINGS IN THE SOFTWARE.
 
 # Trivy's config for the repo-wide filesystem scan (read from the repo root).
+# Ignores are path-scoped and live in .trivyignore.yaml; .trivyignore has no active entries.
+ignorefile: .trivyignore.yaml
 scan:
   skip-dirs:
     # A Backstage skeleton with ${{ values.name }} placeholders, not deployed code.

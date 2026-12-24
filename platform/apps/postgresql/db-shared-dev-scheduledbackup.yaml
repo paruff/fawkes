@@ -19,37 +19,22 @@
 # OR OTHER DEALINGS IN THE SOFTWARE.
 
 # ============================================================================
-# FILE: platform/apps/cert-manager/cluster-issuer-letsencrypt-prod.yaml
-# PURPOSE: Let's Encrypt production ClusterIssuer
-#          Uses HTTP-01 challenge for certificate validation
+# FILE: platform/apps/postgresql/db-shared-dev-scheduledbackup.yaml
+# PURPOSE: A nightly base backup of the shared Postgres cluster through the
+#          Barman Cloud Plugin (#3486), to the ObjectStore the cluster's WAL
+#          already goes to. 02:00 UTC. The ObjectStore's retention policy
+#          removes old backups.
 # ============================================================================
-apiVersion: cert-manager.io/v1
-kind: ClusterIssuer
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
 metadata:
-  name: letsencrypt-prod
-  annotations:
-    # Moving to each cluster's setup (#2629): when this copy leaves git, Argo CD must leave the live issuer.
-    argocd.argoproj.io/sync-options: Prune=false
-  labels:
-    app: cert-manager
-    component: cluster-issuer
+  name: db-shared-dev-nightly
+  namespace: fawkes
 spec:
-  acme:
-    # Let's Encrypt production server
-    # Only use after testing with staging issuer
-    server: https://acme-v02.api.letsencrypt.org/directory
-
-    # Email address for ACME registration
-    # REQUIRED: Update this with your actual email address
-    email: platform-team@example.com
-
-    # Private key secret for ACME account
-    privateKeySecretRef:
-      name: letsencrypt-prod
-
-    # Enable HTTP-01 challenge solver
-    solvers:
-      # HTTP-01 challenge using ingress
-      - http01:
-          ingress:
-            ingressClassName: nginx
+  schedule: "0 0 2 * * *"
+  backupOwnerReference: self
+  cluster:
+    name: db-shared-dev
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io

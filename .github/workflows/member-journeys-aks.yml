@@ -1,0 +1,98 @@
+# The sign_in member journey (AC-BETA-04) against AKS, nightly (owner's pick on #3418 question 4, 2026-12-24).
+#
+# Signs in to Argo CD and Grafana through Dex's dev-only test login and asks Argo CD's own RBAC whether each user may
+# sync, so a run changes nothing. The test users' passwords come from the cluster's argocd-dex-test-users Secret,
+# synced from OpenBao, and are masked before any test runs. Grafana runs on AKS only (#3418 question 3).
+#
+# Needs the GOLDEN_PATH_KUBECONFIG secret, the same one the AKS smoke tests use. Its account must be able to read
+# that one Secret; the "Check permissions" step names the grant if it can't, so a red run says what is missing.
+name: Member Journeys (AKS)
+
+on:
+  schedule:
+    - cron: "0 5 * * *" # nightly, after the AKS smoke tests (04:30)
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: member-journeys-aks
+  cancel-in-progress: false
+
+jobs:
+  sign-in:
+    name: sign_in journey on AKS
+    runs-on: [self-hosted, fawkes-lan]
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Configure kubeconfig
+        env:
+          KUBECONFIG_B64: ${{ secrets.GOLDEN_PATH_KUBECONFIG }}
+        run: |
+          if [ -z "${KUBECONFIG_B64:-}" ]; then
+            echo "::error::GOLDEN_PATH_KUBECONFIG secret not set - nothing can be checked, so this run must not be green"
+            exit 1
+          fi
+          mkdir -p "$HOME/.kube"
+          echo "$KUBECONFIG_B64" | base64 -d > "$HOME/.kube/config"
+          chmod 600 "$HOME/.kube/config"
+          kubectl config current-context
+
+      - name: Check permissions
+        run: |
+          if ! kubectl auth can-i get secret/argocd-dex-test-users -n argocd > /dev/null 2>&1; then
+            echo "::error::the kubeconfig's account cannot read secret/argocd-dex-test-users in argocd. Grant get on that one Secret."
+            exit 1
+          fi
+          echo "read allowed"
+
+      - name: Read the test users' passwords
+        run: |
+          set -euo pipefail
+          while read -r key var; do
+            password="$(kubectl -n argocd get secret argocd-dex-test-users -o "jsonpath={.data.${key}}" | base64 -d)"
+            if [ -z "$password" ]; then
+              echo "::error::argocd-dex-test-users has no ${key} (scripts/store-secrets.sh writes it)"
+              exit 1
+            fi
+            echo "::add-mask::${password}"
+            echo "${var}=${password}" >> "$GITHUB_ENV"
+          done <<'EOF'
+          developer-password FAWKES_DEX_DEVELOPER_PASSWORD
+          approver-password FAWKES_DEX_APPROVER_PASSWORD
+          outsider-password FAWKES_DEX_OUTSIDER_PASSWORD
+          EOF
+
+      # The self-hosted runner has no python3-venv, so `python3 -m venv` fails; setup-python brings its own.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.13"
+
+      - name: Install pytest
+        run: python -m pip install --quiet pytest==9.2.0 pytest-bdd==9.0.1 requests==2.34.2 PyYAML==6.0.5
+
+      - name: Run the sign_in journey
+        env:
+          FAWKES_ARGOCD_URL: https://argocd.platform.ufawkes.dev
+          FAWKES_GRAFANA_URL: https://grafana.platform.ufawkes.dev
+        run: |
+          cd tests
+          python -m pytest -o addopts="" -p no:cacheprovider -rs acceptance/member_journeys/test_sign_in.py
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"

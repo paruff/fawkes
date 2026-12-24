@@ -26,7 +26,6 @@ gitops-repo
 health-monitoring
 incident-correlation
 incident-detection
-incident-triage
 multi-cluster-ops
 network
 node-failure
@@ -34,13 +33,11 @@ pod-failure
 process
 registry
 repo-drift
-root-cause
 runbook-automation
 saturation
 scaling
 selection
 service-health
-severity
 signal-correlation
 signature-matching
 slo-management

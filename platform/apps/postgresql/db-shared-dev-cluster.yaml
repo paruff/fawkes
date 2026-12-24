@@ -114,6 +114,14 @@ spec:
         - CREATE ROLE space_metrics_user WITH LOGIN;
         - CREATE DATABASE space_metrics OWNER space_metrics_user;
 
+  # Backups through the Barman Cloud Plugin (#3486): WAL to ObjectStore db-shared-backups, which each cluster's
+  # setup makes (scripts/create-backup-store.sh); base backups in db-shared-dev-scheduledbackup.yaml.
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: db-shared-backups
+
   storage:
     size: 20Gi
     # No storageClass pinned: omitting it lets Kubernetes use whichever
