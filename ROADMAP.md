@@ -7,9 +7,9 @@
 
 ## 1. Vision & Strategy
 
-**Mission**: Deliver platform engineering stacks that achieve DORA Elite performance in 60 seconds.
+**Mission**: Deliver platform engineering stacks that people can start, use and learn from, and that help teams see and improve their DORA metrics.
 
-**North Star**: Teams using uFawkes stacks measurably improve their DORA metrics (deployment frequency, lead time for changes, change failure rate, time to restore service) within 30 days.
+**North Star**: Teams using uFawkes stacks measurably improve their DORA metrics (deployment frequency, lead time for changes, change fail rate, failed deployment recovery time, deployment rework rate). This is an aim: no team's result has been measured yet.
 
 **Differentiation**: The only platform engineering suite that maps stacks → DORA AI Capabilities → measurable ROI, backed by objective research.
 

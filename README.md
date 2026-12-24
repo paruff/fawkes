@@ -185,7 +185,7 @@ Make the transition with a comprehensive platform that embodies modern practices
 
 ### Engineering Leaders
 
-Improve delivery performance with data-driven insights. Achieve elite DORA metrics.
+See how delivery is going and improve it, using DORA's metrics.
 
 ### Platform Engineering Students
 
