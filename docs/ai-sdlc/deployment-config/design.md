@@ -1,7 +1,7 @@
 # Deployment configuration — design note (#3076)
 
-Companion to [ADR-045](../../adr/ADR-045-deployment-config-in-adopter-repo.md). Proposed, not yet
-accepted. It answers the four questions the goal asked.
+Companion to [ADR-045](../../adr/ADR-045-deployment-config-in-adopter-repo.md), accepted
+2026-12-24. It answers the four questions the goal asked.
 
 ## Who writes it, and when
 
@@ -80,5 +80,5 @@ services:
 ## What the linked issues depend on
 
 Issue 3077 depends on the key list above; 3078 on the stored-in-adopter-repo and the
-self-hosted rule; 3079 on `gitHost.kind`; 3080 and 3081 on the schema. Each should cite
-ADR-045 once it is Accepted.
+self-hosted rule; 3079 on `gitHost.kind`; 3080 and 3081 on the schema. Each cites
+ADR-045.
