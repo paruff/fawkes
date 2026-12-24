@@ -11,6 +11,9 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
 
+permissions:
+  contents: read
+
 jobs:
   pr-size-check:
     name: "🔢 PR Size Gate (400 line limit)"

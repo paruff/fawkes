@@ -64,6 +64,9 @@ jobs:
 
       - name: Resolve webhook URL
         id: webhook
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          MATTERMOST_WEBHOOK_URL: ${{ secrets.MATTERMOST_WEBHOOK_URL }}
         run: |
           # Try to get webhook URL from Kubernetes secret first
           WEBHOOK_URL=""
@@ -77,13 +80,13 @@ jobs:
           fi
 
           # Fallback to repo secrets
-          if [ -z "$WEBHOOK_URL" ] && [ -n "${{ secrets.SLACK_WEBHOOK_URL }}" ]; then
-            WEBHOOK_URL="${{ secrets.SLACK_WEBHOOK_URL }}"
+          if [ -z "$WEBHOOK_URL" ] && [ -n "$SLACK_WEBHOOK_URL" ]; then
+            WEBHOOK_URL="$SLACK_WEBHOOK_URL"
             echo "Using SLACK_WEBHOOK_URL repo secret"
           fi
 
-          if [ -z "$WEBHOOK_URL" ] && [ -n "${{ secrets.MATTERMOST_WEBHOOK_URL }}" ]; then
-            WEBHOOK_URL="${{ secrets.MATTERMOST_WEBHOOK_URL }}"
+          if [ -z "$WEBHOOK_URL" ] && [ -n "$MATTERMOST_WEBHOOK_URL" ]; then
+            WEBHOOK_URL="$MATTERMOST_WEBHOOK_URL"
             echo "Using MATTERMOST_WEBHOOK_URL repo secret"
           fi
 
