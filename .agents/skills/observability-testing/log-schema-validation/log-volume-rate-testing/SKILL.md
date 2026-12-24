@@ -1,11 +1,26 @@
 ---
 name: log-volume-rate-testing
-description: "Ensure log volume remains within acceptable limits under load. Use when measuring logs/sec, detecting log storms, or validating sampling rules."
+description: "Ensure log volume stays within limits under load by measuring logs per second, bursts and duplicates"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- measuring logs per second during a load test
+- detecting log storms or checking sampling rules
+when_not_to_use:
+- checking required log fields (use log-field-completeness)
+- a full log schema review (use log-schema-validation)
+inputs:
+  logs:
+    type: string
+    description: logs captured during a load test
+outputs:
+  report:
+    type: json
+    description: log-volume.json with rates, bursts and duplicates per service
+escalation: If a log storm is filling storage while the test runs, stop the load and report it before finishing the run
 ---
 
 # Skill: Log Volume & Rate Testing
@@ -47,6 +62,12 @@ Ensure log volume remains within acceptable limits under load.
 - [ ] Sampling rules applied correctly
 - [ ] No duplicate log entries
 - [ ] Log volume stable under load
+
+## Process
+
+1. Measure rates, bursts and duplicates against "Volume Thresholds".
+2. Tick "Validation Rules".
+3. Report in the "Output Format".
 
 ## Output Format
 

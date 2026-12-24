@@ -1,11 +1,27 @@
 ---
 name: log-schema-validation
-description: "Ensure all Fawkes components emit structured, consistent, machine-parseable logs. Use when validating JSON log structure, required fields, log levels, or detecting plaintext secrets."
+description: "Ensure Fawkes components emit structured, consistent JSON logs with the required fields and no plaintext secrets"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- validating JSON log structure, required fields or log levels across services
+- checking logs for plaintext secrets
+when_not_to_use:
+- checking only required-field presence (use log-field-completeness)
+- checking only log volume under load (use log-volume-rate-testing)
+- checking traces rather than logs (use trace-propagation-testing)
+inputs:
+  logs:
+    type: string
+    description: logs from PIPE, OBS and the GitOps controllers
+outputs:
+  report:
+    type: json
+    description: log-schema.json, plus log-anomalies.txt for lines that fail
+escalation: If a log line holds what looks like a real secret, report the service and line number only, never the value, and flag it to the platform owner
 ---
 
 # Skill: Log Schema Validation
@@ -38,8 +54,8 @@ Ensure all Fawkes components (OBS, PIPE, CLI, agents) emit structured, consisten
 
 | Skill                                      | Purpose                            |
 | ------------------------------------------ | ---------------------------------- |
-| `log-schema-validation/field-completeness` | Ensure all required fields present |
-| `log-schema-validation/log-volume`         | Ensure log volume within limits    |
+| `log-schema-validation/log-field-completeness` | Ensure all required fields present |
+| `log-schema-validation/log-volume-rate-testing` | Ensure log volume within limits |
 
 ## Required Fields
 
@@ -67,6 +83,12 @@ Ensure all Fawkes components (OBS, PIPE, CLI, agents) emit structured, consisten
 - Loki
 - jq
 - logfmt validators
+
+## Process
+
+1. Check each log line against "Required Fields" and run the sub-skills in "Sub-Skills".
+2. Tick "Validation Rules".
+3. Report in the "Output Format".
 
 ## Output Format
 
