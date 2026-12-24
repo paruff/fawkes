@@ -7,7 +7,7 @@
 | Track | `cluster`, access `staging` (= `fawkes-dev-aks`) |
 | Planned by | Claude Code, Sonnet 5.5, with read access to `fawkes-dev-aks` and Backstage v1.55.2 source |
 | ready-for-build | **yes** for tasks 1, 3 and 3b; task 4 adds a workflow and task 5 an Application, so each asks first |
-| Sign-off | @paruff: spec approved 2026-12-22 (chat); this plan awaits merge of its PR |
+| Sign-off | @paruff: spec approved 2026-12-22 (chat) for Dex only, both buttons chosen 2026-12-24 (chat); this plan awaits merge of its PR |
 
 ## Objective
 
@@ -21,7 +21,7 @@ for every task (`AGENTS.md` §2).
 
 | # | Task | Effort | Executor | Depends on |
 |---|---|---|---|---|
-| 0 | Owner approves the spec; Q1, Q2 and Q4 answered in `spec.md`, Q3 settled by a live login in task 3 | S | owner | — |
+| 0 | Owner approves the spec; Q1, Q2 and Q4 answered in `spec.md`; Q3 still needs one live login, and Q5 is settled in task 3b | S | owner | — |
 | 1 | ADR: Backstage offers Argo CD's Dex and GitHub sign-in, and the app lives in `uFawkes/fawkes-backstage` ([ADR-047](../../adr/ADR-047-backstage-sign-in-and-app-repo.md), Proposed). **Changed 2026-12-24:** the owner chose both buttons, not Dex alone | S | Claude Code Opus | 0 |
 | 2 | Dex static client for Backstage in `infra/azure-argocd/values-aks.yaml`, redirect URI `https://backstage.platform.ufawkes.dev/api/auth/oidc/handler/frame`; the client secret and a new `AUTH_SESSION_SECRET` stored in OpenBao and read through an ExternalSecret. Failing render test first. `infra/` needs a second human reviewer | M | Claude Code Sonnet (security) | 1 |
 | 3 | The Backstage app in `uFawkes/fawkes-backstage`: a frontend module replacing the sign-in page with a Dex (OIDC) provider, the backend OIDC auth module, Python and MkDocs. Pinned upstream release (1.58.0). Unit test: the rendered sign-in page lists the Dex provider and not `guest`. **Merged 2026-12-24** (fawkes-backstage PRs 1 and 2) | L | Claude Code Sonnet | 1 |
@@ -30,13 +30,12 @@ for every task (`AGENTS.md` §2).
 | 5 | `backstage-application.yaml`: add `auth.providers.oidc` with the Dex `metadataUrl` and the resolver chosen for Q3, point the image at `ghcr.io/paruff/fawkes-backstage@sha256:...`. Keep the GitHub provider, on task 3b's resolver; if 3b isn't in the image yet, leave the GitHub provider out until it is. **Edits an Argo CD Application: owner approval** | M | Claude Code Sonnet | 2, 4 |
 | 6 | Live walk-through (AC1 to AC5), on each button: allowed developer in, outsider refused, same Backstage user both ways. Then anonymous 401, and a non-maintainer scaffolds one service. Evidence on #3463, #2629 and #3229 | S | Claude Code Sonnet with owner and a non-maintainer | 3b, 5 |
 
-Order of risk: task 5 changes what runs in front of a public URL. Merge it only after tasks 2 and 4 are live and the signed
-image passes Kyverno admission (spec Q4).
+Order of risk: task 5 changes what runs in front of a public URL. Merge it only after tasks 2 and 4 are live and
+`cosign verify` passes on the image's digest (spec Q4).
 
 ## Acceptance criteria
 
-See [`spec.md`](spec.md): AC1 to AC7. The spec was approved for Dex alone, so D1 and D3 still need the GitHub
-button added. This plan checks AC1 to AC3 on each button.
+See [`spec.md`](spec.md): AC1 to AC7. AC1 to AC3 cover each button.
 
 ## Verification Strategy
 
@@ -71,7 +70,7 @@ PipelineRun of the scaffolded service (AC5). A merged PR is not evidence.
 | Our own Backstage app is a maintenance burden (upgrades, advisories) | Pin one upstream release; Dependabot or a version-currency row (`docs/ai-sdlc/version-currency/inventory.md`); scan in the build |
 | The GitHub button lets in someone outside the two teams: Backstage's GitHub provider has no team setting, and Dex's team filter doesn't cover this route | Task 3b's resolver checks team membership; the button stays off in a deployed Backstage until it does (ADR-047); the live walk-through tries an outsider on each button |
 | OIDC claim does not match a `User` entity, so allowed people are refused | Q3 answered with evidence before task 5; the live walk-through tests a real account |
-| The new image fails Kyverno (unsigned) and the rollout sticks, as `beta-check` did on 2026-12-22 | Sign in task 4 with the same flags; check admission with a dry run before task 5. `verify-golden-path-images` matches only the `staging` and `prod` namespaces, and Backstage runs in `fawkes`, so check the signature by hand too |
+| An unsigned or badly signed image runs unnoticed: `verify-golden-path-images` matches only the `staging` and `prod` namespaces, and Backstage runs in `fawkes` (spec Q4) | Sign in task 4 with the same flags as the pipeline; run `cosign verify` on the digest before task 5 |
 | Backstage stays unreachable for people until task 6 | It is already so today; no data leaks (anonymous API 401) |
 
 ## Factory spec block
