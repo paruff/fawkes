@@ -19,10 +19,10 @@
 # OR OTHER DEALINGS IN THE SOFTWARE.
 
 # TechDocs site for the Backstage component "platform-status" (catalog-info.yaml). The golden-path-verification
-# workflow copies this file to the root of the platform-status branch next to docs/PLATFORM_STATUS.md, so Backstage
+# workflow copies this file to the root of the platform-status branch next to docs/index.md, so Backstage
 # builds the nightly status page from that branch. Edit it here, not on the branch: the branch is rewritten each run.
 site_name: Fawkes platform status
 nav:
-  - Platform status: PLATFORM_STATUS.md
+  - Platform status: index.md
 plugins:
   - techdocs-core
