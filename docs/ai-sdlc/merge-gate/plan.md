@@ -35,3 +35,5 @@ by one. PR #3631 merged with its secret scan red and turned `main` red.
 ## Waiting on the owner
 
 Merge, then add `Merge gate` to the required checks of the `main-protection` ruleset.
+
+The merge gate reports on docs-only pull requests too.
