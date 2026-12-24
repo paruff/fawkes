@@ -1,11 +1,28 @@
 ---
 name: pipeline-bootstrap
-description: "Step-by-step guide to connect a uFawkesAI project to uFawkesPipe and fawkes platform: Dockerfile, ArgoCD manifest, DORA deployment spans. Use when setting up CI/CD for a new service."
+description: "Connect a uFawkesAI project to uFawkesPipe and the fawkes platform: pipeline contract, Dockerfile, Argo CD manifest and DORA deployment spans"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- setting up CI/CD for a new service on the fawkes platform
+- connecting a uFawkesAI project to uFawkesPipe
+- adding DORA deployment spans to an existing pipeline
+when_not_to_use:
+- debugging a failing Tekton pipeline (use tekton-pipeline-debug)
+- writing a reusable GitHub Actions workflow (use reusable-workflow-builder)
+- reviewing an existing Argo CD Application (use argocd-app-review)
+inputs:
+  service:
+    type: string
+    description: the service name, which is also its OTEL_SERVICE_NAME and Argo CD application name
+outputs:
+  files:
+    type: list
+    description: the pipeline contract document, Dockerfile, Argo CD Application manifest and DORA span step
+escalation: If a prerequisite in "Prerequisites" is not met, stop and report which one before generating files
 ---
 
 # Skill: Pipeline Bootstrap
@@ -27,6 +44,14 @@ Before starting, confirm these are in place:
 - [ ] `ci-quality.yml` passing on main branch
 - [ ] `OTEL_SERVICE_NAME` decided (format: `[org]-[service]-[env]`, e.g. `fawkes-payments-prod`)
 - [ ] ArgoCD application name decided (same as service name by convention)
+
+## Process
+
+1. Confirm every item in "Prerequisites".
+2. Create the pipeline contract document (Step 1).
+3. Generate the Dockerfile if the service is containerized (Step 2).
+4. Create the Argo CD Application manifest (Step 3).
+5. Add DORA deployment spans (Step 4), then run the Step 5 checklist.
 
 ## Step 1 — Create Pipeline Contract Document
 

@@ -2,7 +2,7 @@
 # These existing skills do not yet conform to the canonical schema.
 # New skills must pass without being listed.
 # To graduate a skill: fix its SKILL.md and remove it from this list.
-# Count: 44
+# Count: 42
 
 action-execution
 alert-evaluation
@@ -30,8 +30,6 @@ incident-triage
 multi-cluster-ops
 network
 node-failure
-openbao-secret-sync
-pipeline-bootstrap
 pod-failure
 process
 registry
