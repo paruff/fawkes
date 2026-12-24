@@ -222,8 +222,12 @@ resource "azurerm_storage_container" "backup_staging" {
 # its own ObjectStore pointing at its container, so the git-synced manifests stay the same on both clusters.
 # Accepted (owner, #3559 question 1, 2026-12-23): Microsoft-managed keys, not customer-managed ones, and locally
 # redundant storage. These are restore copies of data that also lives on each cluster.
+# Accepted (owner, #3559 question 2, 2026-12-24): no storage logging for now. The account is reachable only from
+# AKS and the LAN, and soft delete keeps a week of history. Add a diagnostic setting once the platform has a Log
+# Analytics workspace for other reasons.
 #trivy:ignore:AVD-AZU-0060
 #trivy:ignore:AVD-AZU-0058
+#trivy:ignore:AVD-AZU-0057
 resource "azurerm_storage_account" "platform_backups" {
   name                              = lower(substr(replace(replace("${var.name_prefix}pltbkp", "-", ""), "_", ""), 0, 24))
   resource_group_name               = var.resource_group_name
