@@ -194,3 +194,18 @@ def test_catalog_persists_in_postgres_with_credentials_from_a_sealed_secret() ->
 def test_the_shared_postgres_cluster_creates_the_backstage_role() -> None:
     cluster = (REPO_ROOT / "platform/apps/postgresql/db-shared-dev-cluster.yaml").read_text()
     assert "backstage_user" in cluster and "db-backstage-credentials" in cluster
+
+
+def test_backstage_verifies_the_postgres_server_certificate() -> None:
+    """Without `ssl` Backstage talks to Postgres in plaintext, which blocks enforcing TLS there (#2824)."""
+    backstage = values()["backstage"]
+    ssl = backstage["appConfig"]["backend"]["database"]["connection"].get("ssl")
+    assert ssl, "Backstage connects to Postgres without TLS"
+    assert ssl.get("rejectUnauthorized", True) is True
+    ca_file = Path(ssl["ca"]["$file"])
+    mount = next(m for m in backstage["extraVolumeMounts"] if Path(m["mountPath"]) == ca_file.parent)
+    assert mount["readOnly"] is True
+    secret = next(v for v in backstage["extraVolumes"] if v["name"] == mount["name"])["secret"]
+    assert secret["secretName"] == "db-shared-dev-ca"
+    # Only the certificate: the Secret also holds ca.key, which signs server and client certificates.
+    assert secret["items"] == [{"key": "ca.crt", "path": ca_file.name}]
