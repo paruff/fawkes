@@ -1,0 +1,215 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# Nightly OpenBao backup (#3486 task 3, D5 option 1, owner's pick on 23 Dec 2026). OpenBao stores its data in
+# pebbledb, which has no online snapshot, so the job stops OpenBao for a minute or two: it scales the StatefulSet to
+# 0, tars the data volume to the cluster's backup container under openbao/, and scales back to 1, also on failure.
+# External Secrets keeps the Secrets it already wrote while OpenBao is down. The container is the one in the
+# cluster's db-shared-backups ObjectStore (scripts/create-backup-store.sh), so the per-cluster fact lives in one
+# place. The backup can't be read without the unseal key, whose copy is in the unseal-key Key Vault (D6).
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: {name: openbao-backups, namespace: openbao}
+spec:
+  secretStoreRef: {kind: ClusterSecretStore, name: openbao}
+  target: {name: openbao-backups}
+  dataFrom: [{extract: {key: fawkes/db-shared-backups}}]
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: openbao-backup
+  namespace: openbao
+  labels: {app: openbao, component: backup, managed-by: fawkes}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: openbao-backup
+  namespace: openbao
+  labels: {app: openbao, component: backup, managed-by: fawkes}
+rules:
+  - apiGroups: ["apps"]
+    resources: ["statefulsets/scale"]
+    resourceNames: ["openbao"]
+    verbs: ["get", "update", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["statefulsets"]
+    resourceNames: ["openbao"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch", "create", "delete"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: openbao-backup
+  namespace: openbao
+  labels: {app: openbao, component: backup, managed-by: fawkes}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: openbao-backup}
+subjects: [{kind: ServiceAccount, name: openbao-backup, namespace: openbao}]
+---
+# Reads only the ObjectStore's destination, to find this cluster's container.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: openbao-backup-objectstore
+  namespace: fawkes
+  labels: {app: openbao, component: backup, managed-by: fawkes}
+rules:
+  - apiGroups: ["barmancloud.cnpg.io"]
+    resources: ["objectstores"]
+    resourceNames: ["db-shared-backups"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: openbao-backup-objectstore
+  namespace: fawkes
+  labels: {app: openbao, component: backup, managed-by: fawkes}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: openbao-backup-objectstore}
+subjects: [{kind: ServiceAccount, name: openbao-backup, namespace: openbao}]
+---
+# The tar pod the job starts once OpenBao has stopped, so the data volume is free to mount.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openbao-backup-tar-pod
+  namespace: openbao
+  labels: {app: openbao, component: backup, managed-by: fawkes}
+data:
+  pod.yaml: |
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: openbao-backup-tar
+      namespace: openbao
+      labels: {app: openbao, component: backup}
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: tar
+          image: mcr.microsoft.com/azure-cli:2.94.1@sha256:32a819682322c5479caff119b47bf5d74ee2c745f779220b719046560c37903a
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              tar -czf /tmp/openbao.tar.gz -C /openbao/data .
+              az storage blob upload --only-show-errors --no-progress \
+                --container-name "$CONTAINER" --name "openbao/$STAMP.tar.gz" --file /tmp/openbao.tar.gz
+              echo "uploaded openbao/$STAMP.tar.gz"
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: CONTAINER, value: "__CONTAINER__"}
+            - {name: STAMP, value: "__STAMP__"}
+          envFrom: [{secretRef: {name: openbao-backups}}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+          resources:
+            requests: {cpu: 50m, memory: 256Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          volumeMounts:
+            - {name: data, mountPath: /openbao/data, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: data-openbao-0, readOnly: true}
+        - name: tmp
+          emptyDir: {sizeLimit: 3Gi}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: openbao-backup
+  namespace: openbao
+  labels: {app: openbao, component: backup, managed-by: fawkes}
+spec:
+  # 01:30 UTC, before the Postgres backup at 02:00.
+  schedule: "30 1 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels: {app: openbao, component: backup}
+        spec:
+          serviceAccountName: openbao-backup
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+            - name: backup
+              image: docker.io/alpine/k8s:1.37.4@sha256:cab28545efcaa712d0493994d01040683f625ee4db65aa43c37d8e666a65a887
+              command: ["/bin/bash", "-euo", "pipefail", "-c"]
+              args:
+                - |
+                  dest=$(kubectl -n fawkes get objectstore db-shared-backups \
+                    -o jsonpath='{.spec.configuration.destinationPath}')
+                  container=${dest##*/}
+                  [ -n "$container" ] || { echo "no container in the db-shared-backups ObjectStore" >&2; exit 1; }
+                  stamp=$(date -u +%Y%m%dT%H%M%SZ)
+                  # OpenBao comes back whatever happens below.
+                  trap 'kubectl -n openbao scale statefulset openbao --replicas=1' EXIT
+                  kubectl -n openbao scale statefulset openbao --replicas=0
+                  kubectl -n openbao wait --for=delete pod/openbao-0 --timeout=5m
+                  kubectl -n openbao delete pod openbao-backup-tar --ignore-not-found --wait
+                  sed -e "s/__CONTAINER__/$container/" -e "s/__STAMP__/$stamp/" /pod/pod.yaml \
+                    | kubectl -n openbao create -f -
+                  if ! kubectl -n openbao wait --for=jsonpath='{.status.phase}'=Succeeded \
+                    pod/openbao-backup-tar --timeout=15m; then
+                    kubectl -n openbao logs openbao-backup-tar --tail=50 || true
+                    exit 1
+                  fi
+                  kubectl -n openbao logs openbao-backup-tar --tail=5
+                  kubectl -n openbao delete pod openbao-backup-tar --wait=false
+              env:
+                - {name: HOME, value: /tmp}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: ["ALL"]}
+              resources:
+                requests: {cpu: 10m, memory: 64Mi}
+                limits: {cpu: 200m, memory: 128Mi}
+              volumeMounts:
+                - {name: pod, mountPath: /pod, readOnly: true}
+                - {name: tmp, mountPath: /tmp}
+          volumes:
+            - name: pod
+              configMap: {name: openbao-backup-tar-pod}
+            - name: tmp
+              emptyDir: {}
