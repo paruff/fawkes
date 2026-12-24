@@ -30,8 +30,9 @@ def test_runs_nightly_and_on_demand_on_the_lan_runner() -> None:
 def test_runs_sign_in_against_aks_argocd_and_grafana() -> None:
     text = steps_text()
     assert "acceptance/member_journeys/test_sign_in.py" in text
-    assert "https://argocd.platform.ufawkes.dev" in text
-    assert "https://grafana.platform.ufawkes.dev" in text
+    urls = {k: v for step in job()["steps"] for k, v in (step.get("env") or {}).items() if k.endswith("_URL")}
+    assert urls["FAWKES_ARGOCD_URL"] == "https://argocd.platform.ufawkes.dev"
+    assert urls["FAWKES_GRAFANA_URL"] == "https://grafana.platform.ufawkes.dev"
 
 
 def test_passwords_come_from_the_cluster_masked_and_never_from_the_repo() -> None:
