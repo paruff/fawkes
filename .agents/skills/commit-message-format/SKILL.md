@@ -63,7 +63,8 @@ Skills-Used: github-actions, commit-message-format
 - Write `Skills-Used: none` when no skill was loaded. A commit with no
   trailer counts as `unknown`, not as `none`.
 - List only the skills that were loaded in the session, not ones recalled
-  from memory.
+  from memory. In Claude Code, `scripts/skills-used-trailer.py <session.jsonl>`
+  prints the line from the session transcript.
 - The trailer goes in the body, so the subject check above is unchanged.
 
 ## Quick self-check
