@@ -130,6 +130,11 @@ spec:
                   user: ${POSTGRES_USER}
                   password: ${POSTGRES_PASSWORD}
                   database: ${POSTGRES_DB}
+                  # TLS, verified against the cluster's own CA (#2824). Read at start-up: restart Backstage
+                  # after CloudNativePG renews the CA.
+                  ssl:
+                    ca:
+                      $file: /etc/postgres-ca/ca.crt
               auth:
                 externalAccess:
                   # The golden-path verification plane reads the catalog and the TechDocs site with this token.
@@ -320,9 +325,19 @@ spec:
           extraVolumes:
             - name: techdocs
               emptyDir: {}
+            # Only the certificate; the Secret also holds the CA's private key.
+            - name: postgres-ca
+              secret:
+                secretName: db-shared-dev-ca
+                items:
+                  - key: ca.crt
+                    path: ca.crt
           extraVolumeMounts:
             - name: techdocs
               mountPath: /app/techdocs
+            - name: postgres-ca
+              mountPath: /etc/postgres-ca
+              readOnly: true
 
         # Service configuration
         service:
