@@ -7,7 +7,9 @@
 Implementation issues, each under two days. Status lives on Project #7.
 
 - #3059 Document the `Skills-Used` trailer
-- #3060 Print the trailer from a Claude Code transcript
+- #3060 Print the trailer from a Claude Code transcript: `scripts/skills-used-trailer.py <session.jsonl>`,
+  tested by `tests/unit/test_skills_used_trailer.py`. It sees the model's own `Skill` calls in that file, not skills
+  a person starts by typing `/name` or calls made inside subagents
 - #3061 Report rework per skill in `weekly-metrics.sh`
 - #3062 Fix-or-cut review (after two weekly reports)
 
