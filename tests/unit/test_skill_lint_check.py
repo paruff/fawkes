@@ -207,3 +207,25 @@ def test_unpinned_pip_install_is_an_error():
 
 def test_pinned_pip_install_passes():
     assert pip_errors(GOOD_BODY + "\n`pip install foo==1.2`\n") == []
+
+
+def secret_errors(body: str) -> list[str]:
+    return [e for e in skill_check.validate_body(body, {}, PATH) if "secret" in e.lower()]
+
+
+def test_github_secrets_reference_is_not_flagged():
+    """`${{ secrets.X }}` is the safe pattern the workflow skills teach (#2741 question 1)."""
+    assert secret_errors("## Process\n\n1. a\n2. b\n\nSet `SECRET: ${{ secrets.MY_SECRET }}` in env.\n") == []
+
+
+def test_fenced_example_is_not_flagged():
+    assert secret_errors("## Process\n\n1. a\n2. b\n\n```\napi-key=new-value\n```\n") == []
+
+
+def test_secret_outside_a_fence_is_still_flagged():
+    body = "## Process\n\n1. a\n2. b\n\n```\nok: 1\n```\n\npassword: hunter2\n"
+    assert secret_errors(body)
+
+
+def test_other_expressions_are_still_flagged():
+    assert secret_errors("## Process\n\n1. a\n2. b\n\ntoken: ${{ github.event.inputs.value }}\n")

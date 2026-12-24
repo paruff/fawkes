@@ -1,6 +1,23 @@
 ---
 name: openbao-secret-sync
 description: "Verify ExternalSecret and OpenBao sync: stale secrets, missing mappings, rotation failures and permission issues"
+when_to_use:
+- debugging a secret that is missing from a pod
+- checking that secret rotation reaches the Kubernetes Secret
+- auditing ExternalSecret and ClusterSecretStore configuration
+- checking OpenBao lease and renewal status
+when_not_to_use:
+- writing a new ExternalSecret or OpenBao policy from scratch
+- reviewing an Argo CD Application's sync state (use argocd-app-review)
+inputs:
+  target:
+    type: string
+    description: the ExternalSecret as namespace/name, or a namespace with --all
+outputs:
+  report:
+    type: markdown
+    description: sync status, a key-by-key comparison with values masked, store checks, issues and fix commands
+escalation: Never print a secret value; mask every value in the report. If the ClusterSecretStore cannot authenticate to OpenBao, stop and report that before comparing keys
 ---
 
 # Skill: openbao-secret-sync
@@ -23,6 +40,14 @@ Verify ExternalSecret ↔ OpenBao sync status. Detect stale secrets, missing map
 3. **Sync Verification** — Compare ExternalSecret data vs OpenBao source
 4. **ClusterSecretStore** — Validate connection, auth, namespace access
 5. **Rotation Detection** — Check if `rewrite` / `conversion` works, TTL respected
+
+## Process
+
+1. Get the ExternalSecret, its target Secret and the ClusterSecretStore.
+2. Check the ExternalSecret's status conditions and last refresh.
+3. Compare the Secret's keys with OpenBao (`bao kv get`), with values masked.
+4. Check the ClusterSecretStore's auth and connectivity.
+5. Report mismatches with fix commands, as in the "Workflow" section.
 
 ## MCP Tools Used
 
