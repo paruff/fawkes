@@ -44,7 +44,7 @@ data:
           }
         ]
       },
-      "description": "Fawkes DORA metrics \u2014 Deployment Frequency, Lead Time for Changes, Change Failure Rate, Current Outage Age, and Rework Rate. Performance band thresholds (Elite/High/Medium/Low) do not apply to outage age: recovery time is not measured. Data from Prometheus recording rules.",
+      "description": "Fawkes DORA metrics \u2014 Deployment Frequency, Lead Time for Changes, Change Failure Rate, Failed Deployment Recovery Time and Reliability, plus Current Outage Age. Rework Rate sits in its own row. Performance band thresholds (Elite/High/Medium/Low) do not apply to outage age. Data from Prometheus recording rules.",
       "editable": true,
       "fiscalYearStartMonth": 0,
       "graphTooltip": 1,
@@ -326,6 +326,147 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
+          "description": "Average time, in hours, for production apps to recover from incidents caused by a change (30d): ArgoCDAppDegraded incidents that began within 70 minutes of a successful sync, measured from start to clear (#3032). Open outages are not counted; see Current Outage Age.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "yellow",
+                    "value": 1
+                  },
+                  {
+                    "color": "orange",
+                    "value": 24
+                  },
+                  {
+                    "color": "red",
+                    "value": 168
+                  }
+                ]
+              },
+              "unit": "h"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 4,
+            "x": 12,
+            "y": 1
+          },
+          "id": 6,
+          "options": {
+            "colorMode": "background",
+            "graphMode": "area",
+            "justifyMode": "center",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "value_and_name"
+          },
+          "pluginVersion": "12.3.7",
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "dora:fdrt_hours:avg30d",
+              "instant": true,
+              "legendFormat": "Recovery time (30d)",
+              "refId": "A"
+            }
+          ],
+          "title": "Failed Deployment Recovery Time (hours)",
+          "type": "stat"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "description": "Share of production ingress requests (namespace prod) that did not return a 5xx, per service (30d, #3031). The target is 99.5%.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "decimals": 2,
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "green",
+                    "value": 0.995
+                  }
+                ]
+              },
+              "unit": "percentunit"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 4,
+            "x": 16,
+            "y": 1
+          },
+          "id": 7,
+          "options": {
+            "colorMode": "background",
+            "graphMode": "area",
+            "justifyMode": "center",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "value_and_name"
+          },
+          "pluginVersion": "12.3.7",
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "dora:availability:ratio30d_by_service",
+              "instant": true,
+              "legendFormat": "{{service}}",
+              "refId": "A"
+            }
+          ],
+          "title": "Reliability: availability by service (%)",
+          "type": "stat"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "description": "Average age of outages open now (hours). Not recovery time: past incidents are not recorded, so no DORA performance band applies.",
           "fieldConfig": {
             "defaults": {
@@ -364,7 +505,7 @@ data:
           "gridPos": {
             "h": 6,
             "w": 4,
-            "x": 12,
+            "x": 20,
             "y": 1
           },
           "id": 4,
@@ -396,68 +537,6 @@ data:
             }
           ],
           "title": "Current Outage Age (hours)",
-          "type": "stat"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "description": "Fraction of AI output requiring rework (5th DORA metric, DORA 2026).\nDerived from AI suggestion acceptance rate: rework = 1 - acceptance_rate.\n\n**DORA 2026 Performance Bands:**\n- Elite: < 5%\n- High: < 10%\n- Medium: < 20%\n- Low: >= 20%",
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "thresholds"
-              },
-              "decimals": 1,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "blue",
-                    "value": null
-                  }
-                ]
-              },
-              "unit": "short"
-            },
-            "overrides": []
-          },
-          "gridPos": {
-            "h": 6,
-            "w": 4,
-            "x": 16,
-            "y": 1
-          },
-          "id": 5,
-          "options": {
-            "colorMode": "background",
-            "graphMode": "area",
-            "justifyMode": "center",
-            "orientation": "auto",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "textMode": "value_and_name"
-          },
-          "pluginVersion": "12.3.7",
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "expr": "dora:rework_rate:ratio",
-              "instant": true,
-              "legendFormat": "Rework Rate",
-              "refId": "A"
-            }
-          ],
-          "title": "Rework Rate (extra syncs per app)",
           "type": "stat"
         },
         {
@@ -898,11 +977,86 @@ data:
           "type": "timeseries"
         },
         {
+          "collapsed": false,
+          "gridPos": {
+            "h": 1,
+            "w": 24,
+            "x": 0,
+            "y": 24
+          },
+          "id": 800,
+          "panels": [],
+          "title": "Rework (not one of the five metrics)",
+          "type": "row"
+        },
+        {
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "AI rework rate trend over the selected time range. Shows the fraction of AI-generated output requiring rework (1 - acceptance rate) over time.",
+          "description": "Extra Argo CD syncs per app beyond the first: (all syncs - apps) / apps. It is not one of the five metrics above, so it sits on its own.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "decimals": 1,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 6,
+            "x": 0,
+            "y": 25
+          },
+          "id": 5,
+          "options": {
+            "colorMode": "background",
+            "graphMode": "area",
+            "justifyMode": "center",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "value_and_name"
+          },
+          "pluginVersion": "12.3.7",
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "dora:rework_rate:ratio",
+              "instant": true,
+              "legendFormat": "Rework Rate",
+              "refId": "A"
+            }
+          ],
+          "title": "Rework Rate (extra syncs per app)",
+          "type": "stat"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "description": "Extra Argo CD syncs per app beyond the first, over the selected time range.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -956,9 +1110,9 @@ data:
           },
           "gridPos": {
             "h": 8,
-            "w": 24,
-            "x": 0,
-            "y": 24
+            "w": 18,
+            "x": 6,
+            "y": 25
           },
           "id": 14,
           "options": {

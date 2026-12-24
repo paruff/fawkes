@@ -332,9 +332,51 @@ def test_lead_time_rules_cover_30_days_not_the_life_of_tekton() -> None:
 
 def test_open_outage_age_is_not_labelled_recovery_time() -> None:
     config = (ROOT / DASHBOARDS_DIR / "dora-metrics-dashboard-configmap.yaml").read_text()
-    for wrong in ("Failed Deployment Recovery Time", "FDRT Band", "Mean time to restore"):
+    for wrong in ("FDRT Band", "Mean time to restore"):
         assert wrong not in config, wrong
     assert "Current Outage Age" in config
+    # Only a panel that reads the recovery time rule may say recovery time (#3032, #3033).
+    for _, _, panel, expr in dashboard_expressions(ROOT):
+        if "Recovery Time" in panel:
+            assert expr.startswith("dora:fdrt_hours:"), (panel, expr)
+        if "outage_age" in expr:
+            assert "Recovery" not in panel, panel
+
+
+def _rows(dash: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """Panels under each row, in the order Grafana lists them (rows here are not collapsed)."""
+    rows: dict[str, list[dict[str, Any]]] = {}
+    current = ""
+    for panel in dash["panels"]:
+        if panel.get("type") == "row":
+            current = panel["title"]
+            rows[current] = list(panel.get("panels", []))
+        else:
+            rows.setdefault(current, []).append(panel)
+    return rows
+
+
+def test_five_metrics_row_has_recovery_time_and_reliability_and_rework_is_not_dora() -> None:
+    """#3033: the five DORA 2026 metrics in one row, rework rate on its own panel not labelled DORA."""
+    ((_, dash),) = list(_dashboards(ROOT))
+    rows = _rows(dash)
+    five = next(title for title in rows if "Five Key Metrics" in title)
+    exprs = {t["expr"] for p in rows[five] for t in p.get("targets", [])}
+    for rule in (
+        "dora:deployment_frequency:rate30d",
+        "dora:lead_time_hours:p50_30d",
+        "dora:change_failure_rate:ratio30d",
+        "dora:fdrt_hours:avg30d",
+        "dora:availability:ratio30d_by_service",
+    ):
+        assert rule in exprs, f"{rule} not in the {five!r} row"
+    assert "dora:rework_rate:ratio" not in exprs
+    rework = [(row, p) for row, panels in rows.items() for p in panels
+              if any("dora:rework_rate:ratio" in t.get("expr", "") for t in p.get("targets", []))]  # fmt: skip
+    assert rework
+    for row, panel in rework:
+        for text in (row, panel["title"], panel.get("description", "")):
+            assert "DORA" not in text, (row, panel["title"])
 
 
 def test_outage_age_is_not_published_as_recovery_time() -> None:
