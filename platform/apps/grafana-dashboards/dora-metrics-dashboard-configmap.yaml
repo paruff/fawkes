@@ -93,7 +93,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "Successful production deployments per 30 days.\n\n**DORA 2026 Performance Bands:**\n- Elite: On-demand (multiple per day)\n- High: <= 1/week\n- Medium: <= 1/month\n- Low: < 1/month",
+          "description": "Successful Argo CD syncs per day, averaged over 30 days, in every environment. That is more than production deployments, so the bands below flatter it.\n\n**DORA 2026 Performance Bands:**\n- Elite: On-demand (multiple per day)\n- High: <= 1/week\n- Medium: <= 1/month\n- Low: < 1/month",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -167,7 +167,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "Median lead time from commit to production deployment (hours).\n\n**DORA 2026 Performance Bands:**\n- Elite: < 1 hour\n- High: < 1 day (24h)\n- Medium: < 1 week (168h)\n- Low: > 1 week",
+          "description": "Median Tekton pipeline run time over 30 days (hours). A stand-in, not DORA's change lead time, which runs from commit to production. It leaves out review, waiting and the production promotion, so it reads much lower and no DORA performance band applies.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -229,11 +229,11 @@ data:
               },
               "expr": "dora:lead_time_hours:p50_30d",
               "instant": true,
-              "legendFormat": "P50 Lead Time (30d)",
+              "legendFormat": "P50 pipeline run time (30d)",
               "refId": "A"
             }
           ],
-          "title": "Lead Time for Changes (hours)",
+          "title": "Pipeline Run Time (hours)",
           "type": "stat"
         },
         {
@@ -478,7 +478,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "Deployment frequency trend over the selected time range. Shows successful production deployments per 30-day rolling window.",
+          "description": "Deployment frequency trend over the selected time range. Shows successful Argo CD syncs in every environment, not only production, over a 30-day rolling window.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -584,7 +584,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "Lead time for changes trend over the selected time range. Shows median hours from commit to production over 30-day rolling window.",
+          "description": "Median Tekton pipeline run time over the selected time range, 30-day rolling window. A stand-in, not DORA's change lead time, which runs from commit to production.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -678,11 +678,11 @@ data:
                 "uid": "prometheus"
               },
               "expr": "dora:lead_time_hours:p50_30d",
-              "legendFormat": "P50 Lead Time",
+              "legendFormat": "P50 pipeline run time",
               "refId": "A"
             }
           ],
-          "title": "Lead Time for Changes Trend (hours)",
+          "title": "Pipeline Run Time Trend (hours)",
           "type": "timeseries"
         },
         {
@@ -1083,7 +1083,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "Lead Time performance band: Elite (< 1h), High (< 24h), Medium (< 168h), Low (>= 168h)",
+          "description": "Pipeline run time against the lead time bands. A stand-in, not DORA's change lead time, which runs from commit to production. The band shown is therefore better than the real one.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -1145,11 +1145,11 @@ data:
               },
               "expr": "dora:lead_time_hours:p50_30d",
               "instant": true,
-              "legendFormat": "Lead Time",
+              "legendFormat": "Pipeline run time",
               "refId": "A"
             }
           ],
-          "title": "Lead Time Band (hours)",
+          "title": "Pipeline Run Time Band (hours)",
           "type": "stat"
         },
         {
@@ -1465,7 +1465,7 @@ data:
               },
               "expr": "count(dora:lead_time_hours:p50_30d) or vector(0)",
               "instant": true,
-              "legendFormat": "Lead Time",
+              "legendFormat": "Pipeline run time",
               "refId": "B"
             },
             {
@@ -1701,7 +1701,8 @@ data:
         {
           "id": 73,
           "type": "timeseries",
-          "title": "Lead Time for Changes by service (hours)",
+          "title": "Pipeline Run Time by service (hours)",
+          "description": "Median Tekton pipeline run time per service. A stand-in, not DORA's change lead time, which runs from commit to production.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"

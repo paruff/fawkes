@@ -169,16 +169,23 @@ from Argo CD sync counts. Do not compare the two.
 
 ## 5. Related Metrics
 
-The following DORA metrics are tracked alongside rework rate.
-The other 4 are computed natively in Prometheus; see `platform/apps/prometheus/rules/dora.yml`.
+DORA's five software delivery metrics, and what Fawkes shows for each today. Prometheus computes
+them all; see `platform/apps/prometheus/rules/dora.yml`. Most are stand-ins, so don't
+compare them with DORA's published figures. They show direction, not a level to reach.
 
-| Metric                | Target (Elite) | Source                                                      |
-| --------------------- | -------------- | ------------------------------------------------------------ |
-| Deployment Frequency  | ≥ 1/day        | Prometheus `dora:deployment_frequency:rate30d`               |
-| Lead Time for Changes | < 1 hour       | Prometheus `dora:lead_time_hours:p50_30d`                    |
-| Change Failure Rate   | < 5 %          | Prometheus `dora:change_failure_rate:ratio30d`                |
-| MTTR                  | < 1 hour       | Not measured. `dora:outage_age_hours:current` is open outage age |
-| **Rework Rate**       | **< 10 %**     | **GitHub PRs via `scripts/weekly-metrics.sh`**                |
+| DORA metric | What Fawkes shows today | Same thing? | Source |
+| --- | --- | --- | --- |
+| Change lead time | How long the Tekton pipeline ran | No. It leaves out review, waiting and the production promotion | `dora:lead_time_hours:p50_30d` |
+| Deployment frequency | Successful Argo CD syncs per day | Partly. It counts every environment | `dora:deployment_frequency:rate30d` |
+| Failed deployment recovery time | How long outages open now have lasted | No. Past recoveries aren't recorded | `dora:outage_age_hours:current` |
+| Change fail rate | Failed syncs over all syncs; a second rate counts incidents soon after a sync | Partly. It counts every environment | `dora:change_failure_rate:ratio30d` |
+| Deployment rework rate | Extra syncs per app | No. DORA counts unplanned deployments made because of a production incident | `dora:rework_rate:ratio` |
+
+The rework rate in sections 1 to 4 is about pull requests in this repository
+(`scripts/weekly-metrics.sh`), and isn't DORA's deployment rework rate either.
+
+The series called `dora:lead_time_hours:*` keep their name so that their history carries on. The plan for
+measuring real lead time is [`dora-lead-time`](ai-sdlc/dora-lead-time/plan.md).
 
 ---
 
