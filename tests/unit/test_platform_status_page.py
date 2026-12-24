@@ -6,6 +6,7 @@ Backstage builds TechDocs from that branch for the platform-status component, so
 mkdocs.yml next to the page.
 """
 
+import subprocess
 from pathlib import Path
 
 import yaml
@@ -44,14 +45,42 @@ def publish_script() -> str:
 
 def test_the_site_shows_the_status_page_with_the_techdocs_plugin() -> None:
     site = yaml.safe_load(MKDOCS.read_text())
-    assert site["nav"] == [{"Platform status": "PLATFORM_STATUS.md"}]
+    # TechDocs opens a site at index.html, so a site without index.md never shows in Backstage.
+    assert site["nav"] == [{"Platform status": "index.md"}]
     assert site["plugins"] == ["techdocs-core"]
 
 
 def test_the_publish_step_puts_mkdocs_yml_at_the_branch_root() -> None:
     script = publish_script()
     assert "cp ../.techdocs/platform-status/mkdocs.yml mkdocs.yml" in script
-    assert "git add docs/PLATFORM_STATUS.md mkdocs.yml history" in script
+
+
+def test_the_published_branch_holds_every_page_the_site_lists(tmp_path: Path) -> None:
+    """Runs the publish step against a throwaway remote; the status file keeps its name for the docs that link it."""
+    page = "# Platform status\n"
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/PLATFORM_STATUS.md").write_text(page)
+    site_dir = tmp_path / ".techdocs/platform-status"
+    site_dir.mkdir(parents=True)
+    (site_dir / "mkdocs.yml").write_text(MKDOCS.read_text())
+    (tmp_path / "status/history").mkdir(parents=True)
+    (tmp_path / "status/history/report.json").write_text("{}")
+    remote = tmp_path / "remote.git"
+
+    def run(*command: str, cwd: Path = tmp_path) -> str:
+        return subprocess.run(command, cwd=cwd, check=True, capture_output=True, text=True).stdout
+
+    run("git", "init", "-q", "--bare", str(remote))
+    run("git", "init", "-q", cwd=tmp_path / "status")
+    run("git", "remote", "add", "origin", str(remote), cwd=tmp_path / "status")
+    run("bash", "-c", publish_script(), cwd=tmp_path / "status")
+
+    def published(path: str) -> str:
+        return run("git", "--git-dir", str(remote), "show", f"platform-status:{path}")
+
+    pages = [name for entry in yaml.safe_load(published("mkdocs.yml"))["nav"] for name in entry.values()]
+    assert {name: published(f"docs/{name}") for name in pages} == {"index.md": page}
+    assert published("docs/PLATFORM_STATUS.md") == page
 
 
 def test_the_publisher_runs_after_every_suite_on_main_only() -> None:
