@@ -41,6 +41,30 @@ Before running `git commit`:
    precise-but-long subject ("fix(ci): correct the model provider id, wire
    up multiple new provider keys, and add debugging skills") still fails.
    Move detail into the commit body below the subject line instead.
+4. If an agent wrote the commit, end the body with a `Skills-Used:` trailer
+   (see below).
+
+## Skills-Used trailer
+
+Agents add one trailer line to the body of each commit in a PR, next to
+`Co-Authored-By`. It lists the skills the agent loaded for the work, so the
+weekly report can compare rework per skill
+(`docs/ai-sdlc/skills-suite/spec.md`).
+
+```
+fix(ci): pin the setup-python action to a SHA
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Skills-Used: github-actions, commit-message-format
+```
+
+- Names are the directory names under `.agents/skills/`, or `plugin:skill`
+  for a plugin skill, lower-case and comma-separated.
+- Write `Skills-Used: none` when no skill was loaded. A commit with no
+  trailer counts as `unknown`, not as `none`.
+- List only the skills that were loaded in the session, not ones recalled
+  from memory.
+- The trailer goes in the body, so the subject check above is unchanged.
 
 ## Quick self-check
 
