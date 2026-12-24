@@ -1,11 +1,26 @@
 ---
 name: log-field-completeness
-description: "Ensure all required log fields are present across all services. Use when validating trace_id, span_id, service, version, timestamp, or log level presence."
+description: "Ensure every service's logs carry the required fields, with valid timestamp, level, service and trace_id formats"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- checking that trace_id, span_id, service, version, timestamp and level are present
+- checking the format of those fields
+when_not_to_use:
+- checking log volume under load (use log-volume-rate-testing)
+- a full log schema review (use log-schema-validation)
+inputs:
+  logs:
+    type: string
+    description: log samples from each service
+outputs:
+  report:
+    type: json
+    description: log-field-report.json with field presence per service
+escalation: If a service sends no logs at all, report it as missing rather than as 0% field presence
 ---
 
 # Skill: Log Field Completeness
@@ -50,6 +65,12 @@ Ensure all required log fields are present across all services.
 - [ ] Log level one of: debug, info, warn, error
 - [ ] service is kebab-case
 - [ ] trace_id is 32 hex chars
+
+## Process
+
+1. Measure each field's presence against "Required Fields Check".
+2. Tick "Validation Rules".
+3. Report in the "Output Format".
 
 ## Output Format
 
