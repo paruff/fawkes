@@ -1,11 +1,29 @@
 ---
 name: severity-classification
-description: "Assign severity levels (SEV1–SEV5) to incidents. Use when evaluating impact, blast radius, error budget burn rate, or assigning severity."
+description: "Assign an incident a severity from SEV1 to SEV5 by its impact, blast radius and error budget burn rate"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- assigning or reviewing an incident's severity
+- weighing impact, blast radius or error budget burn rate
+when_not_to_use:
+- working out why the incident happened (use root-cause-hypothesis)
+- a full incident triage (use incident-triage)
+inputs:
+  incident:
+    type: string
+    description: the incident data and impact analysis
+  error_budget:
+    type: string
+    description: the error budget data for the affected services
+outputs:
+  report:
+    type: json
+    description: severity.json with the severity and the factors behind it
+escalation: When the factors point to different severities, take the most severe and say which factor set it
 ---
 
 # Skill: Severity Classification
@@ -63,6 +81,12 @@ Assign severity levels (SEV1–SEV5) to incidents.
 | > 6x      | SEV2     |
 | > 3x      | SEV3     |
 | > 1x      | SEV4     |
+
+## Process
+
+1. Rate the incident against "Impact Factors", "Blast Radius" and "Error Budget Burn Rate".
+2. Take the most severe result as the severity.
+3. Report in the "Output Format".
 
 ## Output Format
 
