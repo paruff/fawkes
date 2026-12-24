@@ -22,3 +22,4 @@ kind: Kustomization
 resources:
   - clustersecretstore.yaml
   - externalsecrets.yaml
+  - openbao-backup.yaml

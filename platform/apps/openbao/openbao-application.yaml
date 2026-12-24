@@ -242,6 +242,15 @@ spec:
     server: https://kubernetes.default.svc
     namespace: openbao
 
+  # The nightly backup (platform/apps/openbao-secrets/openbao-backup.yaml) scales the StatefulSet to 0 while it
+  # copies the data volume; self-heal must not scale it back mid-copy (#3486).
+  ignoreDifferences:
+    - group: apps
+      kind: StatefulSet
+      name: openbao
+      jsonPointers:
+        - /spec/replicas
+
   syncPolicy:
     automated:
       # Never auto-delete the sole secrets store: a bad sync must not remove its
@@ -251,3 +260,4 @@ spec:
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
+      - RespectIgnoreDifferences=true
