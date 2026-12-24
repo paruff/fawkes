@@ -2,7 +2,7 @@
 # These existing skills do not yet conform to the canonical schema.
 # New skills must pass without being listed.
 # To graduate a skill: fix its SKILL.md and remove it from this list.
-# Count: 53
+# Count: 50
 
 action-execution
 alert-evaluation
@@ -17,7 +17,6 @@ cluster-health
 commit-rate
 coordination
 cross-cluster-detection
-degradation
 dependency-correlation
 drift-detection
 error-budget
@@ -43,7 +42,6 @@ process
 registry
 render-performance
 repo-drift
-resource-usage
 root-cause
 runbook-automation
 saturation
@@ -54,6 +52,5 @@ severity
 signal-correlation
 signature-matching
 slo-management
-system-stress
 violation-response
 workflow-security-audit
