@@ -1,11 +1,30 @@
 ---
 name: remediation-action-execution
-description: "Execute automated remediation actions. Use when restarting pods, rolling back deployments, triggering GitOps reconciliation, or clearing stuck resources."
+description: "Run one remediation action, such as a pod restart, rollback, GitOps sync or clearing a stuck resource, with health checks around it"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- restarting a pod or rolling back a deployment
+- triggering a GitOps reconciliation
+- clearing a resource stuck in Terminating
+when_not_to_use:
+- deciding whether a failure can be auto-remediated (use signature-matching)
+- a whole remediation from incident to report (use auto-remediation)
+inputs:
+  match:
+    type: string
+    description: signature-match.json with the chosen remediation
+  context:
+    type: string
+    description: the cluster and namespace to act in
+outputs:
+  report:
+    type: json
+    description: remediation-action.json with the action, its result and the health before and after
+escalation: When the action fails 3 times, or health is worse afterwards, stop and hand the incident to a human
 ---
 
 # Skill: Remediation Action Execution
@@ -70,6 +89,12 @@ kubectl patch pod <name> -n <namespace> -p '{"metadata":{"finalizers":[]}}'
 - [ ] Post-action health check performed
 - [ ] Rollback if action fails
 - [ ] Maximum 3 attempts per action
+
+## Process
+
+1. Record the health check required by "Execution Rules".
+2. Run the matching command from "Action Types" with its timeout.
+3. Check health again and report in the "Output Format".
 
 ## Output Format
 
