@@ -229,6 +229,30 @@ def test_shared_rule_panels_name_their_unit() -> None:
     assert not missing, f"panel title must state the unit: {missing}"
 
 
+def test_pipeline_run_time_is_not_shown_as_lead_time() -> None:
+    """`dora:lead_time_hours:*` is Tekton run time. DORA's lead time runs from commit to production."""
+    panels = {
+        panel["title"]: panel.get("description", "")
+        for _, dash in _dashboards(ROOT)
+        for panel in _panels(dash.get("panels", []))
+        for target in panel.get("targets", [])
+        if "dora:lead_time_hours:" in target.get("expr", "") and not target["expr"].startswith("count(")
+    }
+    assert panels, "no panel shows dora:lead_time_hours"
+    mislabelled = [title for title in panels if "lead time" in title.lower() or "Pipeline Run Time" not in title]
+    assert not mislabelled, f"these panels show pipeline run time but don't say so: {mislabelled}"
+    legends = [
+        target.get("legendFormat", "")
+        for _, dash in _dashboards(ROOT)
+        for panel in _panels(dash.get("panels", []))
+        for target in panel.get("targets", [])
+        if "dora:lead_time_hours:" in target.get("expr", "")
+    ]
+    assert not [text for text in legends if "lead time" in text.lower()], legends
+    unexplained = [title for title, text in panels.items() if "not DORA's change lead time" not in text]
+    assert not unexplained, f"the description must say it stands in for lead time: {unexplained}"
+
+
 # AC-BETA-05: per service, labelled `name` like the Argo CD application.
 PER_APP_RULES = {
     "dora:deployment_frequency:rate30d_by_app",
