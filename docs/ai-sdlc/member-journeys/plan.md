@@ -25,3 +25,4 @@ repositories, so it needs a cleanup rule); a nightly workflow on the LAN runner.
 - 2026-12-23, #3418 question 3 (owner, option 1): the Grafana steps of `sign_in` run on AKS only for now. On k3s-lan
   they skip, with that reason, until it has a Grafana host with a certificate (#2629). So `sign_in.feature` can lose
   `@wip` only from an AKS run, not from the k3s-lan nightly report.
+- 24 Dec 2026: the owner picked option 1 for #3418 question 4. `.github/workflows/member-journeys-aks.yml` runs `test_sign_in.py` against AKS nightly at 05:00 UTC on the LAN runner, with Argo CD and Grafana URLs set and the Dex test passwords read from the `argocd-dex-test-users` Secret and masked (`tests/unit/test_member_journeys_aks_workflow.py`). Not yet run (unverified): the kubeconfig account needs `get` on that one Secret, and the first run shows whether the Grafana steps pass on AKS.
