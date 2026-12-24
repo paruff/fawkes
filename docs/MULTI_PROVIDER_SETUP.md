@@ -55,6 +55,14 @@ The credentials in this document are not committed. On each cluster:
    Also `ghcr-push-creds` (see "GitHub Container Registry" below) and
    `cosign-signing-key` (see "Image signing key" below).
 
+   This cluster's `letsencrypt-prod` ClusterIssuer is made here, not in git (#2629): the ACME
+   issuer on AKS, and on k3s-lan a local CA under the same name, because Let's Encrypt can't
+   reach the LAN. Run it once `letsencrypt-prod` has left git, and again on a rebuilt cluster:
+
+   ```bash
+   ./scripts/create-cluster-issuer.sh aks       # or k3s-lan; --print shows what it applies
+   ```
+
    **Never delete Secret `openbao/openbao-unseal-key` or the `data-openbao-0`
    volume.** The key decrypts OpenBao's storage: without it every stored
    password and token is lost, and nothing else holds a copy (backups: #2467).
