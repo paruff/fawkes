@@ -6,6 +6,10 @@
 > **DORA Capability:** Cap 6: Quality internal platforms
 > **Dojo Module:** not applicable
 
+**Added to 2026-12-24 (#3463):** Backstage also signs people in through ArgoCD's Dex, beside the
+GitHub auth provider described here. See
+[ADR-047](ADR-047-backstage-sign-in-and-app-repo.md).
+
 ## Context
 
 AC-BETA-04 (#2190): the adopter's team signs in to ArgoCD, Grafana and Backstage with their GitHub
