@@ -241,9 +241,16 @@ jobs:
           echo "workflow:${{ github.workflow }}"
           echo "job:${{ github.job }}"
 
+      # Start the bump branch from main as it is now, not from the commit that
+      # started this run (#3668). If a workflow file changed on main during the
+      # build, a branch cut from the older commit carries the older workflow,
+      # and GitHub refuses the push because GITHUB_TOKEN has no `workflows`
+      # permission ("refusing to allow a GitHub App to create or update
+      # workflow").
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: main
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Update image tag in manifest

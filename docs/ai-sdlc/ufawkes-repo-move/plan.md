@@ -49,3 +49,10 @@ Edits Argo CD manifests (`AGENTS.md` §6): the owner asked for this PR on 2026-1
   to `GITHUB_TOKEN`), and the six service workflows pass the repository secret `GHCR_PUSH_2PARUFF_TOKEN`.
   `tests/unit/test_ghcr_push_token.py` failed on all four checks before the change and passes now. Done when a service
   run on main passes "Build and push" and "Verify signature".
+- 24 Dec 2026 (#3668): with the push token fixed, "Update GitOps" failed in two runs (51280238207, 51398537446): GitHub
+  refused the bump branch, "refusing to allow a GitHub App to create or update workflow ... without `workflows`
+  permission". In both, a PR changed the named workflow file on main during the build (#3532, #3633), and the branch was
+  cut from the commit that started the run, so it carried the older workflow. Of the 12 post-move runs that reached the
+  push, the other 10 had no workflow change on main in between and pushed fine, shallow checkout and all. The job now
+  checks out `main` as it is when it runs. `tests/unit/test_gitops_pr_auto_merge.py` fails without the change and passes
+  with it. Done when the next service runs on main open their bump PRs.
