@@ -82,3 +82,11 @@ def test_accepted_findings_are_named_with_their_reason() -> None:
     assert "#trivy:ignore:AVD-AZU-0060" in head
     assert "#trivy:ignore:AVD-AZU-0058" in head
     assert "#3559 question 1" in head
+
+
+def test_blob_logging_finding_is_accepted_with_its_reason() -> None:
+    """Storage logging (AZU-0057) is accepted for now (#3559 question 2), just above the account."""
+    tf = _module_tf()
+    head = tf[: tf.index('resource "azurerm_storage_account" "platform_backups"')].rsplit("\n\n", 1)[-1]
+    assert "#trivy:ignore:AVD-AZU-0057" in head
+    assert "#3559 question 2" in head

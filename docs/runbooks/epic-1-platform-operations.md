@@ -575,9 +575,41 @@ kubectl rollout restart deployment cert-manager -n cert-manager
 OpenBao here stores its data in PebbleDB on one volume, not Raft, so there is no snapshot command. Back up two things:
 
 - The `openbao-unseal-key` Secret in the `openbao` namespace, once per cluster. Without it the data cannot be read.
+  Its off-cluster copy lives in the Terraform-made unseal-key Key Vault (#3486), one secret per cluster, written
+  by you once. No cluster reads the vault. See "Copy and restore the unseal key" below.
 - The OpenBao data volume (`kubectl -n openbao get pvc`), with your volume backup tool.
 
 Secrets can also be stored again from their sources: `scripts/store-secrets.sh` recreates the generated ones, and `scripts/put-secret.sh` the ones put in by hand.
+
+#### Copy and restore the unseal key
+
+The vault is `<cluster_name>unseal` in the platform resource group. It uses Azure RBAC and accepts
+connections from the LAN's public address only, so run these from the LAN. Terraform grants nobody access.
+Give yourself the Key Vault Secrets Officer role on the vault once:
+
+```bash
+VAULT=$(az keyvault list -g <resource group> --query "[?ends_with(name, 'unseal')].name" -o tsv)
+az role assignment create --role "Key Vault Secrets Officer" \
+  --assignee "$(az ad signed-in-user show --query id -o tsv)" \
+  --scope "$(az keyvault show -n "$VAULT" --query id -o tsv)"
+```
+
+Copy each cluster's key once, after its first start (`aks` and `k3s-lan`). The vault holds the Secret's base64 text, and the key never touches disk. These steps were written without an Azure session to run them in (unverified until the first copy).
+
+```bash
+kubectl --context <aks context> -n openbao get secret openbao-unseal-key -o jsonpath='{.data.key}' \
+  | az keyvault secret set --vault-name "$VAULT" --name openbao-unseal-key-aks --file /dev/stdin
+kubectl --context <k3s-lan context> -n openbao get secret openbao-unseal-key -o jsonpath='{.data.key}' \
+  | az keyvault secret set --vault-name "$VAULT" --name openbao-unseal-key-k3s-lan --file /dev/stdin
+```
+
+Restore one before OpenBao starts on a rebuilt cluster (here k3s-lan):
+
+```bash
+az keyvault secret show --vault-name "$VAULT" --name openbao-unseal-key-k3s-lan --query value -o tsv \
+  | base64 -d > /tmp/unseal-key && kubectl --context <k3s-lan context> -n openbao create secret generic \
+  openbao-unseal-key --from-file=key=/tmp/unseal-key && shred -u /tmp/unseal-key
+```
 
 #### Backup Backstage Database
 

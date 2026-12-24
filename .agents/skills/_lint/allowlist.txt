@@ -2,7 +2,7 @@
 # These existing skills do not yet conform to the canonical schema.
 # New skills must pass without being listed.
 # To graduate a skill: fix its SKILL.md and remove it from this list.
-# Count: 41
+# Count: 38
 
 action-execution
 auto-correct
@@ -23,7 +23,6 @@ gitops-drift-chaos
 gitops-repo
 health-monitoring
 incident-correlation
-incident-triage
 multi-cluster-ops
 network
 node-failure
@@ -33,13 +32,11 @@ pod-failure
 process
 registry
 repo-drift
-root-cause
 runbook-automation
 saturation
 scaling
 selection
 service-health
-severity
 signal-correlation
 signature-matching
 slo-management

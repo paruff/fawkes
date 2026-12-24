@@ -95,6 +95,9 @@ module "backup" {
   storage_redundancy = var.backup_storage_redundancy
   alert_email        = var.backup_alert_email
   tags               = var.tags
+
+  # The AKS plan and apply run on the LAN's self-hosted runner, so this is the LAN's public address.
+  key_vault_allowed_ips = [chomp(data.http.my_ip.response_body)]
 }
 
 moved {

@@ -20,7 +20,7 @@ cert-manager is a Kubernetes add-on that automates the management and issuance o
 - `cert-manager-application.yaml` - ArgoCD Application for cert-manager
 - `cluster-issuers-application.yaml` - ArgoCD Application for ClusterIssuers
 - `cluster-issuer-letsencrypt-staging.yaml` - Let's Encrypt staging issuer (HTTP-01)
-- `cluster-issuer-letsencrypt-prod.yaml` - Let's Encrypt production issuer (HTTP-01)
+- `letsencrypt-prod` is not in git: each cluster's setup makes it with `scripts/create-cluster-issuer.sh` (ACME on AKS, a local CA on k3s-lan; #2629)
 - `cluster-issuer-letsencrypt-dns-azure.yaml` - Let's Encrypt issuer with Azure DNS (DNS-01)
 - `certificate-example.yaml` - Example Certificate resources
 
@@ -53,7 +53,7 @@ Deploy ClusterIssuers:
 
 ```bash
 kubectl apply -f cluster-issuer-letsencrypt-staging.yaml
-kubectl apply -f cluster-issuer-letsencrypt-prod.yaml
+../../../scripts/create-cluster-issuer.sh aks   # or k3s-lan
 ```
 
 Or use ArgoCD:
