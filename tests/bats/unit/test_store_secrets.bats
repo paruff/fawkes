@@ -90,7 +90,7 @@ value() { jq -r ".\"$2\"" "$STORE/$1"; }
 @test "stores every generated secret with non-empty values" {
   store
   [ "$status" -eq 0 ]
-  [ "$(find "$STORE" -type f | wc -l | tr -d ' ')" -eq 21 ]
+  [ "$(find "$STORE" -type f | wc -l | tr -d ' ')" -eq 23 ]
   [ "$(value fawkes_db-backstage-credentials password | wc -c)" -eq 49 ]
   [ "$(value fawkes_smart-alerting-secrets alerting-api-token | wc -c)" -eq 65 ]
   [ "$(value fawkes_space-metrics-secrets api-token | wc -c)" -eq 65 ]
@@ -107,6 +107,14 @@ value() { jq -r ".\"$2\"" "$STORE/$1"; }
     [ "$(value argocd_argocd-dex-test-users "${role}-password" | wc -c)" -eq 49 ]
     [[ "$(value argocd_argocd-dex-test-users "${role}-hash")" =~ ^\$2a\$10\$.{53}$ ]]
   done
+}
+
+@test "Backstage gets a client secret for Dex and its own session secret (#3463)" {
+  store
+  [ "$status" -eq 0 ]
+  [[ "$(value argocd_argocd-backstage-dex clientSecret)" =~ ^[0-9a-f]{64}$ ]]
+  [[ "$(value fawkes_backstage-session AUTH_SESSION_SECRET)" =~ ^[0-9a-f]{64}$ ]]
+  [ "$(value argocd_argocd-backstage-dex clientSecret)" != "$(value fawkes_backstage-session AUTH_SESSION_SECRET)" ]
 }
 
 @test "unleash-secret gets a generated admin password and tokens in Unleash's format (#2717)" {
@@ -156,7 +164,7 @@ value() { jq -r ".\"$2\"" "$STORE/$1"; }
 @test "waits for a pod Argo CD has not created yet (fresh cluster)" {
   POD_AFTER=2 OPENBAO_POLL=0 store
   [ "$status" -eq 0 ]
-  [ "$(find "$STORE" -type f | wc -l | tr -d ' ')" -eq 21 ]
+  [ "$(find "$STORE" -type f | wc -l | tr -d ' ')" -eq 23 ]
 }
 
 @test "gives up, writing nothing, if the pod never appears" {

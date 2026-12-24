@@ -35,8 +35,11 @@ BY_HAND = {
 
 
 # Secrets that read another namespace's OpenBao key, so two namespaces hold one value. Grafana's side of Dex's
-# grafana client reads the key Dex reads in argocd (#3418).
-SHARED = {("monitoring", "grafana-dex-oauth"): "argocd/argocd-grafana-dex"}
+# grafana client reads the key Dex reads in argocd (#3418), and Backstage's side does the same (#3463).
+SHARED = {
+    ("monitoring", "grafana-dex-oauth"): "argocd/argocd-grafana-dex",
+    ("fawkes", "backstage-dex-oauth"): "argocd/argocd-backstage-dex",
+}
 
 
 def stored() -> set[tuple[str, str]]:
@@ -62,6 +65,17 @@ def test_every_stored_secret_has_an_external_secret() -> None:
             assert tuple(key.split("/")) in stored()
             continue
         assert spec["dataFrom"] == [{"extract": {"key": f"{namespace}/{name}"}}]
+
+
+def test_backstage_and_dex_read_one_client_secret() -> None:
+    found = {d["metadata"]["name"]: d for d in docs(APPS / "openbao-secrets" / "externalsecrets.yaml")}
+    dex, backstage = found["argocd-backstage-dex"], found["backstage-dex-oauth"]
+    assert dex["metadata"]["namespace"] == "argocd"
+    # Argo CD resolves $<secret>:<key> in dex.config only from Secrets labelled part-of argocd.
+    assert dex["spec"]["target"]["template"]["metadata"]["labels"] == {"app.kubernetes.io/part-of": "argocd"}
+    assert backstage["spec"]["data"] == [
+        {"secretKey": "clientSecret", "remoteRef": {"key": "argocd/argocd-backstage-dex", "property": "clientSecret"}}
+    ]
 
 
 def test_external_secrets_logs_in_as_the_account_openbao_trusts() -> None:
