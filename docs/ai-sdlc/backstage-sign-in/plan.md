@@ -46,7 +46,7 @@ Offline, in CI, before any cluster change:
 uv run pytest tests/unit/test_backstage_sign_in.py tests/unit/test_backstage_values.py -q
 (cd ../fawkes-backstage && yarn test)   # the app's own tests: sign-in page, resolvers
 helm template backstage backstage/backstage --version <pinned> -f <values from the Application> | grep -A8 'auth:'
-kubectl kustomize infra/azure-argocd   # or the module's render test for the Dex static client
+uv run pytest tests/unit/test_dex_backstage_client.py -q   # the Dex client, and the GitHub connector unchanged
 ```
 
 - Red first for each task: the values test fails while `auth.providers.github` is the only provider; task 3b's tests
