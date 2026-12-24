@@ -1,11 +1,29 @@
 ---
 name: anomaly-detection
-description: "Detect unusual patterns in metrics, logs, or traces. Use when identifying spikes in latency, error rate anomalies, or unusual log patterns."
+description: "Find unusual patterns in metrics, logs or traces, such as latency spikes, error rate jumps or new log errors"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- looking for latency spikes or error rate anomalies
+- spotting unusual log patterns or volume changes
+when_not_to_use:
+- checking alert rules (use alert-evaluation)
+- a full detection pass over all golden signals (use incident-detection)
+inputs:
+  metrics:
+    type: string
+    description: latency, error rate and saturation metrics
+  logs:
+    type: string
+    description: structured and unstructured logs for the same window
+outputs:
+  report:
+    type: json
+    description: anomaly-report.json with each anomaly and its severity
+escalation: When a metric passes its critical threshold, report it as critical straight away rather than waiting for the rest
 ---
 
 # Skill: Anomaly Detection
@@ -60,6 +78,12 @@ Detect unusual patterns in metrics, logs, or traces.
 | Error rate   | > 1%    | > 5%     |
 | CPU usage    | > 70%   | > 85%    |
 | Memory usage | > 70%   | > 85%    |
+
+## Process
+
+1. Check metrics and logs against "Detection Methods".
+2. Rate each anomaly with "Thresholds".
+3. Report in the "Output Format".
 
 ## Output Format
 
