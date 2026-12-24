@@ -39,26 +39,7 @@ spec:
           ingress:
             ingressClassName: nginx
 ---
-apiVersion: cert-manager.io/v1
-kind: ClusterIssuer
-metadata:
-  name: letsencrypt-prod
-  annotations:
-    # Moving to each cluster's setup (#2629): when this copy leaves git, Argo CD must leave the live issuer.
-    argocd.argoproj.io/sync-options: Prune=false
-spec:
-  acme:
-    # Production server for real certificates
-    server: https://acme-v02.api.letsencrypt.org/directory
-    email: admin@ufawkes.dev
-    # Secret to store the ACME account private key
-    privateKeySecretRef:
-      name: letsencrypt-prod-account-key
-    solvers:
-      - http01:
-          ingress:
-            ingressClassName: nginx
----
+# letsencrypt-prod is made by each cluster's setup, not git (#2629): scripts/create-cluster-issuer.sh.
 # Self-signed ClusterIssuer for internal/development use
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer

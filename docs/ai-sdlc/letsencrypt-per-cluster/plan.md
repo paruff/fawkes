@@ -38,3 +38,8 @@ name, so the shared Ingress manifests keep working. A hand-made issuer would be 
   fake kubectl). It changes nothing until someone runs it. The second part removes both git copies; the script runs
   on each cluster after that has synced, because self-heal would put the git copy back on k3s-lan. Not yet run on a
   cluster (unverified).
+- 24 Dec 2026: step 2, second part: both git copies of `letsencrypt-prod` are removed (the `networking` app's
+  `tls-cluster-issuer.yaml` entry and `platform/apps/cert-manager/cluster-issuer-letsencrypt-prod.yaml`).
+  `tests/unit/test_letsencrypt_prod_handover.py` now checks that no git-synced manifest defines it. Prune=false from
+  step 1 leaves the live issuer on each cluster; then the owner runs `scripts/create-cluster-issuer.sh` on AKS and on
+  k3s-lan.
