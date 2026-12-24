@@ -1,10 +1,12 @@
 # User Personas
 
-This directory contains user personas for the Fawkes platform. Each persona represents a key user segment based on research data from interviews, surveys, and analytics.
+This directory contains user personas for the Fawkes platform. Each one describes a user segment we expect to serve.
+
+> **Unconfirmed.** The persona files say they are based on interviews, but no interview notes are in this repository. Treat them as guesses until that changes: see [VALIDATION.md](VALIDATION.md).
 
 ## About Personas
 
-Personas are fictional but data-driven representations of our users. They help us:
+Personas are fictional representations of our users. They should be based on research; these aren't confirmed to be. They help us:
 
 - Build empathy with our users
 - Make user-centered design decisions

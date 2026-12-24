@@ -10,68 +10,73 @@ description: Fawkes Internal Developer Platform - Data-Driven Approach to Softwa
   <figcaption>Fawkes Platform Overview</figcaption>
 </figure>
 
-Welcome to the Fawkes project! Fawkes is an open-source platform designed to help teams achieve **elite performance** in software delivery by implementing the **7 DORA AI capabilities** (plus the classic Accelerate delivery capabilities) through integrated tooling and practices. Based on research from "Accelerate" and the DORA State of DevOps reports, organizations that excel in these capabilities are **twice as likely to exceed their organizational performance goals**. See the [DORA research library](research/dora/README.md) and [AI capabilities alignment](ai/dora-2025-alignment.md).
+Welcome to the Fawkes project! Fawkes is an open-source platform designed to help teams improve how they deliver software by implementing the **7 DORA AI capabilities** (plus the classic Accelerate delivery capabilities) through integrated tooling and practices. The capabilities come from "Accelerate" and the DORA reports. See the [DORA research library](research/dora/README.md) and [AI capabilities alignment](ai/dora-2025-alignment.md).
 
-## 🎯 Elite Performance Metrics
+## 🎯 The Metrics Fawkes Works Toward
 
-| Metric                                                                                   | Elite Performance        | Industry Average                         | Description                                                                            |
-| ---------------------------------------------------------------------------------------- | ------------------------ | ---------------------------------------- | -------------------------------------------------------------------------------------- |
-| ![](assets/images/icons/deployment-frequency.png){ width="24" } **Deployment Frequency** | Multiple deploys per day | Between once per week and once per month | How often an organization successfully releases to production                          |
-| ![](assets/images/icons/lead-time.png){ width="24" } **Lead Time**                       | Less than one hour       | Between one week and one month           | The time it takes to go from code committed to code successfully running in production |
-| ![](assets/images/icons/change-failure.png){ width="24" } **Change Failure Rate**        | 0-15%                    | 31-45%                                   | The percentage of changes that result in a failure in production                       |
-| ![](assets/images/icons/mttr.png){ width="24" } **MTTR**                                 | Less than one hour       | Less than one day                        | Mean Time to Restore - The time it takes to recover from a failure in production       |
+DORA's five software delivery metrics, as [dora.dev](https://dora.dev/guides/dora-metrics/) defines them. They show whether delivery is getting better. They aren't a target to hit.
+
+| Metric | What it tells you |
+| --- | --- |
+| ![](assets/images/icons/lead-time.png){ width="24" } **Change lead time** | How long a change takes from commit to running in production |
+| ![](assets/images/icons/deployment-frequency.png){ width="24" } **Deployment frequency** | How often changes are deployed to production |
+| ![](assets/images/icons/mttr.png){ width="24" } **Failed deployment recovery time** | How long it takes to recover from a deployment that failed |
+| ![](assets/images/icons/change-failure.png){ width="24" } **Change fail rate** | The share of deployments that need immediate attention, such as a rollback or a hotfix |
+| **Deployment rework rate** | The share of deployments that were unplanned and made because of a production incident |
+
+Fawkes doesn't measure all five yet. Its dashboard shows stand-ins for some of them.
 
 ## 🌟 DORA Capabilities & Metric Impact
 
-DORA research has identified specific capabilities that directly impact each performance metric. Below we map each capability to the metrics it most strongly influences, based on data from "Accelerate: The Science of Lean Software and DevOps".
+DORA's research links technical capabilities to better software delivery. The grouping below, by metric, is Fawkes' own, and shows which tool covers which capability. It doesn't claim how much any one of them improves a metric.
 
 ### Deployment Frequency Drivers
 
-These capabilities have the strongest positive correlation with deployment frequency:
+Capabilities aimed at deployment frequency:
 
-| Capability                                                                                                                     | Purpose                                           | Implementation                                         | Performance Impact               |
-| ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | ------------------------------------------------------ | -------------------------------- |
-| ![](assets/images/icons/continuous-delivery.png){ width="24" } **Continuous Delivery**          | Ensuring software is always in a deployable state | Argo CD | 2.5x higher deployment frequency |
-| ![](assets/images/icons/automation.png){ width="24" } **Deployment Automation**               | Automating the deployment process                 | Tekton, Argo CD                            | 3x more frequent deployments     |
-| ![](assets/images/icons/continuous-integration.png){ width="24" } **Continuous Integration** | Frequently merging code changes                   | GitHub Actions                                         | 2x higher deployment frequency   |
-| ![](assets/images/icons/infrastructure.png){ width="24" } **Infrastructure as Code**         | Using cloud and infrastructure-as-code            | Terraform                                              | 1.8x more frequent deployments   |
+| Capability                                                                                                                     | Purpose                                           | Implementation                                         |
+| ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | ------------------------------------------------------ |
+| ![](assets/images/icons/continuous-delivery.png){ width="24" } **Continuous Delivery**          | Ensuring software is always in a deployable state | Argo CD |
+| ![](assets/images/icons/automation.png){ width="24" } **Deployment Automation**               | Automating the deployment process                 | Tekton, Argo CD                            |
+| ![](assets/images/icons/continuous-integration.png){ width="24" } **Continuous Integration** | Frequently merging code changes                   | GitHub Actions                                         |
+| ![](assets/images/icons/infrastructure.png){ width="24" } **Infrastructure as Code**         | Using cloud and infrastructure-as-code            | Terraform                                              |
 
 ### Lead Time Reducers
 
-These capabilities have the strongest positive correlation with reducing lead time:
+Capabilities aimed at lead time:
 
-| Capability                                                                                                                     | Purpose                               | Implementation  | Performance Impact         |
-| ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- | --------------- | -------------------------- |
-| ![](assets/images/icons/continuous-integration.png){ width="24" } **Continuous Integration** | Frequently merging code changes       | GitHub Actions  | 74% reduction in lead time |
-| ![](assets/images/icons/testing.png){ width="24" } **Test Automation**                              | Automated testing at all levels       | Selenium, JUnit | 67% reduction in lead time |
-| ![](assets/images/icons/architecture.png){ width="24" } **Loosely Coupled Architecture**               | Enabling independent team work        | Kubernetes      | 56% reduction in lead time |
-| ![](assets/images/icons/database.png){ width="24" } **Database Change Management**                 | Managing database changes effectively | Flyway          | 43% reduction in lead time |
+| Capability                                                                                                                     | Purpose                               | Implementation  |
+| ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- | --------------- |
+| ![](assets/images/icons/continuous-integration.png){ width="24" } **Continuous Integration** | Frequently merging code changes       | GitHub Actions  |
+| ![](assets/images/icons/testing.png){ width="24" } **Test Automation**                              | Automated testing at all levels       | Selenium, JUnit |
+| ![](assets/images/icons/architecture.png){ width="24" } **Loosely Coupled Architecture**               | Enabling independent team work        | Kubernetes      |
+| ![](assets/images/icons/database.png){ width="24" } **Database Change Management**                 | Managing database changes effectively | Flyway          |
 
 ### Change Failure Rate Reducers
 
-These capabilities have the strongest positive correlation with reducing change failure rate:
+Capabilities aimed at change fail rate:
 
-| Capability                                                                                                   | Purpose                               | Implementation      | Performance Impact                             |
-| ------------------------------------------------------------------------------------------------------------ | ------------------------------------- | ------------------- | ---------------------------------------------- |
-| ![](assets/images/icons/testing.png){ width="24" } **Test Automation**            | Automated testing at all levels       | Selenium, JUnit     | 3x lower change failure rate                   |
-| ![](assets/images/icons/quality.png){ width="24" } **Change Failure Rate Reduction**      | Improving code quality                | SonarQube           | 1.8x fewer production defects                  |
-| ![](assets/images/icons/security.png){ width="24" } **Shift Left on Security**           | Early security testing                | OWASP ZAP           | 2x fewer security incidents                    |
-| ![](assets/images/icons/monitoring.png){ width="24" } **Monitoring and Observability** | Implementing comprehensive monitoring | Prometheus, Grafana | 2x more likely to detect issues before failure |
+| Capability                                                                                                   | Purpose                               | Implementation      |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------- | ------------------- |
+| ![](assets/images/icons/testing.png){ width="24" } **Test Automation**            | Automated testing at all levels       | Selenium, JUnit     |
+| ![](assets/images/icons/quality.png){ width="24" } **Change Failure Rate Reduction**      | Improving code quality                | SonarQube           |
+| ![](assets/images/icons/security.png){ width="24" } **Shift Left on Security**           | Early security testing                | OWASP ZAP           |
+| ![](assets/images/icons/monitoring.png){ width="24" } **Monitoring and Observability** | Implementing comprehensive monitoring | Prometheus, Grafana |
 
-### MTTR Improvers
+### Recovery Time Improvers
 
-These capabilities have the strongest positive correlation with reducing mean time to restore:
+Capabilities aimed at recovering faster:
 
-| Capability                                                                                                             | Purpose                                | Implementation      | Performance Impact              |
-| ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------- | ------------------------------- |
-| ![](assets/images/icons/incident.png){ width="24" } **Time to Restore Service**           | Quick incident resolution              | Grafana             | 73% faster MTTR                 |
-| ![](assets/images/icons/monitoring.png){ width="24" } **Monitoring and Observability**           | Implementing comprehensive monitoring  | Prometheus, Grafana | 2.1x faster incident detection  |
-| ![](assets/images/icons/chaos.png){ width="24" } **Proactive Failure Management**         | Testing system resilience              | Chaos Mesh (add-on) | 1.5x faster incident resolution |
-| ![](assets/images/icons/infrastructure.png){ width="24" } **Infrastructure as Code** | Using cloud and infrastructure-as-code | Terraform           | 1.7x faster recovery time       |
+| Capability                                                                                                             | Purpose                                | Implementation      |
+| ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------- |
+| ![](assets/images/icons/incident.png){ width="24" } **Time to Restore Service**           | Quick incident resolution              | Grafana             |
+| ![](assets/images/icons/monitoring.png){ width="24" } **Monitoring and Observability**           | Implementing comprehensive monitoring  | Prometheus, Grafana |
+| ![](assets/images/icons/chaos.png){ width="24" } **Proactive Failure Management**         | Testing system resilience              | Chaos Mesh (add-on) |
+| ![](assets/images/icons/infrastructure.png){ width="24" } **Infrastructure as Code** | Using cloud and infrastructure-as-code | Terraform           |
 
 ## 🔄 Capability Synergies
 
-According to DORA research, these capabilities work together to create a flywheel effect:
+These capabilities build on each other. The diagram is Fawkes' own view, not a DORA finding:
 
 ```mermaid
 graph TD
@@ -86,8 +91,6 @@ graph TD
     H[Loosely Coupled Architecture] --> B
     H --> D
 ```
-
-Organizations that implement capabilities across all three categories (Flow, Feedback, Recovery) are **5x more likely** to achieve elite performance across the DORA metrics.
 
 ## 📈 Getting Started
 

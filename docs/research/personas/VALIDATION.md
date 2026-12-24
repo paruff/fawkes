@@ -4,14 +4,24 @@
 
 **Version**: 1.0
 **Date**: December 2025
-**Status**: Active
+**Status**: Unconfirmed. Treat the personas as guesses (changed 2026-12-24)
 **Owner**: Product Team
 
 ---
 
 ## Overview
 
-This document provides validation evidence for the Fawkes platform personas, demonstrating they are based on real user research rather than assumptions.
+> **Unconfirmed.** The text below says 21 people were interviewed (7, 8 and 6) and points to
+> transcripts, surveys, reviews and time-tracking data. None of that is in this repository: the
+> transcript folders it names don't exist, and `docs/research/interviews/` holds only guides, a
+> protocol and a consent form. The [DORA research reference](../dora/README.md) also says there is
+> no user research yet. Until someone can show the evidence, treat the personas, quotes, counts,
+> percentages and "High" confidence marks as guesses, and don't cite them outside this project.
+>
+> **To clear this:** link the real, consented interview notes, or replace the personas with ones
+> written from new interviews. The text below is kept as it was so nothing is lost.
+
+This document describes how the Fawkes platform personas were said to be validated.
 
 ---
 
