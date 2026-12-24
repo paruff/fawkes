@@ -26,11 +26,14 @@ Preflight also checks every `ClusterSecretStore`, not only `openbao`: a store th
 `openbao-staging` and `openbao-prod` on an OpenBao that has no such roles, #3428) fails by name with the command that
 shows why, because it holds its Argo CD application Degraded. A store list that cannot be read fails too.
 
+The fix for an unsynced secret names the OpenBao path its ExternalSecret reads, not the ExternalSecret's own
+name: `monitoring/grafana-dex-oauth` reads `argocd/argocd-grafana-dex`, so its fix is `store-secrets.sh`.
+
 ## Verification Strategy
 
 - `bats tests/bats/unit/test_preflight.bats` (kubectl, curl, az and terraform stubbed): ready
   exits 0; each failure exits 1 and prints its fix; generated secrets point to `store-secrets.sh`,
-  hand-put ones to the documented `put-secret.sh` line; optional secrets only warn; test and deploy
+  hand-put ones to the documented `put-secret.sh` line, both by the path the ExternalSecret reads; optional secrets only warn; test and deploy
   block on different checks; every kubectl call is a read; no secret value is read; the plan never
   takes the lock or applies.
   A ClusterSecretStore that is not ready blocks and is named, all stores ready passes, and a store list that cannot
