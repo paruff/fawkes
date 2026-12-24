@@ -3,6 +3,8 @@
 import re
 from pathlib import Path
 
+import yaml
+
 WORKFLOWS = Path(".github/workflows")
 
 
@@ -32,3 +34,27 @@ def test_kubeconfig_writes_are_private() -> None:
 def test_terraform_apply_is_serialized() -> None:
     text = Path(".github/workflows/terraform-apply.yml").read_text()
     assert "concurrency:" in text, "a stale plan can apply after a newer merge"
+
+
+def _run_scripts(text: str) -> list[str]:
+    jobs = yaml.safe_load(text).get("jobs", {})
+    return [step["run"] for job in jobs.values() for step in job.get("steps", []) if "run" in step]
+
+
+def test_secrets_reach_scripts_through_env() -> None:
+    """An expression in `run:` is pasted into the script, so a quote or `$` in the secret is shell code."""
+    offenders = [
+        name
+        for name, text in _texts().items()
+        if any(re.search(r"\$\{\{[^}]*\bsecrets\.", script) for script in _run_scripts(text))
+    ]
+    assert offenders == [], f"pass these through env: {offenders}"
+
+
+def test_every_workflow_limits_its_token() -> None:
+    offenders = []
+    for name, text in _texts().items():
+        workflow = yaml.safe_load(text)
+        if "permissions" not in workflow and any("permissions" not in job for job in workflow["jobs"].values()):
+            offenders.append(name)
+    assert offenders == [], f"no permissions block: {offenders}"

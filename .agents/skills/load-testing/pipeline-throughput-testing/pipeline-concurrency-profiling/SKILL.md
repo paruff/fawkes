@@ -1,11 +1,28 @@
 ---
 name: pipeline-concurrency-profiling
-description: "Characterize PIPE behavior at different concurrency levels. Use when running pipelines at varying concurrency, measuring queue depth and wait time, or identifying saturation points."
+description: "Characterize PIPE at different concurrency levels by measuring queue depth, wait time and the saturation point"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- running pipelines at increasing concurrency to find where PIPE saturates
+when_not_to_use:
+- breaking latency down by stage (use pipeline-latency-breakdown)
+- a full throughput test (use pipeline-throughput-testing)
+inputs:
+  concurrency_matrix:
+    type: string
+    description: the concurrency levels and pipeline counts to run
+  pipelines:
+    type: string
+    description: the pipeline definitions to run
+outputs:
+  report:
+    type: json
+    description: concurrency-profile.json with queue depth, wait and run time per level
+escalation: If pipelines fail at a low level before any queue builds, report the failures instead of a saturation point
 ---
 
 # Skill: Pipeline Concurrency Profiling
@@ -48,6 +65,12 @@ Characterize PIPE behavior at different concurrency levels.
 - [ ] Queue depth measured at each level
 - [ ] Wait time within SLA
 - [ ] No pipeline failures
+
+## Process
+
+1. Run each level in the "Concurrency Matrix".
+2. Record queue depth, wait time and run time, then tick "Validation Rules".
+3. Report in the "Output Format".
 
 ## Output Format
 

@@ -1,11 +1,26 @@
 ---
 name: gitops-commit-rate-testing
-description: "Measure how many commits OBS can safely push per minute. Use when running promotion loops, measuring commit frequency, or detecting conflicts or failures."
+description: "Measure how many commits OBS can push to the GitOps repo per minute without conflicts or failures"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- running a promotion loop to measure GitOps commits per minute
+- finding where commits start to conflict or fail
+when_not_to_use:
+- measuring manifest render time (use manifest-render-performance)
+- a full OBS GitOps load test (use obs-gitops-load-testing)
+inputs:
+  gitops_repo:
+    type: string
+    description: a scratch copy of the GitOps repo
+outputs:
+  report:
+    type: json
+    description: commit-rate.json with commits per minute, conflicts and failures
+escalation: If the target is the live GitOps repo rather than a scratch copy, stop before the loop and ask the platform owner
 ---
 
 # Skill: GitOps Commit Rate Testing
@@ -47,6 +62,12 @@ done
 - [ ] Commit rate stable
 - [ ] No repo corruption
 - [ ] All commits valid
+
+## Process
+
+1. Run the loop in "Test Scenario" against a scratch copy of the repo.
+2. Record commit frequency, conflicts and failures, then tick "Validation Rules".
+3. Report in the "Output Format".
 
 ## Output Format
 

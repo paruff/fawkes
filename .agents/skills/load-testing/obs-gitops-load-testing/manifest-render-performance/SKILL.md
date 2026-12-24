@@ -1,11 +1,29 @@
 ---
 name: manifest-render-performance
-description: "Measure Kustomize/Helm render time under many environments and overlays. Use when rendering all environments repeatedly, measuring render time, or identifying scaling issues."
+description: "Measure Kustomize and Helm render time across many environments and overlays, and find where it stops scaling"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- rendering every environment repeatedly to measure render time
+- finding overlays that render slowly or fail at scale
+when_not_to_use:
+- measuring GitOps commit rate (use gitops-commit-rate-testing)
+- a full OBS GitOps load test (use obs-gitops-load-testing)
+inputs:
+  manifests:
+    type: string
+    description: the base manifests to render
+  overlays:
+    type: string
+    description: the overlays to render
+outputs:
+  report:
+    type: json
+    description: render-performance.json with render time per overlay
+escalation: If an overlay fails to render at all, report the failure for that overlay instead of a render time
 ---
 
 # Skill: Manifest Render Performance Testing
@@ -49,6 +67,12 @@ done
 - [ ] No scaling issues
 - [ ] All overlays render successfully
 - [ ] Render time within SLA
+
+## Process
+
+1. Render each overlay repeatedly as in "Test Scenario" and record the times.
+2. Tick "Validation Rules".
+3. Report in the "Output Format".
 
 ## Output Format
 

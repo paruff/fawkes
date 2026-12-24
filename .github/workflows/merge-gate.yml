@@ -1,0 +1,49 @@
+name: Merge Gate
+
+# One check that fails when any other check on the pull request fails (#3667). It is the one to
+# make required: the other workflows filter by path, so requiring them directly would leave a
+# docs-only PR waiting for a check that never reports. For the same reason, never add a branch or
+# path filter here.
+#
+# Not counted: `owner-review`, which waits for a person. After re-running a failed check, re-run
+# this job too. Label and title edits re-run it because they re-run PR Size Gate and Skill Lint.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited, labeled, unlabeled]
+
+permissions:
+  contents: read
+  actions: read
+  checks: read
+
+concurrency:
+  group: merge-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  merge-gate:
+    name: Merge gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - name: job-start
+        run: |
+          echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "sha:${{ github.sha }}"
+          echo "workflow:${{ github.workflow }}"
+          echo "job:${{ github.job }}"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Wait for every other check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 scripts/merge-gate.py "$HEAD_SHA"
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ)"

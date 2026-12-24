@@ -1,11 +1,30 @@
 ---
 name: pipeline-throughput-testing
-description: "Measure how many pipelines PIPE can execute per unit time under realistic workloads. Use when running concurrent pipelines, measuring throughput, or identifying bottlenecks."
+description: "Measure how many pipelines PIPE can run per minute under realistic load, and find scheduling or execution bottlenecks"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- running many pipelines at once to measure throughput
+- finding scheduling or execution bottlenecks under load
+when_not_to_use:
+- profiling behaviour at each concurrency level only (use pipeline-concurrency-profiling)
+- breaking latency down by stage only (use pipeline-latency-breakdown)
+- load testing the image registry (use registry-load-testing)
+inputs:
+  pipelines:
+    type: string
+    description: the pipeline definitions to run
+  load_profile:
+    type: string
+    description: number of pipelines and concurrency to run
+outputs:
+  report:
+    type: json
+    description: throughput.json and latency-distribution.json
+escalation: Run load only on a cluster set aside for it; if the target is shared or production, stop and ask the platform owner first
 ---
 
 # Skill: Pipeline Throughput Testing
@@ -38,8 +57,8 @@ Measure how many pipelines PIPE can execute per unit time under realistic worklo
 
 | Skill                                     | Purpose                                        |
 | ----------------------------------------- | ---------------------------------------------- |
-| `pipeline-throughput/concurrency-profile` | Characterize behavior at different concurrency |
-| `pipeline-throughput/latency-breakdown`   | Break down latency by stage                    |
+| `pipeline-throughput-testing/pipeline-concurrency-profiling` | Characterize behavior at different concurrency |
+| `pipeline-throughput-testing/pipeline-latency-breakdown` | Break down latency by stage |
 
 ## Load Profile
 
@@ -57,6 +76,12 @@ Measure how many pipelines PIPE can execute per unit time under realistic worklo
 - [ ] No starvation or deadlocks
 - [ ] No pipeline failures due to load
 - [ ] Queue depth within limits
+
+## Process
+
+1. Run the "Load Profile" and the sub-skills in "Sub-Skills".
+2. Compute pipelines per minute and tick "Validation Rules".
+3. Report in the "Output Format".
 
 ## Output Format
 

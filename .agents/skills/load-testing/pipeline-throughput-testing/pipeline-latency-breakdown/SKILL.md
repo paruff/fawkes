@@ -1,11 +1,26 @@
 ---
 name: pipeline-latency-breakdown
-description: "Break down end-to-end pipeline latency by stage. Use when measuring per-stage execution time, identifying slow stages, or producing latency histograms."
+description: "Break end-to-end pipeline latency down by stage and find the slowest stages"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- measuring how long each pipeline stage takes
+- finding slow stages or producing a latency histogram
+when_not_to_use:
+- measuring behaviour at each concurrency level (use pipeline-concurrency-profiling)
+- a full throughput test (use pipeline-throughput-testing)
+inputs:
+  run_logs:
+    type: string
+    description: the pipeline run logs to read
+outputs:
+  report:
+    type: json
+    description: latency-breakdown.json with p50, p95 and p99 per stage
+escalation: If a stage has no timing data in the logs, list it as unmeasured instead of leaving it out
 ---
 
 # Skill: Pipeline Latency Breakdown
@@ -51,6 +66,12 @@ Break down end-to-end pipeline latency by stage.
 - [ ] Top latency contributors identified
 - [ ] Latency within SLA
 - [ ] No stage > 2x average
+
+## Process
+
+1. Read per-stage times from the run logs and fill "Stage Latency".
+2. Tick "Validation Rules".
+3. Report in the "Output Format".
 
 ## Output Format
 

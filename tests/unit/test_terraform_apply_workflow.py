@@ -196,6 +196,7 @@ def _select_roots(
     git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.com"]
     subprocess.run([*git[:3], "init", "-q"], check=True)
     (repo / root / "versions.tf").write_text("# v1\n")
+    (repo / root / "backend.tf").write_text('terraform {\n  backend "azurerm" {}\n}\n')
     subprocess.run([*git, "add", "-A"], check=True)
     subprocess.run([*git, "commit", "-q", "-m", "base"], check=True)
     base = subprocess.run([*git, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()

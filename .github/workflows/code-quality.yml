@@ -700,6 +700,7 @@ jobs:
         detect-changes,
         python-lint-and-test,
         python-integration,
+        python-service-coverage,
         typescript-quality,
         go-quality,
         shell-quality,
@@ -729,6 +730,7 @@ jobs:
           echo "|-------|--------|" >> $GITHUB_STEP_SUMMARY
           echo "| Python Quality | ${{ needs.python-lint-and-test.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Python Integration Collect | ${{ needs.python-integration.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Python Service Coverage | ${{ needs.python-service-coverage.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| TypeScript Quality | ${{ needs.typescript-quality.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Go Quality | ${{ needs.go-quality.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Shell Quality | ${{ needs.shell-quality.result }} |" >> $GITHUB_STEP_SUMMARY
@@ -756,6 +758,7 @@ jobs:
             |-------|--------|
             | Python Quality | ${{ needs.python-lint-and-test.result }} |
             | Python Integration Collect | ${{ needs.python-integration.result }} |
+            | Python Service Coverage | ${{ needs.python-service-coverage.result }} |
             | TypeScript Quality | ${{ needs.typescript-quality.result }} |
             | Go Quality | ${{ needs.go-quality.result }} |
             | Shell Quality | ${{ needs.shell-quality.result }} |
@@ -789,6 +792,19 @@ jobs:
               body: summary
             });
         continue-on-error: true
+
+      # Skipped is fine: detect-changes skips the jobs a PR does not touch.
+      - name: Fail if any check failed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: ${RESULTS}"
+          case " ${RESULTS} " in
+            *" failure "* | *" cancelled "*)
+              echo "::error::A code quality check failed; see the job summary"
+              exit 1
+              ;;
+          esac
 
       - name: job-finish
         if: always()

@@ -29,6 +29,7 @@ case "$args" in
     printf '%b\n' "${STORES:-openbao True Valid}"
     ;;
   *"get externalsecrets.external-secrets.io"*) printf '%b\n' "${SECRETS:-monitoring/grafana-admin True SecretSynced}" ;;
+  *"get externalsecret.external-secrets.io "*) printf '%s\n' "${REMOTE_KEY:-}" ;;
   *"get deploy argocd-dex-server"*) echo "${DEX_READY:-1}" ;;
   *"get configmap argocd-cm"*) printf '%s\n' "${DEX_CONFIG-hash: \$argocd-dex-test-users:developer-hash}" ;;
   *"get secret argocd-dex-test-users"*)
@@ -108,6 +109,23 @@ STUB
   SECRETS="kyverno/ghcr-pull-creds False SecretSyncedError" run "$SCRIPT" --cluster aks
   [ "$status" -eq 1 ]
   [[ "$output" == *"fix: kubectl config use-context fawkes-dev-aks && "*"put-secret.sh kyverno ghcr-pull-creds .dockerconfigjson=-"* ]]
+}
+
+@test "a secret that reads another secret's OpenBao path: the fix stores that path" {
+  # monitoring/grafana-dex-oauth reads argocd/argocd-grafana-dex, which store-secrets.sh generates.
+  SECRETS="monitoring/grafana-dex-oauth False SecretSyncedError" REMOTE_KEY="argocd/argocd-grafana-dex" \
+    run "$SCRIPT" --cluster lan
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"FAIL"*"monitoring/grafana-dex-oauth"* ]]
+  [[ "$output" == *"fix: kubectl config use-context k3s-lan && ./scripts/store-secrets.sh"* ]]
+  [[ "$output" == *"-n monitoring describe externalsecret grafana-dex-oauth"* ]]
+  [[ "$output" != *"put-secret.sh"* ]]
+}
+
+@test "a secret that reads an undocumented hand-put path: put-secret.sh names that path" {
+  SECRETS="monitoring/copy False SecretSyncedError" REMOTE_KEY="fawkes/original" run "$SCRIPT" --cluster lan
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"put-secret.sh fawkes original <key>=-"*"-n monitoring describe externalsecret copy"* ]]
 }
 
 @test "an optional secret that is not synced only warns" {

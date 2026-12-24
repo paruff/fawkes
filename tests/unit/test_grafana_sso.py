@@ -46,6 +46,15 @@ def test_team_or_test_user_sets_the_role_and_no_team_means_no_access() -> None:
     assert "Admin" not in path, "the built-in admin account stays the break-glass route"
 
 
+def test_a_user_with_no_groups_does_not_break_the_role_rule() -> None:
+    """Dex sends no groups for its local test users, and JMESPath's contains() fails on null, which ends the whole
+    rule before the email checks. Grafana then refused every test user (2026-12-23).
+    """
+    path = oauth()["role_attribute_path"]
+    assert path.count("contains(") == 2
+    assert path.count("contains(groups[*] || '', ") == 2
+
+
 def test_client_secret_comes_from_the_openbao_key_dex_reads() -> None:
     ref = grafana()["envValueFrom"]["GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET"]["secretKeyRef"]
     assert (ref["name"], ref["key"]) == ("grafana-dex-oauth", "clientSecret")

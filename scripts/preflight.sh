@@ -78,18 +78,23 @@ command -v kubectl > /dev/null 2>&1 || {
 
 # The fix for an ExternalSecret that is not synced: generated values come from store-secrets.sh,
 # hand-supplied ones from the put-secret.sh line in the docs. Both use the current kube context.
+# The value to store is at the OpenBao path the ExternalSecret reads, which can be another secret's:
+# monitoring/grafana-dex-oauth reads argocd/argocd-grafana-dex. Unreadable: assume its own name.
 secret_fix() { # <context> <namespace> <name>
-  local use="kubectl config use-context $1 &&" line file
-  if grep -qE "^store $2 $3 " "$ROOT/scripts/store-secrets.sh"; then
+  local use="kubectl config use-context $1 &&" line file key ns="$2" name="$3"
+  key=$(kubectl --context "$1" --request-timeout="${TIMEOUT}s" -n "$2" get externalsecret.external-secrets.io "$3" \
+    -o jsonpath='{.spec.data[0].remoteRef.key}{.spec.dataFrom[0].extract.key}' 2> /dev/null) || key=""
+  if [[ "$key" =~ ^([^/]+)/([^/]+)$ ]]; then ns="${BASH_REMATCH[1]}" name="${BASH_REMATCH[2]}"; fi
+  if grep -qE "^store $ns $name " "$ROOT/scripts/store-secrets.sh"; then
     echo "$use ./scripts/store-secrets.sh (already stored? kubectl --context $1 -n $2 describe externalsecret $3)"
     return
   fi
-  file=$(grep -rlE "put-secret\.sh $2 $3 " "$ROOT/docs" 2> /dev/null | head -1) || file=""
+  file=$(grep -rlE "put-secret\.sh $ns $name " "$ROOT/docs" 2> /dev/null | head -1) || file=""
   if [[ -n "$file" ]]; then
-    line=$(grep -hoE "(\./)?scripts/put-secret\.sh $2 $3 [^\`;]*" "$file" | head -1)
+    line=$(grep -hoE "(\./)?scripts/put-secret\.sh $ns $name [^\`;]*" "$file" | head -1)
     echo "$use ${line% } (${file#"$ROOT"/})"
   else
-    echo "$use ./scripts/put-secret.sh $2 $3 <key>=- (key names: kubectl --context $1 -n $2 describe externalsecret $3)"
+    echo "$use ./scripts/put-secret.sh $ns $name <key>=- (key names: kubectl --context $1 -n $2 describe externalsecret $3)"
   fi
 }
 
@@ -107,7 +112,7 @@ check_cluster() { # <aks|lan> <context>
   fi
   echo "== Cluster $ctx ($PURPOSE)"
 
-  if ! kubectl config get-contexts -o name 2> /dev/null | grep -qxF "$ctx"; then
+  if ! grep -qxF "$ctx" <<< "$(kubectl config get-contexts -o name 2> /dev/null)"; then
     fail "context" "$ctx is not in your kubeconfig" "$ctx_fix"
     return
   fi
@@ -123,7 +128,7 @@ check_cluster() { # <aks|lan> <context>
     [[ -n "$node" ]] || continue
     if [[ "$state" != *NotReady* ]]; then
       ready=$((ready + 1))
-    elif k get node "$node" -o jsonpath='{.spec.taints[*].key}' 2> /dev/null | grep -qxF fawkes.io/intermittent; then
+    elif grep -qxF fawkes.io/intermittent <<< "$(k get node "$node" -o jsonpath='{.spec.taints[*].key}' 2> /dev/null)"; then
       warn "node $node" "NotReady and tainted fawkes.io/intermittent: expected while it sleeps"
     else
       fail "node $node" "NotReady" "start it, or read why: kubectl --context $ctx describe node $node"
@@ -206,7 +211,7 @@ check_cluster() { # <aks|lan> <context>
   else
     blocking test "dex" "argocd-dex-server is not available" "$argo_fix"
   fi
-  if k -n argocd get configmap argocd-cm -o jsonpath='{.data.dex\.config}' 2> /dev/null | grep -qF '$argocd-dex-test-users'; then
+  if grep -qF '$argocd-dex-test-users' <<< "$(k -n argocd get configmap argocd-cm -o jsonpath='{.data.dex\.config}' 2> /dev/null)"; then
     local keys missing=() role part
     # go-template prints key names only: no value ever leaves kubectl.
     keys=$(k -n argocd get secret argocd-dex-test-users -o 'go-template={{range $k, $v := .data}}{{$k}}{{"\n"}}{{end}}' 2> /dev/null) || keys=""

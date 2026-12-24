@@ -8,6 +8,7 @@ CI. These tests run the step's own shell against a throwaway git repo.
 """
 
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -27,6 +28,8 @@ FILES = [
     "infra/terraform/modules/azure/examples/aks/main.tf",
     "infra/terraform/modules/azure/examples/adopter/aks/main.tf.example",
 ]
+BACKEND = 'terraform {\n  backend "azurerm" {}\n}\n'
+BACKENDS = ("infra/azure", "infra/azure-argocd", "infra/aws")
 
 
 def _bash_has_mapfile() -> bool:
@@ -36,9 +39,17 @@ def _bash_has_mapfile() -> bool:
     return done.returncode == 0
 
 
-def _script() -> str:
+def _step() -> dict:
     steps = yaml.safe_load(WORKFLOW.read_text())["jobs"]["terraform-plan"]["steps"]
-    return next(s for s in steps if s.get("name") == STEP)["run"]
+    return next(s for s in steps if s.get("name") == STEP)
+
+
+def _script() -> str:
+    return _step()["run"]
+
+
+def _no_backend_roots() -> list[str]:
+    return _step()["env"].get("NO_BACKEND_ROOTS", "").split()
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -55,11 +66,15 @@ def _git(repo: Path, *args: str) -> str:
     return done.stdout.strip()
 
 
-def _select(tmp_path: Path, changed: str, event: str = "pull_request") -> dict[str, str]:
+def _run(
+    tmp_path: Path, changed: str, event: str = "pull_request", backends: tuple[str, ...] = BACKENDS
+) -> subprocess.CompletedProcess[str]:
     repo = tmp_path / "repo"
     for name in FILES:
         (repo / name).parent.mkdir(parents=True, exist_ok=True)
         (repo / name).write_text("# before\n")
+    for root in backends:
+        (repo / root / "backend.tf").write_text(BACKEND)
     _git(tmp_path, "init", "-q", str(repo))
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "base")
@@ -77,12 +92,17 @@ def _select(tmp_path: Path, changed: str, event: str = "pull_request") -> dict[s
         "HEAD_SHA": _git(repo, "rev-parse", "HEAD"),
         "HAS_AWS": "false",
         "HAS_AZURE": "true",
+        "NO_BACKEND_ROOTS": " ".join(_no_backend_roots()),
         "GITHUB_OUTPUT": str(out),
         "GITHUB_STEP_SUMMARY": str(tmp_path / "summary"),
     }
-    done = subprocess.run(["bash", "-c", _script()], cwd=repo, env=env, capture_output=True, text=True, check=False)
+    return subprocess.run(["bash", "-c", _script()], cwd=repo, env=env, capture_output=True, text=True, check=False)
+
+
+def _select(tmp_path: Path, changed: str, event: str = "pull_request") -> dict[str, str]:
+    done = _run(tmp_path, changed, event)
     assert done.returncode == 0, done.stdout + done.stderr
-    return dict(line.split("=", 1) for line in out.read_text().splitlines() if "=" in line)
+    return dict(line.split("=", 1) for line in (tmp_path / "out").read_text().splitlines() if "=" in line)
 
 
 @pytest.mark.skipif(not _bash_has_mapfile(), reason="needs bash 4+ (mapfile)")
@@ -117,3 +137,43 @@ def test_only_changes_that_feed_a_root_select_it(tmp_path: Path, changed: str, r
 def test_a_push_to_main_never_plans_infra_azure_for_apply(tmp_path: Path, changed: str, roots: str) -> None:
     """infra/azure is applied by hand: a CI apply would take the admin role and allowed IP for the runner (#3306)."""
     assert _select(tmp_path, changed, event="push").get("roots", "") == roots
+
+
+@pytest.mark.skipif(not _bash_has_mapfile(), reason="needs bash 4+ (mapfile)")
+def test_a_root_without_a_backend_is_named_in_a_warning(tmp_path: Path) -> None:
+    """infra/terraform/argocd was never planned by CI, and nothing said so (#2977)."""
+    done = _run(tmp_path, "infra/terraform/argocd/main.tf")
+    assert done.returncode == 0, done.stdout + done.stderr
+    warnings = [line for line in done.stdout.splitlines() if line.startswith("::warning")]
+    assert len(warnings) == 1, done.stdout
+    assert "infra/terraform/argocd" in warnings[0]
+    assert "infra/terraform/argocd: not planned" in (tmp_path / "summary").read_text()
+
+
+@pytest.mark.skipif(not _bash_has_mapfile(), reason="needs bash 4+ (mapfile)")
+@pytest.mark.parametrize("root", ["infra/azure", "infra/azure-argocd"])
+def test_a_changed_root_that_lost_its_backend_fails(tmp_path: Path, root: str) -> None:
+    done = _run(tmp_path, f"{root}/main.tf", backends=tuple(b for b in BACKENDS if b != root))
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert f"::error::{root} " in done.stdout
+
+
+@pytest.mark.skipif(not _bash_has_mapfile(), reason="needs bash 4+ (mapfile)")
+def test_a_changed_root_without_cloud_settings_is_named(tmp_path: Path) -> None:
+    assert _run(tmp_path, "infra/aws/main.tf").returncode == 0
+    assert "infra/aws: not planned" in (tmp_path / "summary").read_text()
+
+
+def test_the_root_lists_match_the_repository() -> None:
+    """Every root is allowlisted, and NO_BACKEND_ROOTS names exactly the ones with no backend."""
+    loop = re.search(r"^\s*for r in (.+); do$", _script(), re.MULTILINE)
+    assert loop
+    allowlist = loop.group(1).split()
+    declares = {
+        str(f.parent.relative_to(ROOT))
+        for f in (ROOT / "infra").rglob("*.tf")
+        if not {".terraform", "modules"} & set(f.parts) and re.search(r'^\s*backend "', f.read_text(), re.MULTILINE)
+    }
+    assert [r for r in allowlist if not (ROOT / r).is_dir()] == []
+    assert declares <= set(allowlist)
+    assert set(_no_backend_roots()) == set(allowlist) - declares
