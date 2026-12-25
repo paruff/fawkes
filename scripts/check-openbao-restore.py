@@ -91,7 +91,7 @@ def restore_pod(image: str, container: str, blob: str) -> dict[str, Any]:
                     "args": [
                         (
                             'az storage blob download --only-show-errors --no-progress --container-name "$CONTAINER" '
-                            '--name "$BLOB" --file /tmp/openbao.tar.gz && tar -xzf /tmp/openbao.tar.gz -C /openbao/data'
+                            '--name "$BLOB" --file /tmp/openbao.tar.gz && bsdtar -xzf /tmp/openbao.tar.gz -C /openbao/data'
                         )
                     ],
                     "env": [

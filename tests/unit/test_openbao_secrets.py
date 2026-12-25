@@ -230,6 +230,16 @@ def test_tar_pod_mounts_the_data_volume_read_only_as_openbaos_user() -> None:
     assert 'path = "/openbao/data/pebbledb"' in OPENBAO_APP.read_text()
 
 
+def test_tar_pod_archives_with_a_tool_its_image_has() -> None:
+    """The azure-cli image has bsdtar but no tar, so every backup ended in "tar: command not found" (2026-12-25).
+
+    Only pebbledb goes in: an archive of the volume's root can't be restored by a user who doesn't own the target.
+    """
+    container = _tar_pod()["spec"]["containers"][0]
+    assert "/azure-cli:" in container["image"]
+    assert container["args"][0].splitlines()[0] == "bsdtar -czf /tmp/openbao.tar.gz -C /openbao/data pebbledb"
+
+
 def test_rbac_reaches_only_openbaos_statefulset_and_the_objectstore() -> None:
     docs = _docs()
     rules = docs["Role/openbao-backup"]["rules"]

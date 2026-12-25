@@ -20,7 +20,7 @@
 
 # Nightly OpenBao backup (#3486 task 3, D5 option 1, owner's pick on 23 Dec 2026). OpenBao stores its data in
 # pebbledb, which has no online snapshot, so the job stops OpenBao for a minute or two: it scales the StatefulSet to
-# 0, tars the data volume to the cluster's backup container under openbao/, and scales back to 1, also on failure.
+# 0, archives its pebbledb folder to the cluster's backup container under openbao/, and scales back to 1, also on failure.
 # External Secrets keeps the Secrets it already wrote while OpenBao is down. The container is the one in the
 # cluster's db-shared-backups ObjectStore (scripts/create-backup-store.sh), so the per-cluster fact lives in one
 # place. The backup can't be read without the unseal key, whose copy is in the unseal-key Key Vault (D6).
@@ -120,7 +120,7 @@ data:
           command: ["/bin/sh", "-ec"]
           args:
             - |
-              tar -czf /tmp/openbao.tar.gz -C /openbao/data .
+              bsdtar -czf /tmp/openbao.tar.gz -C /openbao/data pebbledb
               az storage blob upload --only-show-errors --no-progress \
                 --container-name "$CONTAINER" --name "openbao/$STAMP.tar.gz" --file /tmp/openbao.tar.gz
               echo "uploaded openbao/$STAMP.tar.gz"

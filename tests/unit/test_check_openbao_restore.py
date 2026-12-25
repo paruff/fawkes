@@ -80,6 +80,8 @@ def test_passes_when_the_canary_comes_back_from_the_restored_copy(tmp_path: Path
     init_env = {e["name"]: e.get("value") for e in pod["spec"]["initContainers"][0]["env"]}
     assert init_env["CONTAINER"] == "aks"
     assert init_env["BLOB"] == "openbao/20261223T013000Z.tar.gz"
+    # The azure-cli image has bsdtar but no tar (#3486).
+    assert pod["spec"]["initContainers"][0]["args"][0].endswith("&& bsdtar -xzf /tmp/openbao.tar.gz -C /openbao/data")
     assert pod["spec"]["containers"][0]["image"] == "quay.io/openbao/openbao:2.7.3"
     deleted = {tuple(c["args"][:3]) for c in calls if c["args"][:1] == ["delete"]}
     assert {("delete", "pod", "openbao-restore-check"), ("delete", "job", "openbao-backup-check-run-7")} <= deleted
