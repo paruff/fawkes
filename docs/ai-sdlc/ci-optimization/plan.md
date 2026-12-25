@@ -21,6 +21,7 @@ Savings are estimates in runner minutes per 30 days, from the baseline.
 | 8 | Delete `security-plane-adoption.yml` and correct `docs/security-plane/` | 0 | Approved. Three service templates and `docs/security-plane/` point at it and need a replacement |
 | 9 | Make `smart-alerting-ci.yml` call the Python golden path | 0 | Low. Needs a `platforms` input: the golden path builds `arm64` with no QEMU step |
 | 10 | Delete `golden-path-acceptance-tests.yml` as part of #2439 | 0 | Do it with #2439, not before |
+| 11 | Python Service Coverage only when `services/**` or another file its tests read changes, on PRs and main (#3677) | up to ~1,100 per 14 days, as #3677 estimates | Medium. Merge gate passes a skipped job, so `tests/unit/test_service_coverage_filter.py` checks the path list. Verify as items 1, 3 and 4 |
 
 Items 1, 3 and 4 save about 1,100 of 5,389 minutes (20%). Median PR feedback is
 set by the slowest check, now the security job, E2E, CodeQL and Code Quality
