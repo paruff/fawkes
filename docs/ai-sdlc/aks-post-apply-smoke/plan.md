@@ -34,3 +34,6 @@ this PR does not change them.
   (passes).
 - Not yet shown: a green run after a real apply (needs the RBAC grant), and that a broken service turns the job red
   (#3113 step 5, on a throwaway cluster).
+- Follow-up (#3485), true reasons for what doesn't run on AKS: `tests/unit/test_aks_smoke_report_files.py`, written red first,
+  checks that `test_smoke.py` is excluded for needing write access, and that the Azure checks (no `az` login) and the
+  Alertmanager webhook check (Secret read and exec refused) skip for that reason. The verifier gets no new access.
