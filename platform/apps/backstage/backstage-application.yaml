@@ -23,7 +23,7 @@
 # PURPOSE: ArgoCD Application for Backstage Developer Portal deployment
 #          Provides a unified developer portal with SSO authentication.
 # PREREQ: Shared PostgreSQL cluster (db-shared-dev) must be deployed first.
-#         OAuth credentials secret (backstage-oauth-credentials) must exist.
+#         GitHub sign-in reads Secret backstage-github-oauth (scripts/put-secret.sh); Backstage starts without it.
 # ============================================================================
 apiVersion: argoproj.io/v1alpha1
 kind: Application
