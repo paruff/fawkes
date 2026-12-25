@@ -25,4 +25,4 @@ def health() -> dict[str, str]:
     Returns:
         Status, service name and version.
     """
-    return {"status": "healthy", "service": settings.service_name, "version": settings.version}
+    return {"status": "seeded-fault", "service": settings.service_name, "version": settings.version}
