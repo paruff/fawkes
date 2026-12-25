@@ -24,6 +24,7 @@ Traces to [intent.md](intent.md). Goal issue: #2380. Status is on the board.
 | 2 | Delete Vault and the CSI driver; `dev-up.sh`, the version guard, the inventory |
 | 3 | External Secrets in the default set, a `ClusterSecretStore` for OpenBao, `store-secrets.sh` writes into OpenBao after Argo CD starts it, an `ExternalSecret` per generated Secret |
 | 4 | The hand-pasted tokens move into OpenBao (runbook); ADR-037 marked implemented, ADR-015 superseded |
+| 5 | `scripts/token-whoami.sh` says which GitHub token a Secret holds without printing it (#2980); verified by `tests/bats/unit/test_token_whoami.bats`, which fails if the token is in the output or in any process argument |
 
 `scripts/dev-up.sh` (local k3d) applies the same three Applications and runs the
 same two scripts, so local clusters get OpenBao too (owner, 2026-12-01).

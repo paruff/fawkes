@@ -52,6 +52,16 @@ The credentials in this document are not committed. On each cluster:
    #   ./scripts/put-secret.sh fawkes backstage-github-oauth clientID=<client-id> clientSecret=-
    ```
 
+   To see which GitHub token a Secret holds, without printing it, run `scripts/token-whoami.sh`:
+
+   ```bash
+   ./scripts/on-cluster.sh aks -- ./scripts/token-whoami.sh fawkes tekton-gitops-github-token uFawkes/fawkes
+   ```
+
+   It prints the key name, token prefix, expiry, scopes and the HTTP status of `GET /user` and of each
+   repo's pulls. Match the expiry, and GitHub's "last used" mark, to your token list. A fine-grained PAT
+   reports no scopes. It does not read tokens inside a `.dockerconfigjson` (the `ghcr-*` Secrets).
+
    Also `ghcr-push-creds` (see "GitHub Container Registry" below) and
    `cosign-signing-key` (see "Image signing key" below).
 
