@@ -357,6 +357,12 @@ jobs:
           name: terraform-plan-aks-argocd
           path: ${{ runner.temp }}/plan
 
+      - name: Check the Secrets that Dex's config names
+        shell: bash
+        env:
+          KUBECONFIG: ${{ env.TF_VAR_kubeconfig_path }}
+        run: scripts/check-dex-secrets.sh infra/azure-argocd/values-aks.yaml
+
       - name: Apply infra/azure-argocd
         shell: bash
         env:
