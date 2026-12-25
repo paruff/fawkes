@@ -73,13 +73,11 @@ Before deploying Backstage, you need to set up GitHub OAuth for authentication:
      - Authorization callback URL: `https://backstage.fawkes.idp/api/auth/github/handler/frame`
    - Note the Client ID and generate a Client Secret
 
-2. **Update Kubernetes Secrets**:
+2. **Store the credentials in OpenBao**; External Secrets copies them into the Secret Backstage reads:
 
    ```bash
-   # Never commit these values
-   kubectl create secret generic backstage-oauth-credentials -n fawkes \
-     --from-literal=github-client-id="YOUR_CLIENT_ID" \
-     --from-literal=github-client-secret="YOUR_CLIENT_SECRET"
+   # Never commit these values. The client secret is read from stdin.
+   ./scripts/put-secret.sh fawkes backstage-github-oauth clientID=YOUR_CLIENT_ID clientSecret=-
    ```
 
 3. **Deploy Backstage**:
