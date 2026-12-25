@@ -260,6 +260,7 @@ case "$*" in
   *"get objectstore"*) echo "https://acct.blob.core.windows.net/k3s-lan" ;;
   *"create -f -"*) cat > "$WORK/created.yaml" ;;
   *"wait --for=jsonpath"*) [ "$TAR_FAILS" = 1 ] && exit 1 ; exit 0 ;;
+  *"get pod openbao-backup-tar"*) [ "$TAR_FAILS" = 1 ] && echo Failed || echo Succeeded ;;
 esac
 exit 0
 """
@@ -271,6 +272,9 @@ def _run(tmp_path: Path, tar_fails: bool) -> tuple[int, list[str], str]:
     fake = bin_dir / "kubectl"
     fake.write_text(FAKE_KUBECTL)
     fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+    sleep = bin_dir / "sleep"
+    sleep.write_text('#!/bin/bash\necho "sleep $*" >> "$LOG"\n')
+    sleep.chmod(sleep.stat().st_mode | stat.S_IEXEC)
     pod_dir = tmp_path / "pod"
     pod_dir.mkdir()
     (pod_dir / "pod.yaml").write_text(_docs()["ConfigMap/openbao-backup-tar-pod"]["data"]["pod.yaml"])
@@ -303,4 +307,14 @@ def test_job_stops_openbao_tars_to_the_clusters_container_and_starts_it(tmp_path
 def test_openbao_starts_again_when_the_tar_fails(tmp_path: Path, tar_fails: bool) -> None:
     code, calls, _ = _run(tmp_path, tar_fails=tar_fails)
     assert code != 0
+    assert calls[-1] == "kubectl -n openbao scale statefulset openbao --replicas=1"
+
+
+def test_a_failed_tar_pod_ends_the_job_at_once_not_after_the_timeout(tmp_path: Path) -> None:
+    """A tar pod that fails must not keep OpenBao stopped for the whole wait (KubeJobFailed, 2026-12-25)."""
+    code, calls, _ = _run(tmp_path, tar_fails=True)
+    assert code != 0
+    assert not any("wait --for=jsonpath" in c for c in calls), "waiting only for Succeeded misses a Failed pod"
+    assert sum(c.startswith("sleep") for c in calls) == 0
+    assert any(c.startswith("kubectl -n openbao logs openbao-backup-tar") for c in calls)
     assert calls[-1] == "kubectl -n openbao scale statefulset openbao --replicas=1"
