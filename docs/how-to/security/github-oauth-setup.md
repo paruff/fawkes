@@ -93,24 +93,7 @@ This guide walks through configuring GitHub OAuth authentication for Backstage, 
 
 ## Step 2: Configure Backstage Secrets
 
-Update the Kubernetes secret with your GitHub OAuth credentials:
-
-### Create the Secret with kubectl
-
-The values are never stored in Git:
-
-```bash
-# Create the secret directly
-kubectl create secret generic backstage-oauth-credentials \
-  --from-literal=github-client-id='YOUR_CLIENT_ID_HERE' \
-  --from-literal=github-client-secret='YOUR_CLIENT_SECRET_HERE' \
-  --namespace=fawkes \
-  --dry-run=client -o yaml | kubectl apply -f -
-```
-
-### Method 3: Using OpenBao with External Secrets Operator (Production)
-
-For production environments, store the credentials in OpenBao. The ExternalSecret `backstage-github-oauth` in `platform/apps/openbao-secrets/externalsecrets.yaml` already copies them into the Kubernetes Secret that Backstage reads (keys `clientID` and `clientSecret`).
+Store the credentials in OpenBao. The ExternalSecret `backstage-github-oauth` in `platform/apps/openbao-secrets/externalsecrets.yaml` copies them into the Kubernetes Secret that Backstage reads (keys `clientID` and `clientSecret`). The values are never stored in Git.
 
 1. Store the credentials in OpenBao, typing the client secret on stdin so it stays out of your shell history:
 
@@ -169,12 +152,12 @@ kubectl logs -n fawkes -l app.kubernetes.io/name=backstage --tail=50 | grep -i a
 ### Verify Environment Variables
 
 ```bash
-# Check that secrets are mounted correctly
-kubectl exec -n fawkes deployment/backstage -- printenv | grep AUTH_GITHUB
+# Print the names only: the values include the client secret
+kubectl exec -n fawkes deployment/backstage -- printenv | grep AUTH_GITHUB | cut -d= -f1
 
 # Should show:
-# AUTH_GITHUB_CLIENT_ID=<your-client-id>
-# (Client secret won't be displayed for security)
+# AUTH_GITHUB_CLIENT_ID
+# AUTH_GITHUB_CLIENT_SECRET
 ```
 
 ## Step 5: Configure User Resolver (Optional)
@@ -221,10 +204,10 @@ auth:
 
 1. Verify the secret values in Kubernetes:
    ```bash
-   kubectl get secret backstage-oauth-credentials -n fawkes -o jsonpath='{.data.github-client-id}' | base64 -d
+   kubectl get secret backstage-github-oauth -n fawkes -o jsonpath='{.data.clientID}' | base64 -d
    ```
 2. Compare with your GitHub OAuth app
-3. Regenerate client secret if necessary and update Kubernetes secret
+3. Regenerate the client secret if necessary and store it again with `put-secret.sh` (Step 2)
 
 ### Error: "User not found in catalog"
 

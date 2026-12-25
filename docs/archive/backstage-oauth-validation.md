@@ -32,14 +32,14 @@ kubectl get secret backstage-oauth-credentials -n fawkes -o jsonpath='{.data}' |
 
 ```bash
 # Check environment variables are set
-kubectl exec -n fawkes deployment/backstage -- printenv | grep AUTH_GITHUB
+kubectl exec -n fawkes deployment/backstage -- printenv | grep AUTH_GITHUB | cut -d= -f1
 
 # Expected output:
-# AUTH_GITHUB_CLIENT_ID=<your-client-id>
-# AUTH_GITHUB_CLIENT_SECRET=<redacted>
+# AUTH_GITHUB_CLIENT_ID
+# AUTH_GITHUB_CLIENT_SECRET
 ```
 
-**Expected Result**: ✅ Both environment variables are set and don't contain "CHANGE_ME"
+**Expected Result**: ✅ Both environment variables are set
 
 ### 3. Verify App Configuration
 
