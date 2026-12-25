@@ -192,6 +192,15 @@ def test_reference_and_live_alerts_match() -> None:
     assert not live - ref, f"live alerts absent from {REFERENCE_RULES}: {sorted(live - ref)}"
 
 
+def test_live_rules_have_the_reference_expressions() -> None:
+    """promtool tests only the reference file, so a fix missing from the live copy would pass (#3724)."""
+
+    def expressions(reference: bool) -> dict[str, str]:
+        return {r.get("record") or r["alert"]: " ".join(r["expr"].split()) for r in _rules(ROOT, reference)}
+
+    assert expressions(False) == expressions(True)
+
+
 def test_live_rule_inputs_are_known_sources() -> None:
     unknown = live_rule_inputs(ROOT) - EXTERNAL_SERIES - live_records(ROOT)[0]
     assert not unknown, f"live rules read series not in EXTERNAL_SERIES: {sorted(unknown)}"
