@@ -1,7 +1,7 @@
 """The running AKS cluster matches infra/azure and is secured as declared, read-only via `az` and `kubectl`.
 
-Replaces the live scenarios of tests/bdd/features/azure_aks_provisioning.feature. Skips when the current kube context
-is not AKS (e.g. the LAN k3s). Run with `make test-live`.
+Replaces the live scenarios of tests/bdd/features/azure_aks_provisioning.feature. Skips when the cluster is
+not AKS (e.g. the LAN k3s), and the Azure checks skip without an `az` login. Run with `make test-live`.
 """
 
 import json
@@ -26,9 +26,13 @@ def default(variable: str) -> str:
 
 @cache
 def aks() -> dict:
+    nodes = json.loads(subprocess.check_output(["kubectl", "get", "nodes", "-o", "json"], timeout=60))["items"]
+    if not all(n["spec"].get("providerID", "").startswith("azure://") for n in nodes):
+        pytest.skip("not an AKS cluster")
+    # The AKS smoke workflow logs in to kubectl only (#3485).
+    if subprocess.run(["az", "account", "show"], check=False, capture_output=True, timeout=60).returncode != 0:
+        pytest.skip("no Azure CLI login in this run, so the cluster's Azure settings can't be read (#3485)")
     context = subprocess.check_output(["kubectl", "config", "current-context"], text=True, timeout=30).strip()
-    if not context.endswith("-aks"):
-        pytest.skip(f"kube context {context} is not AKS")
     clusters = json.loads(subprocess.check_output(["az", "aks", "list", "-o", "json"], timeout=120))
     matches = [c for c in clusters if c["name"] == context]
     assert matches, f"no AKS cluster named {context} in the current subscription"

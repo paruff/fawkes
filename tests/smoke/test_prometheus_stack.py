@@ -186,13 +186,20 @@ def test_crash_loop_alert_rule_is_loaded() -> None:
 
 
 def test_alertmanager_can_read_the_chat_webhook_file() -> None:
-    def run(*args: str) -> int:
-        return subprocess.run(["kubectl", "-n", NS, *args], check=False, capture_output=True, timeout=60).returncode
+    def run(*args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(["kubectl", "-n", NS, *args], check=False, capture_output=True, text=True, timeout=60)
 
-    if run("get", "secret", "alertmanager-slack-webhook") != 0:
+    secret = run("get", "secret", "alertmanager-slack-webhook", "-o", "name")
+    if "(Forbidden)" in secret.stderr:
+        pytest.skip(
+            "this account may not read Secret alertmanager-slack-webhook or exec into the pod: the AKS verifier is "
+            "read-only, and exec is write access (#3485)"
+        )
+    if "(NotFound)" in secret.stderr:
         pytest.skip(
             "Secret alertmanager-slack-webhook not created; a person supplies it (platform/apps/prometheus/README.md)"
         )
+    assert secret.returncode == 0, secret.stderr
     # test -s keeps the webhook URL itself out of the test output (#1808).
     exec_ = ["exec", "alertmanager-prometheus-alertmanager-0", "-c", "alertmanager", "--"]
-    assert run(*exec_, "test", "-s", "/etc/alertmanager/secrets/slack-webhook-url") == 0
+    assert run(*exec_, "test", "-s", "/etc/alertmanager/secrets/slack-webhook-url").returncode == 0
