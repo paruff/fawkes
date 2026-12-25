@@ -35,6 +35,7 @@ jobs:
       typescript: ${{ steps.filter.outputs.typescript }}
       go: ${{ steps.filter.outputs.go }}
       python: ${{ steps.filter.outputs.python }}
+      service_coverage: ${{ steps.filter.outputs.service_coverage }}
       shell: ${{ steps.filter.outputs.shell }}
       yaml: ${{ steps.filter.outputs.yaml }}
       security: ${{ steps.filter.outputs.security }}
@@ -93,6 +94,21 @@ jobs:
           else
             echo "python=false" >> $GITHUB_OUTPUT
             echo "ℹ️  No Python file changes"
+          fi
+
+          # What the services' tests read (#3677). Merge gate counts a skipped job as passed, so a
+          # new input must be added here, and a failed diff fails this step.
+          coverage_changes="$(git diff --name-only "$BASE" "$HEAD" -- services/ scripts/coverage-services.sh \
+            pyproject.toml .github/workflows/code-quality.yml platform/apps/grafana/dashboards/)"
+          # test_nasa_tlx.py looks through every platform YAML file for an alert on this metric.
+          coverage_changes+="$(git diff --name-only -G'devex_nasa_tlx_overall_workload' "$BASE" "$HEAD" -- \
+            'platform/*.yaml' 'platform/*.yml')"
+          if [ -n "$coverage_changes" ]; then
+            echo "service_coverage=true" >> $GITHUB_OUTPUT
+            echo "✅ Service coverage inputs changed"
+          else
+            echo "service_coverage=false" >> $GITHUB_OUTPUT
+            echo "ℹ️  No service coverage input changes"
           fi
 
           # Check for Shell file changes
@@ -260,7 +276,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     needs: detect-changes
-    if: needs.detect-changes.outputs.python == 'true'
+    if: needs.detect-changes.outputs.service_coverage == 'true'
     permissions:
       contents: read
     steps:
