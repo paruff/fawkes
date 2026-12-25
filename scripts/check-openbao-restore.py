@@ -81,6 +81,7 @@ def restore_pod(image: str, container: str, blob: str) -> dict[str, Any]:
                 "runAsNonRoot": True,
                 "runAsUser": 100,
                 "runAsGroup": 1000,
+                "fsGroup": 1000,
                 "seccompProfile": {"type": "RuntimeDefault"},
             },
             "initContainers": [

@@ -83,6 +83,8 @@ def test_passes_when_the_canary_comes_back_from_the_restored_copy(tmp_path: Path
     # The azure-cli image has bsdtar but no tar (#3486).
     assert pod["spec"]["initContainers"][0]["args"][0].endswith("&& bsdtar -xzf /tmp/openbao.tar.gz -C /openbao/data")
     assert pod["spec"]["containers"][0]["image"] == "quay.io/openbao/openbao:2.7.3"
+    # The key's Secret volume belongs to root; without fsGroup, user 100 can't read it (AKS run, 2026-12-25).
+    assert pod["spec"]["securityContext"]["fsGroup"] == pod["spec"]["securityContext"]["runAsGroup"] == 1000
     deleted = {tuple(c["args"][:3]) for c in calls if c["args"][:1] == ["delete"]}
     assert {("delete", "pod", "openbao-restore-check"), ("delete", "job", "openbao-backup-check-run-7")} <= deleted
 
