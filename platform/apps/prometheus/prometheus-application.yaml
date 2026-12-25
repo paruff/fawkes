@@ -153,14 +153,15 @@ spec:
             groups:
             - name: dora-alerts
               rules:
+              # One alert per app (#3724): keeping argocd_app_info's other labels ends the alert mid-outage.
               - alert: ArgoCDAppDegraded
-                expr: argocd_app_info{health_status=~"Degraded|Missing"} == 1
+                expr: max by (name) (argocd_app_info{health_status=~"Degraded|Missing"}) == 1
                 for: 1m
                 labels:
                   severity: warning
                   source: dora-mttr
                 annotations:
-                  summary: "ArgoCD app {{ $labels.name }} is {{ $labels.health_status }}"
+                  summary: "ArgoCD app {{ $labels.name }} is Degraded or Missing"
           dora-metrics:
             groups:
             - name: dora-metrics
