@@ -24,7 +24,7 @@
 | D1 | Where does the change go? | In the shared Application, for every cluster. These are nginx's defaults, not values for one environment. It edits an Argo CD `Application` | Owner, 2026-12-25 |
 | D2 | Keep the health-probe and autoscaling checks? | No. Azure doesn't use the probe path for this Service, and the controller doesn't need an HPA | Owner, 2026-12-25 |
 | D3 | HSTS strength | `max-age` one day and no subdomains, then one year after a clean week. Browsers remember HSTS, so a mistake must expire quickly | Claude Code, for review |
-| D4 | Golden-path TLS and the snapshot class | Their own issues, #3732 and #3733 | Owner, 2026-12-25 |
+| D4 | Golden-path TLS and the snapshot class | Their own issues, #3738 and #3733 | Owner, 2026-12-25 |
 | D5 | Turn on `force-ssl-redirect`? | No. It would also redirect hosts that have no certificate, such as Argo CD on k3s-lan | Claude Code, for review |
 
 ## Acceptance criteria

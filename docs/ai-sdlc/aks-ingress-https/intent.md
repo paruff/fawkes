@@ -12,5 +12,5 @@ still true, and was reopened on 2026-12-25.
 
 **Goals.** The redirect and HSTS are on by default. The smoke tests check this instead of expecting it to fail.
 
-**Non-goals.** Replacing ingress-nginx (#2376), hostnames and TLS for golden-path services (#3732), a snapshot class on
+**Non-goals.** Replacing ingress-nginx (#2376), hostnames and TLS for golden-path services (#3738), a snapshot class on
 AKS (#3733), and settings that differ per cluster (#3078).
