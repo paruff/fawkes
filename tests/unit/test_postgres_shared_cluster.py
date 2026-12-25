@@ -58,7 +58,8 @@ def test_superuser_login_is_stored() -> None:
 
 def test_clients_authenticate_with_scram_only() -> None:
     assert spec()["postgresql"]["parameters"]["password_encryption"] == "scram-sha-256"
-    assert all(rule.split()[-1] == "scram-sha-256" for rule in spec()["postgresql"]["pg_hba"])
+    methods = {rule.split()[-1] for rule in spec()["postgresql"]["pg_hba"]}
+    assert methods - {"reject"} == {"scram-sha-256"}
 
 
 def test_storage_is_persistent_and_uses_the_default_storage_class() -> None:
@@ -70,10 +71,8 @@ def test_metrics_are_scraped() -> None:
     assert spec()["monitoring"]["enablePodMonitor"] is True
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="pg_hba uses `host`, not `hostssl`, so clients may connect without TLS although the server offers it. "
-    "Switch the client rules to hostssl (after checking no service uses sslmode=disable), then remove this marker (#2824).",
-)
 def test_client_connections_must_use_tls() -> None:
-    assert all(rule.split()[0] == "hostssl" for rule in spec()["postgresql"]["pg_hba"])
+    """CloudNativePG appends `host all all all`, which accepts plaintext, so the last rule must reject it first."""
+    *client_rules, last = (rule.split() for rule in spec()["postgresql"]["pg_hba"])
+    assert client_rules and all(rule[0] == "hostssl" for rule in client_rules)
+    assert last == ["hostnossl", "all", "all", "all", "reject"]
