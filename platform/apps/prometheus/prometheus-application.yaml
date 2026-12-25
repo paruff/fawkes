@@ -312,14 +312,20 @@ spec:
                   / sum(count_over_time(dora:change_incident_recovery_seconds:by_app[30d]))
                   / 3600
               # Availability (#3031): see rules/dora.yml for the definition.
+              # The backend is in exported_service; `service` is the ingress controller's own (#3725).
               - record: "dora:availability:ratio30d_by_service"
                 expr: |
-                  (
-                    sum by (service) (increase(nginx_ingress_controller_requests{exported_namespace="prod", status!~"5.."}[30d]))
-                    or 0 * sum by (service) (increase(nginx_ingress_controller_requests{exported_namespace="prod"}[30d]))
+                  max by (service) (
+                    label_replace(
+                      (
+                        sum by (exported_service) (increase(nginx_ingress_controller_requests{exported_namespace="prod", exported_service!="", status!~"5.."}[30d]))
+                        or 0 * sum by (exported_service) (increase(nginx_ingress_controller_requests{exported_namespace="prod", exported_service!=""}[30d]))
+                      )
+                      /
+                      (sum by (exported_service) (increase(nginx_ingress_controller_requests{exported_namespace="prod", exported_service!=""}[30d])) > 0),
+                      "service", "$1", "exported_service", "(.+)"
+                    )
                   )
-                  /
-                  (sum by (service) (increase(nginx_ingress_controller_requests{exported_namespace="prod"}[30d])) > 0)
               - record: "dora:availability:error_budget_remaining30d_by_service"
                 expr: 1 - (1 - dora:availability:ratio30d_by_service) / (1 - 0.995)
               - record: "dora:outage_age_hours:current_by_app"
