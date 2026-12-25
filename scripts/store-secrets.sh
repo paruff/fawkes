@@ -19,22 +19,19 @@ rand() {
 
 # store <namespace> <name> <command that prints the JSON to store when there is none>
 store() {
-  local namespace="$1" name="$2" path="$1/$2" json how rc=0 existing
+  local namespace="$1" name="$2" path="$1/$2" json how rc=0 existing answer
   shift 2
   check_path "$path"
-  # kubectl reports the expected "not found" (2) on stderr; real failures are reported below.
-  writer_token | in_bao "bao kv get -mount=secret $path > /dev/null 2>&1" 2> /dev/null || rc=$?
-  case "$rc" in
-    0)
-      echo "keep    $path"
-      return
-      ;;
-    2) ;; # not found
-    *)
-      echo "cannot read $path from OpenBao (exit $rc); nothing changed" >&2
-      exit 1
-      ;;
-  esac
+  # bao exits 2 for a missing key and for every API error alike, so only its message tells them
+  # apart. The value itself goes to /dev/null in the pod.
+  answer="$(writer_token | in_bao "bao kv get -mount=secret $path > /dev/null" 2>&1)" || rc=$?
+  if [[ "$rc" -eq 0 ]]; then
+    echo "keep    $path"
+    return
+  elif [[ "$answer" != *"No value found at"* ]]; then
+    echo "cannot read $path from OpenBao (exit $rc); nothing changed: $answer" >&2
+    exit 1
+  fi
   # Generate only when the Secret is really absent: on any other error a new
   # password would replace a working one.
   if existing="$(kubectl -n "$namespace" get secret "$name" -o json 2>&1)"; then
@@ -47,20 +44,16 @@ store() {
     echo "cannot read Secret $path: $existing" >&2
     exit 1
   fi
-  if [[ "$how" == created ]]; then
-    # Create-only: if another run stored the path between our read and this write,
-    # keep theirs rather than replacing a value pods may already hold.
-    if ! bao_put "$path" "$json" 0; then
-      writer_token | in_bao "bao kv get -mount=secret $path > /dev/null 2>&1" 2> /dev/null \
-        || {
-          echo "cannot store $path in OpenBao" >&2
-          exit 1
-        }
-      echo "keep    $path (stored concurrently)"
-      return
-    fi
-  else
-    bao_put "$path" "$json"
+  # Create-only: if another run stored the path between our read and this write,
+  # keep theirs rather than replacing a value pods may already hold.
+  if ! bao_put "$path" "$json" 0; then
+    writer_token | in_bao "bao kv get -mount=secret $path > /dev/null 2>&1" 2> /dev/null \
+      || {
+        echo "cannot store $path in OpenBao" >&2
+        exit 1
+      }
+    echo "keep    $path (stored concurrently)"
+    return
   fi
   printf '%-7s %s\n' "$how" "$path"
 }

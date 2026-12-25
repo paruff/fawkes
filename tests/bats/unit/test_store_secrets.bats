@@ -54,10 +54,11 @@ kvfile() {
     case "$a" in kv | get | put | -*) ;; *) printf '%s' "${a//\//_}"; return ;; esac
   done
 }
-[[ -n "${BAO_FAIL:-}" && "$1 $2" == "kv get" ]] && exit 1
+# The real CLI exits 2 for a missing key and for every API error alike; only the message differs.
+[[ -n "${BAO_FAIL:-}" && "$1 $2" == "kv get" ]] && { echo "Code: 403. Errors: * permission denied" >&2; exit 2; }
 case "$1 $2" in
   "write -field=token") [[ "$(cat)" == "jwt-for-test" ]] && echo "tok" || exit 2 ;;
-  "kv get") [[ -f "$STORE/$(kvfile "$@")" ]] || exit 2 ;;
+  "kv get") [[ -f "$STORE/$(kvfile "$@")" ]] || { echo "No value found at secret/data/$(kvfile "$@")" >&2; exit 2; } ;;
   "kv put")
     f="$STORE/$(kvfile "$@")"
     if [[ "$*" == *-cas=0* ]]; then
@@ -185,4 +186,23 @@ value() { jq -r ".\"$2\"" "$STORE/$1"; }
   BAO_CAS_PUTFAIL=monitoring/grafana-admin store
   [ "$status" -ne 0 ]
   [[ "$output" == *"cannot store monitoring/grafana-admin in OpenBao"* ]]
+}
+
+@test "a failed read never copies an old Kubernetes Secret over the stored value" {
+  store
+  [ "$status" -eq 0 ]
+  printf '{"admin-user":"admin","admin-password":"rotated"}' > "$STORE/monitoring_grafana-admin"
+  printf '{"data":{"admin-user":"YWRtaW4=","admin-password":"b2xk"}}' > "$EXISTING/monitoring_grafana-admin"
+  BAO_FAIL=1 store
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"cannot read monitoring/grafana-admin from OpenBao"*"permission denied"* ]]
+  [ "$(value monitoring_grafana-admin admin-password)" = rotated ]
+}
+
+@test "copying a Kubernetes Secret keeps a value stored in the meantime" {
+  printf '{"data":{"admin-user":"YWRtaW4=","admin-password":"b2xk"}}' > "$EXISTING/monitoring_grafana-admin"
+  BAO_CAS_CONFLICT=monitoring/grafana-admin store
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"keep    monitoring/grafana-admin (stored concurrently)"* ]]
+  [ "$(value monitoring_grafana-admin admin-password)" = concurrent-secret ]
 }
