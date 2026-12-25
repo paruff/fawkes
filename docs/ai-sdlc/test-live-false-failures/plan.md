@@ -73,3 +73,9 @@ stale (the gate runs daily) or has never run.
 
 - YAML parses; the check reads the latest completed run on `main`: success, minutes old at the time of writing.
 - A red or stale gate fails the `gate` job, which skips `release-please` (jobs that need it do not run).
+
+## Verification Strategy (portal sign-in Secret)
+
+- `validate-plane-portal.sh` checked `backstage-oauth-credentials`, which Backstage doesn't read. It now checks
+  `backstage-github-oauth` (keys `clientID` and `clientSecret`), and a missing one fails on AKS and warns elsewhere.
+- `tests/bats/unit/test_validate_plane_portal_oauth.bats`, red first (4 failed), covers both names, AKS and an empty key.
