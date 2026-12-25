@@ -8,7 +8,7 @@ on:
   schedule:
     - cron: "17 2 * * *" # nightly, 02:17 UTC, before golden-path-verification (03:00)
   push:
-    branches: [main, claude/lucid-euler-nwrfp0] # temporary, for the #3677 proof
+    branches: [main]
     paths:
       - "**/*.tf"
       - "infra/**"

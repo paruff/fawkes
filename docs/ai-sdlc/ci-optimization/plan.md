@@ -73,5 +73,3 @@ One small PR per item.
 - **Required checks:** neither name changes, so the ruleset stays as it is.
 - **After:** two weeks after the last merge, measure again the same way and add
   the before and after figures to the baseline.
-
-<!-- Unrelated change for the #3677 proof, reverted before the PR. -->
