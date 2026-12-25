@@ -189,8 +189,15 @@ spec:
                   kubectl -n openbao delete pod openbao-backup-tar --ignore-not-found --wait
                   sed -e "s/__CONTAINER__/$container/" -e "s/__STAMP__/$stamp/" /pod/pod.yaml \
                     | kubectl -n openbao create -f -
-                  if ! kubectl -n openbao wait --for=jsonpath='{.status.phase}'=Succeeded \
-                    pod/openbao-backup-tar --timeout=15m; then
+                  # Stop at Failed too, so a failed tar doesn't keep OpenBao down for the full 15 minutes.
+                  phase=Pending
+                  for _ in $(seq 180); do
+                    phase=$(kubectl -n openbao get pod openbao-backup-tar -o jsonpath='{.status.phase}')
+                    case "$phase" in Succeeded | Failed) break ;; esac
+                    sleep 5
+                  done
+                  if [ "$phase" != Succeeded ]; then
+                    echo "tar pod ended $phase" >&2
                     kubectl -n openbao logs openbao-backup-tar --tail=50 || true
                     exit 1
                   fi
