@@ -158,7 +158,13 @@ spec:
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      backoffLimit: 0
+      # A backup that was killed (137 out of memory, 143 drain or eviction) can't start OpenBao again itself, so it
+      # runs once more and does so at its end. One that failed on its own has already started OpenBao: no second stop.
+      backoffLimit: 1
+      podFailurePolicy:
+        rules:
+          - action: FailJob
+            onExitCodes: {containerName: backup, operator: NotIn, values: [137, 143]}
       activeDeadlineSeconds: 1800
       template:
         metadata:
@@ -166,6 +172,8 @@ spec:
         spec:
           serviceAccountName: openbao-backup
           restartPolicy: Never
+          # Time to delete the tar pod and start OpenBao when the job is told to stop.
+          terminationGracePeriodSeconds: 120
           securityContext:
             runAsNonRoot: true
             runAsUser: 65534
@@ -182,8 +190,15 @@ spec:
                   container=${dest##*/}
                   [ -n "$container" ] || { echo "no container in the db-shared-backups ObjectStore" >&2; exit 1; }
                   stamp=$(date -u +%Y%m%dT%H%M%SZ)
-                  # OpenBao comes back whatever happens below.
-                  trap 'kubectl -n openbao scale statefulset openbao --replicas=1' EXIT
+                  # OpenBao comes back however this script ends. A tar pod still holding the data volume would keep
+                  # openbao-0 from starting on another node, so it goes first.
+                  restore_openbao() {
+                    kubectl -n openbao delete pod openbao-backup-tar --ignore-not-found --grace-period=10 --timeout=60s || true
+                    kubectl -n openbao scale statefulset openbao --replicas=1
+                  }
+                  trap restore_openbao EXIT
+                  # As PID 1, bash ignores SIGTERM unless it is trapped.
+                  trap 'exit 143' TERM
                   kubectl -n openbao scale statefulset openbao --replicas=0
                   kubectl -n openbao wait --for=delete pod/openbao-0 --timeout=5m
                   kubectl -n openbao delete pod openbao-backup-tar --ignore-not-found --wait
@@ -202,7 +217,6 @@ spec:
                     exit 1
                   fi
                   kubectl -n openbao logs openbao-backup-tar --tail=5
-                  kubectl -n openbao delete pod openbao-backup-tar --wait=false
               env:
                 - {name: HOME, value: /tmp}
               securityContext:
