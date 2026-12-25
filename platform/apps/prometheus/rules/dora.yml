@@ -303,16 +303,23 @@ groups:
 
   # Availability (#3031): DORA Reliability as an availability SLI per production service, from requests
   # through ingress-nginx (owner, 2026-12-23: option 1). The ServiceMonitor puts the request's own
-  # namespace in exported_namespace. The 30-day SLO is 99.5%.
+  # namespace in exported_namespace and its backend in exported_service; `service` is the controller's own
+  # (#3725). Requests nginx answers itself, such as a redirect, have no backend and are left out.
+  # The 30-day SLO is 99.5%.
   # Unit: ratio, 0 to 1: requests not answered with a 5xx over all requests, 30 days. No traffic, no value.
   - record: dora:availability:ratio30d_by_service
     expr: |
-      (
-        sum by (service) (increase(nginx_ingress_controller_requests{exported_namespace="prod", status!~"5.."}[30d]))
-        or 0 * sum by (service) (increase(nginx_ingress_controller_requests{exported_namespace="prod"}[30d]))
+      max by (service) (
+        label_replace(
+          (
+            sum by (exported_service) (increase(nginx_ingress_controller_requests{exported_namespace="prod", exported_service!="", status!~"5.."}[30d]))
+            or 0 * sum by (exported_service) (increase(nginx_ingress_controller_requests{exported_namespace="prod", exported_service!=""}[30d]))
+          )
+          /
+          (sum by (exported_service) (increase(nginx_ingress_controller_requests{exported_namespace="prod", exported_service!=""}[30d])) > 0),
+          "service", "$1", "exported_service", "(.+)"
+        )
       )
-      /
-      (sum by (service) (increase(nginx_ingress_controller_requests{exported_namespace="prod"}[30d])) > 0)
 
   # Unit: share of the 30-day error budget left at the 99.5% SLO: 1 untouched, 0 spent, below 0 overspent.
   - record: dora:availability:error_budget_remaining30d_by_service

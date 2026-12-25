@@ -369,11 +369,11 @@ tests:
   - name: availability is the share of production requests not answered with a 5xx
     interval: 1h
     input_series:
-      - series: 'nginx_ingress_controller_requests{exported_namespace="prod",service="svc",status="200"}'
+      - series: 'nginx_ingress_controller_requests{exported_namespace="prod",service="ingress-nginx-controller-metrics",exported_service="svc",status="200"}'
         values: '0+99x10'
-      - series: 'nginx_ingress_controller_requests{exported_namespace="prod",service="svc",status="503"}'
+      - series: 'nginx_ingress_controller_requests{exported_namespace="prod",service="ingress-nginx-controller-metrics",exported_service="svc",status="503"}'
         values: '0+1x10'
-      - series: 'nginx_ingress_controller_requests{exported_namespace="staging",service="svc",status="503"}'
+      - series: 'nginx_ingress_controller_requests{exported_namespace="staging",service="ingress-nginx-controller-metrics",exported_service="svc",status="503"}'
         values: '0+50x10'
     promql_expr_test:
       - expr: dora:availability:ratio30d_by_service
@@ -387,11 +387,41 @@ tests:
           - labels: 'dora:availability:error_budget_remaining30d_by_service{service="svc"}'
             value: -1
 
+  # On the scraped metric `service` is always the controller's own; the backend is `exported_service` (#3725).
+  # One bad backend doesn't pull down another. Requests nginx answers itself (a redirect, a 403) have no
+  # backend name, so they belong to no service.
+  - name: availability is counted per backend service
+    interval: 1h
+    input_series:
+      - series: 'nginx_ingress_controller_requests{exported_namespace="prod",service="ingress-nginx-controller-metrics",exported_service="good",status="200"}'
+        values: '0+100x10'
+      - series: 'nginx_ingress_controller_requests{exported_namespace="prod",service="ingress-nginx-controller-metrics",exported_service="bad",status="200"}'
+        values: '0+99x10'
+      - series: 'nginx_ingress_controller_requests{exported_namespace="prod",service="ingress-nginx-controller-metrics",exported_service="bad",status="500"}'
+        values: '0+1x10'
+      - series: 'nginx_ingress_controller_requests{exported_namespace="prod",service="ingress-nginx-controller-metrics",status="308"}'
+        values: '0+70x10'
+    promql_expr_test:
+      - expr: dora:availability:ratio30d_by_service
+        eval_time: 10h
+        exp_samples:
+          - labels: 'dora:availability:ratio30d_by_service{service="good"}'
+            value: 1
+          - labels: 'dora:availability:ratio30d_by_service{service="bad"}'
+            value: 0.99
+      - expr: dora:availability:error_budget_remaining30d_by_service
+        eval_time: 10h
+        exp_samples:
+          - labels: 'dora:availability:error_budget_remaining30d_by_service{service="good"}'
+            value: 1
+          - labels: 'dora:availability:error_budget_remaining30d_by_service{service="bad"}'
+            value: -1
+
   # Every production request failed: 0, not a missing value.
   - name: availability is zero when every production request fails
     interval: 1h
     input_series:
-      - series: 'nginx_ingress_controller_requests{exported_namespace="prod",service="svc",status="502"}'
+      - series: 'nginx_ingress_controller_requests{exported_namespace="prod",service="ingress-nginx-controller-metrics",exported_service="svc",status="502"}'
         values: '0+10x10'
     promql_expr_test:
       - expr: dora:availability:ratio30d_by_service
@@ -404,7 +434,7 @@ tests:
   - name: availability has no value without production traffic
     interval: 1h
     input_series:
-      - series: 'nginx_ingress_controller_requests{exported_namespace="prod",service="svc",status="200"}'
+      - series: 'nginx_ingress_controller_requests{exported_namespace="prod",service="ingress-nginx-controller-metrics",exported_service="svc",status="200"}'
         values: '0x10'
     promql_expr_test:
       - expr: dora:availability:ratio30d_by_service
