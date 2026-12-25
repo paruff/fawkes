@@ -57,3 +57,6 @@ same two scripts, so local clusters get OpenBao too (owner, 2026-12-01).
   `external-secrets` role reads `secret/data/*` and is denied writes and `sys/`.
   From PR 3: every generated Secret is created by External Secrets with its old
   value, and the platform converges as before.
+- 25 Dec 2026, `store-secrets.sh` never replaces a stored value because a read failed: `bao kv get` exits 2 for a missing key
+  and for every API error (seen on AKS), so the script now goes by the message, and copying an old Kubernetes Secret is
+  create-only too. Red first in `tests/bats/unit/test_store_secrets.bats` (3 failed).
