@@ -21,3 +21,9 @@ This issue ships documents only. Each implementation issue is verified test-firs
 fixture transcript for #3060, fixture PR JSON for #3061, `--dry-run` showing the
 table, `shellcheck`/`shfmt` clean. The per-skill table is read relative to baseline,
 never as an absolute rate (see the spec's known limits).
+
+## Progress
+
+- 24 Dec 2026: #3059, the `Skills-Used` trailer is documented in `commit-message-format` and
+  `docs/PR_STANDARD.md`, with the spec's example. Commit Lint reads only the subject line, and this
+  PR's own commit carries the trailer.

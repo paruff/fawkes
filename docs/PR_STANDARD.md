@@ -17,6 +17,23 @@ Examples:
 - `fix(services): handle empty response in metrics endpoint`
 - `ci(workflows): add job-start/job-finish timestamps`
 
+### Skills-Used trailer
+
+Commits written by an agent end the body with a `Skills-Used:` trailer, next to
+`Co-Authored-By`, naming the skills it loaded:
+
+```
+fix(ci): pin the setup-python action to a SHA
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Skills-Used: github-actions, commit-message-format
+```
+
+Names are the directory names under `.agents/skills/` (or `plugin:skill` for a plugin
+skill), lower-case and comma-separated. `Skills-Used: none` means no skill was loaded;
+a commit without the trailer counts as `unknown`. Commit Lint checks only the subject
+line, so the trailer does not affect it. See `.agents/skills/commit-message-format/SKILL.md`.
+
 ## Branch Naming
 
 All work happens on feature branches off `main` (trunk-based development, short-lived).
