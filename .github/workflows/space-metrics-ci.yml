@@ -34,4 +34,3 @@ jobs:
       service-name: space-metrics
       image-name: fawkes-space-metrics
       manifest-dir: platform/apps/space-metrics
-      platforms: linux/amd64
