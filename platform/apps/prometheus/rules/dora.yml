@@ -76,14 +76,16 @@ groups:
   # real Prometheus alerting rule, not a synthetic metric, so it genuinely
   # exercises the Alertmanager pipeline (confirmed live: reaches
   # Alertmanager's /api/v2/alerts as "active").
+  # One alert per app (#3724): argocd_app_info's sync_status, phase and instance change during an outage,
+  # and an alert that kept them would end and restart, which the rules below read as a recovery.
   - alert: ArgoCDAppDegraded
-    expr: argocd_app_info{health_status=~"Degraded|Missing"} == 1
+    expr: max by (name) (argocd_app_info{health_status=~"Degraded|Missing"}) == 1
     for: 1m
     labels:
       severity: warning
       source: dora-mttr
     annotations:
-      summary: "ArgoCD app {{ $labels.name }} is {{ $labels.health_status }}"
+      summary: "ArgoCD app {{ $labels.name }} is Degraded or Missing"
 
 - name: dora-metrics
   # Each pass reads 30 to 35 days of samples; every 30s saturated Prometheus's disk (2026-12-22).

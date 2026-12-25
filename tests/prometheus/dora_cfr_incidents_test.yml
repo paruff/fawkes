@@ -28,6 +28,10 @@ rule_files:
   - ../../platform/apps/prometheus/rules/dora.yml
 evaluation_interval: 1m
 fuzzy_compare: true
+# promtool evaluates groups in random order unless told: the DORA rules must read this minute's alert, not the last.
+group_eval_order:
+  - dora-alerts
+  - dora-metrics
 
 tests:
   # Change Failure Rate from incidents (#1805 criterion 4). An incident is an
@@ -169,3 +173,42 @@ tests:
         exp_samples:
           - labels: 'dora:fdrt_hours:avg30d_by_app{name="svc"}'
             value: 0.4166666666666667
+
+  # One outage, Degraded from 20m to 79m, runs through the real alert (#3724). A sync at 40m changes
+  # sync_status and phase, and the controller moves to a new pod at 60m. Neither is a recovery.
+  - name: a sync or controller restart during an outage does not end the incident
+    interval: 1m
+    input_series:
+      - series: 'argocd_app_sync_total{name="svc",phase="Succeeded"}'
+        values: '0x9 1x29 2x130'
+      - series: 'argocd_app_info{name="svc",health_status="Healthy",sync_status="Synced",phase="Succeeded",instance="a"}'
+        values: '1x19 stale'
+      - series: 'argocd_app_info{name="svc",health_status="Degraded",sync_status="Synced",phase="Succeeded",instance="a"}'
+        values: '_x20 1x19 stale _x1 1x17 stale'
+      - series: 'argocd_app_info{name="svc",health_status="Degraded",sync_status="OutOfSync",phase="Running",instance="a"}'
+        values: '_x40 1x1 stale'
+      - series: 'argocd_app_info{name="svc",health_status="Degraded",sync_status="Synced",phase="Succeeded",instance="b"}'
+        values: '_x60 1x19 stale'
+      - series: 'argocd_app_info{name="svc",health_status="Healthy",sync_status="Synced",phase="Succeeded",instance="b"}'
+        values: '_x80 1x90'
+    promql_expr_test:
+      # Still open at 75m, 55 minutes after it started: no recovery yet.
+      - expr: dora:fdrt_hours:avg30d_by_app
+        eval_time: 75m
+        exp_samples: []
+      - expr: dora:outage_age_hours:current_by_app
+        eval_time: 75m
+        exp_samples:
+          - labels: 'dora:outage_age_hours:current_by_app{name="svc"}'
+            value: 0.9166666666666666
+      - expr: dora:change_incidents:increase30d_by_app
+        eval_time: 150m
+        exp_samples:
+          - labels: 'dora:change_incidents:increase30d_by_app{name="svc"}'
+            value: 1
+      # Last seen open at 79m, 59 minutes after it started.
+      - expr: dora:fdrt_hours:avg30d_by_app
+        eval_time: 150m
+        exp_samples:
+          - labels: 'dora:fdrt_hours:avg30d_by_app{name="svc"}'
+            value: 0.9833333333333333

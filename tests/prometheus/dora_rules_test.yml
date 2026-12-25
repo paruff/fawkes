@@ -340,9 +340,8 @@ tests:
               severity: warning
               source: dora-mttr
               name: svc
-              health_status: Degraded
             exp_annotations:
-              summary: "ArgoCD app svc is Degraded"
+              summary: "ArgoCD app svc is Degraded or Missing"
 
   - name: ArgoCDAppDegraded does not fire for a healthy app
     interval: 1m
