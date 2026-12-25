@@ -43,3 +43,8 @@ name, so the shared Ingress manifests keep working. A hand-made issuer would be 
   `tests/unit/test_letsencrypt_prod_handover.py` now checks that no git-synced manifest defines it. Prune=false from
   step 1 leaves the live issuer on each cluster; then the owner runs `scripts/create-cluster-issuer.sh` on AKS and on
   k3s-lan.
+- 25 Dec 2026: on 24 Dec both runs of the script went to AKS, so AKS's `letsencrypt-prod` became the local CA
+  issuer (found by the owner; repair steps on #2629). The script now refuses to run when the context's nodes don't
+  match its argument (AKS nodes carry `kubernetes.azure.com/cluster`), and on AKS it replaces a CA issuer before it
+  applies the ACME one. Three new cases in `tests/unit/test_create_cluster_issuer.py`, which fail on the old script.
+  Not yet run on a cluster (unverified).
