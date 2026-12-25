@@ -11,7 +11,7 @@ Savings are estimates in runner minutes per 30 days, from the baseline.
 
 | # | Change | Saves | Risk |
 |--:|---|--:|---|
-| 1 | On PRs, run the Terraform steps only when a `*.tf` file, `infra/**`, `.tflint.hcl` or the workflow changes; always on main | ~350 | Low. The job and its check still run |
+| 1 | On PRs and pushes to main, run Terraform Checks only when a `*.tf` file, `infra/**`, `.tflint.hcl` or the workflow changes; also nightly. [#3677](https://github.com/uFawkes/fawkes/issues/3677) reverses the earlier "always on main" | ~350 on PRs, plus ~1,900 on main (#3677's estimate) | Low. The nightly run catches faults no path shows; Merge gate stops a red PR |
 | 2 | ~~CodeQL: drop `java-kotlin` and `ruby`~~ **Not doing** (maintainer, 2026-11-28): the `java-service` template skeleton ships to new services, and the minutes are free and parallel | 0 | – |
 | 3 | IDP E2E on PRs only when what it deploys changes; schedule daily, not every 6 h | ~650 | Medium. The path list must be complete; push to main stays unfiltered as the net |
 | 4 | Service tests: only changed services (all when `common` or the workflow changes); drop the per-service Ruff steps | ~80 | Low. Main runs all |
