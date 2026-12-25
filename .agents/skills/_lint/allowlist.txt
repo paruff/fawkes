@@ -2,7 +2,7 @@
 # These existing skills do not yet conform to the canonical schema.
 # New skills must pass without being listed.
 # To graduate a skill: fix its SKILL.md and remove it from this list.
-# Count: 30
+# Count: 29
 
 auto-correct
 chaos-injection
@@ -33,4 +33,3 @@ service-health
 signal-correlation
 slo-management
 violation-response
-workflow-security-audit
