@@ -5,9 +5,9 @@
 
 | Batch | What changes | Covers | Needs first |
 | --- | --- | --- | --- |
-| 1 | `ingress-nginx-application.yaml`: the four settings in AC1. A new unit test. `tests/smoke/test_ingress.py`: the two xfails become passing checks for the redirect, HSTS and the ServiceMonitor; the health-probe and HPA assertions go (D2) | AC1 to AC5 | Owner's review: security, and an Argo CD `Application` |
+| 1 | `ingress-nginx-application.yaml`: the four settings in AC1. A new unit test. `tests/smoke/test_ingress.py`: the two xfails become passing checks for the redirect, HSTS and the ServiceMonitor; the health-probe and HPA assertions go (D2). They run on k3s-lan too, which reads the same Application | AC1 to AC5 | Owner's review: security, and an Argo CD `Application` |
 | 2 | Remove `values-azure.yaml` and `validate-azure.sh`, which only fit a deployment nobody runs, and correct the ingress README, the two Azure ingress guides and `test_webhook_runs_golden_path.py`. The last one loses only its assertions on the removed file. Six files, plus this row and AC6's test | AC6 | Batch 1. Owner's OK for more than 5 files, or split the guides out |
-| 3 | `hsts-max-age` to one year, in the Application and its unit test | AC7 | A clean week after batch 1 |
+| 3 | `hsts-max-age` to one year, in the Application, its unit test and `tests/smoke/test_ingress.py` | AC7 | A clean week after batch 1 |
 
 No more work goes into ingress-nginx after this: it is archived upstream, and #2376 replaces it.
 
@@ -16,6 +16,9 @@ No more work goes into ingress-nginx after this: it is archived upstream, and #2
 - **It reaches AKS and k3s-lan at the next sync.** Both read the same Application. AC5 checks the one LAN host that must stay on HTTP.
 - **HSTS outlives a revert.** A browser that saw the header refuses plain HTTP for that host for up to a day, and won't let
   a person click past a bad certificate. All four hosts have certificates from Let's Encrypt today.
+- **Certificate renewal uses plain HTTP.** cert-manager's temporary challenge Ingresses set no redirect option, so they
+  take the new default. nginx exempts their path: `no-tls-redirect-locations` defaults to `/.well-known/acme-challenge`
+  in `controller-v1.15.1`, and this Application doesn't override it.
 
 **Revert:** `git revert` batch 1; Argo CD restores the old settings, and browsers forget HSTS within a day. After batch 3
 that takes up to a year, unless the hosts first send `max-age=0`.
