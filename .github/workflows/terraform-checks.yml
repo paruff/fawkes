@@ -2,10 +2,18 @@
 name: Terraform Checks
 
 # Split out of security-and-terraform.yml (#2397): init + validate takes minutes,
-# so PRs run it only when Terraform changes. Every push to main runs it.
+# so PRs and pushes to main run it only when Terraform changes (#3677). The nightly run
+# catches what no path shows, such as a new provider release. Keep the two path lists equal.
 on:
+  schedule:
+    - cron: "17 2 * * *" # nightly, 02:17 UTC, before golden-path-verification (03:00)
   push:
     branches: [main]
+    paths:
+      - "**/*.tf"
+      - "infra/**"
+      - ".tflint.hcl"
+      - ".github/workflows/terraform-checks.yml"
   pull_request:
     branches: [main]
     paths:
