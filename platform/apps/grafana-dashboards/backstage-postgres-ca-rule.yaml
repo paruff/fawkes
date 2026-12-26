@@ -1,0 +1,77 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# Warns when the Postgres CA is newer than a running Backstage pod (#3722). Backstage reads the CA only at startup.
+# It sits here because this Application syncs after Prometheus has installed the PrometheusRule CRD; postgresql's does not.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: backstage-postgres-ca
+  namespace: monitoring
+  labels:
+    app: backstage
+    version: "1.0.0"
+    component: developer-portal
+    managed-by: fawkes
+spec:
+  groups:
+    - name: backstage-postgres-ca
+      interval: 1m
+      rules:
+        # No metric gives the CA's age: CloudNativePG renews it inside the same Secret, so kube_secret_created never
+        # moves. This records when the Secret's resource version last rose, then carries that time forward. It starts
+        # from the Secret's creation. Any edit to the Secret counts, not only a renewal.
+        - record: fawkes:postgres_ca_changed:timestamp_seconds
+          expr: |
+            (
+              0 * max by (namespace, secret) (
+                kube_secret_metadata_resource_version{namespace="fawkes", secret="db-shared-dev-ca"}
+              ) + time()
+              and
+              max by (namespace, secret) (
+                kube_secret_metadata_resource_version{namespace="fawkes", secret="db-shared-dev-ca"}
+              )
+              > max by (namespace, secret) (
+                last_over_time(
+                  kube_secret_metadata_resource_version{namespace="fawkes", secret="db-shared-dev-ca"}[30d] offset 1m
+                )
+              )
+            )
+            or max by (namespace, secret) (last_over_time(fawkes:postgres_ca_changed:timestamp_seconds[30d]))
+            or max by (namespace, secret) (kube_secret_created{namespace="fawkes", secret="db-shared-dev-ca"})
+        - alert: BackstagePostgresCAStale
+          expr: |
+            min by (namespace) (
+              kube_pod_container_state_started{namespace="fawkes", container="backstage-backend"}
+            )
+            < on (namespace) max by (namespace) (fawkes:postgres_ca_changed:timestamp_seconds)
+          for: 10m
+          labels:
+            severity: warning
+            component: developer-portal
+          annotations:
+            summary: "Backstage is running with an old Postgres CA"
+            description: >-
+              The Postgres CA (Secret fawkes/db-shared-dev-ca) changed after a running Backstage pod started, and
+              Backstage reads it only at startup. New database connections fail once the old CA expires, about
+              7 days after a renewal. Restart Backstage on the affected cluster (check `kubectl config
+              current-context` first): 1) `kubectl -n fawkes rollout restart deployment/backstage`
+              2) `kubectl -n fawkes rollout status deployment/backstage`. This alert clears once every
+              Backstage pod is newer than the CA.

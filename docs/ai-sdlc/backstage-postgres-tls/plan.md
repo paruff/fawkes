@@ -29,6 +29,13 @@ so Backstage has to change first.
 Backstage reads the CA when it starts. CloudNativePG renews the CA before it expires (2027-03-01 on `fawkes-dev-aks`,
 2027-03-08 on `k3s-lan`). Restart Backstage after each renewal, or new connections fail verification.
 
+The `BackstagePostgresCAStale` alert is the reminder
+([#3722](https://github.com/uFawkes/fawkes/issues/3722)); its text gives the restart steps. CloudNativePG 1.30 renews
+the CA 7 days before it expires and keeps its key, so there are about 7 days to restart. No metric shows the CA's age,
+so the alert watches for a change to Secret `db-shared-dev-ca`; any edit to it counts. Verification: red, then green, in
+`tests/prometheus/backstage_postgres_ca_test.yml`; after Argo CD syncs, `fawkes:postgres_ca_changed:timestamp_seconds`
+has one series on each cluster and the alert is quiet.
+
 ## Rollback
 
 Revert the PR. Backstage goes back to plaintext, which works until #2824 lands.
