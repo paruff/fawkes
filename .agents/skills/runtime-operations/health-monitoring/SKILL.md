@@ -1,11 +1,27 @@
 ---
 name: health-monitoring
-description: "Continuously monitor the health of services, clusters, and pipelines. Use when validating readiness/liveness, rollout health, cluster health, or GitOps reconciliation."
+description: "Monitor the health of services, clusters and pipelines: readiness and liveness, rollout health, cluster health and GitOps reconciliation"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- checking readiness and liveness probes, rollout status, cluster health or GitOps sync across a platform
+- finding which components are degraded
+when_not_to_use:
+- one service only (use service-health)
+- cluster nodes, system pods and controllers only (use cluster-health)
+- correcting a difference between git and the cluster (use drift-detection)
+inputs:
+  state:
+    type: string
+    description: cluster state, metrics and GitOps status
+outputs:
+  report:
+    type: json
+    description: health-report.json, plus degraded-components.txt listing each degraded component
+escalation: Flag a degraded service as soon as it is found, as "Monitoring Rules" says, rather than at the end of the check
 ---
 
 # Skill: Health Monitoring
@@ -57,6 +73,12 @@ Continuously monitor the health of services, clusters, and pipelines.
 - [ ] Cluster health checked every 1 minute
 - [ ] GitOps health checked every 1 minute
 - [ ] Degraded services flagged immediately
+
+## Process
+
+1. Run service-health and cluster-health from "Sub-Skills".
+2. Rate each check against "Health Checks" and follow "Monitoring Rules".
+3. Report in the "Output Format" and list degraded components.
 
 ## Output Format
 

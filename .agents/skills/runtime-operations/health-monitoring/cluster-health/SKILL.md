@@ -1,11 +1,26 @@
 ---
 name: cluster-health
-description: "Monitor the health of the Kubernetes cluster. Use when validating node health, pod health, controller health, or resource usage."
+description: "Monitor the health of a Kubernetes cluster: nodes, system pods, control-plane controllers and resource usage"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- validating node conditions, system pods or control-plane controllers
+- checking cluster-wide CPU, memory or pod count against limits
+when_not_to_use:
+- one service's probes, errors or latency (use service-health)
+- services, clusters and GitOps together (use health-monitoring)
+inputs:
+  state:
+    type: string
+    description: cluster metrics and kubectl state
+outputs:
+  report:
+    type: json
+    description: cluster-health.json with node, system pod and resource figures
+escalation: Report a Critical row from "Health Checks", such as a node not Ready for over 5 minutes, at once
 ---
 
 # Skill: Cluster Health Checks
@@ -69,6 +84,12 @@ Monitor the health of the Kubernetes cluster.
 | Cluster CPU    | < 70%   | 70-85%  | > 85%    |
 | Cluster Memory | < 70%   | 70-85%  | > 85%    |
 | Pod count      | < 100   | 100-200 | > 200    |
+
+## Process
+
+1. Check each node against "Node Health".
+2. Check "System Pods" and "Controller Health".
+3. Rate "Resource Usage" and report in the "Output Format".
 
 ## Output Format
 
