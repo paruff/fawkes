@@ -18,6 +18,10 @@ Two PRs, because the image must exist before Backstage points at it:
    pushes `ghcr.io/paruff/fawkes-backstage:<version>`.
 2. After the first tag is pushed, `backstage-application.yaml` uses that image.
 
+**Superseded 2026-12-26 (#3463):** `uFawkes/fawkes-backstage` builds, scans and signs the image, MkDocs included, so
+`build-backstage-image.yml` was removed before it ever ran, with the `Dockerfile` it built and that file's tests. A test
+now fails if any workflow here publishes that image.
+
 ## Verification Strategy
 
 - `pytest tests/unit/test_backstage_techdocs_image.py` failed before the files existed and passes
