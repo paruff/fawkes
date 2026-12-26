@@ -26,7 +26,7 @@ def env() -> dict[str, dict]:
 
 def test_the_image_is_ours_pinned_by_digest_and_pulled_with_the_read_only_secret() -> None:
     image = backstage_values()["image"]
-    assert image["repository"] == "paruff/fawkes-backstage"
+    assert f"{image['registry']}/{image['repository']}" == "ghcr.io/paruff/fawkes-backstage"
     assert re.fullmatch(r"sha256:[0-9a-f]{64}", image["digest"])
     # The package is private. Never ghcr-push-creds: that token can write packages.
     assert image["pullSecrets"] == ["ghcr-pull"]

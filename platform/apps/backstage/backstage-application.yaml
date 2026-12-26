@@ -61,8 +61,8 @@ spec:
           # names the release. Run `cosign verify` with that repo's cosign.pub before changing it: no admission
           # policy checks signatures in this namespace.
           image:
-            registry: ghcr.io
-            repository: paruff/fawkes-backstage
+            registry: ghcr.io/paruff
+            repository: fawkes-backstage
             tag: "1.58.0-1"
             digest: sha256:6f970ba3b504e61a4ea74f552e871c08230352954c3617768f26b437bdda1c59
             # The package is private.
