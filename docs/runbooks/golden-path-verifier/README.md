@@ -86,7 +86,7 @@ Store it as a repository secret, read from a pipe so it is never shown, then del
 secret: `LAN_K3S_KUBECONFIG` is the release gate's and the LAN smoke report's, and `GOLDEN_PATH_KUBECONFIG` is AKS.
 
 ```bash
-base64 < "$OUT" | tr -d '\n' | gh secret set LAN_GOLDEN_PATH_KUBECONFIG --repo paruff/fawkes
+base64 < "$OUT" | tr -d '\n' | gh secret set LAN_GOLDEN_PATH_KUBECONFIG --repo uFawkes/fawkes
 rm -rf "$DIR"
 ```
 
