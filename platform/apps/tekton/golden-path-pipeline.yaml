@@ -613,17 +613,6 @@ spec:
                   purls: [pkg:npm/tar@7.5.22]
                   expired_at: 2027-01-31
                   statement: npm bundles tar 7.5.22; npm runs only at build time
-                # Paketo npm-install 2.4.1's exec.d link helper (Node.js) and
-                # jvm-vendors 1.3.0's helper (Java); fixed once a builder ships
-                # golang.org/x/net 0.64.0 (#3220).
-                - id: CVE-2026-97044
-                  purls: [pkg:golang/golang.org/x/net@v0.63.0]
-                  expired_at: 2027-01-31
-                  statement: Paketo npm-install and jvm-vendors helpers; no fixed builder yet
-                - id: CVE-2026-97047
-                  purls: [pkg:golang/golang.org/x/net@v0.63.0]
-                  expired_at: 2027-01-31
-                  statement: Paketo npm-install and jvm-vendors helpers; no fixed builder yet
                 # No fix for either on 2026-12-23, so --ignore-unfixed already
                 # skips them; these keep a later fix from failing builds
                 # before the review date (#3228).

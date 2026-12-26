@@ -197,15 +197,13 @@ def test_tar_bundled_in_npm_is_accepted_until_the_end_of_january() -> None:
         assert str(found[cve]["expired_at"]) == "2027-01-31", cve
 
 
-def test_x_net_in_the_npm_install_link_helper_is_accepted_until_the_end_of_january() -> None:
-    """Paketo npm-install 2.4.1 builds its exec.d link helper with golang.org/x/net v0.63.0 (#3220).
+def test_x_net_in_the_paketo_helpers_is_no_longer_accepted() -> None:
+    """Builder 0.0.255 ships npm-install 2.4.2 and jvm-vendors 1.3.1, whose helpers use golang.org/x/net v0.65.0 (#3220).
 
-    Trivy keeps the Go module's leading v in the PURL version.
+    The two v0.63.0 acceptances were removed, so a helper that brings v0.63.0 back fails the scan again.
     """
-    found = {f["id"]: f for f in _accepted_findings()}
-    for cve in ("CVE-2026-97044", "CVE-2026-97047"):
-        assert found[cve]["purls"] == ["pkg:golang/golang.org/x/net@v0.63.0"], cve
-        assert str(found[cve]["expired_at"]) == "2027-01-31", cve
+    ids = {f["id"] for f in _accepted_findings()}
+    assert not ids & {"CVE-2026-97044", "CVE-2026-97047"}
 
 
 def _accepted_rows() -> list[list[str]]:
