@@ -203,7 +203,6 @@ def test_nightly_one_at_a_time_and_bounded() -> None:
     cj = _cronjob()["spec"]
     assert cj["schedule"] == "30 1 * * *"
     assert cj["concurrencyPolicy"] == "Forbid"
-    assert cj["jobTemplate"]["spec"]["backoffLimit"] == 0
     assert cj["jobTemplate"]["spec"]["activeDeadlineSeconds"] <= 1800
 
 
@@ -264,26 +263,40 @@ def test_argo_cd_self_heal_leaves_the_replica_count_alone() -> None:
     assert "RespectIgnoreDifferences=true" in app["spec"]["syncPolicy"]["syncOptions"]
 
 
+def test_a_killed_backup_runs_again_but_a_failed_one_does_not() -> None:
+    """Killed after the scale-down, the shell can't scale OpenBao back up; a second run does, at its end."""
+    spec = _cronjob()["spec"]["jobTemplate"]["spec"]
+    assert spec["backoffLimit"] == 1
+    assert spec["template"]["spec"]["restartPolicy"] == "Never"  # podFailurePolicy needs it
+    (rule,) = spec["podFailurePolicy"]["rules"]
+    assert rule["action"] == "FailJob"
+    # 137 is SIGKILL (out of memory), 143 is SIGTERM (drain, eviction): only those run again.
+    assert rule["onExitCodes"] == {"containerName": "backup", "operator": "NotIn", "values": [137, 143]}
+
+
 FAKE_KUBECTL = """#!/bin/bash
 echo "kubectl $*" >> "$LOG"
 case "$*" in
   *"get objectstore"*) echo "https://acct.blob.core.windows.net/k3s-lan" ;;
   *"create -f -"*) cat > "$WORK/created.yaml" ;;
   *"wait --for=jsonpath"*) [ "$TAR_FAILS" = 1 ] && exit 1 ; exit 0 ;;
-  *"get pod openbao-backup-tar"*) [ "$TAR_FAILS" = 1 ] && echo Failed || echo Succeeded ;;
+  *"get pod openbao-backup-tar"*)
+    [ -n "$TAR_PHASE" ] && { echo "$TAR_PHASE"; exit 0; }
+    [ "$TAR_FAILS" = 1 ] && echo Failed || echo Succeeded ;;
 esac
 exit 0
 """
 
 
-def _run(tmp_path: Path, tar_fails: bool) -> tuple[int, list[str], str]:
+def _run(tmp_path: Path, tar_fails: bool, phase: str = "", term: bool = False) -> tuple[int, list[str], str]:
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     fake = bin_dir / "kubectl"
     fake.write_text(FAKE_KUBECTL)
     fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
     sleep = bin_dir / "sleep"
-    sleep.write_text('#!/bin/bash\necho "sleep $*" >> "$LOG"\n')
+    kill = "kill -TERM $PPID\n" if term else ""
+    sleep.write_text('#!/bin/bash\necho "sleep $*" >> "$LOG"\n' + kill)
     sleep.chmod(sleep.stat().st_mode | stat.S_IEXEC)
     pod_dir = tmp_path / "pod"
     pod_dir.mkdir()
@@ -293,6 +306,7 @@ def _run(tmp_path: Path, tar_fails: bool) -> tuple[int, list[str], str]:
     log = tmp_path / "log"
     env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "LOG": str(log), "WORK": str(tmp_path)}
     env["TAR_FAILS"] = "1" if tar_fails else "0"
+    env["TAR_PHASE"] = phase
     proc = subprocess.run(
         ["bash", "-euo", "pipefail", "-c", script], env=env, capture_output=True, text=True, check=False
     )
@@ -328,3 +342,26 @@ def test_a_failed_tar_pod_ends_the_job_at_once_not_after_the_timeout(tmp_path: P
     assert sum(c.startswith("sleep") for c in calls) == 0
     assert any(c.startswith("kubectl -n openbao logs openbao-backup-tar") for c in calls)
     assert calls[-1] == "kubectl -n openbao scale statefulset openbao --replicas=1"
+
+
+SCALE_UP = "kubectl -n openbao scale statefulset openbao --replicas=1"
+
+
+def _assert_volume_freed_then_openbao_started(calls: list[str]) -> None:
+    assert calls[-1] == SCALE_UP
+    assert calls[-2].startswith("kubectl -n openbao delete pod openbao-backup-tar") and "--wait=false" not in calls[-2]
+
+
+@pytest.mark.parametrize("phase", ["Pending", "Running"])
+def test_a_stuck_tar_pod_is_deleted_before_openbao_starts(tmp_path: Path, phase: str) -> None:
+    """It holds the single-node data volume: openbao-0 can't start on another node until it is gone."""
+    code, calls, _ = _run(tmp_path, tar_fails=False, phase=phase)
+    assert code != 0
+    _assert_volume_freed_then_openbao_started(calls)
+
+
+def test_openbao_starts_again_when_the_job_is_asked_to_stop(tmp_path: Path) -> None:
+    code, calls, _ = _run(tmp_path, tar_fails=False, phase="Running", term=True)
+    assert code == 143
+    assert sum(c.startswith("sleep") for c in calls) == 1, "it stops at once, not after the wait"
+    _assert_volume_freed_then_openbao_started(calls)

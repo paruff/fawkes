@@ -10,6 +10,7 @@
 4. Logs in to the restored copy as secrets-writer and reads the canary. The check passes when it matches.
 5. Deletes the restore pod and the Job, also when a step fails.
 
+--context names the cluster and is required, so a run never lands on whichever cluster is current.
 Needs a kubectl context that can exec into openbao pods, create tokens and Jobs, and create pods there.
 The JWT goes only on stdin and never leaves the pod. Exits 0 when the canary is read back, 1 otherwise.
 """
@@ -53,11 +54,11 @@ class StepFailed(Exception):
 
 
 class Kubectl:
-    def __init__(self, binary: str) -> None:
-        self.binary = binary
+    def __init__(self, binary: str, context: str) -> None:
+        self.command = [binary, "--context", context]
 
     def run(self, *args: str, stdin: str | None = None, check: bool = True) -> str:
-        proc = subprocess.run([self.binary, *args], input=stdin, capture_output=True, text=True, check=False)
+        proc = subprocess.run([*self.command, *args], input=stdin, capture_output=True, text=True, check=False)
         if check and proc.returncode != 0:
             raise StepFailed(f"kubectl {' '.join(args[:3])} failed: {proc.stderr.strip()[:300]}")
         return proc.stdout
@@ -164,7 +165,7 @@ def check(args: argparse.Namespace, k: Kubectl) -> str | None:
 
     for _ in range(args.tries):
         status = ["exec", "-n", NS, POD, "-c", "openbao", "--", "sh", "-c", "BAO_ADDR=http://127.0.0.1:8200 bao status"]
-        if subprocess.run([k.binary, *status], capture_output=True, check=False).returncode == 0:
+        if subprocess.run([*k.command, *status], capture_output=True, check=False).returncode == 0:
             break
         time.sleep(args.poll)
     else:
@@ -195,6 +196,7 @@ def configmap() -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--context", required=True, help="kubeconfig context of the cluster to check")
     parser.add_argument("--run-id", required=True, help="Letters, digits, . _ - only")
     parser.add_argument("--kubectl", default="kubectl")
     parser.add_argument("--object-store", default="db-shared-backups")
@@ -202,10 +204,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--tries", type=int, default=40, help="Unseal checks of the restored copy")
     parser.add_argument("--poll", type=float, default=5)
     args = parser.parse_args(argv)
+    if not args.context.strip():
+        parser.error("--context is empty: kubectl would use the current cluster")
     if not RUN_ID.match(args.run_id):
         parser.error("--run-id may hold only letters, digits, '.', '_' and '-'")
 
-    k = Kubectl(args.kubectl)
+    k = Kubectl(args.kubectl, args.context)
     try:
         failure = check(args, k)
     except StepFailed as exc:

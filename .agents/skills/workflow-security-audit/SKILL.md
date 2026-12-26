@@ -1,11 +1,33 @@
 ---
 name: workflow-security-audit
-description: Audit GitHub Actions workflows for security issues — secret handling, permissions, injection risks, action pinning. Load before merging workflow changes.
+description: Audit GitHub Actions workflows for secret handling, permissions, injection risks and action pinning before workflow changes merge
 license: MIT
 compatibility: opencode
+when_to_use:
+- reviewing a pull request that adds or changes a file under .github/workflows/
+- checking existing workflows for hardcoded secrets, broad permissions or unpinned actions
+when_not_to_use:
+- writing a new reusable workflow (use reusable-workflow-builder)
+- debugging a failing Tekton pipeline (use tekton-pipeline-debug)
+inputs:
+  workflows:
+    type: list
+    description: the workflow files to audit, usually the ones a pull request changes
+outputs:
+  findings:
+    type: list
+    description: each problem found, with its file, line and the checklist rule it breaks
+escalation: If a workflow exposes a secret or runs untrusted code with write access, stop and report it to the owner before anything merges
 ---
 
 # Workflow Security Audit — Fawkes
+
+## Process
+
+1. List the workflow files to audit.
+2. Go through the six checklist sections below for each file.
+3. Run the commands under "Validate".
+4. Report each finding with its file, line and rule.
 
 ## Security checklist
 
@@ -21,7 +43,7 @@ grep -n "env:" .github/workflows/*.yml -A2 | grep -v "secrets\."
 
 Rules:
 
-- **Never** `env: SECRET: hardcode-value`
+- **Never** hardcode a secret value in `env:`
 - **Always** `env: SECRET: ${{ secrets.SECRET_NAME }}`
 - **Never** `echo ${{ secrets.X }}` in `run:` — use env binding instead:
   ```yaml

@@ -11,7 +11,7 @@ Savings are estimates in runner minutes per 30 days, from the baseline.
 
 | # | Change | Saves | Risk |
 |--:|---|--:|---|
-| 1 | On PRs, run the Terraform steps only when a `*.tf` file, `infra/**`, `.tflint.hcl` or the workflow changes; always on main | ~350 | Low. The job and its check still run |
+| 1 | On PRs and pushes to main, run Terraform Checks only when a `*.tf` file, `infra/**`, `.tflint.hcl` or the workflow changes; also nightly. [#3677](https://github.com/uFawkes/fawkes/issues/3677) reverses the earlier "always on main" | ~350 on PRs, plus ~1,900 on main (#3677's estimate) | Low. The nightly run catches faults no path shows; Merge gate stops a red PR |
 | 2 | ~~CodeQL: drop `java-kotlin` and `ruby`~~ **Not doing** (maintainer, 2026-11-28): the `java-service` template skeleton ships to new services, and the minutes are free and parallel | 0 | – |
 | 3 | IDP E2E on PRs only when what it deploys changes; schedule daily, not every 6 h | ~650 | Medium. The path list must be complete; push to main stays unfiltered as the net |
 | 4 | Service tests: only changed services (all when `common` or the workflow changes); drop the per-service Ruff steps | ~80 | Low. Main runs all |
@@ -21,6 +21,7 @@ Savings are estimates in runner minutes per 30 days, from the baseline.
 | 8 | Delete `security-plane-adoption.yml` and correct `docs/security-plane/` | 0 | Approved. Three service templates and `docs/security-plane/` point at it and need a replacement |
 | 9 | Make `smart-alerting-ci.yml` call the Python golden path | 0 | Low. Needs a `platforms` input: the golden path builds `arm64` with no QEMU step |
 | 10 | Delete `golden-path-acceptance-tests.yml` as part of #2439 | 0 | Do it with #2439, not before |
+| 11 | Python Service Coverage only when `services/**` or another file its tests read changes, on PRs and main (#3677) | up to ~1,100 per 14 days, as #3677 estimates | Medium. Merge gate passes a skipped job, so `tests/unit/test_service_coverage_filter.py` checks the path list. Verify as items 1, 3 and 4 |
 
 Items 1, 3 and 4 save about 1,100 of 5,389 minutes (20%). Median PR feedback is
 set by the slowest check, now the security job, E2E, CodeQL and Code Quality

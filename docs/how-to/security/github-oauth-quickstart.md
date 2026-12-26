@@ -32,13 +32,14 @@ Authorization callback:  https://backstage.fawkes.idp/api/auth/github/handler/fr
 - Click "Generate a new client secret"
 - Copy the **Client Secret** (shown only once!)
 
-### 4. Update Kubernetes Secret
+### 4. Store the Credentials
 
 ```bash
-# Never commit these values
-kubectl create secret generic backstage-oauth-credentials -n fawkes \
-  --from-literal=github-client-id="YOUR_CLIENT_ID" \
-  --from-literal=github-client-secret="YOUR_CLIENT_SECRET"
+# Never commit these values. The client secret is read from stdin.
+./scripts/put-secret.sh fawkes backstage-github-oauth clientID=YOUR_CLIENT_ID clientSecret=-
+
+# Copy them into the Secret Backstage reads now, instead of within the hour
+kubectl -n fawkes annotate externalsecret backstage-github-oauth force-sync="$(date +%s)" --overwrite
 
 # Restart Backstage
 kubectl rollout restart deployment/backstage -n fawkes
@@ -60,7 +61,7 @@ open http://localhost:7007
 
 ```bash
 # Check secret exists
-kubectl get secret backstage-oauth-credentials -n fawkes
+kubectl get secret backstage-github-oauth -n fawkes
 
 # Check pods are running
 kubectl get pods -n fawkes -l app.kubernetes.io/name=backstage

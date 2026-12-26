@@ -57,6 +57,8 @@ class FakeGitHub:
             return {"jobs": [{"name": "smoke @paruff", "conclusion": "failure", "steps": steps}]}
         if path.startswith("labels"):
             return self.labels
+        if "labels=" in path:  # GitHub left #3731 out of the label search, so one red run opened two issues (#3735)
+            return []
         return self.issues if path.startswith("issues?") else self.comments.get(int(path.split("/")[1]), [])
 
     def send(self, method: str, path: str, body: dict[str, Any]) -> None:
@@ -118,6 +120,18 @@ def test_no_data_neither_opens_nor_closes(gh: FakeGitHub, conclusion: str) -> No
     gh.night(3, conclusion)
     gh.night(4, "failure", "failure", event="workflow_run")  # the smoke run after a Terraform apply is not a night
     assert not gh.issues
+
+
+def test_every_open_duplicate_closes_and_a_red_run_comments_on_the_oldest(gh: FakeGitHub) -> None:
+    red = f"<!-- nightly-run: 1/1 -->\n{AKS_MARKER}"
+    gh.issues = [{"number": n, "state": "open", "body": red, "user": {"login": BOT}} for n in (2, 1)]
+    gh.issues.insert(0, gh.issues[0] | {"number": 3, "pull_request": {}})  # the bot opens pull requests too
+    gh.night(1, "failure", "failure")
+    assert not gh.comments
+    gh.night(2, "failure", "failure")
+    assert list(gh.comments) == [1]
+    gh.night(3, "success", "success")
+    assert gh.states() == ["open", "closed", "closed"]
 
 
 def test_an_issue_a_person_opened_is_never_touched(gh: FakeGitHub) -> None:

@@ -53,6 +53,10 @@ uv run pytest tests/unit/test_dex_backstage_client.py -q   # the Dex client, and
   fail while the page offers only Dex and while the GitHub route admits someone outside both teams.
 - The image build, scan and cosign steps run in the tag workflow in `uFawkes/fawkes-backstage`; link that run on #3463.
 
+Task 2b's order is now enforced: `scripts/check-dex-secrets.sh` runs before the AKS apply and stops it when a Secret that
+`dex.config` names is missing, empty or unlabelled (`tests/unit/test_check_dex_secrets.py`, red first). On AKS on 25 Dec 2026
+it failed on the missing `argocd-backstage-dex`, then passed once `store-secrets.sh` had run and the Secret had synced.
+
 On `fawkes-dev-aks` after task 5 syncs (evidence on #3463, #2629, #3229):
 
 ```bash

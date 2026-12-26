@@ -117,11 +117,14 @@ spec:
 
           # TLS and security configuration
           config:
-            # Force HTTPS redirect
-            ssl-redirect: "false" # Disabled for local development
+            # Redirect HTTP to HTTPS for every host that has a certificate (#2854)
+            ssl-redirect: "true"
+            # Off: it would also redirect hosts with no certificate, such as Argo CD on k3s-lan
             force-ssl-redirect: "false"
-            # HSTS settings - disabled for local
-            hsts: "false"
+            # HSTS for one day: browsers remember it, so a mistake must expire quickly
+            hsts: "true"
+            hsts-max-age: "86400"
+            hsts-include-subdomains: "false"
             # Security headers
             hide-server-tokens: "true"
             # Proxy settings
