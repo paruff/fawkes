@@ -1,13 +1,19 @@
 """Tests for .agents/skills/_lint/check.py section detection."""
 
+import ast
 import importlib.util
+import sys
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 _spec = importlib.util.spec_from_file_location("skill_check", ROOT / ".agents/skills/_lint/check.py")
 if _spec is None or _spec.loader is None:
     raise ImportError("cannot load check.py")
 skill_check = importlib.util.module_from_spec(_spec)
+# check.py's dataclass resolves its string annotations through sys.modules (#3176).
+sys.modules[_spec.name] = skill_check
 _spec.loader.exec_module(skill_check)
 
 PATH = Path(".agents/skills/demo/SKILL.md")
@@ -229,3 +235,40 @@ def test_secret_outside_a_fence_is_still_flagged():
 
 def test_other_expressions_are_still_flagged():
     assert secret_errors("## Process\n\n1. a\n2. b\n\ntoken: ${{ github.event.inputs.value }}\n")
+
+
+def _evaluated_annotations(tree: ast.Module) -> list[ast.expr]:
+    """Annotations Python evaluates when the module loads: signatures, and module- or class-level fields."""
+    found: list[ast.expr] = []
+
+    def visit(body: list[ast.stmt]) -> None:
+        for node in body:
+            if isinstance(node, ast.AnnAssign):
+                found.append(node.annotation)
+            elif isinstance(node, ast.ClassDef):
+                visit(node.body)
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                a = node.args
+                args = a.posonlyargs + a.args + a.kwonlyargs + [x for x in (a.vararg, a.kwarg) if x]
+                found.extend(x.annotation for x in args if x.annotation)
+                found.extend([node.returns] if node.returns else [])
+                visit(node.body)  # nested defs and classes; a local `x: T` is never evaluated
+
+    visit(tree.body)
+    return found
+
+
+@pytest.mark.parametrize("name", ["check.py", "check_router.py"])
+def test_the_lint_loads_on_python_3_9(name):
+    """macOS system Python is 3.9.6, where `dict | None` in a signature raised TypeError on import (#3176)."""
+    tree = ast.parse((ROOT / ".agents/skills/_lint" / name).read_text(), feature_version=(3, 9))
+    lazy = any(
+        isinstance(n, ast.ImportFrom) and n.module == "__future__" and any(a.name == "annotations" for a in n.names)
+        for n in tree.body
+    )
+    unions = [
+        ast.unparse(ann)
+        for ann in _evaluated_annotations(tree)
+        if any(isinstance(n, ast.BinOp) and isinstance(n.op, ast.BitOr) for n in ast.walk(ann))
+    ]
+    assert lazy or not unions, f"{name}: `X | Y` annotations need Python 3.10 at import: {unions}"
