@@ -10,7 +10,7 @@ name: Member Journeys (AKS)
 
 on:
   schedule:
-    - cron: "0 5 * * *" # nightly, after the AKS smoke tests (04:30)
+    - cron: "30 23 * * *" # nightly, 23:30 UTC, after the AKS smoke tests (23:15)
   workflow_dispatch: {}
 
 permissions:
