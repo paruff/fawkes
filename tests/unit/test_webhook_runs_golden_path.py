@@ -121,10 +121,6 @@ def test_ingress_does_not_trust_a_client_supplied_source_address() -> None:
     controller = yaml.safe_load(path.read_text())["spec"]["source"]["helm"]["valuesObject"]["controller"]
     assert controller["config"]["use-forwarded-headers"] == "false"
     assert controller["service"]["externalTrafficPolicy"] == "Local"
-    azure = yaml.safe_load((path.parent / "values-azure.yaml").read_text())["controller"]["config"]
-    # enable-real-ip alone also reads X-Forwarded-For.
-    assert azure["use-forwarded-headers"] == "false"
-    assert "enable-real-ip" not in azure
 
 
 def test_listener_account_can_only_start_the_golden_path() -> None:

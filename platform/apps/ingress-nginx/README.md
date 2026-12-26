@@ -16,7 +16,6 @@ The NGINX Ingress Controller provides Layer 7 HTTP/HTTPS routing for Kubernetes 
 
 - `ingress-nginx-application.yaml` - ArgoCD Application manifest (local/generic)
 - `values.yaml` - Helm values for local development
-- `values-azure.yaml` - Helm values for Azure AKS
 - `test-ingress.yaml` - Test ingress resource with echo server
 
 ## Deployment
@@ -40,17 +39,6 @@ helm install ingress-nginx ingress-nginx/ingress-nginx \
   --namespace ingress-nginx \
   --create-namespace \
   -f values.yaml
-```
-
-For Azure AKS:
-
-```bash
-helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
-helm repo update
-helm install ingress-nginx ingress-nginx/ingress-nginx \
-  --namespace ingress-nginx \
-  --create-namespace \
-  -f values-azure.yaml
 ```
 
 ## Testing
@@ -122,29 +110,10 @@ For local development (Docker Desktop, Minikube, etc.):
 
 ### Azure AKS
 
-The Azure variant manifest was removed (#2376): ingress-nginx is retired and the
-platform applies only `ingress-nginx-application.yaml`.
-
-Azure-specific configuration options (in values-azure.yaml):
-
-- Static public IP (requires pre-created IP in node resource group)
-- Internal Load Balancer (for private ingress)
-- PROXY protocol support (if needed)
-- External-DNS integration (for automatic DNS management)
-
-To use a static public IP:
-
-1. Create a public IP in the node resource group:
-   ```bash
-   az network public-ip create \
-     --resource-group MC_fawkes-rg_fawkes-aks_eastus \
-     --name fawkes-ingress-pip \
-     --sku Standard \
-     --allocation-method Static
-   ```
-2. Uncomment the annotations in `values-azure.yaml`:
-   - `service.beta.kubernetes.io/azure-load-balancer-resource-group`
-   - `service.beta.kubernetes.io/azure-pip-name`
+AKS uses the same `ingress-nginx-application.yaml` as every other cluster, with its inline
+values; there are no Azure-only Helm values (#2854). The Azure variant manifest was removed
+(#2376): ingress-nginx is retired and the platform applies only `ingress-nginx-application.yaml`.
+Settings that differ per cluster are #3078.
 
 ## Metrics
 
