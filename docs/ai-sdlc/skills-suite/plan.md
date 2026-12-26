@@ -27,3 +27,7 @@ never as an absolute rate (see the spec's known limits).
 - 24 Dec 2026: #3059, the `Skills-Used` trailer is documented in `commit-message-format` and
   `docs/PR_STANDARD.md`, with the spec's example. Commit Lint reads only the subject line, and this
   PR's own commit carries the trailer.
+- 26 Dec 2026: #3061, `scripts/weekly-metrics.sh` prints and writes rework per skill over 28 days, with
+  coverage and `n<5` below five PRs (AC-SKILL-01, 02, 04). Tested by `tests/bats/unit/test_weekly_metrics.bats`
+  on `tests/fixtures/weekly-metrics/prs.json`; on that fixture the overall 7-day rate is 75.0 % (3/4), the same
+  as the script on main.

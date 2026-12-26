@@ -3,7 +3,8 @@
 # FILE:    scripts/weekly-metrics.sh
 # PURPOSE: Compute Rework Rate from real GitHub PR history, print a
 #          traffic-light status (GREEN / YELLOW / RED), and update the
-#          baseline table in docs/METRICS.md.
+#          baseline table in docs/METRICS.md. Also reports rework per skill
+#          (see PER SKILL below).
 # USAGE:   ./scripts/weekly-metrics.sh [OPTIONS]
 #
 # OPTIONS:
@@ -51,6 +52,15 @@
 #   "rework"), so the number should be read as an upper bound, not a
 #   precise rate, until file-overlap is added as a follow-up refinement.
 #
+# PER SKILL (#3061, docs/ai-sdlc/skills-suite/spec.md): over the last 28 days,
+#   each AI-assisted PR's skills are the union of the `Skills-Used:` trailers
+#   on its commits; a PR with none is `unknown`, one that says only `none` is
+#   `none`. Per skill: PRs, reworked (same 7-day follow-up test as above),
+#   rate, and points above or below the rate of all AI-assisted PRs in those
+#   28 days. Fewer than 5 PRs shows `n<5`, no rate. Coverage = PRs with a
+#   trailer / AI-assisted PRs. The overall rate above stays 7 days. Printed,
+#   and written between the skills-rework markers in docs/METRICS.md.
+#
 # EXIT CODES:
 #   0  GREEN  — rework rate < 10 %
 #   1  YELLOW — rework rate 10-20 %
@@ -77,13 +87,12 @@ TODAY="$(date -u +%Y-%m-%d)"
 WEEK_AGO="$(date -u -d '7 days ago' +%Y-%m-%d 2> /dev/null \
   || date -u -v-7d +%Y-%m-%d 2> /dev/null \
   || true)"
-# Lookback window: 14 days, so a fix/revert PR merged just after the 7-day
-# window's start still counts as a follow-up to an AI-assisted PR near that
-# boundary.
-LOOKBACK="$(date -u -d '14 days ago' +%Y-%m-%d 2> /dev/null \
-  || date -u -v-14d +%Y-%m-%d 2> /dev/null \
+# Per-skill window: 28 days (spec D5). PRs are fetched from here, which also
+# covers every follow-up to a PR in the 7-day window.
+SKILL_START="$(date -u -d '28 days ago' +%Y-%m-%d 2> /dev/null \
+  || date -u -v-28d +%Y-%m-%d 2> /dev/null \
   || true)"
-if [[ -z "${LOOKBACK}" || -z "${WEEK_AGO}" ]]; then
+if [[ -z "${SKILL_START}" || -z "${WEEK_AGO}" ]]; then
   echo "ERROR: Could not compute relative dates. Install GNU coreutils or ensure BSD date is available." >&2
   exit 3
 fi
@@ -128,30 +137,35 @@ require_cmd jq
 require_cmd python3
 
 # ---------------------------------------------------------------------------
-# Fetch merged PRs (title + mergedAt only — cheap) for the lookback window.
+# Fetch merged PRs (title + mergedAt only — cheap) for the 28-day window.
 # Deliberately NOT requesting --json commits here: on a repo with heavy PR
 # volume (this one merges 200+ PRs per 14 days some weeks) the commits
 # field's nested authors/messages connections blow GitHub's GraphQL
 # 500,000-node query budget even at --limit 50. Confirmed live 2026-09-16.
 # Commit bodies are fetched per-PR below, only for the much smaller subset
-# that actually needs them (AI-assisted candidates in the 7-day window).
+# that actually needs them (AI-assisted candidates in the 28-day window).
 # ---------------------------------------------------------------------------
-log "Querying ${REPO} for merged PRs since ${LOOKBACK} …"
+log "Querying ${REPO} for merged PRs since ${SKILL_START} …"
 
+PR_LIMIT=1000
 PRS_JSON=$(gh pr list \
   --repo "${REPO}" \
   --state merged \
-  --search "merged:>=${LOOKBACK}" \
+  --search "merged:>=${SKILL_START}" \
   --json number,title,mergedAt \
-  --limit 500) || {
+  --limit "${PR_LIMIT}") || {
     err "Failed to query GitHub PRs via gh CLI. Is 'gh auth status' logged in?"
     exit 3
   }
 
+if [[ "$(echo "${PRS_JSON}" | jq length)" -ge "${PR_LIMIT}" ]]; then
+  err "gh returned ${PR_LIMIT} PRs, the limit; the oldest may be missing from the per-skill table"
+fi
+
 # Candidates for "AI-assisted" (needs a commits lookup): PRs merged inside
-# the actual 7-day reporting window, not the wider 14-day lookback.
+# the 28-day per-skill window, which contains the 7-day reporting window.
 AI_CANDIDATE_NUMBERS=$(echo "${PRS_JSON}" \
-  | jq -r --arg start "${WEEK_AGO}" '.[] | select(.mergedAt >= $start) | .number')
+  | jq -r --arg start "${SKILL_START}" '.[] | select(.mergedAt >= $start) | .number')
 
 AI_COMMITS_JSON="[]"
 if [[ -n "${AI_CANDIDATE_NUMBERS}" ]]; then
@@ -174,12 +188,14 @@ fi
 # ---------------------------------------------------------------------------
 PRS_JSON_FILE="$(mktemp)"
 COMMITS_JSON_FILE="$(mktemp)"
-trap 'rm -f "${PRS_JSON_FILE}" "${COMMITS_JSON_FILE}"' EXIT
+SKILL_TABLE_FILE="$(mktemp)"
+trap 'rm -f "${PRS_JSON_FILE}" "${COMMITS_JSON_FILE}" "${SKILL_TABLE_FILE}"' EXIT
 echo "${PRS_JSON}" > "${PRS_JSON_FILE}"
 echo "${AI_COMMITS_JSON}" > "${COMMITS_JSON_FILE}"
 
 RESULT=$(
-  python3 - "${LOOKBACK}" "${TODAY}" "${PRS_JSON_FILE}" "${COMMITS_JSON_FILE}" << 'PYEOF'
+  python3 - "${WEEK_AGO}" "${TODAY}" "${PRS_JSON_FILE}" "${COMMITS_JSON_FILE}" \
+    "${SKILL_START}" "${SKILL_TABLE_FILE}" << 'PYEOF'
 import json, re, sys
 from datetime import datetime, timedelta, timezone
 
@@ -188,8 +204,13 @@ with open(sys.argv[3]) as f:
 with open(sys.argv[4]) as f:
     commits_by_pr = {c["number"]: c.get("commits", []) for c in json.load(f)}
 
+# The 7-day window starts at sys.argv[1]. Before #3061 this was the 14-day
+# lookback, and only PRs from the last 7 days had commits fetched, so only
+# they could be AI-assisted; commits now cover 28 days, so the start is
+# passed explicitly to keep the same PRs in the overall rate.
 window_start = datetime.fromisoformat(sys.argv[1]).replace(tzinfo=timezone.utc)
 window_end = datetime.fromisoformat(sys.argv[2]).replace(tzinfo=timezone.utc) + timedelta(days=1)
+skill_start = datetime.fromisoformat(sys.argv[5]).replace(tzinfo=timezone.utc)
 
 def is_ai_assisted(pr):
     for c in commits_by_pr.get(pr["number"], []):
@@ -214,15 +235,73 @@ ai_prs_in_window = [
 
 fix_revert_prs = [pr for pr in prs if is_fix_or_revert(pr)]
 
-reworked = 0
-for ai_pr in ai_prs_in_window:
+def is_reworked(ai_pr):
     deadline = ai_pr["_merged_at"] + timedelta(days=7)
     followups = [
         fr for fr in fix_revert_prs
         if ai_pr["_merged_at"] < fr["_merged_at"] <= deadline and fr["number"] != ai_pr["number"]
     ]
-    if followups:
+    return bool(followups)
+
+reworked = 0
+for ai_pr in ai_prs_in_window:
+    if is_reworked(ai_pr):
         reworked += 1
+
+# --- Per skill, 28 days (AC-SKILL-01, 02, 04) ---
+SKILLS_USED_RE = re.compile(r'^\s*Skills-Used:(.*)$', re.IGNORECASE | re.MULTILINE)
+MIN_N = 5
+
+def skills_used(pr):
+    """Union of Skills-Used names over the PR's commits; unknown when none names a skill or none."""
+    names = set()
+    for c in commits_by_pr.get(pr["number"], []):
+        for m in SKILLS_USED_RE.finditer(c.get("messageBody", "") or ""):
+            names.update(n.strip().lower() for n in m.group(1).split(",") if n.strip())
+    names.discard("unknown")
+    if not names:
+        return {"unknown"}
+    real = names - {"none"}
+    return real or {"none"}
+
+def pct(n, d):
+    return round(100.0 * n / d, 1)
+
+skill_prs = [
+    pr for pr in prs
+    if skill_start <= pr["_merged_at"] < window_end and is_ai_assisted(pr)
+]
+rows = {}
+for pr in skill_prs:
+    hit = is_reworked(pr)
+    for name in skills_used(pr):
+        n, r = rows.get(name, (0, 0))
+        rows[name] = (n + 1, r + hit)
+
+total28 = len(skill_prs)
+lines = [f"- Merged {sys.argv[5]} to {sys.argv[2]}, by the `Skills-Used` trailer; n<5 shows no verdict"]
+if total28 == 0:
+    lines.append("- AI-assisted PRs in 28 days: 0")
+else:
+    covered = total28 - rows.get("unknown", (0, 0))[0]
+    reworked28 = sum(is_reworked(pr) for pr in skill_prs)
+    base = pct(reworked28, total28)
+    lines.append(f"- AI-assisted PRs in 28 days: {total28}, with a Skills-Used trailer: {covered} "
+                 f"(coverage {pct(covered, total28)} %)")
+    lines.append(f"- Baseline (all AI-assisted PRs): {base} % ({reworked28}/{total28})")
+    lines += ["", "| Skill | PRs | Reworked | Rework rate | vs baseline |", "|---|---|---|---|---|"]
+    order = sorted((k for k in rows if k not in ("none", "unknown")), key=lambda k: (-rows[k][0], k))
+    for name in order + [k for k in ("none", "unknown") if k in rows]:
+        n, r = rows[name]
+        if n < MIN_N:
+            rate_s = diff_s = "n<5"
+        else:
+            rate = pct(r, n)
+            diff = round(rate - base, 1)
+            rate_s, diff_s = f"{rate} %", ("0.0" if diff == 0 else f"{diff:+.1f}")
+        lines.append(f"| {name} | {n} | {r} | {rate_s} | {diff_s} |")
+with open(sys.argv[6], "w") as f:
+    f.write("\n".join(lines) + "\n")
 
 total = len(ai_prs_in_window)
 if total == 0:
@@ -236,10 +315,42 @@ PYEOF
   exit 3
 }
 
+# Print the per-skill table, and outside --dry-run write it between the
+# markers in docs/METRICS.md (python3 for the same reasons as the baseline
+# row below).
+report_skills() {
+  log "Rework per skill (28 days):"
+  cat "${SKILL_TABLE_FILE}"
+  echo ""
+  [[ "${DRY_RUN}" == "true" ]] && return 0
+  if [[ ! -f "${METRICS_FILE}" ]]; then
+    err "docs/METRICS.md not found at ${METRICS_FILE}"
+    exit 3
+  fi
+  python3 - "${METRICS_FILE}" "${SKILL_TABLE_FILE}" << 'PYEOF'
+import sys
+
+path, table_path = sys.argv[1], sys.argv[2]
+start, end = "<!-- skills-rework:start -->", "<!-- skills-rework:end -->"
+with open(path) as f:
+    text = f.read()
+with open(table_path) as f:
+    table = f.read()
+if start not in text or end not in text:
+    sys.exit(f"Could not find the {start} / {end} markers in {path}")
+head, rest = text.split(start, 1)
+_, tail = rest.split(end, 1)
+with open(path, "w") as f:
+    f.write(head + start + "\n\n" + table + "\n" + end + tail)
+PYEOF
+  log "Per-skill table written to ${METRICS_FILE}."
+}
+
 if [[ "${RESULT}" == "NA" ]]; then
   echo ""
   log "No AI-assisted (Co-Authored-By: Claude) PRs merged in the last 7 days — nothing to report."
   echo ""
+  report_skills
   exit 0
 fi
 
@@ -270,6 +381,8 @@ case "${STATUS}" in
     ;;
 esac
 echo ""
+
+report_skills
 
 # ---------------------------------------------------------------------------
 # Update docs/METRICS.md baseline table
