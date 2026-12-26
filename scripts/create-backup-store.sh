@@ -4,7 +4,8 @@
 # made here, per cluster, rather than in git. Puts the account key in this cluster's OpenBao (External
 # Secrets turns it into Secret fawkes/db-shared-backups), then applies the ObjectStore that the shared
 # Postgres cluster and scripts/check-postgres-restore.py read. Needs az signed in and the kubectl
-# context of the cluster. Safe to re-run: it replaces the stored key and re-applies the store.
+# context of the cluster, and refuses to run when the context's nodes don't match it. Safe to re-run: it
+# replaces the stored key and re-applies the store.
 #
 # Usage: create-backup-store.sh <storage account> <aks|k3s-lan> [--print]
 #   --print   only print the ObjectStore; reads no key and changes nothing
@@ -45,6 +46,17 @@ YAML
 if [[ $# -eq 3 ]]; then
   object_store
   exit 0
+fi
+
+# Check the cluster before any change, as create-cluster-issuer.sh does (#3700, #3742).
+aks_nodes="$(kubectl get nodes -l kubernetes.azure.com/cluster -o name)"
+if [[ "$container" == aks && -z "$aks_nodes" ]]; then
+  echo "the current kubectl context is not AKS; switch to fawkes-dev-aks and run again" >&2
+  exit 1
+fi
+if [[ "$container" == k3s-lan && -n "$aks_nodes" ]]; then
+  echo "the current kubectl context is AKS; switch to k3s-lan and run again" >&2
+  exit 1
 fi
 
 key="$(az storage account keys list --account-name "$account" --query '[0].value' --output tsv)"
