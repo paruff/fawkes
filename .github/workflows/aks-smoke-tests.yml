@@ -15,7 +15,7 @@ on:
     types: [completed]
     branches: [main]
   schedule:
-    - cron: "30 4 * * *" # nightly, after golden-path-verification (03:00)
+    - cron: "15 23 * * *" # nightly, 23:15 UTC, after golden-path-verification (23:00)
   workflow_dispatch: {}
 
 permissions:
