@@ -26,3 +26,12 @@ bats tests/bats/unit/test_skill_lint_hook.bats
 - After the change: `1..2` both `ok`, and `pre-commit run skill-lint --all-files` → `Passed`.
 - The bats file uses a temporary repository and stubs `python3` to log its arguments, so it proves
   both halves: the staged case still fails, and `check_router.py` and `check.py` still run.
+
+## Progress
+
+- 26 Dec 2026, #3176: `check.py` has `from __future__ import annotations`, so the lint loads on Python 3.9
+  (checked with Python 3.9.25: main fails with the `dict | None` TypeError, this change gives `FAIL (new): 0`).
+  `scripts/hooks-doctor.sh --skill-lint` says whether `check.py` and `check_router.py` load on the `python3` on
+  PATH, and `make doctor` (`scripts/shift-left.sh doctor`) runs it first and exits 1 when it can't. A repo with no
+  skill lint gets `ok`. Tests: `tests/unit/test_skill_lint_check.py` (parses the lint as 3.9) and
+  `tests/bats/unit/test_hooks_doctor.bats`, both red on main.

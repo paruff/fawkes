@@ -70,3 +70,11 @@ python3_without_yaml() {
   [[ "$output" == *"ok       skill lint runs on python3"* ]]
   [[ "$output" == *"shift-left doctor ran"* ]]
 }
+
+@test "hooks-doctor --skill-lint passes in a repo with no skill lint" {
+  rm -r "$FAKE/.agents"
+  cd "$FAKE"
+  run bash scripts/hooks-doctor.sh --skill-lint
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"ok       no skill lint in this repo"* ]]
+}

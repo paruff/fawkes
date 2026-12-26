@@ -12,6 +12,10 @@ root="$(git rev-parse --show-toplevel)" || {
 #    need PyYAML and must load on macOS system Python 3.9; say so here, not as a hook traceback.
 skill_lint() {
   local py err f
+  if [[ ! -f "$root/.agents/skills/_lint/check.py" ]]; then
+    echo "ok       no skill lint in this repo"
+    return 0
+  fi
   if ! command -v python3 > /dev/null; then
     echo "CANNOT   skill lint cannot run: no python3 on PATH"
     return 1
