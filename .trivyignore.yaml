@@ -44,3 +44,10 @@ misconfigurations:
       Accepted (owner, #3754 question 1, 2026-12-26): the golden-path verifier may get the
       one Secret argocd-dex-test-users, named by resourceNames, so the nightly member
       journeys can sign in (#3416). No list, watch or write.
+  - id: KSV-0113
+    paths:
+      - docs/runbooks/golden-path-verifier/portforward-rbac.yaml
+    statement: >-
+      Accepted (owner, #3774 question 2, 2026-12-26): the golden-path verifier may get the
+      one Secret backstage-plane-token, named by resourceNames, so the devex plane can read
+      the catalog (#2352). No list, watch or write.
