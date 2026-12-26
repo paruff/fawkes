@@ -15,6 +15,8 @@ from urllib.parse import urljoin
 import requests
 
 TIMEOUT = 20
+# As a browser sends. Without it Argo CD answers 404 for its UI, where the sign-in redirects end.
+HTML = {"Accept": "text/html"}
 
 
 class SignInError(RuntimeError):
@@ -64,7 +66,7 @@ def sign_in(base_url: str, login: str, password: str, session: requests.Session 
     """A session signed in to Argo CD at base_url as the Dex local user login (an email address)."""
     s = session or requests.Session()
     base = base_url.rstrip("/")
-    r = s.get(f"{base}/auth/login", params={"return_url": f"{base}/applications"}, timeout=TIMEOUT)
+    r = s.get(f"{base}/auth/login", params={"return_url": f"{base}/applications"}, headers=HTML, timeout=TIMEOUT)
     r.raise_for_status()
     page = _parse(r.text)
     form = page.password_form()
@@ -72,12 +74,13 @@ def sign_in(base_url: str, login: str, password: str, session: requests.Session 
         local = next((href for href in page.links if "/auth/local" in href), None)
         if local is None:
             raise SignInError(f"Dex at {r.url} offers no local login, so the test users are not configured")
-        r = s.get(urljoin(r.url, local), timeout=TIMEOUT)
+        r = s.get(urljoin(r.url, local), headers=HTML, timeout=TIMEOUT)
         r.raise_for_status()
         form = _parse(r.text).password_form()
     if form is None:
         raise SignInError(f"no login form at {r.url}")
-    r = s.post(urljoin(r.url, form.action or r.url), data={"login": login, "password": password}, timeout=TIMEOUT)
+    credentials = {"login": login, "password": password}
+    r = s.post(urljoin(r.url, form.action or r.url), data=credentials, headers=HTML, timeout=TIMEOUT)
     r.raise_for_status()
     if not signed_in(s):
         raise SignInError(f"Argo CD set no session for {login}: Dex refused the password or Argo CD refused the login")
