@@ -1,11 +1,27 @@
 ---
 name: dependency-correlation
-description: "Use service dependency graph to identify upstream/downstream causes. Use when correlating failures across dependent services."
+description: "Use the service dependency graph to find the upstream or downstream cause of failures and the blast radius"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- failures across services that depend on each other
+- deciding whether an upstream or a downstream service is the root cause
+- sizing the blast radius of a failure
+when_not_to_use:
+- grouping telemetry by trace ID, error pattern or time (use signal-correlation)
+- building the whole incident record (use incident-correlation)
+inputs:
+  graph:
+    type: string
+    description: the service dependency graph and telemetry for the failing services
+outputs:
+  report:
+    type: json
+    description: dependency-correlation.json with the root cause, its evidence and confidence, the affected services and the blast radius
+escalation: Report a large blast radius (more than 10 affected services, per "Blast Radius") at once
 ---
 
 # Skill: Dependency-Aware Correlation
@@ -69,6 +85,12 @@ Use service dependency graph to identify upstream/downstream causes.
 | API gateway down     | All API-dependent services fail | Gateway    |
 | Payment service down | Checkout fails, orders fail     | Payment    |
 | Cache down           | Slow responses, timeouts        | Cache      |
+
+## Process
+
+1. Run "Upstream Detection" and "Downstream Detection" from "Correlation Logic".
+2. Compare the result with "Dependency Patterns".
+3. Calculate the "Blast Radius" and report in the "Output Format".
 
 ## Output Format
 
