@@ -43,6 +43,7 @@ SUITES = (
     Suite("lan-smoke-report", "lan-smoke-report.yml"),
     Suite("golden-path-acceptance", "golden-path-acceptance-tests.yml"),
     Suite("member-journeys", "member-journeys-aks.yml", reports=False),
+    Suite("recovery-checks", "recovery-checks.yml"),
 )
 
 
