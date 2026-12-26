@@ -53,6 +53,10 @@ so the two builds cannot share it.
   `apk upgrade` (its package host was blocked), so the first run on `main` is the proof of the full build.
 - After step 1 merges: `docker buildx imagetools inspect` on each new tag lists `linux/amd64` and `linux/arm64`.
 - Steps 2 and 3: unit tests, and Argo CD shows the apps Synced and Healthy.
+- Step 3: with the Application's values, chart 4.15.1 renders without the backend's Deployment, Service and
+  ServiceAccount and without the controller's `--default-backend-service` flag; nothing else changes. After merge, an
+  unknown host gets a 404 from the controller. `values.yaml` and `values-azure.yaml`, used only for manual installs,
+  still turn the backend on.
 - Step 5: the services run Ready on the arm64 node.
 - Step 7: every node is arm64, all apps are Synced and Healthy, OpenBao is unsealed, and a rerun of the audit shows
   every running image lists arm64 or is a recorded exception. `golden-path-verification` is green, run linked on #3506.

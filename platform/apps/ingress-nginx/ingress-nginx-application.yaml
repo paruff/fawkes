@@ -142,20 +142,10 @@ spec:
           # Allow snippet annotations (disabled for security)
           allowSnippetAnnotations: false
 
-        # Default backend for 404 responses
+        # No separate default backend: its image is amd64 only (#3506). The controller
+        # answers unmatched requests with its own 404.
         defaultBackend:
-          enabled: true
-          replicaCount: 1
-          # Image is defaultbackend-amd64; k3s-lan's control plane is arm64 (ADR-041).
-          nodeSelector:
-            kubernetes.io/arch: amd64
-          resources:
-            requests:
-              cpu: 10m
-              memory: 20Mi
-            limits:
-              cpu: 50m
-              memory: 50Mi
+          enabled: false
 
   destination:
     server: https://kubernetes.default.svc
