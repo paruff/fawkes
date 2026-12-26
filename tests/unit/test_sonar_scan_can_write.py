@@ -1,6 +1,6 @@
 """sonar-scan must be able to write its working directory (fawkes #1805, criterion 1).
 
-fetch-source clones as root, and sonar-scanner-cli runs as a non-root user, so the
+fetch-source clones as root, and the scan runs as a non-root user, so the
 scanner cannot create .scannerwork inside the cloned source. #2617 tried to fix this
 with fsGroup in the PipelineRun's PVC spec, but a PVC has no fsGroup field: the API
 drops it, and every run has failed at sonar-scan since (AccessDeniedException).
