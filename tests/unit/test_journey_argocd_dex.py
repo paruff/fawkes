@@ -55,7 +55,9 @@ class FakeArgoAndDex(BaseHTTPRequestHandler):
             ok = "argocd.oauthstate=s1" in self.headers.get("Cookie", "")
             self._send(303, headers={"Location": "/applications", "Set-Cookie": "argocd.token=t; Path=/"} if ok else {})
         elif path == "/applications":
-            self._send(200, "<html>Argo CD</html>")
+            # Argo CD serves its UI only to a client that asks for HTML, and answers anyone else 404.
+            wants_html = "text/html" in self.headers.get("Accept", "")
+            self._send(200, "<html>Argo CD</html>") if wants_html else self._send(404, "404 page not found")
         elif not signed_in:
             self._send(401, "{}")
         elif path == "/api/v1/session/userinfo":
