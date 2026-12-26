@@ -31,6 +31,7 @@ BY_HAND = {
     ("fawkes", "backstage-github-oauth"),
     ("staging", "ghcr-pull"),
     ("prod", "ghcr-pull"),
+    ("fawkes", "ghcr-pull"),
 }
 
 
@@ -157,6 +158,17 @@ def test_each_environment_gets_a_ghcr_pull_secret_for_private_images() -> None:
         # Stopgap the owner chose (#2601 option B): the shared store until the running OpenBao has the
         # per-environment roles; then this becomes openbao-<env> and the shared store drops the namespace.
         assert spec["secretStoreRef"] == {"kind": "ClusterSecretStore", "name": "openbao"}
+
+
+def test_fawkes_pulls_the_private_backstage_image_with_its_own_read_only_secret() -> None:
+    """Its own key (#3463): ghcr-push-creds, already in this namespace, can write packages."""
+    found = {
+        (d["metadata"]["namespace"], d["metadata"]["name"]): d["spec"]
+        for d in docs(APPS / "openbao-secrets" / "externalsecrets.yaml")
+    }
+    spec = found[("fawkes", "ghcr-pull")]
+    assert spec["target"]["template"]["type"] == "kubernetes.io/dockerconfigjson"
+    assert spec["dataFrom"] == [{"extract": {"key": "fawkes/ghcr-pull"}}]
 
 
 def test_the_app_applies_only_stores_the_running_openbao_can_serve() -> None:
