@@ -37,3 +37,10 @@ misconfigurations:
       Accepted (owner, #3644 question 1, 2026-12-24): docker.io/alpine/k8s is pinned by
       digest, the same image the preview-environment task and the bootstrap drift job
       already use.
+  - id: KSV-0113
+    paths:
+      - docs/runbooks/golden-path-verifier/dex-test-users-rbac.yaml
+    statement: >-
+      Accepted (owner, #3754 question 1, 2026-12-26): the golden-path verifier may get the
+      one Secret argocd-dex-test-users, named by resourceNames, so the nightly member
+      journeys can sign in (#3416). No list, watch or write.

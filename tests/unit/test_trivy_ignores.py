@@ -27,3 +27,8 @@ def test_openbao_backup_findings_are_accepted():
     path = "platform/apps/openbao-secrets/openbao-backup.yaml"
     assert ("KSV-0048", path) in accepted
     assert ("KSV-0125", path) in accepted
+
+
+def test_dex_test_users_secret_read_is_accepted_for_that_file_only():
+    entries = [e for e in _ignores()["misconfigurations"] if e["id"] == "KSV-0113"]
+    assert [e["paths"] for e in entries] == [["docs/runbooks/golden-path-verifier/dex-test-users-rbac.yaml"]]
