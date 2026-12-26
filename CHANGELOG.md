@@ -5,6 +5,21 @@ All notable changes to the Fawkes platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.3](https://github.com/uFawkes/fawkes/compare/v0.4.2...v0.4.3) (2026-12-26)
+
+
+### Fixed
+
+* **journeys:** ask Argo CD for HTML when signing in ([#3416](https://github.com/uFawkes/fawkes/issues/3416)) ([#3765](https://github.com/uFawkes/fawkes/issues/3765)) ([69543b4](https://github.com/uFawkes/fawkes/commit/69543b409e346e219da20d107a19a049de0f61b5))
+* **journeys:** run the DORA dashboard step, not skip it ([#3416](https://github.com/uFawkes/fawkes/issues/3416)) ([#3768](https://github.com/uFawkes/fawkes/issues/3768)) ([55859fd](https://github.com/uFawkes/fawkes/commit/55859fd73631ed79859d25a136419459b9a05f45))
+
+
+### Chores
+
+* **dora-metrics:** update image tag to 89922f7 ([#3763](https://github.com/uFawkes/fawkes/issues/3763)) ([186f926](https://github.com/uFawkes/fawkes/commit/186f9261533f935640dc0c67d54cb1c1d7e6e291))
+* **smart-alerting:** update image tag to 89922f7 ([#3764](https://github.com/uFawkes/fawkes/issues/3764)) ([cf98f3e](https://github.com/uFawkes/fawkes/commit/cf98f3e3cec3c777d945a1c892377bc5c2a43a8d))
+* **space-metrics:** update image tag to 89922f7 ([#3762](https://github.com/uFawkes/fawkes/issues/3762)) ([ddaf4bf](https://github.com/uFawkes/fawkes/commit/ddaf4bf51c2552de035edfb317d173a21927ff17))
+
 ## [0.4.2](https://github.com/uFawkes/fawkes/compare/v0.4.1...v0.4.2) (2026-12-26)
 
 
