@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from parse import with_pattern
 from pytest_bdd import parsers, scenarios, then, when
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -46,7 +47,13 @@ pytestmark = pytest.mark.skipif(not os.environ.get("FAWKES_ARGOCD_URL"), reason=
 scenarios("sign_in.feature")
 
 
-@when(parsers.parse("I open {front_door}"))
+@with_pattern(r"Backstage|Argo CD|Grafana")
+def _front_door(text: str) -> str:
+    """Only these names: a plain {front_door} also matched the DORA dashboard step below, which then skipped."""
+    return text
+
+
+@when(parsers.parse("I open {front_door:FrontDoor}", extra_types={"FrontDoor": _front_door}))
 def open_front_door(ctx: dict, front_door: str) -> None:
     if front_door == "Grafana":
         session = _grafana(ctx)
