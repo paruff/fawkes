@@ -1,0 +1,241 @@
+# The recovery checks, nightly on the LAN runner, reported to the status page (#3486; owner's pick, 26 Dec 2026).
+#
+# restore (k3s-lan, LAN_K3S_KUBECONFIG, plan decision D3):
+#   - scripts/check-openbao-restore.py writes secret/recovery-canary in the live OpenBao, runs a backup Job from
+#     CronJob openbao-backup (OpenBao is stopped for about a minute), restores that backup into a throwaway pod in
+#     openbao and reads the canary back. It uploads one more archive under openbao/ in the k3s-lan container.
+#   - scripts/check-postgres-restore.py adds a row to table recovery_canary in the live `app` database, takes an
+#     on-demand Backup, restores it into namespace restore-check (a 20Gi volume) and deletes that namespace.
+# alerts (fawkes-dev-aks, GOLDEN_PATH_KUBECONFIG, D4): scripts/check-alert-delivery.py posts a test alert
+#   (test="true") that Alertmanager sends to #platform-alerts, and resolves it.
+#
+# Each job's "Check permissions" step names any access its account lacks, so a red run says what to grant.
+# Both jobs write a recovery-checks suite report (k3s-lan and staging), also when red.
+# ADR-041: a self-hosted runner on a public repo runs only schedule and workflow_dispatch, never pull_request.
+name: Recovery Checks
+
+on:
+  schedule:
+    - cron: "45 23 * * *" # nightly, 23:45 UTC: after the other nightlies, well before the 01:30 OpenBao backup
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: recovery-checks
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    name: Restore checks on k3s-lan
+    runs-on: [self-hosted, fawkes-lan]
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: job-start
+        run: echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ) sha:${{ github.sha }} job:${{ github.job }}"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Configure kubeconfig
+        env:
+          KUBECONFIG_B64: ${{ secrets.LAN_K3S_KUBECONFIG }}
+        run: |
+          if [ -z "${KUBECONFIG_B64:-}" ]; then
+            echo "::error::LAN_K3S_KUBECONFIG secret not set - nothing can be checked, so this run must not be green"
+            exit 1
+          fi
+          umask 077
+          echo "$KUBECONFIG_B64" | base64 -d > "$RUNNER_TEMP/lan.kubeconfig"
+          echo "KUBECONFIG=$RUNNER_TEMP/lan.kubeconfig" >> "$GITHUB_ENV"
+          export KUBECONFIG="$RUNNER_TEMP/lan.kubeconfig"
+          # The Postgres check has no --context and uses the current one: never let it land on another cluster.
+          if ! [ "$(kubectl config current-context)" = k3s-lan ]; then
+            echo "::error::LAN_K3S_KUBECONFIG's current context is not k3s-lan"
+            exit 1
+          fi
+
+      - name: Check permissions
+        run: |
+          set -euo pipefail
+          missing=()
+          # "<verb> <resource> <subresource or -> <namespace or ->": every call the two restore checks make.
+          while read -r verb resource sub ns; do
+            args=(auth can-i "$verb" "$resource")
+            [ "$sub" = - ] || args+=(--subresource "$sub")
+            [ "$ns" = - ] || args+=(-n "$ns")
+            if ! kubectl "${args[@]}" > /dev/null 2>&1; then missing+=("$verb $resource ${sub} ${ns}"); fi
+          done <<'EOF'
+          create pods exec openbao
+          create serviceaccounts token openbao
+          get cronjobs.batch - openbao
+          create jobs.batch - openbao
+          watch jobs.batch - openbao
+          delete jobs.batch - openbao
+          list pods - openbao
+          get pods log openbao
+          create pods - openbao
+          delete pods - openbao
+          create configmaps - openbao
+          delete configmaps - openbao
+          get objectstores.barmancloud.cnpg.io - fawkes
+          get clusters.postgresql.cnpg.io - fawkes
+          create pods exec fawkes
+          create backups.postgresql.cnpg.io - fawkes
+          get backups.postgresql.cnpg.io - fawkes
+          get secrets - fawkes
+          create namespaces - -
+          delete namespaces - -
+          create secrets - restore-check
+          create objectstores.barmancloud.cnpg.io - restore-check
+          create clusters.postgresql.cnpg.io - restore-check
+          watch clusters.postgresql.cnpg.io - restore-check
+          create pods exec restore-check
+          EOF
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::the LAN_K3S_KUBECONFIG account cannot do what the restore checks do. Missing:"
+            printf '::error::  %s\n' "${missing[@]}"
+            exit 1
+          fi
+          echo "all calls allowed"
+
+      - name: Run the restore checks
+        id: checks
+        run: |
+          echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+          set +e
+          mkdir -p reports
+          python3 scripts/check-openbao-restore.py --context k3s-lan --run-id "$RUN_ID" --timeout 600 \
+            | tee "$RUNNER_TEMP/openbao.txt"
+          openbao=${PIPESTATUS[0]}
+          python3 scripts/check-postgres-restore.py --run-id "$RUN_ID" --timeout 900 \
+            --junit reports/recovery-postgres-junit.xml
+          postgres=$?
+          # One JUnit file for the report: the Postgres check's own, plus the OpenBao result (that script writes none).
+          python3 - "$openbao" "$RUNNER_TEMP/openbao.txt" <<'EOF'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          pg = Path("reports/recovery-postgres-junit.xml")
+          root = ET.parse(pg).getroot() if pg.exists() else ET.Element("testsuites")
+          if not pg.exists():
+              case = ET.SubElement(ET.SubElement(root, "testsuite", name="postgres-restore"), "testcase", name="postgres")
+              ET.SubElement(case, "failure", message="the Postgres check wrote no result")
+          suite = ET.SubElement(root, "testsuite", name="openbao-restore")
+          case = ET.SubElement(suite, "testcase", classname="recovery.restore", name="openbao restore")
+          if sys.argv[1] != "0":
+              lines = Path(sys.argv[2]).read_text().splitlines() or ["no output"]
+              ET.SubElement(case, "failure", message=lines[-1])
+          ET.ElementTree(root).write("reports/recovery-restore-junit.xml", encoding="utf-8", xml_declaration=True)
+          EOF
+          rc=0
+          [ "$openbao" -eq 0 ] && [ "$postgres" -eq 0 ] || rc=1
+          exit "$rc"
+
+      - name: Write the status report
+        if: always()
+        env:
+          STARTED: ${{ steps.checks.outputs.started }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 scripts/write-suite-report.py --suite recovery-checks --environment k3s-lan \
+            --junit reports/recovery-restore-junit.xml --run-url "$RUN_URL" --started-at "$STARTED" --out-dir reports
+
+      - name: Upload the status report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: suite-report-recovery-checks-restore-${{ github.run_id }}
+          path: reports/suite-*.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ) status:${{ job.status }}"
+
+  alerts:
+    name: Alert check on AKS
+    runs-on: [self-hosted, fawkes-lan]
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: job-start
+        run: echo "job-start:$(date -u +%Y-%m-%dT%H:%M:%SZ) sha:${{ github.sha }} job:${{ github.job }}"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Configure kubeconfig
+        env:
+          KUBECONFIG_B64: ${{ secrets.GOLDEN_PATH_KUBECONFIG }}
+        run: |
+          if [ -z "${KUBECONFIG_B64:-}" ]; then
+            echo "::error::GOLDEN_PATH_KUBECONFIG secret not set - nothing can be checked, so this run must not be green"
+            exit 1
+          fi
+          umask 077
+          echo "$KUBECONFIG_B64" | base64 -d > "$RUNNER_TEMP/aks.kubeconfig"
+          echo "KUBECONFIG=$RUNNER_TEMP/aks.kubeconfig" >> "$GITHUB_ENV"
+
+      - name: Check permissions
+        run: |
+          missing=()
+          kubectl auth can-i get services -n monitoring > /dev/null 2>&1 || missing+=("get services monitoring")
+          kubectl auth can-i list pods -n monitoring > /dev/null 2>&1 || missing+=("list pods monitoring")
+          kubectl auth can-i create pods --subresource portforward -n monitoring > /dev/null 2>&1 \
+            || missing+=("create pods/portforward monitoring")
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::the GOLDEN_PATH_KUBECONFIG account cannot reach Alertmanager. Missing:"
+            printf '::error::  %s\n' "${missing[@]}"
+            exit 1
+          fi
+          echo "all calls allowed"
+
+      - name: Run the alert check
+        id: checks
+        run: |
+          echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+          kubectl config current-context
+          kubectl port-forward -n monitoring svc/prometheus-alertmanager 9093 > "$RUNNER_TEMP/port-forward.log" 2>&1 &
+          forward=$!
+          trap 'kill "$forward" 2> /dev/null' EXIT
+          for _ in $(seq 30); do curl -fsS http://localhost:9093/-/ready > /dev/null 2>&1 && break; sleep 1; done
+          set +e
+          python3 scripts/check-alert-delivery.py --url http://localhost:9093 --run-id "$RUN_ID" --timeout 600 \
+            --junit reports/recovery-alerts-junit.xml
+          rc=$?
+          exit "$rc"
+
+      - name: Write the status report
+        if: always()
+        env:
+          STARTED: ${{ steps.checks.outputs.started }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 scripts/write-suite-report.py --suite recovery-checks --environment staging \
+            --junit reports/recovery-alerts-junit.xml --run-url "$RUN_URL" --started-at "$STARTED" --out-dir reports
+
+      - name: Upload the status report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: suite-report-recovery-checks-alerts-${{ github.run_id }}
+          path: reports/suite-*.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: job-finish
+        if: always()
+        run: echo "job-finish:$(date -u +%Y-%m-%dT%H:%M:%SZ) status:${{ job.status }}"
