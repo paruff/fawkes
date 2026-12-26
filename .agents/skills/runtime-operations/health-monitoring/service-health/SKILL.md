@@ -1,11 +1,26 @@
 ---
 name: service-health
-description: "Monitor the health of individual services. Use when validating readiness, liveness, error rates, or latency for specific services."
+description: "Monitor the health of one service: readiness and liveness probes, error rate, latency and resource use"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- validating a service's probes, error rate or latency
+- checking why a service's pods are Pending, Failed or crash-looping
+when_not_to_use:
+- cluster nodes, system pods and controllers (use cluster-health)
+- services, clusters and GitOps together (use health-monitoring)
+inputs:
+  service:
+    type: string
+    description: the service to check, with its metrics and kubectl status
+outputs:
+  report:
+    type: json
+    description: service-health.json with replicas, probes and metrics
+escalation: Flag a service that is Unhealthy or past a Critical threshold at once, as "Success Criteria" says
 ---
 
 # Skill: Service Health Checks
@@ -61,6 +76,12 @@ Monitor the health of individual services.
 | Succeeded | N/A (job) |
 | Failed    | Unhealthy |
 | Unknown   | Unhealthy |
+
+## Process
+
+1. Check the probes against "Probe Validation".
+2. Rate the metrics against "Metric Thresholds".
+3. Map the pod status with "Pod Status" and report in the "Output Format".
 
 ## Output Format
 

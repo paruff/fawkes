@@ -1,11 +1,28 @@
 ---
 name: drift-detection
-description: "Detect and correct drift between GitOps state and cluster state. Use when detecting cluster drift, GitOps repo drift, or triggering correction."
+description: "Detect and correct drift between GitOps state and cluster state: cluster drift, GitOps repo drift and config drift"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- comparing the live cluster with its GitOps manifests
+- finding manual edits to the GitOps repo or changed configuration
+- deciding whether drift is corrected by reconciliation
+when_not_to_use:
+- only direct changes to the cluster (use cluster-drift)
+- applying the correction itself (use drift-auto-correct)
+- general cluster health (use health-monitoring)
+inputs:
+  state:
+    type: string
+    description: the GitOps repo and the cluster state
+outputs:
+  report:
+    type: json
+    description: drift-report.json with each drifted resource and its severity, plus drift-diff.txt
+escalation: For an RBAC change, follow "Correction Actions" and raise it for audit as well as reconciling it
 ---
 
 # Skill: Drift Detection & Correction
@@ -64,6 +81,13 @@ Detect and correct drift between GitOps state and cluster state.
 | ConfigMap change     | GitOps reconciliation         |
 | Secret change        | GitOps reconciliation         |
 | RBAC change          | GitOps reconciliation + audit |
+
+## Process
+
+1. Run cluster-drift from "Sub-Skills" and compare against "Drift Types".
+2. Classify each drift and follow "Detection Rules".
+3. Apply "Correction Actions", using drift-auto-correct for auto-correctable drift.
+4. Report in the "Output Format".
 
 ## Output Format
 
