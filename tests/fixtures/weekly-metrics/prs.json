@@ -1,0 +1,36 @@
+{
+  "_comment": "Merged PRs for tests/bats/unit/test_weekly_metrics.bats. merged_days_ago is turned into mergedAt by the gh stub, relative to now; offsets keep a day clear of the 7- and 28-day window edges. Fix PRs #201 (20 days) and #202 (2 days) make the AI PRs merged in the 7 days before them reworked.",
+  "prs": [
+    {"number": 101, "title": "feat(a): one", "merged_days_ago": 5.0, "commits": [
+      {"messageHeadline": "feat(a): one", "messageBody": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nSkills-Used: alpha"}]},
+    {"number": 102, "title": "feat(a): two", "merged_days_ago": 4.0, "commits": [
+      {"messageHeadline": "feat(a): two", "messageBody": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nSkills-Used: none"}]},
+    {"number": 103, "title": "feat(a): three", "merged_days_ago": 1.0, "commits": [
+      {"messageHeadline": "feat(a): three", "messageBody": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"}]},
+    {"number": 104, "title": "feat(a): four", "merged_days_ago": 3.0, "commits": [
+      {"messageHeadline": "feat(a): four", "messageBody": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nSkills-Used: alpha"},
+      {"messageHeadline": "test(a): four", "messageBody": "Skills-Used:  Beta , alpha  "},
+      {"messageHeadline": "docs(a): four", "messageBody": ""}]},
+    {"number": 105, "title": "feat(a): five", "merged_days_ago": 12.0, "commits": [
+      {"messageHeadline": "feat(a): five", "messageBody": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nSkills-Used: none"},
+      {"messageHeadline": "feat(a): five more", "messageBody": "Skills-Used: alpha"}]},
+    {"number": 106, "title": "feat(a): six", "merged_days_ago": 22.0, "commits": [
+      {"messageHeadline": "feat(a): six", "messageBody": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nSkills-Used: alpha"}]},
+    {"number": 107, "title": "feat(a): seven", "merged_days_ago": 25.0, "commits": [
+      {"messageHeadline": "feat(a): seven", "messageBody": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nSkills-Used: none"}]},
+    {"number": 108, "title": "feat(a): eight", "merged_days_ago": 15.0, "commits": [
+      {"messageHeadline": "feat(a): eight", "messageBody": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nSkills-Used: none"}]},
+    {"number": 109, "title": "feat(a): nine", "merged_days_ago": 18.0, "commits": [
+      {"messageHeadline": "feat(a): nine", "messageBody": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nSkills-Used: beta"}]},
+    {"number": 110, "title": "feat(a): ten", "merged_days_ago": 10.0, "commits": [
+      {"messageHeadline": "feat(a): ten", "messageBody": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nSkills-Used: alpha"}]},
+    {"number": 111, "title": "feat(a): too old", "merged_days_ago": 31.0, "commits": [
+      {"messageHeadline": "feat(a): too old", "messageBody": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nSkills-Used: alpha"}]},
+    {"number": 120, "title": "feat(a): not AI", "merged_days_ago": 3.5, "commits": [
+      {"messageHeadline": "feat(a): not AI", "messageBody": "Skills-Used: alpha"}]},
+    {"number": 201, "title": "fix(a): older follow-up", "merged_days_ago": 20.0, "commits": [
+      {"messageHeadline": "fix(a): older follow-up", "messageBody": ""}]},
+    {"number": 202, "title": "fix(a): recent follow-up", "merged_days_ago": 2.0, "commits": [
+      {"messageHeadline": "fix(a): recent follow-up", "messageBody": ""}]}
+  ]
+}

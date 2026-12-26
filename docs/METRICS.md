@@ -55,7 +55,7 @@ metrics, see `platform/apps/prometheus/rules/dora.yml`).
 ```
 
 It prints the traffic-light status plus the underlying counts (`reworked/total AI-assisted
-PRs`) and updates the baseline table below. Requires `gh auth login` to have been run
+PRs`) and the per-skill table, and updates both tables below (`--dry-run` writes nothing). Requires `gh auth login` to have been run
 locally or in CI.
 
 ---
@@ -73,6 +73,21 @@ locally or in CI.
 
 *This table is updated automatically by `scripts/weekly-metrics.sh` during the weekly
 metrics review run.*
+
+### Rework per skill
+
+Each AI-assisted PR's skills come from the `Skills-Used:` trailer on its commits (spec:
+`docs/ai-sdlc/skills-suite/spec.md`). Over 28 days, per skill: PRs, reworked (the 7-day
+follow-up test above), rate, and points above or below the rate of all AI-assisted PRs in
+the same 28 days. A PR with no trailer is `unknown`; fewer than 5 PRs shows `n<5` and no
+verdict. Read only the "vs baseline" column: the absolute rate inherits the upper bound
+above. The weekly run rewrites the block below; the overall rate stays 7 days.
+
+<!-- skills-rework:start -->
+
+*No report yet.*
+
+<!-- skills-rework:end -->
 
 ---
 
