@@ -112,13 +112,11 @@ echo ""
 
 echo "3. Checking ingress controller pods..."
 check_pods $NAMESPACE "app.kubernetes.io/component=controller" 1
-check_pods $NAMESPACE "app.kubernetes.io/component=default-backend" 1
 echo ""
 
 echo "4. Checking services..."
 check_service $NAMESPACE "ingress-nginx-controller"
 check_service $NAMESPACE "ingress-nginx-controller-metrics"
-check_service $NAMESPACE "ingress-nginx-defaultbackend"
 echo ""
 
 echo "5. Checking test resources (if deployed)..."

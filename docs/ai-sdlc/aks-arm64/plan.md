@@ -44,6 +44,9 @@ each needs its own copy of the source.
 - **The publish scan covers one architecture.** Trivy and the SBOM attestation read the amd64 variant on an amd64
   runner, so an arm64-only finding would not fail the build. Both variants come from the same Dockerfile and pins.
 - **Slower publish.** arm64 `RUN` steps are emulated. Locally the slowest image took 2 minutes, against the job's 15.
+- **The scan downloads its scanner on every run** (step 4). Maven Central answered 429 (rate limited) through every
+  retry in one of two trial runs from the shared authoring network. The step then fails, which stops the pipeline. If
+  that happens on AKS, publish our own multi-arch scanner image instead.
 - **OpenBao restarts** in step 7. Never delete Secret `openbao/openbao-unseal-key` or OpenBao's volume.
 
 ## Verification Strategy
@@ -53,6 +56,14 @@ each needs its own copy of the source.
   `apk upgrade` (its package host was blocked), so the first run on `main` is the proof of the full build.
 - After step 1 merges: `docker buildx imagetools inspect` on each new tag lists `linux/amd64` and `linux/arm64`.
 - Steps 2 and 3: unit tests, and Argo CD shows the apps Synced and Healthy.
+- Step 3: with the Application's values, chart 4.15.1 renders without the backend's Deployment, Service and
+  ServiceAccount and without the controller's `--default-backend-service` flag; nothing else changes. After merge, an
+  unknown host gets a 404 from the controller. `values.yaml` and `values-azure.yaml`, used only for manual installs,
+  still turn the backend on.
+- Step 4: `tests/unit/test_sonar_scan_multi_arch.py` was red first. The step's script ran on emulated arm64 as user
+  1000 up to its first call to SonarCloud, which the authoring session cannot reach. The amd64 trial stopped at the 429
+  above, so no full scan has run on either architecture. JavaScript analysis needs a Node.js runtime, which this image
+  lacks: check that the nodejs leg gets one from the analyzer.
 - Step 5: the services run Ready on the arm64 node.
 - Step 7: every node outside the amd64 build pool is arm64, that pool is at zero nodes between builds, all apps are Synced and Healthy, OpenBao is unsealed, and a rerun of the audit shows
   every running image lists arm64 or is a recorded exception. `golden-path-verification` is green, run linked on #3506.

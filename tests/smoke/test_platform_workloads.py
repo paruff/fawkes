@@ -24,7 +24,6 @@ WORKLOADS = [
     ("chaos-mesh", "deploy", "chaos-controller-manager"),  # add-on: checked only where it's installed
     ("chaos-mesh", "deploy", "chaos-dashboard"),
     ("chaos-mesh", "deploy", "chaos-dns-server"),
-    ("ingress-nginx", "deploy", "ingress-nginx-defaultbackend"),
 ]
 
 
