@@ -25,7 +25,7 @@ const stories = components
       .map((file) => [component, path.join(componentsDir, component, file)] as const)
   )
   .flatMap(([component, file]) =>
-    // eslint-disable-next-line @typescript-eslint/no-var-requires -- stories are discovered at run time
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- stories are discovered at run time
     Object.entries(composeStories(require(file))).map(
       ([name, Story]) => [`${component} ${name}`, Story] as const
     )
