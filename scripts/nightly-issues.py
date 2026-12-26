@@ -22,6 +22,7 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Any, NamedTuple
+from urllib.parse import quote
 
 BOT = "github-actions[bot]"
 LABEL = "nightly-red"
@@ -121,6 +122,13 @@ def red_text(suite: Suite, run: dict[str, Any], report: dict[str, Any] | None, n
     return "\n".join(lines)
 
 
+def last_run(client: Any, issue: dict[str, Any]) -> tuple[int, int]:
+    """The newest run (id, attempt) the workflow recorded in an issue."""
+    comments = get_all(client, f"issues/{issue['number']}/comments")
+    texts = [issue["body"], *(c["body"] for c in comments if c["user"]["login"] == BOT)]
+    return max(((int(m[1]), int(m[2])) for text in texts for m in RUN_MARKER.finditer(text)), default=(0, 0))
+
+
 def update_suite(client: Any, history: Path, suite: Suite, issues: list[dict[str, Any]]) -> str:
     run = newest_run(client, suite)
     if run is None:
@@ -132,28 +140,27 @@ def update_suite(client: Any, history: Path, suite: Suite, issues: list[dict[str
 
     marker, note = f"<!-- nightly-run: {run['id']}/{run['run_attempt']} -->", SUITE_MARKER.format(suite.name)
     mine = [i for i in issues if i["user"]["login"] == BOT and note in (i["body"] or "")]
-    issue = next((i for i in mine if i["state"] == "open"), mine[0] if mine else None)
-    if issue:
-        comments = get_all(client, f"issues/{issue['number']}/comments")
-        texts = [issue["body"], *(c["body"] for c in comments if c["user"]["login"] == BOT)]
-        seen = [(int(m[1]), int(m[2])) for text in texts for m in RUN_MARKER.finditer(text)]
-        if seen and (run["id"], run["run_attempt"]) <= max(seen):
-            return f"{state}, already on #{issue['number']}"
-        if issue["state"] == "closed":
-            issue = None
+    this_run = (run["id"], run["run_attempt"])
+    open_issues = [i for i in mine if i["state"] == "open"]
+    is_open = [i["number"] for i in open_issues]
+    # With none open, the newest closed one: a person may have closed it while the suite was still red.
+    seen = {i["number"]: last_run(client, i) for i in open_issues or mine[:1]}
 
-    if state == "green" and issue:
-        client.send("PATCH", f"issues/{issue['number']}", {"state": "closed", "state_reason": "completed"})
-        text = f"Green again: [run {run['id']}]({run['html_url']}). Closing.\n\n{marker}"
-        client.send("POST", f"issues/{issue['number']}/comments", {"body": text})
-        return f"green, closed #{issue['number']}"
     if state == "green":
-        return "green"
+        # Every open one, in case one red run opened two (#3731, #3735).
+        closing = [number for number in is_open if seen[number] < this_run]
+        for number in closing:
+            client.send("PATCH", f"issues/{number}", {"state": "closed", "state_reason": "completed"})
+            text = f"Green again: [run {run['id']}]({run['html_url']}). Closing.\n\n{marker}"
+            client.send("POST", f"issues/{number}/comments", {"body": text})
+        return "green" + "".join(f", closed #{number}" for number in closing)
 
+    if seen and max(seen.values()) >= this_run:
+        return f"red, already on #{max(seen, key=lambda number: seen[number])}"
     text = f"{red_text(suite, run, report, failing(client, history, suite, run))}\n{marker}"
-    if issue:
-        client.send("POST", f"issues/{issue['number']}/comments", {"body": text})
-        return f"red, commented on #{issue['number']}"
+    if is_open:
+        client.send("POST", f"issues/{min(is_open)}/comments", {"body": text})
+        return f"red, commented on #{min(is_open)}"
     if LABEL not in {label["name"] for label in get_all(client, "labels")}:
         client.send("POST", "labels", {"name": LABEL, "color": "b60205", "description": "A nightly suite is red"})
     note += "\n\nEach new red run adds a comment here. The next green night closes this issue."
@@ -164,7 +171,8 @@ def update_suite(client: Any, history: Path, suite: Suite, issues: list[dict[str
 
 def sweep(client: Any, history: Path) -> int:
     """Update every suite's issue. Returns 1 if any suite could not be read; the others are still updated."""
-    issues = [i for i in get_all(client, f"issues?labels={LABEL}&state=all") if "pull_request" not in i]
+    # By author, not by label: GitHub's label search left out #3731 for hours after it opened.
+    issues = [i for i in get_all(client, f"issues?creator={quote(BOT)}&state=all") if "pull_request" not in i]
     failed = 0
     for suite in SUITES:
         try:

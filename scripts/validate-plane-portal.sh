@@ -228,20 +228,24 @@ validate_postgresql_backend() {
 validate_oauth_configuration() {
   log_info "Validating GitHub OAuth configuration..."
 
-  # Check if OAuth secret exists
-  if ! kubectl get secret backstage-oauth-credentials -n "$NAMESPACE" &> /dev/null; then
-    record_test "GitHub OAuth Config" "WARN" "OAuth secret not found (optional for local testing)"
+  # The Secret and keys Backstage reads (platform/apps/backstage/backstage-application.yaml).
+  local secret=backstage-github-oauth missing="WARN" note=" (optional for local testing)"
+  if [[ "$(kubectl get nodes -o jsonpath='{.items[0].spec.providerID}' 2> /dev/null)" == azure://* ]]; then
+    missing="FAIL" note=""
+  fi
+
+  if ! kubectl get secret "$secret" -n "$NAMESPACE" &> /dev/null; then
+    record_test "GitHub OAuth Config" "$missing" "Secret $secret not found$note"
     return 0
   fi
 
-  # Check if secret has required keys
-  local has_client_id=$(kubectl get secret backstage-oauth-credentials -n "$NAMESPACE" -o jsonpath='{.data.github-client-id}' 2> /dev/null)
-  local has_client_secret=$(kubectl get secret backstage-oauth-credentials -n "$NAMESPACE" -o jsonpath='{.data.github-client-secret}' 2> /dev/null)
-
-  if [ -z "$has_client_id" ] || [ -z "$has_client_secret" ]; then
-    record_test "GitHub OAuth Config" "WARN" "OAuth credentials incomplete (optional for local testing)"
-    return 0
-  fi
+  local key
+  for key in clientID clientSecret; do
+    if [ -z "$(kubectl get secret "$secret" -n "$NAMESPACE" -o jsonpath="{.data.$key}" 2> /dev/null)" ]; then
+      record_test "GitHub OAuth Config" "$missing" "Secret $secret has no $key$note"
+      return 0
+    fi
+  done
 
   record_test "GitHub OAuth Config" "PASS" "OAuth credentials configured"
   return 0
@@ -327,7 +331,7 @@ validate_techdocs_plugin() {
   local frontend_config
   frontend_config=$(curl -s "http://127.0.0.1:$BS_PORT/" 2> /dev/null | tr -d '\n ')
 
-  if echo "$frontend_config" | grep -q '"techdocs":{'; then
+  if grep -q '"techdocs":{' <<< "$frontend_config"; then
     record_test "TechDocs Plugin" "PASS" "TechDocs present in the portal's effective config"
   else
     record_test "TechDocs Plugin" "FAIL" "TechDocs missing from the portal's effective config"

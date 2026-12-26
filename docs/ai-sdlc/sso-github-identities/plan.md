@@ -36,3 +36,6 @@ OAuth app's callback (`https://grafana.platform.ufawkes.dev/login/github`) must 
 - `tests/unit/test_monitoring_not_public.py` was narrowed on purpose: Prometheus and Alertmanager still may not
   have an ingress; Grafana may only with TLS, a trusted issuer, HTTP redirect, GitHub sign-in limited to an org with
   strict roles, no anonymous access and no password route. The full `tests/unit` suite passes.
+- 25 Dec 2026: the leftovers of the old `backstage-oauth-credentials` Secret go: its placeholder SealedSecret, and the README and
+  comment that told people to create it. Backstage reads only `backstage-github-oauth`. `kubectl kustomize
+  platform/apps/backstage` still renders.

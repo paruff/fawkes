@@ -24,6 +24,7 @@ Traces to [intent.md](intent.md). Goal issue: #2380. Status is on the board.
 | 2 | Delete Vault and the CSI driver; `dev-up.sh`, the version guard, the inventory |
 | 3 | External Secrets in the default set, a `ClusterSecretStore` for OpenBao, `store-secrets.sh` writes into OpenBao after Argo CD starts it, an `ExternalSecret` per generated Secret |
 | 4 | The hand-pasted tokens move into OpenBao (runbook); ADR-037 marked implemented, ADR-015 superseded |
+| 5 | `scripts/token-whoami.sh` says which GitHub token a Secret holds without printing it (#2980); verified by `tests/bats/unit/test_token_whoami.bats`, which fails if the token is in the output or in any process argument |
 
 `scripts/dev-up.sh` (local k3d) applies the same three Applications and runs the
 same two scripts, so local clusters get OpenBao too (owner, 2026-12-01).
@@ -57,3 +58,6 @@ same two scripts, so local clusters get OpenBao too (owner, 2026-12-01).
   `external-secrets` role reads `secret/data/*` and is denied writes and `sys/`.
   From PR 3: every generated Secret is created by External Secrets with its old
   value, and the platform converges as before.
+- 25 Dec 2026, `store-secrets.sh` never replaces a stored value because a read failed: `bao kv get` exits 2 for a missing key
+  and for every API error (seen on AKS), so the script now goes by the message, and copying an old Kubernetes Secret is
+  create-only too. Red first in `tests/bats/unit/test_store_secrets.bats` (3 failed).
