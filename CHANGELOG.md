@@ -5,6 +5,65 @@ All notable changes to the Fawkes platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.2](https://github.com/uFawkes/fawkes/compare/v0.4.1...v0.4.2) (2026-12-26)
+
+
+### Added
+
+* **aks:** drop the amd64-only default backend and Sonar image ([#3758](https://github.com/uFawkes/fawkes/issues/3758)) ([c687581](https://github.com/uFawkes/fawkes/commit/c6875817fa57b7c53969d6284db030ef5786643a))
+* **dex:** add a Backstage client to Argo CD's Dex on AKS ([#3463](https://github.com/uFawkes/fawkes/issues/3463)) ([#3711](https://github.com/uFawkes/fawkes/issues/3711)) ([6a5c8ea](https://github.com/uFawkes/fawkes/commit/6a5c8eaa52e181a9c455316c36316ba5fc8cf90b))
+* **grafana:** recovery time and reliability panels, rework apart ([#3033](https://github.com/uFawkes/fawkes/issues/3033)) ([#3715](https://github.com/uFawkes/fawkes/issues/3715)) ([931921d](https://github.com/uFawkes/fawkes/commit/931921dd592411a85685823c8e70ce3b90481cdb))
+* **ingress:** redirect to HTTPS and send HSTS by default ([#2854](https://github.com/uFawkes/fawkes/issues/2854)) ([#3750](https://github.com/uFawkes/fawkes/issues/3750)) ([c8c5254](https://github.com/uFawkes/fawkes/commit/c8c525420216349f2926bd7a82485aa51af83f7e))
+* **rbac:** verifier may read the Dex test users Secret ([#3416](https://github.com/uFawkes/fawkes/issues/3416)) ([#3754](https://github.com/uFawkes/fawkes/issues/3754)) ([0356f7b](https://github.com/uFawkes/fawkes/commit/0356f7b09297da677060652b9c0909d67a5597df))
+* **scripts:** identify a stored GitHub token without printing it ([#2980](https://github.com/uFawkes/fawkes/issues/2980)) ([#3751](https://github.com/uFawkes/fawkes/issues/3751)) ([0ea77ef](https://github.com/uFawkes/fawkes/commit/0ea77ef8a8f35d035c1ff6bd0254d41ff7cc7c2a))
+* **scripts:** print the Skills-Used trailer from a transcript ([#3060](https://github.com/uFawkes/fawkes/issues/3060)) ([#3708](https://github.com/uFawkes/fawkes/issues/3708)) ([116b010](https://github.com/uFawkes/fawkes/commit/116b010408faf188a4eb7334f43927a1f346f009))
+* **secrets:** store Backstage's Dex and session secrets ([#3463](https://github.com/uFawkes/fawkes/issues/3463)) ([#3710](https://github.com/uFawkes/fawkes/issues/3710)) ([1982f34](https://github.com/uFawkes/fawkes/commit/1982f34e441a69574f276941ab65d40517547866))
+
+
+### Fixed
+
+* **backstage:** verify TLS on the Postgres connection ([#2824](https://github.com/uFawkes/fawkes/issues/2824)) ([#3712](https://github.com/uFawkes/fawkes/issues/3712)) ([f97eb32](https://github.com/uFawkes/fawkes/commit/f97eb32b2b4b76f0d56f00c8402365082289038c))
+* **ci:** start the GitOps bump branch from current main ([#3668](https://github.com/uFawkes/fawkes/issues/3668)) ([#3701](https://github.com/uFawkes/fawkes/issues/3701)) ([414f1c3](https://github.com/uFawkes/fawkes/commit/414f1c31dc8bf4d705b53fd7ee2fb70f14ac1a2c))
+* **dora:** keep one incident open when alert labels change ([#3724](https://github.com/uFawkes/fawkes/issues/3724)) ([#3727](https://github.com/uFawkes/fawkes/issues/3727)) ([40baebc](https://github.com/uFawkes/fawkes/commit/40baebc4e4e02c78e4601d00c4cd92a5f760589e))
+* **dora:** measure availability per backend service ([#3725](https://github.com/uFawkes/fawkes/issues/3725)) ([#3729](https://github.com/uFawkes/fawkes/issues/3729)) ([a830bf5](https://github.com/uFawkes/fawkes/commit/a830bf572149eedd9beac20f6acf1b77898e083b))
+* **nightly:** find nightly-red issues by author, not label ([#3419](https://github.com/uFawkes/fawkes/issues/3419)) ([#3755](https://github.com/uFawkes/fawkes/issues/3755)) ([9e12262](https://github.com/uFawkes/fawkes/commit/9e12262bee7da8c86f1879e638401f6cffecf487))
+* **observability:** say that the lead time panels show pipeline run time ([#3719](https://github.com/uFawkes/fawkes/issues/3719)) ([9d46102](https://github.com/uFawkes/fawkes/commit/9d461027aa5fda65ea8573c8e200b6361457f145))
+* **openbao:** back up with bsdtar, which the image has ([#3486](https://github.com/uFawkes/fawkes/issues/3486)) ([#3739](https://github.com/uFawkes/fawkes/issues/3739)) ([8c0c089](https://github.com/uFawkes/fawkes/commit/8c0c089e7fe12366cec8c07d384551830ca1542c))
+* **openbao:** bring OpenBao back after a stuck or killed backup ([#3486](https://github.com/uFawkes/fawkes/issues/3486)) ([#3744](https://github.com/uFawkes/fawkes/issues/3744)) ([caef500](https://github.com/uFawkes/fawkes/commit/caef500eb4bab89725e44fbdcc35459656f9d1ff))
+* **openbao:** end the backup job when the tar pod fails ([#3486](https://github.com/uFawkes/fawkes/issues/3486)) ([#3721](https://github.com/uFawkes/fawkes/issues/3721)) ([3229622](https://github.com/uFawkes/fawkes/commit/32296221d6fd5a09948600bc7fc71eddfd363517))
+* **openbao:** let the backup secret use the OpenBao store ([#3486](https://github.com/uFawkes/fawkes/issues/3486)) ([#3697](https://github.com/uFawkes/fawkes/issues/3697)) ([98d1100](https://github.com/uFawkes/fawkes/commit/98d11001946e614c520d68cd99ad725f3080ce7b))
+* **openbao:** let the restore check read the unseal key ([#3486](https://github.com/uFawkes/fawkes/issues/3486)) ([#3741](https://github.com/uFawkes/fawkes/issues/3741)) ([44a64a1](https://github.com/uFawkes/fawkes/commit/44a64a120315579b61cd9e93d85d57a7359e3b49))
+* **postgresql:** refuse clients without TLS ([#2824](https://github.com/uFawkes/fawkes/issues/2824)) ([#3714](https://github.com/uFawkes/fawkes/issues/3714)) ([5c6ef31](https://github.com/uFawkes/fawkes/commit/5c6ef31c43a51b303a01911f5b11c61ff8bf272f))
+* **recovery:** make the OpenBao restore check name its cluster ([#3757](https://github.com/uFawkes/fawkes/issues/3757)) ([42422d9](https://github.com/uFawkes/fawkes/commit/42422d96dafe5afab802a78da0e1b2d9b1730381))
+* **scripts:** check the sign-in Secret Backstage reads ([#2629](https://github.com/uFawkes/fawkes/issues/2629)) ([#3749](https://github.com/uFawkes/fawkes/issues/3749)) ([4b385a1](https://github.com/uFawkes/fawkes/commit/4b385a1c553fdb5e1d0d4b3095b7223292b14e27))
+* **secrets:** never overwrite a value after a failed read ([#3463](https://github.com/uFawkes/fawkes/issues/3463)) ([#3745](https://github.com/uFawkes/fawkes/issues/3745)) ([d33fe67](https://github.com/uFawkes/fawkes/commit/d33fe67d714f64b0a837ccf5bfa4d0599a70bc95))
+* **techdocs:** give the platform status site a home page ([#3705](https://github.com/uFawkes/fawkes/issues/3705)) ([1c0ebb6](https://github.com/uFawkes/fawkes/commit/1c0ebb663c983643d306eb693eca09501e16de3f))
+* **tls:** issuer script refuses the wrong cluster ([#2629](https://github.com/uFawkes/fawkes/issues/2629)) ([#3742](https://github.com/uFawkes/fawkes/issues/3742)) ([5ea6a8e](https://github.com/uFawkes/fawkes/commit/5ea6a8e281bcc8f852646db398a97043a2035840))
+
+
+### Docs
+
+* **adr:** accept ADR-045, deployment config in one file ([#3076](https://github.com/uFawkes/fawkes/issues/3076)) ([#3696](https://github.com/uFawkes/fawkes/issues/3696)) ([f779e33](https://github.com/uFawkes/fawkes/commit/f779e33dfd068542781beed11ffc4eec51eef42b))
+* **adr:** propose ADR-047, Backstage sign-in and the app's repo ([#3463](https://github.com/uFawkes/fawkes/issues/3463)) ([#3706](https://github.com/uFawkes/fawkes/issues/3706)) ([739135c](https://github.com/uFawkes/fawkes/commit/739135c2b28dcf97be2772f41d2225ec5de6cdf6))
+* **backstage:** store sign-in credentials where they are read ([#2629](https://github.com/uFawkes/fawkes/issues/2629)) ([#3747](https://github.com/uFawkes/fawkes/issues/3747)) ([e950c61](https://github.com/uFawkes/fawkes/commit/e950c614db5606274e0e6e10cf1224d81008ea43))
+* **docs:** label the personas unconfirmed and drop unsourced claims ([#3720](https://github.com/uFawkes/fawkes/issues/3720)) ([5320401](https://github.com/uFawkes/fawkes/commit/5320401d4fba7d9772d747ff5ebed6353172d4e0))
+* **docs:** name the factory direction and dora's five metrics in the prd ([#3717](https://github.com/uFawkes/fawkes/issues/3717)) ([e91d310](https://github.com/uFawkes/fawkes/commit/e91d310a66df822fb4f2c08784b7ffd3d811dc9a))
+* **docs:** try the factory now and let 0.6 and 0.8 wait for a request ([#3718](https://github.com/uFawkes/fawkes/issues/3718)) ([1921053](https://github.com/uFawkes/fawkes/commit/19210538b18cb8849e9fb9fcdd4609789b29b5c7))
+* **ingress:** spec and plan for HTTPS by default ([#2854](https://github.com/uFawkes/fawkes/issues/2854)) ([#3734](https://github.com/uFawkes/fawkes/issues/3734)) ([2a27d13](https://github.com/uFawkes/fawkes/commit/2a27d130ef9bf745c59c6389710eca56a8a579ab))
+* **prd:** name 0.5 and the org board, fix dead links ([#3666](https://github.com/uFawkes/fawkes/issues/3666)) ([#3709](https://github.com/uFawkes/fawkes/issues/3709)) ([9c2778f](https://github.com/uFawkes/fawkes/commit/9c2778fed5635e640f1a15550bb739e2b60e360e))
+* **skills:** document the Skills-Used commit trailer ([#3059](https://github.com/uFawkes/fawkes/issues/3059)) ([#3716](https://github.com/uFawkes/fawkes/issues/3716)) ([b190b54](https://github.com/uFawkes/fawkes/commit/b190b54ff7da1e3d3a78c0957f8982a377704f18))
+* **skills:** graduate workflow-security-audit ([#2741](https://github.com/uFawkes/fawkes/issues/2741)) ([#3743](https://github.com/uFawkes/fawkes/issues/3743)) ([6c0c4e1](https://github.com/uFawkes/fawkes/commit/6c0c4e1f8ab7a16f62e2c7bfac0a9a541bd7724f))
+
+
+### Chores
+
+* **backstage:** drop the unused OAuth placeholder Secret ([#2629](https://github.com/uFawkes/fawkes/issues/2629)) ([#3748](https://github.com/uFawkes/fawkes/issues/3748)) ([7b6100b](https://github.com/uFawkes/fawkes/commit/7b6100b63e3a7719d8c5dcdb79ea3a1c8f562643))
+* **dora-metrics:** update image tag to 414f1c3 ([#3702](https://github.com/uFawkes/fawkes/issues/3702)) ([6b92139](https://github.com/uFawkes/fawkes/commit/6b921392260edb83b11e39863b50084d2e6ca944))
+* **skills:** graduate auto-remediation family ([#2741](https://github.com/uFawkes/fawkes/issues/2741)) ([#3694](https://github.com/uFawkes/fawkes/issues/3694)) ([6310066](https://github.com/uFawkes/fawkes/commit/631006611eb550477a5ebd2aa14f46ca4b7d9b86))
+* **skills:** graduate capacity-management family ([#2741](https://github.com/uFawkes/fawkes/issues/2741)) ([#3695](https://github.com/uFawkes/fawkes/issues/3695)) ([58abe26](https://github.com/uFawkes/fawkes/commit/58abe26f24aa00295e9f9e7572038e616a35469f))
+* **smart-alerting:** update image tag to 414f1c3 ([#3703](https://github.com/uFawkes/fawkes/issues/3703)) ([9b21f6b](https://github.com/uFawkes/fawkes/commit/9b21f6b463cdcf9911ce546b3e97c7015460dc4d))
+* **space-metrics:** update image tag to 414f1c3 ([#3704](https://github.com/uFawkes/fawkes/issues/3704)) ([7d7a382](https://github.com/uFawkes/fawkes/commit/7d7a382a9d45da890ad7cb18c61c11e940ca077f))
+
 ## [0.4.1](https://github.com/uFawkes/fawkes/compare/v0.4.0...v0.4.1) (2026-12-24)
 
 
