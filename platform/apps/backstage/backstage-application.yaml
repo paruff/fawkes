@@ -23,7 +23,8 @@
 # PURPOSE: ArgoCD Application for Backstage Developer Portal deployment
 #          Provides a unified developer portal with SSO authentication.
 # PREREQ: Shared PostgreSQL cluster (db-shared-dev) must be deployed first.
-#         GitHub sign-in reads Secret backstage-github-oauth (scripts/put-secret.sh); Backstage starts without it.
+#         Secrets in fawkes, from OpenBao: ghcr-pull (scripts/put-secret.sh), backstage-dex-oauth and
+#         backstage-session (scripts/store-secrets.sh). New pods do not start without them.
 # ============================================================================
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -55,10 +56,18 @@ spec:
 
         # Image configuration
         # The chart reads `backstage.image`; a top-level `image` is ignored.
-        # Overrides the chart's default tag, `latest` (AGENTS.md §6).
         backstage:
+          # Built, scanned and signed in uFawkes/fawkes-backstage (#3463). The digest is what runs; the tag only
+          # names the release. Run `cosign verify` with that repo's cosign.pub before changing it: no admission
+          # policy checks signatures in this namespace.
           image:
-            tag: "1.55.2"
+            registry: ghcr.io/paruff
+            repository: fawkes-backstage
+            tag: "1.58.0-1"
+            digest: sha256:6f970ba3b504e61a4ea74f552e871c08230352954c3617768f26b437bdda1c59
+            # The package is private.
+            pullSecrets:
+              - ghcr-pull
           # The chart renders appConfig into its own ConfigMap and reads
           # backstage.extraEnvVars; the top-level keys below are ignored by it (#2352).
           appConfig:
@@ -97,22 +106,25 @@ spec:
                   webhookUrl: ${TEKTON_WEBHOOK_URL}
                 secrets:
                   webhookSecret: ${GITHUB_WEBHOOK_SECRET}
-            # GitHub sign-in redirects here, so it must match the OAuth app's callback host (#2629).
+            # Dex redirects back to backend.baseUrl below, so both must match its client's redirect URI (#3463).
             app:
               baseUrl: https://backstage.platform.ufawkes.dev
-            # GitHub sign-in (#2190). The OAuth app (backstage-github-oauth) must list
-            # https://backstage.platform.ufawkes.dev/api/auth/github/handler/frame as its callback. The resolver admits only GitHub users
-            # with a User entity of the same name in catalog/org.yaml; anyone else is refused.
+            # Sign-in through Argo CD's Dex (#3463, ADR-047), which admits only the uFawkes teams developers and
+            # approvers. The resolver then needs a User entity in catalog/org.yaml named after the GitHub login.
+            # Backstage's own GitHub provider stays out until it checks the teams itself (plan task 3b).
+            # No refresh-token scope: one token refresh stops Dex 2.46.0 for Argo CD too (dexidp/dex 5017).
             auth:
               environment: production
               providers:
-                github:
+                oidc:
                   production:
-                    clientId: ${AUTH_GITHUB_CLIENT_ID}
-                    clientSecret: ${AUTH_GITHUB_CLIENT_SECRET}
+                    metadataUrl: https://argocd.platform.ufawkes.dev/api/dex/.well-known/openid-configuration
+                    clientId: backstage
+                    clientSecret: ${AUTH_DEX_CLIENT_SECRET}
+                    prompt: auto
                     signIn:
                       resolvers:
-                        - resolver: usernameMatchingUserEntityName
+                        - resolver: preferredUsernameMatchingUserEntityName
             backend:
               baseUrl: https://backstage.platform.ufawkes.dev
               cors:
@@ -221,7 +233,20 @@ spec:
                   name: backstage-github-credentials
                   key: token
                   optional: true
-            # GitHub sign-in and Argo CD integration; all optional so a missing Secret cannot stop the portal.
+            # Dex sign-in. Not optional: without them nobody could sign in, so a new pod must not replace a
+            # working one. The image's app-config.yaml reads AUTH_SESSION_SECRET.
+            - name: AUTH_DEX_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: backstage-dex-oauth
+                  key: clientSecret
+            - name: AUTH_SESSION_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: backstage-session
+                  key: AUTH_SESSION_SECRET
+            # GitHub sign-in (unused until plan task 3b) and Argo CD integration; all optional so a missing
+            # Secret cannot stop the portal.
             - name: AUTH_GITHUB_CLIENT_ID
               valueFrom:
                 secretKeyRef:
@@ -345,7 +370,7 @@ spec:
           ports:
             backend: 7007
 
-        # HTTPS only, GitHub sign-in the only way in (#2437, #2629). cert-manager issues the certificate.
+        # HTTPS only, Dex sign-in the only way in (#2437, #2629, #3463). cert-manager issues the certificate.
         # Owner pulled this on 2026-12-16 until the image no longer matches published advisories (#2375);
         # re-landed on the owner's approval of 2026-12-22.
         ingress:
