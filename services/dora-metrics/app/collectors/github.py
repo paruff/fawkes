@@ -35,9 +35,17 @@ class GitHubCollector(RepoSourceCollector):
         )
         return result.stdout
 
+    def _check_repo_name(self, repo: str) -> None:
+        # GitHub's PR search doesn't follow a renamed repo: it returns an empty list, which would read as
+        # 0 deployments (#3726). The REST API follows the rename, so a different name here means the config is stale.
+        full_name = self._run_gh("api", f"repos/{repo}", "--jq", ".full_name").strip()
+        if full_name != repo:
+            raise RuntimeError(f"GitHub reports {repo} as {full_name}; set DORA_METRICS_REPO to {full_name}")
+
     def list_merged_prs(
         self, repo: str, since: datetime, until: datetime, title_prefix: str | None = None
     ) -> list[MergedPR]:
+        self._check_repo_name(repo)
         # Both date bounds and the title go into the search: filtering in Python meant listing every merged PR of
         # the window, which on a busy repo is more than the limit below. The dates are whole days, so the
         # in-window check further down still trims the edges.

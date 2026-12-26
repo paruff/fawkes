@@ -1,6 +1,6 @@
 """fawkes-on-fawkes DORA self-measurement service.
 
-Exposes Deployment Frequency and Lead Time for Changes for paruff/fawkes
+Exposes Deployment Frequency and Lead Time for Changes for uFawkes/fawkes
 itself, computed from real GitHub data via GitHubCollector (see
 collectors/github.py) - the same live-verified approach as
 scripts/weekly-metrics.sh's Rework Rate. Scraped by Prometheus like any
@@ -37,7 +37,7 @@ from .collectors import get_collector
 
 logger = logging.getLogger(__name__)
 
-REPO = os.getenv("DORA_METRICS_REPO", "paruff/fawkes")
+REPO = os.getenv("DORA_METRICS_REPO", "uFawkes/fawkes")
 WINDOW_DAYS = int(os.getenv("DORA_METRICS_WINDOW_DAYS", "30"))
 CACHE_TTL_SECONDS = int(os.getenv("DORA_METRICS_CACHE_TTL_SECONDS", "600"))
 RELEASE_TITLE_PREFIX = "chore(main): release"

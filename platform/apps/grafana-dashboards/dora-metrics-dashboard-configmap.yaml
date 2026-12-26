@@ -71,7 +71,7 @@ data:
           "title": "Fawkes DORA rule definitions",
           "tooltip": "How each metric is computed",
           "type": "link",
-          "url": "https://github.com/paruff/fawkes/blob/main/platform/apps/prometheus/rules/dora.yml"
+          "url": "https://github.com/uFawkes/fawkes/blob/main/platform/apps/prometheus/rules/dora.yml"
         }
       ],
       "panels": [
@@ -1655,7 +1655,7 @@ data:
             "y": 37
           },
           "id": 600,
-          "title": "fawkes-on-fawkes (paruff/fawkes itself)",
+          "title": "fawkes-on-fawkes (uFawkes/fawkes itself)",
           "type": "row"
         },
         {
@@ -1666,7 +1666,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "Deployment Frequency for paruff/fawkes itself (docs/elite-engineering-bridge-plan.md Phase 5) - merged release-please PRs per day over a 30-day window, computed live from GitHub PR data by the dora-metrics service.",
+          "description": "Deployment Frequency for uFawkes/fawkes itself (docs/elite-engineering-bridge-plan.md Phase 5) - merged release-please PRs per day over a 30-day window, computed live from GitHub PR data by the dora-metrics service.",
           "gridPos": {
             "h": 6,
             "w": 12,
@@ -1676,7 +1676,7 @@ data:
           "targets": [
             {
               "expr": "dora:fawkes_repo_deployment_frequency:rate30d",
-              "legendFormat": "paruff/fawkes",
+              "legendFormat": "uFawkes/fawkes",
               "refId": "A"
             }
           ],
@@ -1712,7 +1712,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "Lead Time for Changes for paruff/fawkes itself (docs/elite-engineering-bridge-plan.md Phase 5) - average hours from a release PR's first commit to merge, over a 30-day window, computed live from GitHub PR data by the dora-metrics service.",
+          "description": "Lead Time for Changes for uFawkes/fawkes itself (docs/elite-engineering-bridge-plan.md Phase 5) - average hours from a release PR's first commit to merge, over a 30-day window, computed live from GitHub PR data by the dora-metrics service.",
           "gridPos": {
             "h": 6,
             "w": 12,
@@ -1722,7 +1722,7 @@ data:
           "targets": [
             {
               "expr": "dora:fawkes_repo_lead_time_hours:avg30d",
-              "legendFormat": "paruff/fawkes",
+              "legendFormat": "uFawkes/fawkes",
               "refId": "A"
             }
           ],
