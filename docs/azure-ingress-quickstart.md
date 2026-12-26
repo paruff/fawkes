@@ -25,7 +25,8 @@ kubectl get svc ingress-nginx-controller -n ingress-nginx -w
 **Validation:**
 
 ```bash
-./platform/apps/ingress-nginx/validate-azure.sh
+kubectl get pods -n ingress-nginx
+kubectl get ingressclass nginx
 ```
 
 ## 2. Configure DNS (Optional, 10 minutes)
