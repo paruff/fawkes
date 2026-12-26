@@ -74,3 +74,9 @@ def test_the_runbook_never_prints_the_token() -> None:
         if ".data.token" in line:
             assert line.startswith('TOKEN="$(') or line.endswith("| wc -c"), line
         assert not re.search(r"\b(echo|printf|cat)\b.*\$TOKEN", line), line
+
+
+def test_the_secret_is_set_on_the_repo_under_its_current_name() -> None:
+    text = RUNBOOK.read_text()
+    assert "--repo uFawkes/fawkes" in text
+    assert "paruff/fawkes" not in text
