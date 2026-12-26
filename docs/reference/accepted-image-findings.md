@@ -53,12 +53,8 @@ row is one finding.
 | `ghcr.io/paruff/nodejs-fawkes-path` | CVE-2026-140250 | tar@7.5.22 | 2026-12-18 | 2027-01-31 | [npm's bundled tar](#tar-in-npm) (#3220) |
 | `ghcr.io/paruff/nodejs-fawkes-path` | CVE-2026-140251 | tar@7.5.22 | 2026-12-18 | 2027-01-31 | [npm's bundled tar](#tar-in-npm) (#3220) |
 | `ghcr.io/paruff/nodejs-fawkes-path` | CVE-2026-140252 | tar@7.5.22 | 2026-12-18 | 2027-01-31 | [npm's bundled tar](#tar-in-npm) (#3220) |
-| `ghcr.io/paruff/nodejs-fawkes-path` | CVE-2026-97044 | golang.org/x/net@v0.63.0 | 2026-12-18 | 2027-01-31 | [Paketo's start-up helpers](#xnet-in-the-paketo-helpers) (#3220) |
-| `ghcr.io/paruff/nodejs-fawkes-path` | CVE-2026-97047 | golang.org/x/net@v0.63.0 | 2026-12-18 | 2027-01-31 | [Paketo's start-up helpers](#xnet-in-the-paketo-helpers) (#3220) |
 | `ghcr.io/paruff/nodejs-fawkes-path` | CVE-2026-127109 | promzard@3.0.1 | 2026-12-23 | 2027-01-31 | [npm's bundled promzard](#promzard-in-npm) (#3228) |
 | `ghcr.io/paruff/nodejs-fawkes-path` | GHSA-8r27-mm5g-38ww | github.com/blakesmith/ar@v0.0.0-20190502131153-809d4375e1fb | 2026-12-23 | 2027-01-31 | [Paketo's start-up helper](#ar-in-the-paketo-helper) (#3228) |
-| `ghcr.io/paruff/java-fawkes-path` | CVE-2026-97044 | golang.org/x/net@v0.63.0 | 2026-12-18 | 2027-01-31 | [Paketo's start-up helpers](#xnet-in-the-paketo-helpers) (#3220) |
-| `ghcr.io/paruff/java-fawkes-path` | CVE-2026-97047 | golang.org/x/net@v0.63.0 | 2026-12-18 | 2027-01-31 | [Paketo's start-up helpers](#xnet-in-the-paketo-helpers) (#3220) |
 | `ghcr.io/backstage/backstage:1.55.2` | CVE-2026-139281 | linux-libc-dev@6.12.107-1 | 2026-12-23 | 2027-01-31 | [kernel headers](#kernel-headers-in-backstage) (#3126) |
 | `ghcr.io/backstage/backstage:1.55.2` | CVE-2026-143060 | linux-libc-dev@6.12.107-1 | 2026-12-23 | 2027-01-31 | [kernel headers](#kernel-headers-in-backstage) (#3126) |
 | `ghcr.io/backstage/backstage:1.55.2` | CVE-2026-98432 | linux-libc-dev@6.12.107-1 | 2026-12-23 | 2027-01-31 | [kernel headers](#kernel-headers-in-backstage) (#3126) |
@@ -95,14 +91,6 @@ The image starts the app through Paketo npm-start's start script, from package.j
 and the tar inside it, runs only at build time. Fixed in tar 7.5.24 and 8.0.0; needs a Node.js release whose npm
 bundles the fix, in a later Paketo builder.
 
-### x/net in the Paketo helpers
-
-golang.org/x/net v0.63.0 is in Paketo npm-install 2.4.1's `exec.d/0-setup-symlinks` helper and Paketo jvm-vendors
-1.3.0's `helper`. Both run at container start, the Node.js one to link `node_modules` and the Java one to set up the
-JVM; the flaws are in HTTP request handling. The Java image was scanned on 2026-12-19 and had no other high or
-critical finding. Fixed in x/net 0.64.0; needs a later npm-install buildpack in a Paketo builder. Builder 0.0.249
-was the newest on 2026-12-18.
-
 ### promzard in npm
 
 promzard 3.0.1 is bundled inside npm 11.21.3. The flaw needs an attacker to control property names passed to it. In
@@ -111,8 +99,8 @@ npm only `npm init` loads it (`lib/commands/init.js`, through `init-package-json
 
 ### ar in the Paketo helper
 
-Paketo npm-install 2.4.1's `exec.d/0-setup-symlinks` helper lists `github.com/blakesmith/ar` as a dependency, through
-syft. The flaw is a crash when reading a crafted archive. The helper only reads `package-lock.json` and makes links.
+Paketo npm-install's `exec.d/0-setup-symlinks` helper (2.4.1, and still 2.4.2) lists `github.com/blakesmith/ar` as a
+dependency, through syft. The flaw is a crash when reading a crafted archive. The helper only reads `package-lock.json` and makes links.
 Built from the v2.4.1 source on 2026-12-23, the binary contains no function from the library. No fixed version.
 
 ## Why the third-party findings are accepted

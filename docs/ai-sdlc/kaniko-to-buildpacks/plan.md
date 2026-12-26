@@ -174,6 +174,16 @@ move x/net to v0.65.0, but no builder ships them yet. The buildpack task's comme
 `test_no_kaniko_reference_left_in_tekton_or_templates` keeps `platform/apps/tekton` and `templates/` free of it (#3220
 done when).
 
+## Builder 0.0.255 and run image 0.0.182 (2026-12-26)
+
+`ubuntu-noble-builder:0.0.255` (released 2026-12-25, digest `sha256:96c9346e...`) and `ubuntu-noble-run:0.0.182`
+(digest `sha256:864eaa14...`) replace 0.0.252 and 0.0.180. The builder ships npm-install 2.4.2 and jvm-vendors 1.3.1,
+whose helpers are built with golang.org/x/net v0.65.0 (read from the binaries' build info), so the CVE-2026-97044 and
+CVE-2026-97047 acceptances for the Node.js and Java images are removed. It also moves nodejs to 11.2.1, java to
+25.1.0, python to 2.74.0 (cpython 1.20.2, pip 0.31.1) and node-engine to 9.1.1, whose newest Node 24 is still
+24.23.0, so npm's bundled tar 7.5.22 stays accepted. After merge, read `scan-image` for each golden path: a finding
+that comes back fails the build, which is the intended check.
+
 ## Verification Strategy
 
 - `tests/unit/test_buildpacks_task.py` was red before the Task existed and is green now. It checks the pins, the

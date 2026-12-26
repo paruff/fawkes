@@ -75,7 +75,7 @@ The buildpacks start the service from the `start` script in `package.json`.
 
 ```bash
 pack build ${{ values.name }}:dev \
-  --builder paketobuildpacks/ubuntu-noble-builder:0.0.252 \
+  --builder paketobuildpacks/ubuntu-noble-builder:0.0.255 \
   --env BP_NODE_VERSION='24.*'
 ```
 
