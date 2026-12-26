@@ -19,7 +19,8 @@ Two PRs, because the image must exist before Backstage points at it:
 2. After the first tag is pushed, `backstage-application.yaml` uses that image.
 
 **Superseded 2026-12-26 (#3463):** `uFawkes/fawkes-backstage` builds, scans and signs the image, MkDocs included, so
-`build-backstage-image.yml` was removed before it ever ran. A test now fails if any workflow here publishes that image.
+`build-backstage-image.yml` was removed before it ever ran, with the `Dockerfile` it built and that file's tests. A test
+now fails if any workflow here publishes that image.
 
 ## Verification Strategy
 
