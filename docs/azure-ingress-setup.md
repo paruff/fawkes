@@ -74,19 +74,18 @@ kubectl get application ingress-nginx -n fawkes
 helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
 helm repo update
 
-# Install with Azure values
+# Install with the same values and chart version as the Argo CD Application
+yq '.spec.source.helm.valuesObject' platform/apps/ingress-nginx/ingress-nginx-application.yaml > values.yaml
 helm install ingress-nginx ingress-nginx/ingress-nginx \
+  --version 4.15.1 \
   --namespace ingress-nginx \
   --create-namespace \
-  -f platform/apps/ingress-nginx/values-azure.yaml
+  -f values.yaml
 ```
 
 #### Verify Deployment
 
 ```bash
-# Run validation script
-./platform/apps/ingress-nginx/validate-azure.sh
-
 # Check pods
 kubectl get pods -n ingress-nginx
 
@@ -297,7 +296,8 @@ az network public-ip show \
   --name fawkes-ingress-pip \
   --query ipAddress -o tsv
 
-# Update values-azure.yaml annotations:
+# Add these annotations under controller.service.annotations in the Application's valuesObject
+# (platform/apps/ingress-nginx/ingress-nginx-application.yaml):
 # service.beta.kubernetes.io/azure-load-balancer-resource-group: "MC_fawkes-rg_fawkes-aks_eastus"
 # service.beta.kubernetes.io/azure-pip-name: "fawkes-ingress-pip"
 ```
@@ -350,11 +350,11 @@ service.beta.kubernetes.io/azure-load-balancer-internal: "true"
 
 If your Azure Load Balancer uses PROXY protocol:
 
-Update values-azure.yaml:
+Add this under `controller.config` in the Application's `valuesObject`
+(`platform/apps/ingress-nginx/ingress-nginx-application.yaml`):
 
 ```yaml
-config:
-  use-proxy-protocol: "true"
+use-proxy-protocol: "true"
 ```
 
 ## Monitoring
