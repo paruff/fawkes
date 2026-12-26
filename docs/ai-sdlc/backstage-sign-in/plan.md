@@ -28,7 +28,7 @@ for every task (`AGENTS.md` §2).
 | 3 | The Backstage app in `uFawkes/fawkes-backstage`: a frontend module replacing the sign-in page with a Dex (OIDC) provider, the backend OIDC auth module, Python and MkDocs. Pinned upstream release (1.58.0). Unit test: the rendered sign-in page lists the Dex provider and not `guest`. **Merged 2026-12-24** (fawkes-backstage PRs 1 and 2) | L | Claude Code Sonnet | 1 |
 | 3b | In `uFawkes/fawkes-backstage`: add the GitHub button beside Dex, the backend GitHub auth module, and a resolver that admits only members of the `developers` or `approvers` teams who have a `User` entity. Unit tests first: both buttons show and `guest` doesn't; a person outside both teams is refused; both routes give the same user | M | Claude Code Sonnet (security) | 1, 3 |
 | 4 | Build workflow in `uFawkes/fawkes-backstage` on a `backstage-image-v*` tag: build for amd64, `trivy` (HIGH and CRITICAL, `--ignore-unfixed`), cosign sign with the pipeline's key format (`--new-bundle-format=false`), push by digest. That repo needs a token that can push to `ghcr.io/paruff/`, and the signing key. **Adds a workflow: ask first** | M | Claude Code Sonnet | 3 |
-| 5 | `backstage-application.yaml`: add `auth.providers.oidc` with the Dex `metadataUrl` and the resolver chosen for Q3, point the image at `ghcr.io/paruff/fawkes-backstage@sha256:...`. Keep the GitHub provider, on task 3b's resolver; if 3b isn't in the image yet, leave the GitHub provider out until it is. **Edits an Argo CD Application: owner approval** | M | Claude Code Sonnet | 2b, 4 |
+| 5 | `backstage-application.yaml`: add `auth.providers.oidc` with the Dex `metadataUrl` and the resolver chosen for Q3, point the image at `ghcr.io/paruff/fawkes-backstage@sha256:...`. Keep the GitHub provider, on task 3b's resolver; if 3b isn't in the image yet, leave the GitHub provider out until it is. **Edits an Argo CD Application: owner approval** (given 2026-12-25). As built for image `v1.58.0-1`: Dex only, since 3b isn't in it; pulls with `fawkes/ghcr-pull`, which must be synced before this merges | M | Claude Code Sonnet | 2b, 4 |
 | 6 | Live walk-through (AC1 to AC5), on each button: allowed developer in, outsider refused, same Backstage user both ways. Then anonymous 401, and a non-maintainer scaffolds one service. Evidence on #3463, #2629 and #3229 | S | Claude Code Sonnet with owner and a non-maintainer | 3b, 5 |
 
 Order of risk: task 5 changes what runs in front of a public URL. Merge it only after tasks 2b and 4 are live and
@@ -56,6 +56,10 @@ uv run pytest tests/unit/test_dex_backstage_client.py -q   # the Dex client, and
 Task 2b's order is now enforced: `scripts/check-dex-secrets.sh` runs before the AKS apply and stops it when a Secret that
 `dex.config` names is missing, empty or unlabelled (`tests/unit/test_check_dex_secrets.py`, red first). On AKS on 25 Dec 2026
 it failed on the missing `argocd-backstage-dex`, then passed once `store-secrets.sh` had run and the Secret had synced.
+
+Task 5 (2026-12-26): `tests/unit/test_backstage_sign_in.py` red first (3 failed), then green. The signed image was run
+locally with the rendered config and PostgreSQL over TLS: ready, anonymous catalog 401, sign-in redirects to the real Dex with
+client `backstage`, the three templates load. With Dex unreachable it still becomes ready; only sign-in fails (500).
 
 On `fawkes-dev-aks` after task 5 syncs (evidence on #3463, #2629, #3229):
 
