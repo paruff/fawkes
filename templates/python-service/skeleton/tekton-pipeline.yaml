@@ -189,7 +189,11 @@ spec:
           - name: source
         steps:
           - name: sonar-scan
-            image: docker.io/sonarsource/sonar-scanner-cli:12.5
+            # SonarSource's own image is amd64 only, so its Java scanner runs in this
+            # multi-arch image (fawkes#3506). Its default user is root.
+            image: docker.io/library/maven:3.9.16-eclipse-temurin-21
+            securityContext:
+              runAsUser: 1000
             workingDir: $(workspaces.source.path)
             env:
               - name: SONAR_TOKEN
@@ -200,8 +204,14 @@ spec:
             script: |
               #!/bin/sh
               set -eu
+              SCANNER=sonar-scanner-cli-8.5.0.16571
+              curl -fsSL --retry 5 --retry-delay 10 -o /tmp/scanner.zip \
+                "https://repo1.maven.org/maven2/org/sonarsource/scanner/cli/sonar-scanner-cli/8.5.0.16571/$SCANNER.zip"
+              echo "4d0e8b2631974c90427a4085dd6ca8be7e3587de2055a69a96d020941e3a629e  /tmp/scanner.zip" | sha256sum -c -
+              (cd /tmp && jar xf scanner.zip)
+              export SONAR_USER_HOME=/tmp/.sonar
               PROJECT_KEY=$(basename "$(params.sonar-project-key)" .git)
-              sonar-scanner \
+              sh /tmp/sonar-scanner-8.5.0.16571/bin/sonar-scanner \
                 -Dsonar.host.url="$(params.sonar-host-url)" \
                 -Dsonar.organization="$(params.sonar-organization)" \
                 -Dsonar.token="${SONAR_TOKEN}" \
