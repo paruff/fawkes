@@ -1,11 +1,27 @@
 ---
 name: signal-correlation
-description: "Correlate logs, metrics, and traces into a unified signal. Use when identifying shared trace IDs, error patterns, or timestamps across telemetry."
+description: "Correlate logs, metrics and traces into unified signals by shared trace ID, error pattern or time window"
 license: MIT
 compatibility: Claude Code, GitHub Copilot, OpenCode, Cursor, Codex, Gemini CLI
 metadata:
   author: paruff
   suite: uFawkesAI
+when_to_use:
+- grouping telemetry that shares a trace ID, request ID or span ID
+- finding the same normalized error across services
+- collecting signals inside one time window
+when_not_to_use:
+- tracing a failure along the dependency graph (use dependency-correlation)
+- building the whole incident record (use incident-correlation)
+inputs:
+  telemetry:
+    type: string
+    description: logs, metrics and traces
+outputs:
+  report:
+    type: json
+    description: signal-correlation.json with each correlation group, its key and method
+escalation: Treat a group joined only by its time window as candidates, with the LOW confidence that "Correlation Keys" gives it
 ---
 
 # Skill: Signal Correlation
@@ -68,6 +84,12 @@ Correlate logs, metrics, and traces into a unified signal.
 2. Group signals within time window (default 5 min)
 3. Signals in same window = candidates
 ```
+
+## Process
+
+1. Extract the "Correlation Keys" from each signal.
+2. Group signals with the "Correlation Logic", strongest key first.
+3. Report each group in the "Output Format".
 
 ## Output Format
 
