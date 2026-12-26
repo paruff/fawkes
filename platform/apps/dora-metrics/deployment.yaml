@@ -82,7 +82,7 @@ spec:
                   name: dora-metrics-github-token
                   key: token
             - name: DORA_METRICS_REPO
-              value: "paruff/fawkes"
+              value: "uFawkes/fawkes"
             - name: HOME
               value: "/tmp"
           resources:

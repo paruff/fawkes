@@ -140,16 +140,43 @@ def test_no_release_prs_reports_zero_frequency_and_no_lead_time():
     assert "fawkes_repo_lead_time_hours" not in samples
 
 
+def _gh_answering(stdout: str):
+    """A fake gh: the repo-name check (#3726) gets the name it asked for, every other call gets stdout."""
+
+    def run(argv, **_kwargs):
+        out = argv[2].removeprefix("repos/") + "\n" if argv[1] == "api" else stdout
+        return type("Result", (), {"stdout": out})()
+
+    return run
+
+
 def test_gh_is_called_with_a_timeout():
-    with patch("app.collectors.github.subprocess.run") as run:
-        run.return_value.stdout = "[]"
+    with patch("app.collectors.github.subprocess.run", side_effect=_gh_answering("[]")) as run:
         GitHubCollector().list_merged_prs("o/r", datetime(2026, 1, 1, tzinfo=UTC), datetime(2026, 2, 1, tzinfo=UTC))
     assert run.call_args.kwargs["timeout"] > 0
 
 
 def test_a_truncated_pr_list_fails_instead_of_undercounting():
     full_page = "[" + ",".join(["{}"] * PR_LIST_LIMIT) + "]"
-    with patch("app.collectors.github.subprocess.run") as run:
-        run.return_value.stdout = full_page
+    with patch("app.collectors.github.subprocess.run", side_effect=_gh_answering(full_page)):
         with pytest.raises(RuntimeError, match="limit"):
             GitHubCollector().list_merged_prs("o/r", datetime(2026, 1, 1, tzinfo=UTC), datetime(2026, 2, 1, tzinfo=UTC))
+
+
+# --- #3726: a renamed repo is a failed refresh, not 0 deployments ---
+
+
+def test_a_renamed_repo_fails_the_refresh_instead_of_reporting_zero(monkeypatch):
+    # GitHub's PR search returns an empty list for a repo's old name; the REST API follows the rename.
+    monkeypatch.setattr(main, "REPO", "paruff/fawkes")
+
+    def gh(argv, **_kwargs):
+        stdout = "uFawkes/fawkes\n" if argv[1] == "api" else "[]"
+        return type("Result", (), {"stdout": stdout})()
+
+    with patch("app.collectors.github.subprocess.run", side_effect=gh):
+        main._refresh()
+
+    samples = _samples(_scrape())
+    assert samples["fawkes_repo_dora_refresh_failures_total"] == 1
+    assert "fawkes_repo_deployment_frequency_per_day" not in samples
