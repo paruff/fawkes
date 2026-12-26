@@ -7,6 +7,8 @@ Exits with 0 if only allowlisted skills fail (warn mode).
 Exits with 1 if a new skill fails OR an allowlisted skill was removed.
 """
 
+from __future__ import annotations
+
 import os
 import re
 import sys

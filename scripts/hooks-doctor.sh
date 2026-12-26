@@ -2,11 +2,39 @@
 # scripts/hooks-doctor.sh — are this clone's hooks installed and pinned, and which
 # stage does each hook run at (#2730)? Offline; exits 1 on any problem.
 # For the deeper shift-left check (stamps, CI parity) run `make doctor`.
+# --skill-lint: only say whether the skill lint can run on this python3 (`make doctor` runs it).
 set -euo pipefail
 root="$(git rev-parse --show-toplevel)" || {
   echo "hooks-doctor: not in a git repository" >&2
   exit 1
 }
+# 0. The skill-lint hook runs check.py and check_router.py on the python3 on PATH (#3176). They
+#    need PyYAML and must load on macOS system Python 3.9; say so here, not as a hook traceback.
+skill_lint() {
+  local py err f
+  if ! command -v python3 > /dev/null; then
+    echo "CANNOT   skill lint cannot run: no python3 on PATH"
+    return 1
+  fi
+  py="$(python3 -c 'import platform; print(platform.python_version())')"
+  for f in check.py check_router.py; do
+    # Load without running main(), as the hook's `python3 <file>` would load it.
+    if ! err="$(cd "$root" && python3 -c 'import runpy, sys; runpy.run_path(sys.argv[1], run_name="probe")' \
+      ".agents/skills/_lint/$f" 2>&1)"; then
+      echo "CANNOT   skill lint cannot run on python3 $py: $f: $(tail -n 1 <<< "$err")"
+      if [[ "$err" == *"No module named"* ]]; then
+        echo "         run make hooks-env, then eval \"\$(scripts/hooks-env.sh --print-path)\""
+      fi
+      return 1
+    fi
+  done
+  echo "ok       skill lint runs on python3 $py"
+}
+if [[ "${1:-}" == --skill-lint ]]; then
+  skill_lint || exit 1
+  exit 0
+fi
+
 cfg="$root/.pre-commit-config.yaml"
 [[ -f "$cfg" ]] || {
   echo "hooks-doctor: $cfg is missing" >&2
@@ -14,6 +42,7 @@ cfg="$root/.pre-commit-config.yaml"
 }
 hooks_dir="$(git -C "$root" rev-parse --path-format=absolute --git-path hooks)"
 rc=0
+skill_lint || rc=1
 
 # 1. Every installed hook type has a hook file (default_install_hook_types).
 types="$(
@@ -43,7 +72,7 @@ if [[ -f "$root/.hook-tools" ]]; then
     got="$($cmd 2>&1 || true)"
     # Whole-token match, so v4.3.2 does not accept v4.3.20.
     want_re="$(printf '%s' "$want" | sed 's/\./\\./g')"
-    if printf '%s\n' "$got" | grep -Eq "(^|[^0-9A-Za-z.])${want_re}([^0-9A-Za-z.]|$)"; then
+    if grep -Eq "(^|[^0-9A-Za-z.])${want_re}([^0-9A-Za-z.]|$)" <<< "$got"; then
       echo "ok       $tool $want"
     else
       echo "version drift: $tool wants $want, found: $(echo "$got" | head -1)"

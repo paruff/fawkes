@@ -27,8 +27,20 @@ root="$(git rev-parse --show-toplevel)" || die "not in a git repository"
 # CI's) often lacks both, which made the doctor report pre-commit and mkdocs as missing.
 export PATH="$root/.venv/bin:$HOME/.local/bin:$PATH"
 
+# `make doctor` also says whether this repo's skill lint can run on this python3 (#3176). The doctor
+# still runs after a failed check, and then exits 1 whatever its own result.
+lint_rc=0
+if [[ "$tool" == doctor && -x "$root/scripts/hooks-doctor.sh" ]]; then
+  "$root/scripts/hooks-doctor.sh" --skill-lint || lint_rc=1
+fi
+run() {
+  [[ $lint_rc -eq 0 ]] && exec "$@"
+  "$@" || true
+  exit 1
+}
+
 if [[ -x "$root/scripts/shift-left/$tool.sh" ]]; then
-  exec "$root/scripts/shift-left/$tool.sh" "$@"
+  run "$root/scripts/shift-left/$tool.sh" "$@"
 fi
 
 pinned="$(python3 -c '
@@ -58,4 +70,4 @@ if [[ -z "$path" || ! -d "$path" ]]; then
   path="$(lookup)"
 fi
 [[ -x "$path/scripts/shift-left/$tool.sh" ]] || die "no tool $tool in $repo at $rev"
-exec "$path/scripts/shift-left/$tool.sh" "$@"
+run "$path/scripts/shift-left/$tool.sh" "$@"
