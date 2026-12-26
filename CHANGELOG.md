@@ -5,6 +5,44 @@ All notable changes to the Fawkes platform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.4](https://github.com/uFawkes/fawkes/compare/v0.4.3...v0.4.4) (2026-12-26)
+
+
+### Added
+
+* **backstage:** run the signed image with Dex sign-in ([#3463](https://github.com/uFawkes/fawkes/issues/3463)) ([#3790](https://github.com/uFawkes/fawkes/issues/3790)) ([352de52](https://github.com/uFawkes/fawkes/commit/352de5297472ad8659191892b3561bbcde67cb7e))
+* **golden-path:** set hosts and TLS from configuration ([#3738](https://github.com/uFawkes/fawkes/issues/3738)) ([#3799](https://github.com/uFawkes/fawkes/issues/3799)) ([89662ad](https://github.com/uFawkes/fawkes/commit/89662ad925ecfd88da1c2a651d6195aae617af8a))
+* **metrics:** report rework per skill in weekly-metrics.sh ([#3061](https://github.com/uFawkes/fawkes/issues/3061)) ([#3798](https://github.com/uFawkes/fawkes/issues/3798)) ([bd2809b](https://github.com/uFawkes/fawkes/commit/bd2809bad4a84ca3a25aae5aebbdb5f7c29d2aa0))
+* **monitoring:** alert when Backstage runs on an old Postgres CA ([#3722](https://github.com/uFawkes/fawkes/issues/3722)) ([#3793](https://github.com/uFawkes/fawkes/issues/3793)) ([e563afe](https://github.com/uFawkes/fawkes/commit/e563afedfa44d00cbf29d3712530fa86e67e3a5c))
+* **secrets:** give fawkes a read-only ghcr pull secret ([#3463](https://github.com/uFawkes/fawkes/issues/3463)) ([#3789](https://github.com/uFawkes/fawkes/issues/3789)) ([3e887d4](https://github.com/uFawkes/fawkes/commit/3e887d45d77ef7bebc10d46e4dc32e594b5a2939))
+
+
+### Fixed
+
+* **dora:** fawkes-on-fawkes metrics use uFawkes/fawkes ([#3726](https://github.com/uFawkes/fawkes/issues/3726)) ([#3778](https://github.com/uFawkes/fawkes/issues/3778)) ([4d55261](https://github.com/uFawkes/fawkes/commit/4d55261337b51fa576f89548b83232bd2a74aa2f))
+* **scripts:** create-backup-store.sh refuses the wrong cluster ([#3700](https://github.com/uFawkes/fawkes/issues/3700)) ([#3797](https://github.com/uFawkes/fawkes/issues/3797)) ([8c8309d](https://github.com/uFawkes/fawkes/commit/8c8309d9ceb8a26f712d2eaea9694c8a2ec8a3e0))
+* **skills:** skill lint runs on Python 3.9 ([#3176](https://github.com/uFawkes/fawkes/issues/3176)) ([#3777](https://github.com/uFawkes/fawkes/issues/3777)) ([b68f39f](https://github.com/uFawkes/fawkes/commit/b68f39ffd77285ebc1f396ca9a3e8e7c7386187e))
+
+
+### Docs
+
+* **config:** field table for fawkes.config.yaml, gaps marked ([#3077](https://github.com/uFawkes/fawkes/issues/3077)) ([#3780](https://github.com/uFawkes/fawkes/issues/3780)) ([2f7d768](https://github.com/uFawkes/fawkes/commit/2f7d768284189de9139c133f9df85dd1fbe512d8))
+* **golden-path:** plan hostnames and TLS from configuration ([#3738](https://github.com/uFawkes/fawkes/issues/3738)) ([#3796](https://github.com/uFawkes/fawkes/issues/3796)) ([994bd8d](https://github.com/uFawkes/fawkes/commit/994bd8df28ed097d1e00f247b3acfdb3fdc0080c))
+* **ingress:** point the Azure guides at the Application's values ([#2854](https://github.com/uFawkes/fawkes/issues/2854)) ([#3788](https://github.com/uFawkes/fawkes/issues/3788)) ([0d36e05](https://github.com/uFawkes/fawkes/commit/0d36e055ad4fc8abc75c5fd64e4e41e7e2d25e78))
+* **rbac:** create the verifier account on k3s-lan ([#3416](https://github.com/uFawkes/fawkes/issues/3416)) ([#3779](https://github.com/uFawkes/fawkes/issues/3779)) ([e93ef70](https://github.com/uFawkes/fawkes/commit/e93ef708774a04c9b8fc4006f679b3deabf93795))
+* **skills:** graduate health-monitoring and drift-detection ([#3772](https://github.com/uFawkes/fawkes/issues/3772)) ([#3775](https://github.com/uFawkes/fawkes/issues/3775)) ([adfa7b9](https://github.com/uFawkes/fawkes/commit/adfa7b90be66aadf64c8288d7ecdd12c35226d59))
+* **skills:** graduate the incident-correlation family ([#3773](https://github.com/uFawkes/fawkes/issues/3773)) ([#3783](https://github.com/uFawkes/fawkes/issues/3783)) ([f1175e5](https://github.com/uFawkes/fawkes/commit/f1175e5ffd5148715c3b2f14d36445b82adc4d13))
+* **verifier:** set the runbook's secret on uFawkes/fawkes ([#3416](https://github.com/uFawkes/fawkes/issues/3416)) ([#3787](https://github.com/uFawkes/fawkes/issues/3787)) ([237e0ff](https://github.com/uFawkes/fawkes/commit/237e0fff8bf2975dee4ca7fe6cc3bb8618d89cf4))
+
+
+### Chores
+
+* **design-system:** move to ESLint 10 and typescript-eslint 8 ([#3373](https://github.com/uFawkes/fawkes/issues/3373)) ([#3801](https://github.com/uFawkes/fawkes/issues/3801)) ([24485bb](https://github.com/uFawkes/fawkes/commit/24485bb698e3b0bfc4a134d354973127271871cd))
+* **ingress:** remove the unused Azure Helm values ([#2854](https://github.com/uFawkes/fawkes/issues/2854)) ([#3781](https://github.com/uFawkes/fawkes/issues/3781)) ([e21ca71](https://github.com/uFawkes/fawkes/commit/e21ca7196827916cda19584ee87b16e2a10bfe42))
+* **ingress:** remove the unused Azure validation script ([#2854](https://github.com/uFawkes/fawkes/issues/2854)) ([#3785](https://github.com/uFawkes/fawkes/issues/3785)) ([040ed9e](https://github.com/uFawkes/fawkes/commit/040ed9e2987cf6088fbf5571e0b1908cb9e0a1e2))
+* **tekton:** Paketo builder 0.0.255, drop x/net acceptances ([#3220](https://github.com/uFawkes/fawkes/issues/3220)) ([#3776](https://github.com/uFawkes/fawkes/issues/3776)) ([a4f0998](https://github.com/uFawkes/fawkes/commit/a4f09983a66266d3ef30aa961b5aed733ce92806))
+* **trivy:** accept KSV-0113 on the Dex test users Role ([#3754](https://github.com/uFawkes/fawkes/issues/3754)) ([#3774](https://github.com/uFawkes/fawkes/issues/3774)) ([ca66d1e](https://github.com/uFawkes/fawkes/commit/ca66d1e060a227c4dfff7b13397652f96ba78656))
+
 ## [0.4.3](https://github.com/uFawkes/fawkes/compare/v0.4.2...v0.4.3) (2026-12-26)
 
 
