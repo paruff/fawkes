@@ -29,15 +29,15 @@ Each PR is one step, under 400 lines, and edits this file's row.
 | 3 | Turn off ingress-nginx's custom default backend; the controller answers unmatched requests with its own 404. Update the pin test, the smoke test and `validate.sh`, which look for the backend. | Owner approved 2026-12-26 |
 | 4 | Run the Sonar scan on a multi-arch image (owner decision 2026-12-26). SonarSource publishes no arm64 image under any tag, so run its Java scanner, pinned and checksummed, in the multi-arch Maven image the pipeline already uses. | `golden-path-verification` green for all three languages |
 | 5 | Add a one-node arm64 user pool **with a taint**, and run the step 2 services there with a toleration. Without the taint a golden-path build could land on it and publish an arm64 image that the amd64 nodes cannot run. | Quota raised; `terraform plan` shows only adds; second human reviewer |
-| 6 | Golden-path services: build for amd64 **and** arm64 (owner decision 2026-12-26), then drop their amd64 pins (GitOps repos and the template). Buildpacks builds only for the node it runs on, so this needs one build per architecture and an index that joins them. | Decide where the amd64 build runs once every AKS node is arm64 (below) |
-| 7 | Swap the pools to `Standard_D4ps_v6`: add beside, apply by hand, drain, remove, as in the D4as_v6 plan. | Second human reviewer; approval before old pools are removed |
+| 6 | Golden-path services: build for amd64 **and** arm64 (owner decision 2026-12-26), then drop their amd64 pins (GitOps repos and the template). Buildpacks builds only for the node it runs on, so this needs one build per architecture and an index that joins them. | The step 5 pool exists; one service runs on both architectures |
+| 7 | Swap the pools to `Standard_D4ps_v6`: add beside, apply by hand, drain, remove, as in the D4as_v6 plan. Add the amd64 build pool (below). | Second human reviewer; approval before old pools are removed |
 
 Do not change the VM size in place in tfvars: the plan destroys the pool first.
 
-**Open for step 6.** The issue wants every AKS node to be arm64, but a native amd64 build needs an amd64 node. Either
-keep a small amd64 build pool that scales to zero (an exception to "every node is arm64"), or build both images on
-GitHub-hosted runners, which moves the build out of Tekton. The pipeline's source volume attaches to one node at a time,
-so the two builds cannot share it.
+**Where the amd64 build runs** (owner decision 2026-12-26). Builds stay in Tekton. When the main pools move to arm64, a
+small tainted amd64 user pool that scales to zero stays for the amd64 build, as a recorded exception to the issue's
+"every node is arm64". The pipeline's source volume attaches to one node at a time, so the two builds cannot share it:
+each needs its own copy of the source.
 
 ## Risks
 
@@ -65,5 +65,5 @@ so the two builds cannot share it.
   above, so no full scan has run on either architecture. JavaScript analysis needs a Node.js runtime, which this image
   lacks: check that the nodejs leg gets one from the analyzer.
 - Step 5: the services run Ready on the arm64 node.
-- Step 7: every node is arm64, all apps are Synced and Healthy, OpenBao is unsealed, and a rerun of the audit shows
+- Step 7: every node outside the amd64 build pool is arm64, that pool is at zero nodes between builds, all apps are Synced and Healthy, OpenBao is unsealed, and a rerun of the audit shows
   every running image lists arm64 or is a recorded exception. `golden-path-verification` is green, run linked on #3506.
