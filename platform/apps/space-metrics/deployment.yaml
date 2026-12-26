@@ -26,7 +26,7 @@ metadata:
   labels:
     app: space-metrics
     app.kubernetes.io/name: space-metrics
-    app.kubernetes.io/version: 414f1c3
+    app.kubernetes.io/version: 89922f7
     app.kubernetes.io/component: devex
     app.kubernetes.io/part-of: fawkes
     app.kubernetes.io/managed-by: argocd
@@ -40,7 +40,7 @@ spec:
       labels:
         app: space-metrics
         app.kubernetes.io/name: space-metrics
-        app.kubernetes.io/version: 414f1c3
+        app.kubernetes.io/version: 89922f7
         app.kubernetes.io/component: devex
         app.kubernetes.io/part-of: fawkes
       annotations:
@@ -69,7 +69,7 @@ spec:
 
       containers:
         - name: space-metrics
-          image: ghcr.io/paruff/fawkes-space-metrics:414f1c3
+          image: ghcr.io/paruff/fawkes-space-metrics:89922f7
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
