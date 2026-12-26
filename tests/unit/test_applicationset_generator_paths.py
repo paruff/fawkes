@@ -41,6 +41,19 @@ def generator_paths(generators: Any) -> list[str]:
     return paths
 
 
+def git_file_groups(generators: Any) -> list[list[str]]:
+    """The file paths of each git generator, one list per generator."""
+    groups: list[list[str]] = []
+    for gen in generators or []:
+        if not isinstance(gen, dict):
+            continue
+        if gen.get("git"):
+            groups.append(generator_paths([{"git": gen["git"]}]))
+        for nested in ("matrix", "merge"):
+            groups += git_file_groups((gen.get(nested) or {}).get("generators"))
+    return groups
+
+
 def list_params(generators: Any) -> set[str]:
     """Names a list generator supplies to the template, so they need not be in each file."""
     names: set[str] = set()
@@ -85,6 +98,18 @@ def lookup(doc: Any, dotted: str) -> bool:
     return True
 
 
+def supplied_by_another_generator(root: Path, joined: list[list[list[str]]], path: str, key: str) -> bool:
+    """A matrix joins its generators, so a key may come from another git generator if every file there has it."""
+    for groups in joined:
+        if not any(path in group for group in groups):
+            continue
+        for group in groups:
+            files = [file for pattern in group for file in sorted(root.glob(pattern))]
+            if path not in group and files and all(lookup(first_document(file), key) for file in files):
+                return True
+    return False
+
+
 def missing_template_keys(root: Path) -> list[str]:
     """Keys the template reads without a default that a listed file doesn't have.
 
@@ -93,13 +118,19 @@ def missing_template_keys(root: Path) -> list[str]:
     """
     problems: list[str] = []
     for file, doc in load_applicationsets(root):
+        # Only generators inside one top-level matrix are joined; separate ones are not.
+        joined = [git_file_groups([gen]) for gen in (doc.get("spec") or {}).get("generators") or []]
         supplied = list_params((doc.get("spec") or {}).get("generators"))
         keys = sorted(set(TEMPLATE_KEY.findall(yaml.safe_dump(doc.get("spec", {}).get("template")))) - supplied)
         for _, _, path in checked_paths(root):
             if path not in generator_paths((doc.get("spec") or {}).get("generators")) or not (root / path).is_file():
                 continue
             params = first_document(root / path)
-            problems += [f"{file.relative_to(root)}: {path} has no .{key}" for key in keys if not lookup(params, key)]
+            problems += [
+                f"{file.relative_to(root)}: {path} has no .{key}"
+                for key in keys
+                if not lookup(params, key) and not supplied_by_another_generator(root, joined, path, key)
+            ]
     return problems
 
 
@@ -229,6 +260,65 @@ def test_file_without_a_template_key_is_reported(tmp_path: Path) -> None:
     assert missing_template_keys(tmp_path) == [
         "platform/bootstrap/appset.yaml: apps/b.yaml has no .spec.source.targetRevision"
     ]
+
+
+TWO_FILES_JOINED = """kind: ApplicationSet
+metadata:
+  name: demo
+spec:
+  generators:
+    - matrix:
+        generators:
+          - git:
+              files:
+                - path: "services/*.yaml"
+          - git:
+              files:
+                - path: shared.yaml
+  template:
+    metadata:
+      name: "{{ .name }}.{{ .domain }}"
+"""
+TWO_FILES_SEPARATE = """kind: ApplicationSet
+metadata:
+  name: demo
+spec:
+  generators:
+    - git:
+        files:
+          - path: "services/*.yaml"
+    - git:
+        files:
+          - path: shared.yaml
+  template:
+    metadata:
+      name: "{{ .name }}.{{ .domain }}"
+"""
+
+
+def _write_shared_and_services(root: Path, *services: str) -> None:
+    (root / "services").mkdir()
+    (root / "shared.yaml").write_text("domain: example.test\n")
+    for number, text in enumerate(services):
+        (root / "services" / f"{number}.yaml").write_text(text)
+
+
+def test_a_matrix_file_may_take_a_key_from_the_other_generator(tmp_path: Path) -> None:
+    write_bootstrap(tmp_path, TWO_FILES_JOINED)
+    _write_shared_and_services(tmp_path, "name: a\n", "name: b\n")
+    assert missing_template_keys(tmp_path) == []
+
+
+def test_a_key_only_some_of_the_other_files_have_is_reported(tmp_path: Path) -> None:
+    write_bootstrap(tmp_path, TWO_FILES_JOINED)
+    _write_shared_and_services(tmp_path, "name: a\n", "other: b\n")
+    assert missing_template_keys(tmp_path) == ["platform/bootstrap/appset.yaml: shared.yaml has no .name"]
+
+
+def test_separate_generators_do_not_supply_each_others_keys(tmp_path: Path) -> None:
+    write_bootstrap(tmp_path, TWO_FILES_SEPARATE)
+    _write_shared_and_services(tmp_path, "name: a\n")
+    assert missing_template_keys(tmp_path) == ["platform/bootstrap/appset.yaml: shared.yaml has no .name"]
 
 
 def test_duplicate_application_name_is_reported(tmp_path: Path) -> None:

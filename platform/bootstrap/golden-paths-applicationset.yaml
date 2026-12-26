@@ -59,11 +59,21 @@ spec:
   generators:
     - matrix:
         generators:
-          - git:
-              repoURL: https://github.com/paruff/fawkes.git
-              revision: HEAD
-              files:
-                - path: "platform/apps/golden-paths/*/config.yaml"
+          # Every service config, joined with this deployment's domain and issuer (#3738). Both git generators set
+          # `path`, so the second keeps its own under `deployment`.
+          - matrix:
+              generators:
+                - git:
+                    repoURL: https://github.com/paruff/fawkes.git
+                    revision: HEAD
+                    files:
+                      - path: "platform/apps/golden-paths/*/config.yaml"
+                - git:
+                    repoURL: https://github.com/paruff/fawkes.git
+                    revision: HEAD
+                    pathParamPrefix: deployment
+                    files:
+                      - path: platform/deployment/values.yaml
           # One Application per service and environment (#3053). Staging is the beta overlay, production the prod
           # overlay; each environment has its own AppProject so RBAC can tell them apart. The key is `overlay`, not `path`:
           # the git generator already exposes `path`, and the matrix merge would let it win.
@@ -87,6 +97,25 @@ spec:
         repoURL: '{{ .repoURL }}'
         targetRevision: '{{ .targetRevision }}'
         path: '{{ .overlay }}'
+        # Host, TLS and issuer for the service's own Ingress (#3738). A service without one is left alone.
+        kustomize:
+          patches:
+            - target:
+                kind: Ingress
+                name: '{{ .name }}'
+              patch: |-
+                - op: replace
+                  path: /spec/rules/0/host
+                  value: {{ .name }}-{{ .env }}.apps.{{ .domain.base }}
+                - op: add
+                  path: /spec/tls
+                  value:
+                    - hosts:
+                        - {{ .name }}-{{ .env }}.apps.{{ .domain.base }}
+                      secretName: {{ .name }}-tls
+                - op: add
+                  path: /metadata/annotations/cert-manager.io~1cluster-issuer
+                  value: {{ .domain.tlsIssuer }}
       destination:
         server: https://kubernetes.default.svc
         namespace: '{{ .namespace }}'

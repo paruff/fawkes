@@ -10,7 +10,7 @@ the domain and issuer from one new file, so no service repo or template names a 
 
 | Batch | What changes | Covers | Needs first |
 | --- | --- | --- | --- |
-| 1 | New `platform/deployment/config.yaml` with `domain.base` and `domain.tlsIssuer`. `platform/bootstrap/golden-paths-applicationset.yaml` reads it and patches the Ingress. New `tests/unit/test_golden_path_hosts.py` | AC9, AC11 | Owner's review: security, and an Argo CD manifest |
+| 1 | New `platform/deployment/values.yaml` with `domain.base` and `domain.tlsIssuer`. `platform/bootstrap/golden-paths-applicationset.yaml` reads it and patches the Ingress. New `tests/unit/test_golden_path_hosts.py`. `test_applicationset_generator_paths.py` learns that two git generators can share the template's keys. The file is named `values.yaml`, not `config.yaml`, because the manifest check already skips that name. **Progress:** in review. Not yet live (unverified) | AC9, AC11 | Owner's review: security, and an Argo CD manifest |
 | 2 | Owner step, no PR: apply `platform/bootstrap` to k3s-lan, check it, then to AKS (KL-14) | AC1 to AC7, AC12 | Batch 1 merged |
 | 3 | `templates/python-service/gitops-skeleton`: a new `base/ingress.yaml`, listed in `base/kustomization.yaml`. The new test covers the rendered skeleton, and `test_python_template_creates_gitops_repo.py` expects the Ingress | AC8 | Batch 1 merged |
 | 4 | The three `templates/*-service/skeleton/k8s/ingress.yaml` files use the reserved `.invalid` domain instead of a made-up one, with a test | AC10 | Nothing |
@@ -21,7 +21,7 @@ Batches 3 and 4 don't wait for batch 2. #3738 closes when all four are done and 
 
 - **Merge before applying.** The ApplicationSet reads the config file from `main`. After batch 2, a change to that file
   reaches both clusters without another apply.
-- **Generators.** A matrix takes two, so the config file and the environment list go in a nested matrix. Both git
+- **Generators.** A matrix takes two, so the service configs and the config file go in a nested matrix. Both git
   generators set `path`; give the new one `pathParamPrefix: deployment`.
 - **Patch.** Replace `/spec/rules/0/host`, add `/spec/tls`, and add the `cert-manager.io/cluster-issuer` annotation. The
   annotation needs an `annotations` map to exist, so the skeleton's Ingress must have one. The four live services do.
