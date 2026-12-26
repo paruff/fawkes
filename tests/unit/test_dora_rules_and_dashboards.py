@@ -104,7 +104,10 @@ def _panels(panels: list[dict[str, Any]]) -> Iterator[dict[str, Any]]:
 def _dashboards(root: Path) -> Iterator[tuple[str, dict[str, Any]]]:
     kust = yaml.safe_load((root / DASHBOARDS_DIR / "kustomization.yaml").read_text())
     for name in kust["resources"]:
-        for blob in yaml.safe_load((root / DASHBOARDS_DIR / name).read_text())["data"].values():
+        resource = yaml.safe_load((root / DASHBOARDS_DIR / name).read_text())
+        if resource.get("kind") == "PrometheusRule":  # the folder also deploys an alert rule (#3722)
+            continue
+        for blob in resource["data"].values():
             yield name, json.loads(blob)
 
 

@@ -550,10 +550,11 @@ repos:
       - id: promtool-test-rules
         name: Test Prometheus recording rules (promtool)
         stages: [pre-push]  # docker run, over 5s: thorough on push, #2730
-        entry: --entrypoint promtool prom/prometheus:v3.5.4@sha256:a75c5a35bc21d7afe69551eefa3cb1e1fb1775fe759408007a66b54ec3de1f29 test rules tests/prometheus/dora_rules_test.yml tests/prometheus/dora_cfr_incidents_test.yml
+        # promtool cannot read a PrometheusRule, so the Backstage CA alert's spec is unwrapped and the deployed file is tested.
+        entry: --entrypoint sh prom/prometheus:v3.5.4@sha256:a75c5a35bc21d7afe69551eefa3cb1e1fb1775fe759408007a66b54ec3de1f29 -ec 'sed "1,/^spec:/d" platform/apps/grafana-dashboards/backstage-postgres-ca-rule.yaml > /tmp/rule.yml; cp tests/prometheus/backstage_postgres_ca_test.yml /tmp/ca_test.yml; promtool test rules tests/prometheus/dora_rules_test.yml tests/prometheus/dora_cfr_incidents_test.yml /tmp/ca_test.yml'
         language: docker_image
         pass_filenames: false
-        files: ^(platform/apps/prometheus/rules/|tests/prometheus/)
+        files: ^(platform/apps/prometheus/rules/|platform/apps/grafana-dashboards/backstage-postgres-ca-rule\.yaml$|tests/prometheus/)
 
   # ============================================================================
   # Shared shift-left hooks from uFawkesPipe (keep last: the stamps record that

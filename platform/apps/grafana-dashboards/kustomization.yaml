@@ -23,3 +23,4 @@ kind: Kustomization
 
 resources:
   - dora-metrics-dashboard-configmap.yaml
+  - backstage-postgres-ca-rule.yaml

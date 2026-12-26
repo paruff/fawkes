@@ -1,0 +1,152 @@
+# Copyright (c) 2025  Philip Ruff
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+# EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+# DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+# OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+# OR OTHER DEALINGS IN THE SOFTWARE.
+
+# The BackstagePostgresCAStale alert (#3722), on the PrometheusRule Argo CD deploys. Run from the repo root:
+#   pre-commit run promtool-test-rules --hook-stage pre-push --all-files
+# The hook unwraps the PrometheusRule's spec into rule.yml, next to a copy of this file.
+# In each test Backstage starts 60s after time 0 and a renewed CA shows as a higher resource version.
+rule_files:
+  - rule.yml
+evaluation_interval: 1m
+
+tests:
+  - name: a CA renewed after Backstage started alerts, and still does two days later
+    interval: 1m
+    input_series:
+      - series: 'kube_secret_created{namespace="fawkes",secret="db-shared-dev-ca",pod="ksm-1"}'
+        values: "0x3000"
+      - series: 'kube_secret_metadata_resource_version{namespace="fawkes",secret="db-shared-dev-ca",pod="ksm-1"}'
+        values: "100x59 250x2940"
+      - series: 'kube_pod_container_state_started{namespace="fawkes",container="backstage-backend",pod="backstage-a"}'
+        values: "60x3000"
+    alert_rule_test:
+      - eval_time: 59m
+        alertname: BackstagePostgresCAStale
+        exp_alerts: []
+      - eval_time: 65m
+        alertname: BackstagePostgresCAStale
+        exp_alerts: []
+      - eval_time: 71m
+        alertname: BackstagePostgresCAStale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              component: developer-portal
+              namespace: fawkes
+            exp_annotations: &restart
+              summary: "Backstage is running with an old Postgres CA"
+              description: >-
+                The Postgres CA (Secret fawkes/db-shared-dev-ca) changed after a running Backstage pod started, and
+                Backstage reads it only at startup. New database connections fail once the old CA expires, about
+                7 days after a renewal. Restart Backstage on the affected cluster (check `kubectl config
+                current-context` first): 1) `kubectl -n fawkes rollout restart deployment/backstage`
+                2) `kubectl -n fawkes rollout status deployment/backstage`. This alert clears once every
+                Backstage pod is newer than the CA.
+      - eval_time: 2d
+        alertname: BackstagePostgresCAStale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              component: developer-portal
+              namespace: fawkes
+            exp_annotations: *restart
+
+  - name: the alert clears only when every Backstage pod has restarted
+    interval: 1m
+    input_series:
+      - series: 'kube_secret_created{namespace="fawkes",secret="db-shared-dev-ca",pod="ksm-1"}'
+        values: "0x3000"
+      - series: 'kube_secret_metadata_resource_version{namespace="fawkes",secret="db-shared-dev-ca",pod="ksm-1"}'
+        values: "100x59 250x200"
+      - series: 'kube_pod_container_state_started{namespace="fawkes",container="backstage-backend",pod="backstage-a"}'
+        values: "60x89 5400x170"
+      - series: 'kube_pod_container_state_started{namespace="fawkes",container="backstage-backend",pod="backstage-b"}'
+        values: "60x119 7200x140"
+    alert_rule_test:
+      - eval_time: 100m
+        alertname: BackstagePostgresCAStale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              component: developer-portal
+              namespace: fawkes
+            exp_annotations: *restart
+      - eval_time: 125m
+        alertname: BackstagePostgresCAStale
+        exp_alerts: []
+
+  - name: a new kube-state-metrics pod is not a renewal
+    interval: 1m
+    input_series:
+      - series: 'kube_secret_created{namespace="fawkes",secret="db-shared-dev-ca",pod="ksm-1"}'
+        values: "0x60"
+      - series: 'kube_secret_created{namespace="fawkes",secret="db-shared-dev-ca",pod="ksm-2"}'
+        values: "_x60 0x140"
+      - series: 'kube_secret_metadata_resource_version{namespace="fawkes",secret="db-shared-dev-ca",pod="ksm-1"}'
+        values: "100x60"
+      - series: 'kube_secret_metadata_resource_version{namespace="fawkes",secret="db-shared-dev-ca",pod="ksm-2"}'
+        values: "_x60 100x140"
+      - series: 'kube_pod_container_state_started{namespace="fawkes",container="backstage-backend",pod="backstage-a"}'
+        values: "60x200"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: BackstagePostgresCAStale
+        exp_alerts: []
+      - eval_time: 180m
+        alertname: BackstagePostgresCAStale
+        exp_alerts: []
+
+  - name: a renewal while Prometheus was down for two days still alerts
+    interval: 1m
+    input_series:
+      - series: 'kube_secret_created{namespace="fawkes",secret="db-shared-dev-ca",pod="ksm-1"}'
+        values: "0x60 _x2880 0x100"
+      - series: 'kube_secret_metadata_resource_version{namespace="fawkes",secret="db-shared-dev-ca",pod="ksm-1"}'
+        values: "100x60 _x2880 250x100"
+      - series: 'kube_pod_container_state_started{namespace="fawkes",container="backstage-backend",pod="backstage-a"}'
+        values: "60x60 _x2880 60x100"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: BackstagePostgresCAStale
+        exp_alerts: []
+      - eval_time: 2960m
+        alertname: BackstagePostgresCAStale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              component: developer-portal
+              namespace: fawkes
+            exp_annotations: *restart
+
+  - name: a changed Secret other than the CA does not alert
+    interval: 1m
+    input_series:
+      - series: 'kube_secret_created{namespace="fawkes",secret="db-shared-dev-ca",pod="ksm-1"}'
+        values: "0x3000"
+      - series: 'kube_secret_metadata_resource_version{namespace="fawkes",secret="db-shared-dev-ca",pod="ksm-1"}'
+        values: "100x200"
+      - series: 'kube_secret_metadata_resource_version{namespace="fawkes",secret="db-shared-dev-server",pod="ksm-1"}'
+        values: "100x59 250x140"
+      - series: 'kube_pod_container_state_started{namespace="fawkes",container="backstage-backend",pod="backstage-a"}'
+        values: "60x200"
+    alert_rule_test:
+      - eval_time: 120m
+        alertname: BackstagePostgresCAStale
+        exp_alerts: []
