@@ -1,7 +1,7 @@
 """The unused Azure Helm values for ingress-nginx are gone, and nothing points at them (#2854, AC6).
 
 The Application in platform/apps/ingress-nginx/ serves every cluster with inline values; nothing deployed the Azure
-values file.
+values file or ran its validation script.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 NAME = "values-azure.yaml"
-REMOVED = ["platform/apps/ingress-nginx/values-azure.yaml"]
+REMOVED = ["platform/apps/ingress-nginx/values-azure.yaml", "platform/apps/ingress-nginx/validate-azure.sh"]
 # History describes what was true when written.
 HISTORY = ("docs/archive/", "docs/ai-sdlc/", "CHANGELOG.md", "tests/unit/test_ingress_azure_values_removed.py")
 # The Azure ingress guides are corrected in their own PR (owner, 2026-12-25). That PR removes this entry.
@@ -33,7 +33,7 @@ def _mentions() -> list[str]:
     return found
 
 
-def test_the_azure_values_are_gone() -> None:
+def test_the_azure_values_and_script_are_gone() -> None:
     assert [f for f in REMOVED if (ROOT / f).exists()] == []
 
 
