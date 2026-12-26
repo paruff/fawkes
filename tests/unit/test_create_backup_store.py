@@ -59,6 +59,15 @@ def test_refuses_anything_but_an_account_name_and_aks_or_k3s_lan(args: tuple[str
     assert "Usage" in result.stderr
 
 
+def _fake_kubectl(log: Path, applied: Path) -> str:
+    # Answers the AKS node-label check like create-cluster-issuer.sh's test (#3742): AKS nodes only when AKS_NODES is set.
+    return (
+        f'echo "kubectl $*" >> {log}\n'
+        'if [[ "$1" == get && "$2" == nodes ]]; then [[ -n "${AKS_NODES:-}" ]] && echo node/aks-1; exit 0; fi\n'
+        f"cat > {applied}\n"
+    )
+
+
 def _fake(path: Path, body: str) -> None:
     path.write_text("#!/usr/bin/env bash\n" + body)
     path.chmod(path.stat().st_mode | stat.S_IEXEC)
@@ -71,16 +80,17 @@ def test_stores_the_key_from_stdin_then_applies_the_store(tmp_path: Path) -> Non
     shutil.copy(SCRIPT, scripts)
     _fake(scripts / "put-secret.sh", f'echo "put $* stdin=$(cat)" >> {log}\n')
     _fake(bin_dir / "az", f'echo "az $*" >> {log}\necho fake-key\n')
-    _fake(bin_dir / "kubectl", f'echo "kubectl $*" >> {log}\ncat > {tmp_path}/applied.yaml\n')
-    env = {"PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path)}
+    _fake(bin_dir / "kubectl", _fake_kubectl(log, tmp_path / "applied.yaml"))
+    env = {"PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path), "AKS_NODES": "1"}
     result = run("fawkesplatbkp", "aks", cwd=scripts, env=env)
     assert result.returncode == 0, result.stderr
     lines = log.read_text().splitlines()
-    assert lines[0] == "az storage account keys list --account-name fawkesplatbkp --query [0].value --output tsv"
-    assert lines[1] == (
+    assert lines[0] == "kubectl get nodes -l kubernetes.azure.com/cluster -o name"
+    assert lines[1] == "az storage account keys list --account-name fawkesplatbkp --query [0].value --output tsv"
+    assert lines[2] == (
         "put fawkes db-shared-backups AZURE_STORAGE_ACCOUNT=fawkesplatbkp AZURE_STORAGE_KEY=- stdin=fake-key"
     )
-    assert lines[2] == "kubectl apply -f -"
+    assert lines[3] == "kubectl apply -f -"
     applied = yaml.safe_load((tmp_path / "applied.yaml").read_text())
     assert applied["spec"]["configuration"]["destinationPath"].endswith("/aks")
     assert "fake-key" not in result.stdout + result.stderr
@@ -93,7 +103,26 @@ def test_stops_before_applying_when_the_key_cannot_be_read(tmp_path: Path) -> No
     shutil.copy(SCRIPT, scripts)
     _fake(scripts / "put-secret.sh", f'echo "put $*" >> {log}\n')
     _fake(bin_dir / "az", "exit 1\n")
-    _fake(bin_dir / "kubectl", f'echo "kubectl $*" >> {log}\n')
-    result = run("fawkesplatbkp", "aks", cwd=scripts, env={"PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path)})
+    _fake(bin_dir / "kubectl", _fake_kubectl(log, tmp_path / "applied.yaml"))
+    env = {"PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path), "AKS_NODES": "1"}
+    result = run("fawkesplatbkp", "aks", cwd=scripts, env=env)
     assert result.returncode != 0
-    assert not log.exists()
+    assert "put " not in log.read_text()
+    assert "apply" not in log.read_text()
+
+
+@pytest.mark.parametrize(("cluster", "aks_context"), [("k3s-lan", True), ("aks", False)])
+def test_refuses_the_wrong_clusters_context_before_any_change(tmp_path: Path, cluster: str, aks_context: bool) -> None:
+    # 2026-12-24 (#2629): a script run in the wrong context changed the other cluster. Check before reading the key.
+    scripts, bin_dir, log = tmp_path / "scripts", tmp_path / "bin", tmp_path / "log"
+    scripts.mkdir()
+    bin_dir.mkdir()
+    shutil.copy(SCRIPT, scripts)
+    _fake(scripts / "put-secret.sh", f'echo "put $*" >> {log}\n')
+    _fake(bin_dir / "az", f'echo "az $*" >> {log}\necho fake-key\n')
+    _fake(bin_dir / "kubectl", _fake_kubectl(log, tmp_path / "applied.yaml"))
+    env = {"PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path), "AKS_NODES": "1" if aks_context else ""}
+    result = run("fawkesplatbkp", cluster, cwd=scripts, env=env)
+    assert result.returncode == 1
+    assert "switch to" in result.stderr
+    assert log.read_text().splitlines() == ["kubectl get nodes -l kubernetes.azure.com/cluster -o name"]
