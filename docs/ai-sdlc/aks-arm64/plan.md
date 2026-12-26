@@ -26,13 +26,18 @@ Each PR is one step, under 400 lines, and edits this file's row.
 |---|------|------|
 | 1 | Publish the three service images for amd64 and arm64: drop `platforms: linux/amd64` from their workflows and set up QEMU in the shared golden path. | Failing test first; after merge, all three tags list arm64 |
 | 2 | Remove the amd64 pins from the three services, and replace `tests/unit/test_amd64_images_pinned.py`, which requires them. Only after step 1's image-tag PRs have merged: until then the deployed tags are amd64 only. | Deployed tags list arm64 |
-| 3 | Turn off ingress-nginx's custom default backend; the controller answers unmatched requests with its own 404. Update the pin test and `validate.sh`, which looks for the backend's Service. | Owner approves the Application change |
-| 4 | `sonar-scanner-cli`: a multi-arch image, or keep an amd64 pool for that step. | Owner decision |
+| 3 | Turn off ingress-nginx's custom default backend; the controller answers unmatched requests with its own 404. Update the pin test, the smoke test and `validate.sh`, which look for the backend. | Owner approved 2026-12-26 |
+| 4 | Run the Sonar scan on a multi-arch image (owner decision 2026-12-26). SonarSource publishes no arm64 image under any tag, so run its Java scanner, pinned and checksummed, in the multi-arch Maven image the pipeline already uses. | `golden-path-verification` green for all three languages |
 | 5 | Add a one-node arm64 user pool **with a taint**, and run the step 2 services there with a toleration. Without the taint a golden-path build could land on it and publish an arm64 image that the amd64 nodes cannot run. | Quota raised; `terraform plan` shows only adds; second human reviewer |
-| 6 | Golden-path services: rebuild on arm64 and drop their amd64 pins (GitOps repos and the template) together. Decide first whether any amd64 cluster (k3s-lan, ADR-041) still runs these images; if so they need a multi-arch build. | Owner decision; one service proven on the step 5 pool |
+| 6 | Golden-path services: build for amd64 **and** arm64 (owner decision 2026-12-26), then drop their amd64 pins (GitOps repos and the template). Buildpacks builds only for the node it runs on, so this needs one build per architecture and an index that joins them. | Decide where the amd64 build runs once every AKS node is arm64 (below) |
 | 7 | Swap the pools to `Standard_D4ps_v6`: add beside, apply by hand, drain, remove, as in the D4as_v6 plan. | Second human reviewer; approval before old pools are removed |
 
 Do not change the VM size in place in tfvars: the plan destroys the pool first.
+
+**Open for step 6.** The issue wants every AKS node to be arm64, but a native amd64 build needs an amd64 node. Either
+keep a small amd64 build pool that scales to zero (an exception to "every node is arm64"), or build both images on
+GitHub-hosted runners, which moves the build out of Tekton. The pipeline's source volume attaches to one node at a time,
+so the two builds cannot share it.
 
 ## Risks
 
