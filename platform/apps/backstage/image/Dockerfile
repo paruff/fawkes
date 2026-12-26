@@ -1,7 +1,7 @@
 # Fawkes Backstage image: upstream Backstage plus MkDocs, so TechDocs can build docs sites
 # inside the container (techdocs.builder: local, generator.runIn: local). The upstream image
 # has no Python, so without this no docs site is ever generated (#1805, criterion 5).
-# Built and pushed by .github/workflows/build-backstage-image.yml on a backstage-image-v* tag.
+# Nothing builds this any more: uFawkes/fawkes-backstage builds, scans and signs the image (#3463).
 FROM ghcr.io/backstage/backstage:1.55.2
 
 USER root

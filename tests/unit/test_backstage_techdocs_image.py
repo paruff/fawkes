@@ -7,12 +7,9 @@ ghcr.io/backstage/backstage image has no Python, so no docs site was ever built.
 import re
 from pathlib import Path
 
-import yaml
-
 ROOT = Path(__file__).resolve().parents[2]
 DOCKERFILE = ROOT / "platform/apps/backstage/image/Dockerfile"
-WORKFLOW = ROOT / ".github/workflows/build-backstage-image.yml"
-TAG_PREFIX = "backstage-image-v"
+WORKFLOWS = ROOT / ".github/workflows"
 
 
 def test_image_extends_the_pinned_upstream_backstage_image() -> None:
@@ -35,16 +32,8 @@ def test_image_runs_as_the_unprivileged_node_user() -> None:
     assert users and users[-1] == "node"
 
 
-def test_a_release_tag_builds_and_pushes_the_image() -> None:
-    wf = yaml.safe_load(WORKFLOW.read_text())
-    on = wf[True] if True in wf else wf["on"]  # PyYAML reads the `on:` key as True
-    assert on["push"]["tags"] == [f"{TAG_PREFIX}*"]
-    job = next(iter(wf["jobs"].values()))
-    assert job["timeout-minutes"]
-    build = next(s for s in job["steps"] if "docker/build-push-action" in s.get("uses", ""))
-    assert build["with"]["context"] == "./platform/apps/backstage/image"
-    assert "ghcr.io/paruff/fawkes-backstage:" in build["with"]["tags"]
-    assert "latest" not in build["with"]["tags"]
-    for step in job["steps"]:
-        if "uses" in step:
-            assert re.search(r"@[0-9a-f]{40}", step["uses"]), f"{step['uses']} is not pinned to a SHA"
+def test_no_workflow_here_publishes_the_backstage_image() -> None:
+    """uFawkes/fawkes-backstage builds, scans and signs it (#3463); a second publisher could overwrite a tag unsigned."""
+    workflows = sorted(WORKFLOWS.glob("*.y*ml"))
+    assert workflows
+    assert [w.name for w in workflows if "ghcr.io/paruff/fawkes-backstage" in w.read_text()] == []
