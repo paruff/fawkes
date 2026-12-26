@@ -211,14 +211,16 @@ read -rs PAT && jq -n --arg u <github-username> --arg p "$PAT" \
   | ./scripts/put-secret.sh kyverno ghcr-pull-creds .dockerconfigjson=-; unset PAT
 ```
 
-Staging and prod pull the same private packages with a `ghcr-pull` Secret each (#2601). Use a classic PAT with
-`read:packages` only; one token for both environments is fine, since it can only read.
+Staging and prod pull the same private packages with a `ghcr-pull` Secret each (#2601), and `fawkes` pulls the
+Backstage image with its own (#3463). Use a classic PAT with `read:packages` only; one token for all three is fine,
+since it can only read.
 
 ```bash
 read -rs PAT && CFG="$(jq -n --arg u <github-username> --arg p "$PAT" \
   '{auths: {"ghcr.io": {username: $u, password: $p, auth: ("\($u):\($p)" | @base64)}}}')"; unset PAT
 printf '%s' "$CFG" | ./scripts/put-secret.sh staging ghcr-pull .dockerconfigjson=-
-printf '%s' "$CFG" | ./scripts/put-secret.sh prod ghcr-pull .dockerconfigjson=-; unset CFG
+printf '%s' "$CFG" | ./scripts/put-secret.sh prod ghcr-pull .dockerconfigjson=-
+printf '%s' "$CFG" | ./scripts/put-secret.sh fawkes ghcr-pull .dockerconfigjson=-; unset CFG
 ```
 
 ### GitLab Container Registry

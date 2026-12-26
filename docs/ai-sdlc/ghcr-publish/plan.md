@@ -79,6 +79,11 @@ the `put-secret.sh` commands for a read-only token. Test: `test_each_environment
 `kubectl kustomize platform/apps/openbao-secrets` renders both. Not verified: that `staging` and `prod` exist before
 `openbao-secrets` syncs on a fresh cluster.
 
+Task 3, part 3 (2026-12-26, #3463): the same `ghcr-pull` ExternalSecret in `fawkes`, read from `fawkes/ghcr-pull`, so
+Backstage can pull its private image. Test: `test_fawkes_pulls_the_private_backstage_image_with_its_own_read_only_secret`,
+red before (3 failed in the file), green after. The owner stores the token on each cluster before the merge; until it is
+stored, the ExternalSecret reports `SecretSyncedError` and `openbao-secrets` shows Degraded.
+
 ## Factory spec block
 
 - **Spec.** Objective, decision and tasks above. Scenario: a new service's first image is private, and the pipeline scans it and staging pulls it anyway. Out of scope: registries other than ghcr (#2976), GitHub App work (#2600).
